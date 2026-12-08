@@ -88,17 +88,25 @@ export interface LookOptions {
 }
 
 /** What buildLook made, so disposeLook can take it away (one 3D board at a time). */
-let built: { dispose: () => void } | null = null;
+let built: { dispose: () => void; tall: TallLayer } | null = null;
 
-/** Once, after the scene is made: the wooden frame and the table under it. */
+/** Once, after the scene is made: the wooden frame, the table under it, and the tall-things layer. */
 export function buildLook(scene: THREE.Scene, options: LookOptions): void {
   disposeLook();
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
-  built = { dispose: disposeFrame };
+  const tall = createTallLayer(scene, options.files, options.ranks);
+  built = { dispose: () => { tall.dispose(); disposeFrame(); }, tall };
 }
 
-/** Whenever the squares change (a move, a card event, a flip). */
-export function updateTall(_views: SquareView[]): void {}
+/** Whenever the squares change (a move, a card event, a flip): walls, hedges and the rest stand up. */
+export function updateTall(views: SquareView[]): void {
+  built?.tall.update(views);
+}
+
+/** The tall-things layer, for the animator (setGrow) and the checks. */
+export function tallLayer(): TallLayer | null {
+  return built?.tall ?? null;
+}
 
 /** On unmount: frees what buildLook made. */
 export function disposeLook(): void {
@@ -124,4 +132,259 @@ export function labelTexture(text: string): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+// ── Tall things: what stands up on a square (walls, hedges, vent rims, the statue's plinth) ──
+
+/** The kinds of tall thing this layer builds. Cups and the statue's figure are standing sprites (Board3D). */
+export type TallKind = 'wall' | 'hedge' | 'vent' | 'plinth' | 'counter';
+
+/** One tall thing on a square. Its group pivots at the board top, so scaling y grows it up from there. */
+export interface TallThing {
+  kind: TallKind;
+  /** Index into the board's views, as Board3D's project(cell). */
+  cell: number;
+  object: THREE.Group;
+  /** 0..1: how far it has risen. 1 is full height (the default, so it shows with no animation). */
+  setGrow(t: number): void;
+}
+
+export interface TallLayer {
+  /** Adds and removes things to match the board. Returns a fingerprint, so a still board is not redrawn. */
+  update(views: readonly TallView[]): string;
+  get(cell: number): TallThing | undefined;
+  all(): TallThing[];
+  dispose(): void;
+}
+
+/** The parts of a square's view this layer reads (boardView's SquareView has them all). */
+export interface TallView {
+  wall?: 'white' | 'black';
+  hedge?: number;
+  ventOpen?: boolean;
+  statue?: boolean;
+  /** A seedling's grow count (a number) stands up as a counter; a planned row has none. */
+  seedling?: number | 'planned';
+}
+
+/** A cell's centre on the board top, in squares from the board's middle (the same as Board3D's project). */
+export function cellToWorld(cell: number, files: number, ranks: number): { x: number; z: number } {
+  return { x: (cell % files) + 0.5 - files / 2, z: Math.floor(cell / files) + 0.5 - ranks / 2 };
+}
+
+/**
+ * Colours of tall things, from the flat board's art (BoardScene drawWall, drawHedge, vents), a step
+ * darker where needed so each reaches 3:1 on the light squares (board3d-contrast-check.cjs),
+ * with dark edges so each shape reads by its outline on any square, not by its colour.
+ */
+const TALL = {
+  wallSide: 0x5e3b1e, wallTop: 0x4f8a31, wallEdge: 0x2e1c0c,
+  hedgeSide: 0x24521f, hedgeTop: 0x3d7d31, hedgeEdge: 0x14213d,
+  ventRim: 0xf5e8c0, ventEdge: 0x0b0907, ventHole: 0x1e1812,
+  plinthSide: 0x6e6a62, plinthTop: 0x8f8a80, plinthEdge: 0x2e2c29,
+} as const;
+
+/**
+ * Heights in squares: no more than about half a square, so a piece on the square behind is never
+ * hidden at 35° or 55° (board3d-contrast-check.cjs checks it).
+ */
+const HEIGHT = { wall: 0.42, hedge: 0.38, vent: 0.06, plinth: 0.14 } as const;
+
+function counterTexture(n: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  // The flat board's counter: cream number on a navy pill.
+  ctx.fillStyle = 'rgba(20,33,61,0.92)';
+  ctx.beginPath();
+  ctx.roundRect(8, 10, 48, 44, 10);
+  ctx.fill();
+  ctx.fillStyle = '#fff4dc';
+  ctx.font = '700 36px "DM Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), 32, 34);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** A tiny seeded random, so a texture looks the same on every load and every device. */
+function seeded(seed: number) {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return ((x >>> 0) % 1000) / 1000;
+  };
+}
+
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+const shade = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
+
+/**
+ * A 16 px pixel-art texture, drawn with hard pixels like the pieces: a base colour with flecks,
+ * and on side faces a darker band at the top edge, so a block reads as a pixel-art thing, not a
+ * plain box. Cached per look.
+ */
+const textures = new Map<string, THREE.CanvasTexture>();
+function pixelTexture(look: 'dirt' | 'grass' | 'leaves' | 'leafTop' | 'stone' | 'stoneTop', base: number): THREE.CanvasTexture {
+  const key = `${look}:${base}`;
+  const cached = textures.get(key);
+  if (cached) return cached;
+  const N = 16;
+  const canvas = document.createElement('canvas');
+  canvas.width = N;
+  canvas.height = N;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = hex(base);
+  g.fillRect(0, 0, N, N);
+  const rnd = seeded(look.length * 131 + base);
+  const fleck = (color: number, count: number, size = 1) => {
+    g.fillStyle = hex(color);
+    for (let i = 0; i < count; i++) g.fillRect(Math.floor(rnd() * N), Math.floor(rnd() * N), size, size);
+  };
+  if (look === 'dirt') {
+    fleck(shade(base, 0.7), 14, 2);
+    fleck(shade(base, 1.25), 8);
+  } else if (look === 'grass') {
+    fleck(shade(base, 0.75), 18);
+    fleck(shade(base, 1.3), 14);
+  } else if (look === 'leaves' || look === 'leafTop') {
+    fleck(shade(base, 1.45), 16, 2);
+    fleck(shade(base, 0.7), 12, 2);
+  } else {
+    fleck(shade(base, 0.8), 12, 2);
+    fleck(shade(base, 1.15), 8);
+  }
+  // Side faces: the top edge two pixels darker, like the outline on the flat board's art.
+  if (look === 'dirt' || look === 'leaves' || look === 'stone') {
+    g.fillStyle = hex(shade(base, 0.55));
+    g.fillRect(0, 0, N, 2);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  textures.set(key, tex);
+  return tex;
+}
+
+/**
+ * A box with textured sides and top, standing on y = 0, with drawn edges. No lights: the left and
+ * right faces are a step darker (a tint on the same texture), so a box reads as a box from any side.
+ */
+function block(w: number, h: number, d: number, sideTex: THREE.Texture, topTex: THREE.Texture, edge: number, group: THREE.Group) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const sideMat = new THREE.MeshBasicMaterial({ map: sideTex });
+  const shadeMat = new THREE.MeshBasicMaterial({ map: sideTex, color: new THREE.Color(0.72, 0.72, 0.72) });
+  const topMat = new THREE.MeshBasicMaterial({ map: topTex });
+  const mesh = new THREE.Mesh(geo, [shadeMat, shadeMat, topMat, sideMat, sideMat, sideMat]);
+  mesh.position.y = h / 2;
+  const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: edge }));
+  lines.position.y = h / 2;
+  group.add(mesh, lines);
+}
+
+function build(kind: TallKind, view: TallView): THREE.Group {
+  const g = new THREE.Group();
+  if (kind === 'wall') {
+    block(0.8, HEIGHT.wall, 0.8, pixelTexture('dirt', TALL.wallSide), pixelTexture('grass', TALL.wallTop), TALL.wallEdge, g);
+  } else if (kind === 'hedge') {
+    block(0.86, HEIGHT.hedge, 0.86, pixelTexture('leaves', TALL.hedgeSide), pixelTexture('leafTop', TALL.hedgeTop), TALL.hedgeEdge, g);
+    // Its wilt count floats just above, facing the camera, like the flat board's corner counter.
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(view.hedge ?? 0), transparent: true, depthWrite: false }));
+    tag.scale.set(0.34, 0.34, 1);
+    tag.position.set(0.3, HEIGHT.hedge + 0.12, 0.3);
+    g.add(tag);
+  } else if (kind === 'vent') {
+    // A low raised rim around the grate, light over dark, so the hole reads at any tilt.
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, HEIGHT.vent, 28, 1, true), new THREE.MeshBasicMaterial({ color: TALL.ventRim, side: THREE.DoubleSide }));
+    ring.position.y = HEIGHT.vent / 2;
+    const lip = new THREE.Mesh(new THREE.RingGeometry(0.27, 0.34, 28), new THREE.MeshBasicMaterial({ color: TALL.ventEdge }));
+    lip.rotation.x = -Math.PI / 2;
+    lip.position.y = HEIGHT.vent + 0.001;
+    g.add(ring, lip);
+  } else if (kind === 'counter') {
+    // A square counter (a seedling's grow count): the flat board's cream-on-navy pill, standing
+    // up over the square's corner so it reads at any tilt.
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(typeof view.seedling === 'number' ? view.seedling : 0), transparent: true, depthWrite: false }));
+    tag.scale.set(0.34, 0.34, 1);
+    tag.position.set(0.3, 0.2, 0.3);
+    g.add(tag);
+  } else {
+    // The statue's stone plinth. The grey Gerald on it is a standing sprite (Board3D).
+    block(0.62, HEIGHT.plinth, 0.62, pixelTexture('stone', TALL.plinthSide), pixelTexture('stoneTop', TALL.plinthTop), TALL.plinthEdge, g);
+  }
+  return g;
+}
+
+function kindOf(view: TallView): TallKind | null {
+  if (view.wall) return 'wall';
+  if (view.hedge !== undefined) return 'hedge';
+  if (view.statue) return 'plinth';
+  if (view.ventOpen) return 'vent';
+  if (typeof view.seedling === 'number') return 'counter';
+  return null;
+}
+
+/** Builds and keeps the tall things for a board of this size. */
+export function createTallLayer(scene: THREE.Scene, files: number, ranks: number): TallLayer {
+  const things = new Map<number, TallThing & { key: string }>();
+  const disposeGroup = (g: THREE.Group) => {
+    g.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      const mats = (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) as THREE.Material[];
+      for (const mat of mats) {
+        // Pixel textures are shared and cached (pixelTexture); only one-off maps (the counter) go.
+        const map = (mat as THREE.MeshBasicMaterial).map;
+        if (map && ![...textures.values()].includes(map as THREE.CanvasTexture)) map.dispose();
+        mat.dispose();
+      }
+    });
+  };
+  const remove = (cell: number) => {
+    const t = things.get(cell);
+    if (!t) return;
+    scene.remove(t.object);
+    disposeGroup(t.object);
+    things.delete(cell);
+  };
+  return {
+    update(views) {
+      let print = '';
+      views.forEach((view, cell) => {
+        const kind = kindOf(view);
+        const key = kind ? `${kind}:${view.hedge ?? ''}:${typeof view.seedling === 'number' ? view.seedling : ''}` : '';
+        const had = things.get(cell);
+        if (had && had.key === key) {
+          print += `${cell}${key}${had.object.scale.y};`;
+          return;
+        }
+        if (had) remove(cell);
+        if (!kind) return;
+        const object = build(kind, view);
+        const at = cellToWorld(cell, files, ranks);
+        object.position.set(at.x, 0, at.z);
+        scene.add(object);
+        const thing = {
+          kind, cell, object, key,
+          setGrow: (t: number) => { object.scale.y = Math.max(0.001, Math.min(1, t)); object.visible = t > 0; },
+        };
+        things.set(cell, thing);
+        print += `${cell}${key}1;`;
+      });
+      for (const cell of [...things.keys()]) if (cell >= views.length || !kindOf(views[cell]!)) remove(cell);
+      return print;
+    },
+    get: cell => things.get(cell),
+    all: () => [...things.values()],
+    dispose() {
+      for (const cell of [...things.keys()]) remove(cell);
+    },
+  };
 }

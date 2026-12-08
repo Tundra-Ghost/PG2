@@ -8,7 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, updateTall } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, tallLayer, updateTall } from './look3d';
 import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -638,6 +638,14 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene,
       camera,
       labelObjects: () => labelMeshes,
+      // For the animator and the checks: tall things (look3d.ts), each with setGrow(0..1).
+      get tall() {
+        return tallLayer();
+      },
+      // Redraw over the next frames (after changing tall things or the flat picture by hand).
+      refresh: () => {
+        dirtyUntil.current = performance.now() + 600;
+      },
       /** Each visible label's box on screen, for the contrast check. */
       labels: () => {
         const r = renderer.domElement.getBoundingClientRect();
