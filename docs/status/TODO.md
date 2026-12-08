@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 7 Dec 2026. The manager keeps this file current.
+Last updated: 8 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -30,10 +30,21 @@ Last updated: 7 Dec 2026. The manager keeps this file current.
 
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
-- **Playtester:** round 11 on phone and desktop (Story shop, Coach tactics, 2v1, menu).
-- **Builder 95:** balance harness spends points granted by curses; recheck Imposter Syndrome and Elephant In The Room; recheck Flag It, Carrier Pigeon and Tailor's Choice.
-- **Builder 96:** Story longer towers and the upgrade tree screen (design first).
+- **Playtester:** round 12 (log #850). Waiting on dev shortcuts to check gold Styles, Quirk switching and abandoned replays.
+- **Builder 95:** full 1v1 balance sweep of all 101 cards (confirming 43 outside 42-58%); Bandersnatch Protocol 50-move draw bug.
+- **Builder 96:** Hopscotch v2 (Grasshopper keeps rook moves and hops), PR 854.
+- **Builder 97:** #849 Story run-end "Back to the towers", dev shortcuts, anti-farm for Unstoppable and Tag Team (PR 852).
+- **Graphic artist:** standing by for round 12 bugs.
 - Turn alert testing waits on your VAPID keys (item 10 above).
+
+### Done 8 Dec
+
+- Story: longer Towers (T1 10 floors to T5 18, second Landing), Redemption Tree upgrades, Sid's fixed Quirk, switch Quirks from the loadout badge, two-tab safety.
+- Gold Styles at Mastery 5 for 10 Styles.
+- Online: Leave unrated after a 90 s draft stall; abandoned games keep a replay; replays show clocks; Story replays have their own space; pin up to 20 replays.
+- 2v1: fixed resume after reload, phone and landscape board sizes, win splash checked.
+- Balance: curses spend their points in tests; Imposter Syndrome cost -2 (42%); Tailor's Choice, Flag It, Carrier Pigeon in band.
+- Fixes: Roost repeats, twin card text, See board line, Settings button, Clocktower labels, contrast audit covers Story again, Dirt Hut and 2v1 Mastery credit, Discord rate-limit retry.
 
 ### Done 7 Dec
 
