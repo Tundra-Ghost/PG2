@@ -8,7 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { buildLook, updateTall } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, updateTall } from './look3d';
 import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -63,7 +63,7 @@ const HELD_DEPTH = 7;
 /** Sprite data key (Phaser data manager) a flat-board tween can set to lift a piece in 3D, in squares. */
 export const LIFT_KEY = 'lift3d';
 /** File and rank labels: this big, in squares. */
-const LABEL = 0.46;
+const LABEL = 0.52;
 /** A touch held this long reads the square (its tooltip) and never taps, as on the flat board. */
 const HOLD_MS = 400;
 
@@ -121,20 +121,6 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback;
 }
 
-function labelTexture(text: string, color: string): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
-  ctx.font = '700 92px "JetBrains Mono", ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 64, 68);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 /**
  * 3D board (beta, Settings > Display): the board on a tilted, turnable 3D table.
@@ -201,11 +187,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const board = new THREE.Mesh(new THREE.PlaneGeometry(files, ranks), new THREE.MeshBasicMaterial({ map: top }));
     board.rotation.x = -Math.PI / 2;
     scene.add(board);
-    // A plain slab under the squares, so the board reads as a thing on a table.
-    const edge = new THREE.Color(cssVar('--board-dark-sq', '#4a6fa5')).multiplyScalar(0.55);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(files + 0.24, 0.22, ranks + 0.24), new THREE.MeshBasicMaterial({ color: edge }));
-    slab.position.y = -0.112;
-    scene.add(slab);
+    // The wooden frame and the table under the squares (look3d.ts).
     buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } });
     updateTall(latest.current.views);
 
@@ -266,7 +248,6 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
     // File and rank labels sit beside the board and turn with it. Each faces the
     // camera, so a tilt never squashes it (flat labels washed out at 55°).
-    const labelColor = getComputedStyle(wrap).color || '#1b2a41';
     const labelMeshes: THREE.Sprite[] = [];
     let labelKey = '';
     const syncLabels = () => {
@@ -281,7 +262,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       }
       labelMeshes.length = 0;
       for (const l of edgeLabels(squares, files, ranks)) {
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(l.text, labelColor), transparent: true, depthWrite: false, depthTest: false }));
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(l.text), transparent: true, depthWrite: false, depthTest: false }));
         sprite.position.set(l.x, 0, l.z);
         sprite.scale.set(LABEL, LABEL, 1);
         sprite.renderOrder = 2;
@@ -374,11 +355,17 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const cur: View3D = { ...latest.current.view };
     let dragView: View3D | null = null;
     let size = { w: 1, h: 1 };
+    // The whole frame stays in view: its top corners, and its bottom corners on every side
+    // (a tilted board shows its near side, whichever way it is turned).
     const fitPoints = [
-      new THREE.Vector3(-files / 2 - 0.6, 0, -ranks / 2 - 0.6),
-      new THREE.Vector3(files / 2 + 0.6, 0, -ranks / 2 - 0.6),
-      new THREE.Vector3(-files / 2 - 0.6, 0, ranks / 2 + 0.6),
-      new THREE.Vector3(files / 2 + 0.6, 0, ranks / 2 + 0.6),
+      new THREE.Vector3(-files / 2 - FRAME_BAND, 0, -ranks / 2 - FRAME_BAND),
+      new THREE.Vector3(files / 2 + FRAME_BAND, 0, -ranks / 2 - FRAME_BAND),
+      new THREE.Vector3(-files / 2 - FRAME_BAND, 0, ranks / 2 + FRAME_BAND),
+      new THREE.Vector3(files / 2 + FRAME_BAND, 0, ranks / 2 + FRAME_BAND),
+      new THREE.Vector3(-files / 2 - FRAME_BAND, -FRAME_DEPTH, -ranks / 2 - FRAME_BAND),
+      new THREE.Vector3(files / 2 + FRAME_BAND, -FRAME_DEPTH, -ranks / 2 - FRAME_BAND),
+      new THREE.Vector3(-files / 2 - FRAME_BAND, -FRAME_DEPTH, ranks / 2 + FRAME_BAND),
+      new THREE.Vector3(files / 2 + FRAME_BAND, -FRAME_DEPTH, ranks / 2 + FRAME_BAND),
       // Far pieces' heads.
       new THREE.Vector3(-files / 2, 0.8, -ranks / 2),
       new THREE.Vector3(files / 2, 0.8, -ranks / 2),
@@ -684,6 +671,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       sceneRef.current = null;
       latest.current.onScene?.(null);
       if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
+      disposeLook();
       for (const stand of stands.values()) {
         stand.sprite.material.map?.dispose();
         stand.sprite.material.dispose();
@@ -693,7 +681,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         m.material.dispose();
       }
       for (const base of baseList) base.dispose();
-      for (const mesh of [board, slab, arrowPlane]) {
+      for (const mesh of [board, arrowPlane]) {
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
       }
