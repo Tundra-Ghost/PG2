@@ -20,6 +20,7 @@
 - Equivalent Exchange (E004), rules version 2: the Chancellor's knight move lands only on an empty square. It never captures, never gives check and threatens no square, like Slay Queen's Amazon and Holy Knight's Archbishop. Its rook moves capture as usual. Under fog it jumps only to squares it can see. Cost stays 5. It read 67% at cost 5, and 62% at both 6 and 7, so cost alone could not fix it.
 - Bullet Time (C016), rules version 2: 1 use a game (was 2). Cost stays 4. It read 62%; earlier cost tests did not move it. The Slow Motion Trinket still adds one use (2 a game). Story boss grants (Second Hand) are unchanged: no use limit.
 - Replays: games played before this change play Equivalent Exchange and Bullet Time under the old rules (rules version 1, `docs/replays.md`).
+- Rechecks (160 games each): Equivalent Exchange 58% at cost 5 (was 67%), Bullet Time 54% at cost 4 (was 62%). Both in band; Equivalent Exchange sits at the top edge.
 
 **Balance: ability cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".

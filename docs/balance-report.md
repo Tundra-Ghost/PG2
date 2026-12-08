@@ -1131,6 +1131,17 @@ The four piece cards (category E) after the approved changes, same setup as the 
 
 White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Council 24-29-27 / 16-22-42; Slay Queen 31-34-15 / 30-41-9; Holy Knight at 7 (old rule) 48-17-15 / 49-21-10; Holy Knight v2 at 5 28-21-31 / 35-34-11.
 
+### Phase 2 rechecks: pieces
+
+Equivalent Exchange and Bullet Time after the approved rule changes, same setup as the sweep: 160 games, seeds 7000 to 7159, `LAUNCH_SPEND=1`, run with the real card code. Raw: [balance/phase2-pieces-2026-12-08.json](balance/phase2-pieces-2026-12-08.json).
+
+| Card | Change | Cost | W-L-D | Win rate | Was | Result |
+|---|---|---|---|---|---|---|
+| Equivalent Exchange (E004) | Rule (v2): the Chancellor's knight move lands only on an empty square (no capture, no check), as for Slay Queen and Holy Knight | 5 | 71-51-38 | **58% ±9** | 67% | In band, at the top edge. Cost stays 5. |
+| Bullet Time (C016) | Rule (v2): 1 use a game (was 2) | 4 | 58-49-53 | **54% ±9** | 62% | In band. Cost stays 4. The card side used it 156 times in 160 games. 49 of 160 games hit the 160-ply cap. |
+
+White and Black tallies (W-L-D): Equivalent Exchange 34-21-25 / 37-30-13; Bullet Time 31-13-36 / 27-36-17.
+
 ### All cards
 
 160 games for the flagged rows and Bandersnatch, 80 for the rest.
