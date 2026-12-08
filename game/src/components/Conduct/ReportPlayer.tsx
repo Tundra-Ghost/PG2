@@ -1,3 +1,4 @@
+import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef, useState } from 'react';
 import { playClick } from '../../sound';
 import { MAX_REPORT_NOTE, REPORT_REASONS, reportPlayer, type ReportReason } from '../../online/conduct';
@@ -50,6 +51,7 @@ function ReportDialog({ roomId, opponent, onClose, onSent }: { roomId: string; o
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const first = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLFormElement>(null);
   // The match re-renders on every clock tick; the effect must not re-run and steal focus from the note.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -58,6 +60,8 @@ function ReportDialog({ roomId, opponent, onClose, onSent }: { roomId: string; o
     first.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeRef.current();
+      // Tab stays inside the report (#893).
+      else if (card.current) trapTab(event, card.current);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -77,6 +81,7 @@ function ReportDialog({ roomId, opponent, onClose, onSent }: { roomId: string; o
   return (
     <div className={styles.backdrop} onClick={onClose}>
       <form
+        ref={card}
         className={styles.card}
         role="dialog"
         aria-modal="true"

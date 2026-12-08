@@ -1,3 +1,4 @@
+import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef, useState } from 'react';
 import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
 import type { AccountControls } from '../../online/useAccount';
@@ -217,6 +218,11 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
   // reaching the match drawer or leave dialog underneath.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Tab stays inside Settings (#893).
+      if (event.key === 'Tab' && boxRef.current) {
+        trapTab(event, boxRef.current);
+        return;
+      }
       if (event.key !== 'Escape') return;
       event.stopPropagation();
       const fields = boxRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea') ?? [];

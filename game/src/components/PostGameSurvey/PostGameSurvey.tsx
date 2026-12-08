@@ -1,3 +1,4 @@
+import { useModalSheet } from '../../a11y/useModalSheet';
 import { useState } from 'react';
 import {
   buildPostGameSurvey,
@@ -38,8 +39,10 @@ export default function PostGameSurvey({ context, onClose, onStopAsking }: PostG
     else setError(res.reason);
   }
 
+  // Keyboard (#893): focus moves to the survey's heading, Tab stays inside, and Escape does what Skip does.
+  const sheet = useModalSheet(true, onClose);
   return (
-    <div className={`${styles.backdrop} menu-theme`} role="dialog" aria-modal="true" aria-labelledby="survey-title">
+    <div ref={sheet} className={`${styles.backdrop} menu-theme`} role="dialog" aria-modal="true" aria-labelledby="survey-title">
       <div className={styles.card}>
         {sent ? (
           <div className={styles.thanks}>
