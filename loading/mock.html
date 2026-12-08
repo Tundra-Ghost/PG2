@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ddd;font-family:'DM Sans',sans-serif;display:flex;gap:24px;padding:24px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.cap{font:500 15px 'DM Sans';color:#222;max-width:300px;text-align:center}
+.load{width:300px;height:650px;position:relative;overflow:hidden;border-radius:18px;
+  background:linear-gradient(#2b3f6b 0%,#3d4f7a 55%,#5b6a8e 100%);display:grid;place-items:center}
+.load::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22%;background:#55702f;
+  box-shadow:inset 0 6px 0 #6b8a3a}
+.inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:-40px}
+.bird{width:128px;height:128px;background:url(pigeon-peck.webp) 0 0/800% 100% no-repeat;image-rendering:pixelated;
+  animation:peck 1.6s steps(8,jump-none) infinite}
+.still .bird{animation:none}
+@keyframes peck{to{background-position:100% 0}}
+.title{font:900 26px 'Playfair Display';color:#f4ead2;background:#6b4421;padding:6px 16px;border-radius:6px;
+  box-shadow:0 4px 0 #3e2612, inset 0 0 0 2px #8a5a2b}
+.line{font:500 16px 'DM Sans';color:#f4ead2;background:rgba(27,36,51,.75);padding:6px 12px;border-radius:6px}
+.dots::after{content:'';}
+</style></head><body>
+<div class="col"><div class="load"><div class="inner"><div class="bird"></div><div class="title">Pigeon Chess</div><div class="line">Waking the pigeons…</div></div></div><div class="cap">1. App start. Plain HTML in index.html, shows before any script runs.</div></div>
+<div class="col"><div class="load"><div class="inner"><div class="bird"></div><div class="title">Replay</div><div class="line">Finding that replay…</div></div></div><div class="cap">2. Shared replay link, while it loads from the server.</div></div>
+<div class="col"><div class="load"><div class="inner"><div class="bird"></div><div class="title">Online</div><div class="line">Finding your table…</div></div></div><div class="cap">3. Opening an online room by link or Resume, until the room arrives.</div></div>
+<div class="col"><div class="load still"><div class="inner"><div class="bird"></div><div class="title">Pigeon Chess</div><div class="line">Waking the pigeons…</div></div></div><div class="cap">Reduce Motion: the same, with the pigeon standing still.</div></div>
+</body></html>
