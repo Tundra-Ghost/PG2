@@ -550,6 +550,20 @@ export class BoardScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /**
+   * 3D view (dev prototype): the sprites that stand up on a 3D board. The
+   * 3D renderer hides them from this flat picture and draws them itself, so
+   * every move, hop and fade here still drives them.
+   */
+  standingSprites(): Phaser.GameObjects.Image[] {
+    return [...this.pieceSprites.values(), ...this.geraldSprites.values()];
+  }
+
+  /** 3D view: is anything on the flat board moving? The warning pulse always runs, so it counts only when something pulses. */
+  isAnimating(): boolean {
+    return this.tweens.getTweens().some(t => t !== this.pulseTween || this.pulseLayer.commandBuffer.length > 0);
+  }
+
   setBoard(views: SquareView[], columns = 8) {
     this.views = views;
     this.columns = columns;

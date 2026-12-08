@@ -668,3 +668,40 @@
 }
 
 :global(body.reduce-motion) .scanlines::after { display: none; }
+
+/* Dev prototype (?board3d=1): the 3D view draws the squares, so the hit
+   squares stay for keyboard and screen readers only, and the flat checkerboard
+   behind them goes. */
+.board[data-board3d] {
+  background: none;
+}
+
+.board[data-board3d] > [data-square] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.view3dBar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 4px 4px;
+}
+
+.view3dBar button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--board-label, #c4defb);
+  background: transparent;
+  border: 1px solid var(--board-label, #c4defb);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.view3dBar button[aria-pressed='true'] {
+  background: var(--board-label, #c4defb);
+  color: var(--board-frame, #102542);
+}

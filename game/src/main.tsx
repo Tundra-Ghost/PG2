@@ -26,6 +26,17 @@ window.addEventListener('vite:preloadError', event => {
   saveAndReload();
 });
 
+// Dev prototype: ?board3d=1 turns on the 3D board for this tab, ?board3d=0 turns it off.
+// The app drops the query as it moves between screens, so it is kept for the tab.
+if (import.meta.env.DEV) {
+  const board3d = new URLSearchParams(window.location.search).get('board3d');
+  try {
+    if (board3d !== null) sessionStorage.setItem('pg2-board3d', board3d);
+  } catch {
+    // Private mode: the flag lasts only while the query is in the address.
+  }
+}
+
 installErrorReporting();
 watchForReset();
 

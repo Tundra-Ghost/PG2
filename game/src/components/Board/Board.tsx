@@ -27,12 +27,18 @@ import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
+import type { Picker3D } from '../Board3D/Board3D';
+import { board3dRequested, storedBoard3d, START_VIEW, TILTS, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
 const SCENE_CELL = 80;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
+// Dev prototype (?board3d=1): a tilted, turnable 3D board. Dev builds only,
+// so a player build never contains it or three.js.
+const Board3D = import.meta.env.DEV ? lazy(() => import('../Board3D/Board3D')) : null;
+const BOARD3D = import.meta.env.DEV && typeof window !== 'undefined' && board3dRequested(window.location.search, storedBoard3d());
 import PromotionModal from '../PromotionModal/PromotionModal';
 import BoardDecor from '../BoardDecor/BoardDecor';
 import ClockFrame from '../ClockFrame/ClockFrame';
@@ -814,6 +820,14 @@ export default function Board({
   // local, bot and online games all take the same path.
   const boardRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
+  // 3D prototype: the 3D view turns screen points into cells; the flat board uses the rect.
+  const use3d = BOARD3D && !readOnly && Board3D !== null;
+  const [view3d, setView3d] = useState<View3D>(START_VIEW);
+  const picker3d = useRef<Picker3D | null>(null);
+  const pickCell = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
+    picker3d.current ? picker3d.current.cellAt(x, y) : cellAt(el.getBoundingClientRect(), x, y, cols, rowCount);
+  const pickScene = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
+    picker3d.current ? picker3d.current.toScene(x, y) : toScene(el.getBoundingClientRect(), x, y, cols * SCENE_CELL, rowCount * SCENE_CELL);
   const handleScene = useCallback((scene: BoardScene | null) => {
     sceneRef.current = scene;
   }, []);
@@ -845,7 +859,7 @@ export default function Board({
     suppressClickUntil.current = 0;
     const el = boardRef.current;
     if (!el) return;
-    const cell = cellAt(el.getBoundingClientRect(), event.clientX, event.clientY, dragCtx.current.columns, dragCtx.current.rows);
+    const cell = pickCell(el, event.clientX, event.clientY, dragCtx.current.columns, dragCtx.current.rows);
     const from = cell === null ? undefined : dragCtx.current.squareViews[cell]?.square;
     if (!from || !dragCtx.current.canDragFrom(from)) return;
     const drag = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, at: Date.now(), active: false, startCell: cell };
@@ -874,10 +888,9 @@ export default function Board({
         if (dragCtx.current.selected !== from) dragCtx.current.handleSquareClick(from);
       }
       e.preventDefault();
-      const rect = el.getBoundingClientRect();
       const { columns: cols, rows: rowCount } = dragCtx.current;
-      const at = toScene(rect, e.clientX, e.clientY, cols * SCENE_CELL, rowCount * SCENE_CELL);
-      sceneRef.current?.dragPiece(from, at.x, at.y, cellAt(rect, e.clientX, e.clientY, cols, rowCount));
+      const at = pickScene(el, e.clientX, e.clientY, cols, rowCount);
+      sceneRef.current?.dragPiece(from, at.x, at.y, pickCell(el, e.clientX, e.clientY, cols, rowCount));
     };
     // Belt and braces with touch-action: no page scroll or pull-to-refresh mid-drag.
     const onTouchMove = (e: TouchEvent) => {
@@ -888,7 +901,7 @@ export default function Board({
       stop();
       if (!drag.active) return;
       el.classList.remove(styles.dragging);
-      const dropCell = cancelled ? null : cellAt(el.getBoundingClientRect(), e.clientX, e.clientY, dragCtx.current.columns, dragCtx.current.rows);
+      const dropCell = cancelled ? null : pickCell(el, e.clientX, e.clientY, dragCtx.current.columns, dragCtx.current.rows);
       // Let go on the square it started from: the browser sends a click there,
       // which must not deselect the piece. Elsewhere no Square gets a click.
       if (dropCell !== null && dropCell === drag.startCell) suppressClickUntil.current = Date.now() + 350;
@@ -976,7 +989,7 @@ export default function Board({
         {(frameLook === 'flock' || frameLook === 'flockBoss') && <FlockFrame look={frameLook} />}
         {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
-        {showCoordinates && (
+        {showCoordinates && !use3d && (
           <div className={styles.coordRowTop}>
             <div className={styles.coordCorner} />
             {fileOrder.map(f => (
@@ -988,7 +1001,7 @@ export default function Board({
 
         <div className={styles.middleRow}>
           {/* Left rank labels */}
-          {showCoordinates && (
+          {showCoordinates && !use3d && (
             <div className={styles.coordCol}>
               {rankOrder.map(r => (
                 <div key={r} className={styles.coordLabel}>{r}</div>
@@ -1001,6 +1014,7 @@ export default function Board({
             ref={boardRef}
             className={styles.board}
             data-board-grid
+            data-board3d={use3d || undefined}
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
           >
@@ -1020,7 +1034,26 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
+              {use3d && Board3D ? (
+                <Board3D
+                  key={`3d-${columns}x${rows}`}
+                  views={squareViews}
+                  files={columns}
+                  ranks={rows}
+                  onScene={handleScene}
+                  skins={skins}
+                  looks={looks}
+                  view={view3d}
+                  onViewChange={setView3d}
+                  picker={picker3d}
+                  onTap={cell => {
+                    const sq = dragCtx.current.squareViews[cell]?.square;
+                    if (sq) dragCtx.current.handleSquareClick(sq);
+                  }}
+                />
+              ) : (
+                <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
+              )}
             </Suspense>
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
             {squareViews.map(view => (
@@ -1033,11 +1066,11 @@ export default function Board({
                 onClick={handleSquareClick}
               />
             ))}
-            {arrows && arrows.length > 0 && columns === 8 && rows === 8 && <ArrowLayer arrows={arrows} files={fileOrder} ranks={rankOrder} />}
+            {!use3d && arrows && arrows.length > 0 && columns === 8 && rows === 8 && <ArrowLayer arrows={arrows} files={fileOrder} ranks={rankOrder} />}
           </div>
 
           {/* Right rank labels */}
-          {showCoordinates && (
+          {showCoordinates && !use3d && (
             <div className={styles.coordCol}>
               {rankOrder.map(r => (
                 <div key={r} className={styles.coordLabel}>{r}</div>
@@ -1047,7 +1080,7 @@ export default function Board({
         </div>
 
         {/* Bottom file labels */}
-        {showCoordinates && (
+        {showCoordinates && !use3d && (
           <div className={styles.coordRowBottom}>
             <div className={styles.coordCorner} />
             {fileOrder.map(f => (
@@ -1057,6 +1090,15 @@ export default function Board({
           </div>
         )}
 
+        {use3d && (
+          <div className={styles.view3dBar} role="group" aria-label="3D board view (dev prototype)">
+            {TILTS.map(t => (
+              <button key={t} type="button" aria-pressed={view3d.tilt === t} onClick={() => setView3d(v => ({ ...v, tilt: t }))}>
+                {t === 0 ? 'Flat' : `${t}°`}
+              </button>
+            ))}
+          </div>
+        )}
         {state.streak && (
           <StreakHud
             state={state}

@@ -1,0 +1,27 @@
+/* Dev prototype (?board3d=1): the 3D board covers the whole board frame. */
+.wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  line-height: 0;
+  color: var(--board-label, #c4defb);
+  touch-action: none;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The flat board draws here, unseen; its picture is the 3D table top. */
+.flat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
