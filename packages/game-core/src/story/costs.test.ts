@@ -11,6 +11,7 @@ import { verifyStoryRun } from './verify';
 
 const built = modifierRegistry.getAll().map(def => def.id);
 const FF = MODIFIER_IDS.freakyFriday;
+const HOP = MODIFIER_IDS.hopscotch;
 const today = cardCost(FF)!;
 /** The costs as they were before a change: Freaky Friday one point cheaper. */
 const older = { ...snapshotCosts(built), [FF]: today - 1 };
@@ -55,6 +56,18 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(swapped.ok).toBe(false);
   }, 60_000);
 
+  it('a record from before costs were kept plays Hopscotch at its old 2, so its loadout still fits', () => {
+    expect(cardCost(HOP)).toBe(3);
+    const record: RunRecord = { version: 2, id: 'old-hop', tower: 1, seed: 3, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
+    const costs = recordContext(record).costs!;
+    expect(costs[HOP]).toBe(2);
+    // A loadout that filled a 2-point budget with Hopscotch before the change.
+    const limits = { count: 3, budget: 2, perCategory: 3 };
+    const input = { loadout: [HOP], opponentIds: [], limits, implementedIds: new Set(built) };
+    expect(validateLoadoutPicks([HOP], { ...input, costs })).toEqual([]);
+    expect(validateLoadoutPicks([HOP], input).length).toBeGreaterThan(0);
+  });
+
   it('rejects a bad cost table', () => {
     expect(isCostTable({ [FF]: 2 }, 400)).toBe(true);
     expect(isCostTable({ [FF]: 2.5 }, 400)).toBe(false);
@@ -67,7 +80,7 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
   it('a record from before costs were kept: today\'s costs, with Freaky Friday at its old 2', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
-    for (const id of built) if (id !== FF) expect(legacy[id]).toBe(cardCost(id));
+    for (const id of built) if (id !== FF && id !== HOP) expect(legacy[id]).toBe(cardCost(id));
     const record: RunRecord = { version: 2, id: 'old', tower: 1, seed: 3, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
     expect(recordContext(record).costs).toEqual(legacy);
     // A run of its own keeps exactly its own.
