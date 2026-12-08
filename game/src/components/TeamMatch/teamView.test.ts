@@ -15,4 +15,8 @@ describe('waitingHint (#813)', () => {
     expect(waitingHint(0)).not.toContain('below');
     expect(waitingHint(0)).toContain('Friends screen');
   });
+
+  it('does not send guests to the Friends screen', () => {
+    expect(waitingHint(0, false)).toBe('Send the link or code to your friend.');
+  });
 });
