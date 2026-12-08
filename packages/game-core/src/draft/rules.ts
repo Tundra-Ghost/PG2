@@ -412,10 +412,25 @@ function limitsFor(options: DraftRuleOptions): DraftLimits {
 }
 
 /**
- * Cards kept out of Ranked: Ranked plays a new rule for a season in Casual
- * first (bible Rule 09). Respawn adds pieces mid-game.
+ * Cards kept out of Ranked, as the bible's "Modes" line says ("No Ranked",
+ * "All except Ranked S1", "Casual, Story"): Ranked plays a new rule for a season
+ * in Casual first (bible Rule 09). rankedBanned.test.ts keeps this list and the
+ * bible in step. Speedrun is offline only (OFFLINE_ONLY), so Ranked never offers it.
  */
-export const RANKED_BANNED: readonly string[] = [MODIFIER_IDS.respawn, MODIFIER_IDS.whackAMole];
+export const RANKED_BANNED: readonly string[] = [
+  MODIFIER_IDS.gravitationalAnomaly,
+  MODIFIER_IDS.bandersnatch,
+  MODIFIER_IDS.youDied,
+  MODIFIER_IDS.fiftyFirstMoves,
+  MODIFIER_IDS.traitor,
+  MODIFIER_IDS.whackAMole,
+  MODIFIER_IDS.recalculating,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.moneyball,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.respawn,
+];
 
 /**
  * Cards offered only where the capture streak is on (engine/streak.ts):
