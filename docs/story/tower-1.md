@@ -97,7 +97,7 @@ All regular opponents play Black. Their cards are fixed. Each has one gimmick, s
 | **Priya and Pim**, the Twins, age 7 | Finish each other's moves. | Chick | Twin Telepathy | 2 | Match |
 | **Bartholomew Finch**, age 9 | Hall monitor. Very strict about rules he made up. | Chick | Wonderbread, Bless You | 1 | Match |
 | **Daisy**, age 5 | Taught her pawns to dance. | Chick | Crab Rave | 3 | Match |
-| **Oliver**, age 10 | Has read one chess book. Quotes it. | Pigeon, depth 1 | Did I Do That? | 3 | Match, floor 4+ |
+| **Oliver**, age 10 | Has read one chess book. Quotes it. | Pigeon, depth 1 | Did I Do That? | 6 (3 before the 8 Dec 2026 cost change; his match is unchanged) | Match, floor 4+ |
 | **Coach Dorothy Plover** | Runs the club. Kind, firm, unbeatable at snap. | Pigeon, depth 2 (first run: 20% slips) | Winter Is Coming, Retaliatory Swipe, Wonderbread (first run: Winter Is Coming, Wonderbread) | 6 (first run: 4) | Tough Match |
 | **Pigeon**, Street Theory Grandmaster | Came in through the window. Nobody stopped him. | Pigeon, depth 2 | The Birds, Hopscotch, Lawrence Of Arabia | 5 | Tough Match |
 

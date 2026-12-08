@@ -6,7 +6,7 @@ import { MODIFIER_IDS } from './ids';
 import { canCtrlZ, ctrlZ, ctrlZBlocker } from './definitions/ctrl-z';
 import { redactForViewer } from '../net/redact';
 import { fromWire, toWire } from '../net/wire';
-import { isLagDue } from './definitions/rubber-banding';
+import { LAG_EVERY, isLagDue } from './definitions/rubber-banding';
 import { YOU_DIED_INTERVAL } from './definitions/you-died';
 import { touchPiece } from './definitions/commitment-issues';
 import { makeEmptyState, makePiece, move } from './testHelpers';
@@ -92,7 +92,7 @@ describe('MOD-C015 Ctrl+Z', () => {
   });
 
   it('interaction: Rubber Banding. Undoing a lagged move brings the lag back', () => {
-    const base = { ...makeEmptyState(PIECES()), ownMoves: { white: 6, black: 6 } };
+    const base = { ...makeEmptyState(PIECES()), ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } };
     let state = chessEngine.beginTurn(chessEngine.activateDraftModifiers(base, [{ id: ID, sourceColor: 'white' }, { id: MODIFIER_IDS.rubberBanding, sourceColor: 'white' }]));
     state = chessEngine.applyMove(state, move('a1', 'a5', 'white'));
     expect(state.pieces.get('a1')).toMatchObject({ type: 'rook' });
