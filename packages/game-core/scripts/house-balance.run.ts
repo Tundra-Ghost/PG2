@@ -22,6 +22,7 @@ import { BOSS_HOUSE_RULES, ELITE_HOUSE_RULES, GATEKEEPER_HOUSE_RULES } from '../
 import { HOUSE_RULE_IDS } from '../src/story/shopIds';
 import { getHouseState } from '../src/story/house/framework';
 import type { TowerId } from '../src/story/towers';
+import type { RulesVersions } from '../src/engine/rulesVersions';
 
 /**
  * House Rule balance run (docs/design/story-run-shop.md section 7, item 16;
@@ -38,7 +39,10 @@ import type { TowerId } from '../src/story/towers';
  *
  * Settings (environment): HOUSE_TOWER (1 to 5), HOUSE_GAMES (per row), HOUSE_SEED,
  * HOUSE_PLIES (cap, counted a draw), HOUSE_ROWS (comma list of row names to run),
- * HOUSE_OUT (JSON lines). Run:
+ * HOUSE_OUT (JSON lines). Off unless set: HOUSE_NPCS adds a row for each named
+ * opponent (`npc:street-pigeon:tough,npc:ruy-lopeck:match`, no Quirk, no House
+ * Rule), and HOUSE_CARD_RULES plays every row on older card rules
+ * (`MOD-E012=1`, engine/rulesVersions.ts). Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 
@@ -74,6 +78,12 @@ function rows(tower: TowerId): Row[] {
     out.push({ name: `gate-${GATEKEEPER_HOUSE_RULES[GATEKEEPERS[tower]].replace('house:', '')}`, kind: 'gate', rule: GATEKEEPER_HOUSE_RULES[GATEKEEPERS[tower]] });
   }
   // Named opponents with a fixed Quirk (modifier-upgrades.md section 4), each with and without it, no House Rule.
+  // HOUSE_NPCS: any named opponent of this Tower, plain (for a card or cost check).
+  for (const entry of process.env.HOUSE_NPCS ? process.env.HOUSE_NPCS.split(',') : []) {
+    const type = entry.endsWith(':tough') ? 'tough' : 'match';
+    const id = entry.replace(/:(tough|match)$/, '');
+    out.push({ name: `npc-${id.replace('npc:', '')}`, kind: 'npc', rule: null, npc: { id, type, quirk: false } });
+  }
   for (const [id, type] of NPC_QUIRK_ROWS[tower] ?? []) {
     const short = id.replace('npc:', '');
     out.push({ name: `npc-${short}-base`, kind: 'npc', rule: null, npc: { id, type, quirk: false } });
@@ -115,6 +125,11 @@ function setupFor(tower: TowerId, row: Row, g: number): StoryMatchSetup | null {
   return storyMatchSetup(at, record);
 }
 
+/** HOUSE_CARD_RULES (`MOD-E012=1,MOD-B001=1`): older card rules for every game. Missing: today's. */
+const CARD_RULES: RulesVersions | undefined = process.env.HOUSE_CARD_RULES
+  ? Object.fromEntries(process.env.HOUSE_CARD_RULES.split(',').map(pair => { const [card, version] = pair.split('='); return [card, Number(version)]; }))
+  : undefined;
+
 /** Umbrella on Viktor's most valuable attacked piece (worth 3 or more), once a match. */
 function napkinPlay(state: GameState, viktor: Color): GameState | null {
   if (napkinBlocker(state)) return null;
@@ -132,8 +147,8 @@ function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
   const boons = boss ? [] : [{ id: MATCH_BOONS.picnicBlanket }, { id: MATCH_BOONS.pawnHelmet, target: 'e2' as const }];
   const relics = { [viktor]: [...setup.relics], ...(setup.opponentRelics?.length ? { [viktor === 'white' ? 'black' : 'white']: [...setup.opponentRelics] } : {}) };
   let state = viktor === 'white'
-    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), undefined, { white: boons })
-    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), undefined, { black: boons });
+    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), CARD_RULES, { white: boons })
+    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), CARD_RULES, { black: boons });
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
   const slip = setup.npc.bot === 'magnus' && process.env.HOUSE_MAGNUS_SLIP !== undefined ? Number(process.env.HOUSE_MAGNUS_SLIP) : setup.npc.slip;
