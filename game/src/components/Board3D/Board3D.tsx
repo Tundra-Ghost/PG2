@@ -646,6 +646,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       view: () => ({ ...cur }),
       renders: () => renders,
       animating: () => flatScene.isAnimating(),
+      // For the contrast check (game/scripts/board3d-contrast-check.cjs), which renders the scene itself.
+      renderer,
+      scene,
+      camera,
+      labelObjects: () => labelMeshes,
       /** Each visible label's box on screen, for the contrast check. */
       labels: () => {
         const r = renderer.domElement.getBoundingClientRect();
