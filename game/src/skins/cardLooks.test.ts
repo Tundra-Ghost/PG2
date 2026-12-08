@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, MODIFIER_IDS, stylesFor, type Color, type GameState } from '@pigeon-chess/game-core';
-import { cardLooks, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_HOP_LOOK, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
+import { cardLooks, GOLD_LOOK, GOLD_MASTERY, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_HOP_LOOK, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
 import { previewLook } from '../components/Scrapbook/StylePreview';
 
 function withCards(cards: [string, Color | null][]): GameState {
@@ -37,6 +37,44 @@ describe('cardLooks', () => {
     expect(cardLooks(state, styles, 'white').cloak).toBe('smoke');
     expect(cardLooks(state, styles, 'black').cloak).toBeUndefined();
     expect(cardLooks(state, styles, null).cloak).toBeUndefined();
+  });
+
+  it('turns a Style gold at Mastery 5 of the side whose Style shows', () => {
+    const state = withCards([[MODIFIER_IDS.floorIsLava, 'black'], [MODIFIER_IDS.minesweeper, 'white'], [MODIFIER_IDS.yeet, 'white'], [MODIFIER_IDS.hatofulGambit, 'black'], [MODIFIER_IDS.invisibilityCloak, 'white']]);
+    const styles = {
+      white: { [MODIFIER_IDS.minesweeper]: 'style:mines_flowers', [MODIFIER_IDS.yeet]: 'style:yeet_barge', [MODIFIER_IDS.invisibilityCloak]: 'style:cloak_shimmer' },
+      black: { [MODIFIER_IDS.floorIsLava]: 'style:lava_cold', [MODIFIER_IDS.hatofulGambit]: 'style:hatoful_wood' },
+    };
+    const mastery = {
+      white: { [MODIFIER_IDS.minesweeper]: GOLD_MASTERY, [MODIFIER_IDS.yeet]: GOLD_MASTERY - 1, [MODIFIER_IDS.invisibilityCloak]: GOLD_MASTERY, [MODIFIER_IDS.floorIsLava]: GOLD_MASTERY },
+      black: { [MODIFIER_IDS.floorIsLava]: GOLD_MASTERY - 1, [MODIFIER_IDS.hatofulGambit]: GOLD_MASTERY },
+    };
+    const looks = cardLooks(state, styles, 'white', mastery);
+    // Lava shows black's Style, and black's Lava is not at Mastery 5 (white's level does not count).
+    expect(looks.gold).toEqual({ mines: true, pigeons: { black: true }, cloak: true });
+    // The cloak's gold, like its Style, is only for its owner.
+    expect(cardLooks(state, styles, 'black', mastery).gold).toEqual({ mines: true, pigeons: { black: true } });
+  });
+
+  it('never turns gold without a Style, or without Mastery', () => {
+    const state = withCards([[MODIFIER_IDS.floorIsLava, 'white']]);
+    const top = { white: { [MODIFIER_IDS.floorIsLava]: 10 } };
+    expect(cardLooks(state, { white: {} }, 'white', top).gold).toBeUndefined();
+    expect(cardLooks(state, { white: { [MODIFIER_IDS.floorIsLava]: 'style:lava_magma' } }, 'white').gold).toBeUndefined();
+    expect(cardLooks(state, { white: { [MODIFIER_IDS.floorIsLava]: 'style:lava_magma' } }, 'white', top).gold).toEqual({ lava: true });
+  });
+
+  it('keeps gold off cyan, teal and the no-Style yellow hop ring, on a dark edge', () => {
+    expect(GOLD_LOOK.gold).not.toBe(PIGEON_HOP_LOOK.ring);
+    const lum = (h: string) => {
+      const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    };
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+    expect(ratio(GOLD_LOOK.gold, GOLD_LOOK.edge)).toBeGreaterThanOrEqual(4.5);
+    // Harbour squares: the dark edge carries the 3:1 against both.
+    expect(ratio(GOLD_LOOK.edge, '#e3eaf3')).toBeGreaterThanOrEqual(3);
+    expect(ratio(GOLD_LOOK.edge, '#7d9cc2')).toBeGreaterThanOrEqual(3);
   });
 
   it('shows nothing for cards not in play or with no Style', () => {

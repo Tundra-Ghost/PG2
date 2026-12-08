@@ -239,6 +239,7 @@ interface SavedRoom {
   challenge?: boolean;
   /** Missing in saves from before replays: those games get none. */
   log?: ReplayAction[];
+  clockLog?: Room['clockLog'];
   startedAt?: number;
   replayId?: string;
   thinkMs?: Room['thinkMs'];
@@ -290,6 +291,7 @@ export class FileStore implements RoomStore {
           achievementsRecorded: saved.achievementsRecorded === true,
           ...(saved.challenge ? { challenge: true } : {}),
           ...(Array.isArray(saved.log) ? { log: saved.log } : {}),
+          ...(Array.isArray(saved.clockLog) ? { clockLog: saved.clockLog } : {}),
           ...(typeof saved.startedAt === 'number' ? { startedAt: saved.startedAt } : {}),
           ...(typeof saved.replayId === 'string' ? { replayId: saved.replayId } : {}),
           ...(saved.thinkMs && typeof saved.thinkMs === 'object' ? { thinkMs: saved.thinkMs } : {}),
@@ -342,6 +344,7 @@ export class FileStore implements RoomStore {
       achievementsRecorded: room.achievementsRecorded === true,
       ...(room.challenge ? { challenge: true } : {}),
       log: room.log,
+      ...(room.clockLog ? { clockLog: room.clockLog } : {}),
       startedAt: room.startedAt,
       replayId: room.replayId,
       ...(room.thinkMs ? { thinkMs: room.thinkMs } : {}),

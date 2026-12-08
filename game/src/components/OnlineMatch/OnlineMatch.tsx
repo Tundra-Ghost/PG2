@@ -632,6 +632,7 @@ export default function OnlineMatch({
                   showCoordinates={settings.showCoordinates}
                   skins={boardSkins}
                   cardStyles={roomStyles}
+                  cardMastery={roomMastery}
                 />
               </div>
             </div>

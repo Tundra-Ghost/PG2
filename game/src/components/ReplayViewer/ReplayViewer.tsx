@@ -6,7 +6,8 @@ import { replaySkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { reportReplayWatched } from '../../achievements';
 import { countStat } from '../../online/stats';
-import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
+import { REPLAY_SPEEDS, buildReplayView, clockAt, resultLine } from '../../replayView';
+import { formatClock } from '../../gameCoreLite';
 import { shareReplay } from '../../replayList';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import styles from './ReplayViewer.module.css';
@@ -127,6 +128,8 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   const end = view.frames[last];
   const top = other(orientation);
   const atEnd = frame >= last;
+  // Timed games keep each side's clock after every action; older replays have none.
+  const clocks = clockAt(record, frame);
 
   const press = (fn: () => void) => () => {
     playClick();
@@ -152,7 +155,10 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
 
       <div className={styles.layout}>
         <section className={styles.boardSide} aria-label="Board">
-          <p className={styles.playerTop}>{record.players[top]}</p>
+          <p className={styles.playerTop}>
+            {record.players[top]}
+            {clocks && <span className={styles.clock}><span className={styles.srOnly}>, clock </span>{formatClock(clocks[top])}</span>}
+          </p>
           <div className={styles.boardBox}>
             <Board
               state={state}
@@ -166,7 +172,10 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
               skins={skins}
             />
           </div>
-          <p className={styles.playerBottom}>{record.players[orientation]}</p>
+          <p className={styles.playerBottom}>
+            {record.players[orientation]}
+            {clocks && <span className={styles.clock}><span className={styles.srOnly}>, clock </span>{formatClock(clocks[orientation])}</span>}
+          </p>
 
           <div className={styles.caption} aria-live="polite">
             {current ? (

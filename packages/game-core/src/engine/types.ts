@@ -103,6 +103,8 @@ export interface Barrier {
   kind: 'wall' | 'flock' | 'hedge' | 'crayon' | 'ghost';
   /** The side that built a wall. Flocks belong to nobody. */
   owner?: Color;
+  /** 2v1: the friend who built a wall, so its events count for that friend only. */
+  seat?: Seat;
   /** The barrier lifts at the start of the turn with this turnNumber. */
   until: number;
 }

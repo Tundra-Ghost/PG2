@@ -322,3 +322,13 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Each side's clock beside its name, for timed games. */
+.clock {
+  margin-left: 0.6rem;
+  padding: 0.05rem 0.45rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
