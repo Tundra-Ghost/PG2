@@ -1,5 +1,6 @@
 import type { ModifierDefinition } from '../types';
 import type { GameState, Move, Piece, Square } from '../../engine/types';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { appendGameEvent, applyMoveInternal, buildMove, cloneState, isPromotionMove } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
@@ -49,6 +50,11 @@ export const bandersnatchDef: ModifierDefinition = {
     if (isPromotionMove(state, from, to)) mirrored.promotion = 'queen';
     const captured = state.pieces.get(to);
     const after = applyMoveInternal(cloneState(state), mirrored);
+    // Version 2: the mirrored move is part of the same move, so it does not tick
+    // the 50-move clock again. It still resets it if it takes a piece or pushes a pawn.
+    if (rulesVersion(state, ID) >= 2 && after.flags.halfMoveClock !== 0) {
+      after.flags.halfMoveClock = state.flags.halfMoveClock;
+    }
     if (isInCheck(after, twin.color)) return state;
     const what = captured ? `takes the ${label(captured)} on ${to}` : `moves to ${to}`;
     return appendGameEvent(after, {
