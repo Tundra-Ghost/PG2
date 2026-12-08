@@ -52,6 +52,14 @@ const MATE_MS = 520;
 const MATE_ANGLE = -90;
 /** Promotion: the new piece pops up in a gold flash. */
 const PROMOTE_MS = 300;
+/**
+ * 3D board: how high a piece is off its square, in board pixels, kept apart
+ * from its y. The flat board draws a hop by moving y up the screen; the 3D
+ * board adds this back to find the square and stands the piece this high.
+ */
+export const LIFT_KEY = 'lift3d';
+/** 3D board: a Knight jumps in a low arc (the flat board just slides it), as high as this share of a square. */
+const KNIGHT_ARC = 0.3;
 
 interface Theme {
   frame: number;
@@ -862,7 +870,7 @@ export class BoardScene extends Phaser.Scene {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
           this.noteSquare(sprite, index);
-          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, movesWithHop(view));
+          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, movesWithHop(view), shown === 'knight');
         }
         // A hopping Pigeon's perch waits for it to land (hopSprite shows it). Reduce Motion never hops, so it shows at once.
         if (perch && this.hops.has(sprite)) {
@@ -937,6 +945,7 @@ export class BoardScene extends Phaser.Scene {
           if (bird.getData('to') !== to) {
             bird.setData('to', to);
             this.tweens.killTweensOf(bird);
+            bird.setData(LIFT_KEY, 0);
             bird.setAlpha(1);
             if (this.calm) bird.setPosition(bx, by);
             else if (mount && this.hops.has(mount)) this.rideHop(bird, mount, bx - cx, by - cy);
@@ -1084,6 +1093,7 @@ export class BoardScene extends Phaser.Scene {
   /** Gerald flies off: he rises and fades, the reverse of his landing. */
   private removeGerald(bird: Phaser.GameObjects.Image) {
     this.tweens.killTweensOf(bird);
+    bird.setData(LIFT_KEY, 0);
     if (this.calm) {
       bird.destroy();
       return;
@@ -1319,7 +1329,7 @@ export class BoardScene extends Phaser.Scene {
    * promoting) shows when the piece lands, not before it sets off.
    */
   /** `fromSquare` is false after a drag: the sprite already sits where it was dropped, not where it took off. */
-  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, side: SideSkin, fromSquare = true, hop = false) {
+  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, side: SideSkin, fromSquare = true, hop = false, arc = false) {
     // A redraw while a Pigeon is mid-hop to this same square lets the hop finish: restarting it would jump twice.
     const flying = this.hops.get(sprite);
     if (flying && flying.x === x && flying.y === y && flying.texture === texture && !this.calm) return;
@@ -1359,13 +1369,17 @@ export class BoardScene extends Phaser.Scene {
       });
       return;
     }
+    // 3D board only: a Knight's glide rises and falls. The flat board never reads the lift.
+    const arcHeight = arc && fromSquare ? CELL * KNIGHT_ARC : 0;
     this.tweens.add({
       targets: sprite,
       x,
       y,
       duration: MOVE_MS,
       ease: 'Quad.easeOut',
+      onUpdate: arcHeight ? tween => sprite.setData(LIFT_KEY, Math.sin(Math.PI * tween.progress) * arcHeight) : undefined,
       onComplete: () => {
+        sprite.setData(LIFT_KEY, 0);
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
@@ -1399,6 +1413,7 @@ export class BoardScene extends Phaser.Scene {
         const t = tween.getValue() ?? 0;
         const k = ease(t);
         const lift = Math.sin(Math.PI * t);
+        sprite.setData(LIFT_KEY, lift * height);
         sprite.setPosition(fromX + (x - fromX) * k, fromY + (y - fromY) * k - lift * height);
         sprite.setScale(sx * (1 + 0.1 * lift), sy * (1 + 0.1 * lift));
       },
@@ -1407,6 +1422,7 @@ export class BoardScene extends Phaser.Scene {
         const perch = this.perchWaits.get(sprite);
         this.perchWaits.delete(sprite);
         if (!sprite.active) return;
+        sprite.setData(LIFT_KEY, 0);
         sprite.setPosition(x, y).setScale(sx, sy);
         // Land first (a new look is sized there), then squash from that size.
         landed();
@@ -1440,10 +1456,12 @@ export class BoardScene extends Phaser.Scene {
       alpha: 1,
       duration: HOP_MS,
       onUpdate: () => {
-        if (!seat.active || !this.hops.has(seat)) bird.setPosition(bx, by);
+        const riding = seat.active && this.hops.has(seat);
+        bird.setData(LIFT_KEY, riding ? (seat.getData(LIFT_KEY) ?? 0) : 0);
+        if (!riding) bird.setPosition(bx, by);
         else bird.setPosition(seat.x + dx, seat.y + dy);
       },
-      onComplete: () => bird.setPosition(bx, by),
+      onComplete: () => bird.setData(LIFT_KEY, 0).setPosition(bx, by),
     });
   }
 
@@ -1455,6 +1473,7 @@ export class BoardScene extends Phaser.Scene {
   /** Stops a sprite's tweens, its hop included (a hop tweens a counter, not the sprite). */
   private stopTweens(sprite: Phaser.GameObjects.Image) {
     this.tweens.killTweensOf(sprite);
+    sprite.setData(LIFT_KEY, 0);
     const hop = this.hops.get(sprite);
     if (hop) {
       hop.tween.remove();
@@ -1829,6 +1848,7 @@ export class BoardScene extends Phaser.Scene {
         const bird = this.geraldSprites.get(piece.id);
         if (bird) {
           this.tweens.killTweensOf(bird);
+          bird.setData(LIFT_KEY, 0);
           bird.setAlpha(1);
           const x = cx - CELL / 2;
           const y = cy - CELL / 2;

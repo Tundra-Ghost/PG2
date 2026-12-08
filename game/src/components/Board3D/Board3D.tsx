@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import * as THREE from 'three';
 import type { SquareView } from '../Board/boardView';
 import { passedThreshold } from '../Board/drag';
-import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
+import { BoardScene, CELL, LIFT_KEY } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
@@ -208,16 +208,22 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         const flipX = img.flipX ? -1 : 1;
         map.repeat.set((frame.cutWidth / w) * flipX, frame.cutHeight / h);
         map.offset.set(frame.cutX / w + (img.flipX ? frame.cutWidth / w : 0), 1 - (frame.cutY + frame.cutHeight) / h);
-        const at = sceneToGround(img.x, img.y, files, ranks, CELL);
+        // A hop lifts the flat sprite up the screen; take that back off to find its
+        // square, and stand it that high instead (a hop rises, it does not slide away).
+        const lift = Math.max(0, Number(img.getData(LIFT_KEY)) || 0) / CELL;
+        const at = sceneToGround(img.x, img.y + lift * CELL, files, ranks, CELL);
         const held = img.depth >= HELD_DEPTH;
-        sprite.position.set(at.x, held ? HELD_Y : 0, at.z);
+        sprite.position.set(at.x, held ? HELD_Y : lift, at.z);
         sprite.scale.set(img.displayWidth / CELL, img.displayHeight / CELL, 1);
         sprite.material.rotation = -img.rotation;
         sprite.material.opacity = img.alpha;
         sprite.visible = img.visible && img.alpha > 0.01;
-        print += `${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
+        print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
         shadow.position.set(at.x, 0.003, at.z);
+        // The shadow stays on the table and shrinks as the piece rises.
+        const shrink = 1 / (1 + lift * 1.6);
+        shadow.scale.set(shrink, shrink, 1);
         shadow.visible = sprite.visible;
       }
       for (const [img, stand] of stands) {
