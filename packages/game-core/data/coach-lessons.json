@@ -2776,7 +2776,7 @@
           "praise": "The rook could not see past your knight. The knight on d4 was yours."
         },
         {
-          "fen": "8/2k3pp/8/r4n2/2P5/2N5/6PP/5RK1 w - -",
+          "fen": "8/6pp/1k6/r4n2/2P5/2N5/6PP/5RK1 w - -",
           "lines": [
             "Puzzle. Chick's rook guards the knight along the row. Cut it off."
           ],
@@ -2795,10 +2795,13 @@
           "maxMoves": 2,
           "wrongLine": "Knight to d5 with check. It stands on the rook's row, and your pawn guards it.",
           "replies": [
-            "c7d6"
+            "b6b7"
           ],
           "hint": "c3",
-          "praise": "Blocked with check. The knight on f5 had no guard."
+          "praise": "Blocked with check. The knight on f5 had no guard.",
+          "wrong": {
+            "c3b5": "That blocks the row too, but it is not check. Chick moves the knight away. Block with check."
+          }
         }
       ]
     },
@@ -2814,7 +2817,7 @@
           "fen": "1Q1r2k1/3q1ppp/8/8/8/8/5PPP/3R2K1 w - -",
           "lines": [
             "Your rook on d1 looks up the file at Chick's Queen. Behind her is d8.",
-            "Take the rook on d8 with your Queen. If Chick's Queen takes back, she leaves the file, and your rook sees d8."
+            "Take the rook on d8 with your Queen. If Chick's Queen takes back, she steps off d7, and your rook sees all the way to d8."
           ],
           "points": [
             [
@@ -2840,7 +2843,7 @@
           "strict": true,
           "maxMoves": 2,
           "wrong": {
-            "d1d7": "That wins the Queen. But there is mate: take on d8 with your Queen first."
+            "d1d7": "That only trades Queens: Chick's rook takes yours on b8. There is mate: take on d8 with your Queen first."
           },
           "wrongLine": "Queen takes the rook on d8 with check. Then your rook mates on the same square.",
           "replies": [
@@ -2919,7 +2922,6 @@
           "wrong": {
             "b4b5": "That is check, and Chick's King gets a free move. Make a quiet pawn move instead.",
             "e5d4": "Keep your King on e5. It holds the squares next to the pawn.",
-            "e5e4": "Keep your King on e5. It holds the squares next to the pawn.",
             "e5f4": "Keep your King on e5. It holds the squares next to the pawn.",
             "e5f5": "Keep your King on e5. It holds the squares next to the pawn.",
             "e5f6": "Keep your King on e5. It holds the squares next to the pawn.",
@@ -2953,7 +2955,6 @@
           "wrong": {
             "g4g5": "That is check, and Chick's King gets a free move. Make a quiet pawn move instead.",
             "d5c4": "Keep your King on d5. It holds the squares next to the pawn.",
-            "d5d4": "Keep your King on d5. It holds the squares next to the pawn.",
             "d5c5": "Keep your King on d5. It holds the squares next to the pawn.",
             "d5c6": "Keep your King on d5. It holds the squares next to the pawn.",
             "d5d6": "Keep your King on d5. It holds the squares next to the pawn.",

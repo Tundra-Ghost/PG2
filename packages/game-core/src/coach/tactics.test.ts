@@ -377,6 +377,34 @@ describe('Tactics: the key ideas hold', () => {
     }
   });
 
+  it('T16 puzzle: blocking on b5 is not check, so Chick saves the knight; it gets its own line', () => {
+    const stage = lesson('T16').stages[1];
+    const run = startStage(stage);
+    const block = playAction(run.state, parseAction(run.state, 'c3b5')!)!;
+    expect(chessEngine.isInCheck(block, 'black')).toBe(false);
+    expect(sideMoves(block).some(text => text.startsWith('f5'))).toBe(true);
+    const verdict = play(stage, run, 'c3b5');
+    expect(verdict.kind === 'wrong' && verdict.line).toMatch(/not check/);
+  });
+
+  it('T17: taking the Queen with the rook only trades Queens, so it gets its own line', () => {
+    const stage = lesson('T17').stages[0];
+    const run = startStage(stage);
+    const grab = playAction(run.state, parseAction(run.state, 'd1d7')!)!;
+    expect(sideMoves(grab)).toContain('d8b8');
+    const verdict = play(stage, run, 'd1d7');
+    expect(verdict.kind === 'wrong' && verdict.line).toMatch(/trades Queens/);
+  });
+
+  it('every wrong-move line names a legal move', () => {
+    for (const lesson of tactics) {
+      for (const stage of lesson.stages) {
+        const moves = sideMoves(startStage(stage).state);
+        for (const move of Object.keys(stage.wrong ?? {})) expect(moves, `${lesson.id}: ${move}`).toContain(move);
+      }
+    }
+  });
+
   it('T17: after the Queen takes with check, every answer loses to mate in one', () => {
     for (const [index, first, rook] of [[0, 'b8d8', 'd1d8'], [1, 'c6a8', 'a1a8']] as const) {
       const run = startStage(lesson('T17').stages[index]);
