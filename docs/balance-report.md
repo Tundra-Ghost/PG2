@@ -277,7 +277,7 @@ Seeds 1000 onward (1000 to 1399 at depth 1, 1000 to 1059 at depth 2). Each cell:
 |---|---|---|---|---|---|
 | Warm Up (6 to 5) | YEET (C009) | 8% to 8%, 0 changed | 7% to 7%, 1 | 57% to 57%, 0 | 0 / 0.5 / 0.15 |
 | Short Chain (8 to 7) | GET OVER HERE! (C011) | 6% to 6%, 0 | 0% to 0%, 0 | 46% to 46%, 0 | 0 / 0.6 / 0.08 |
-| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | 57% to 57%, 0 | n/a |
+| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | ~~13% to 13%, 0~~ rerun 8 Dec: 13% to 13%, 4 | (no ability) | ~~57% to 57%, 0~~ rerun 8 Dec: 53% to 58%, 3 | n/a |
 | Slow Motion (8 to 7) | Bullet Time (C016) | 11% to 11%, 0 | 2% to 2%, 0 | 67% to 65%, 9 | 1.9 / 2.0 / 2.8 to 3.0 |
 | Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | 61% to 58%, 9 | 0.2 / 17 to 22 / 4.5 to 4.7 |
 | Fresh Loaf (6 to 5) | Wonderbread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | 51% to 52%, 38 (260 games) | 0.03 / 26 to 27 / 7 to 9 |
@@ -289,7 +289,7 @@ Seeds 1000 onward (1000 to 1399 at depth 1, 1000 to 1059 at depth 2). Each cell:
 - **No Trinket moves its card by more than 5 points.** In normal bot play at most 1 game in 400 changed result at depth 1. At depth 2, Slow Motion and Quick Change each changed 9 games in 60 but moved their card down 2 and 3 points (noise, and the wrong way). Fresh Loaf showed +5.4 points on the first 60 games (49% to 54%), so it got 200 more on seeds 2000 to 2199: over all 260 it is 50.8% to 51.9%, +1 point. None is flagged for the 5-point rule.
 - **Quick Change under eager play.** When the bot swaps every time it can (17 to 22 swaps a game), Quick Change changed 92 games in 400 and moved the score by 5 points (win rate 0% to 3%). That player is not real: it throws away its moves and loses almost every game. But it shows Quick Change is the one Trinket that bites when the ability is spammed, because Freaky Friday has many piece pairs to swap. Watch it in playtests.
 - **Why so little.** A cooldown only matters when the player wants the ability again before it is ready. At depth 1 bots use these abilities 0 to 2 times a game, so the wait almost never binds. At depth 2 Wonderbread is used 7 to 9 times and Freaky Friday about 4.5, and still nothing moved more than noise. A one-step cooldown gives at most 14% (8 to 7) to 25% (5 to 4) more uses even for a player who fires every time it is ready. Running Start is the biggest relative step.
-- **Long Cloak.** Two more rounds of hiding changed no game. Most likely the cloak has already ended by then (the piece captured or gave check).
+- **Long Cloak.** *Void, rerun 8 Dec.* The 3 Dec run never gave the cloak its 2 extra rounds: the harness put relics on after the cards started, and the cloak reads its length when it starts. Fixed rerun, same seeds: depth 1, 4 games changed in 400 (13% both); depth 2, 3 changed in 60 (53% to 58%, inside the noise of 60 games). Still small. The depth-2 base reads 53% now, not 57%, because the game has changed since 3 Dec.
 - **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 the pairs sit at 46 to 63%, the same with or without the Trinket. **Bullet Time (67%), Leap Of Faith (63%) are above 60% at depth 2 with or without their Trinket, and Freaky Friday is 61% (58% with Quick Change)**: flagged, but as base-card questions for the card table (60 games is a small sample), not Trinket ones.
 - **The bot is the limit.** The bots cannot show what a skilled human gets from a shorter cooldown. A playtest with the Trinkets on is the next real check.
 
@@ -912,7 +912,7 @@ Two harness changes, then rechecks. Raw rows: [balance/curse-spend-and-quirk-bot
 - *Carrier Pigeon:* when a hop is announced, move it to a square no enemy attacks, nearest the centre, if that beats the announced square. Used 4.2 times a game.
 - *Tailor's Choice:* cloak a bishop, king side first (else a knight, else a rook).
 
-The harness now uses the real built Quirks (`LAUNCH_RELICS`), not the 4 Dec copies. Relics now go on before the cards start, as the server does. Base rows are unchanged: Minesweeper 48%, Hatoful Gambit 45% and Invisibility Cloak 53% match the 4 Dec run game for game.
+The harness now uses the real built Quirks (`LAUNCH_RELICS`), not the 4 Dec copies. Relics now go on before the cards start, as the server does. This fixes one old result: the 3 Dec Long Cloak Trinket row never got its extra rounds. It is rerun and corrected in "Trinkets and Mastery" (still a small effect). Base rows are unchanged: Minesweeper 48%, Hatoful Gambit 45% and Invisibility Cloak 53% match the 4 Dec run game for game.
 
 **Setup.** 1v1: Pigeon depth 2 on both sides, cost-aware, cap 160 moves, card side alternating, seeds 6000 to 6319 (320 games a row). 2v1: the repeatable proxy of 2026-12-07 (depth 2, friends on the bot's search, bot slip 20%), seeds 1 to 100.
 
