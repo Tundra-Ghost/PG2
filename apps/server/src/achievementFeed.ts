@@ -32,20 +32,68 @@ export function achievementFeedFrom(env: Record<string, string | undefined>): st
 
 export type FeedPoster = (url: string, body: unknown) => Promise<void>;
 
-/** Posts JSON to the webhook. Errors are logged, never thrown. */
-export const postToWebhook: FeedPoster = async (url, body) => {
+/** Tries per feed line: the first post and up to two retries. */
+export const FEED_MAX_TRIES = 3;
+/** Longest wait before a retry, whatever Discord asks: a line later than this is not worth holding. */
+export const FEED_MAX_WAIT_MS = 60_000;
+/** Wait before a retry after a server error or a network failure, doubled each time. */
+const FEED_BACKOFF_MS = 1_000;
+
+/** How long Discord asks us to wait, in ms: `retry_after` (seconds) in the body, else the Retry-After header. */
+async function retryAfterMs(res: Response): Promise<number | null> {
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) console.error('achievement feed post failed', res.status);
-  } catch (error) {
-    console.error('achievement feed post failed', error);
+    const body = (await res.clone().json()) as { retry_after?: unknown } | null;
+    if (typeof body?.retry_after === 'number' && Number.isFinite(body.retry_after) && body.retry_after >= 0) return body.retry_after * 1000;
+  } catch {
+    // Not JSON: fall back to the header.
   }
-};
+  const header = Number(res.headers.get('retry-after'));
+  return Number.isFinite(header) && header >= 0 ? header * 1000 : null;
+}
+
+/** Waits without keeping the server process alive. */
+const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms).unref?.());
+
+/**
+ * Posts JSON to the webhook. A rate limit (429) is retried after Discord's
+ * `retry_after`, a server error or network failure after a short backoff, up to
+ * FEED_MAX_TRIES tries in all. Errors are logged, never thrown. Callers never
+ * await it on a game's path, so waiting never holds up a game.
+ */
+export function makeWebhookPoster(deps: { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}): FeedPoster {
+  const send = deps.fetch ?? fetch;
+  const wait = deps.sleep ?? sleep;
+  return async (url, body) => {
+    const payload = JSON.stringify(body);
+    for (let attempt = 1; attempt <= FEED_MAX_TRIES; attempt++) {
+      let delay: number | null = null;
+      try {
+        const res = await send(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: payload,
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (res.ok) return;
+        if (res.status === 429) delay = (await retryAfterMs(res)) ?? FEED_BACKOFF_MS * 2 ** (attempt - 1);
+        else if (res.status >= 500) delay = FEED_BACKOFF_MS * 2 ** (attempt - 1);
+        else {
+          // Another 4xx (a bad or deleted webhook): retrying would only fail again.
+          console.error('achievement feed post failed', res.status);
+          return;
+        }
+        if (attempt === FEED_MAX_TRIES) console.error('achievement feed post failed', res.status, `after ${FEED_MAX_TRIES} tries`);
+      } catch (error) {
+        delay = FEED_BACKOFF_MS * 2 ** (attempt - 1);
+        if (attempt === FEED_MAX_TRIES) console.error('achievement feed post failed', error);
+      }
+      if (attempt < FEED_MAX_TRIES) await wait(Math.min(delay, FEED_MAX_WAIT_MS));
+    }
+  };
+}
+
+/** Posts JSON to the webhook, retrying a rate limit (makeWebhookPoster). */
+export const postToWebhook: FeedPoster = makeWebhookPoster();
 
 const names = new Map(ACHIEVEMENTS.map(def => [def.id, def.name]));
 
