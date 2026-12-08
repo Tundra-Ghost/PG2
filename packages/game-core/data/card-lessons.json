@@ -2315,10 +2315,11 @@
     },
     {
       "card": "MOD-B016",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/8/3n4/8/2N5/8/3Q3K w - -",
+          "fen": "7k/8/8/3n4/8/2N5/8/3R3K w - -",
           "cards": [
             {
               "id": "MOD-B016",
@@ -2326,10 +2327,10 @@
             }
           ],
           "lines": [
-            "Lunch Break is a curse. On your 11th, 21st, 31st move and so on, your rooks and Queen cannot move or use abilities.",
-            "You cannot castle then either. In check, lunch is cancelled. This is your 11th move: the Queen is at lunch. Take the knight."
+            "Lunch Break is a curse. On your 11th, 21st, 31st move and so on, your rooks cannot move. Your Queen keeps working.",
+            "No rook abilities, no castling. In check, lunch is cancelled. This is your 11th move: the rook is at lunch. Take the knight."
           ],
-          "goalText": "Take the knight on d5. The Queen is at lunch.",
+          "goalText": "Take the knight on d5. The rook is at lunch.",
           "goals": [
             {
               "type": "capture",
@@ -2340,13 +2341,13 @@
             "c3d5"
           ],
           "hint": "c3",
-          "wrongLine": "The Queen will not move today. Use your knight.",
-          "praise": "The knight works through lunch. The Queen is back next move.",
+          "wrongLine": "The rook will not move today. Use your knight.",
+          "praise": "The knight works through lunch. The rook is back next move.",
           "round": 11,
           "maxMoves": 1
         }
       ],
-      "done": "That is Lunch Break. Plan the 11th move without your heavy pieces."
+      "done": "That is Lunch Break. Plan the 11th move without your rooks."
     },
     {
       "card": "MOD-A017",
@@ -3147,6 +3148,7 @@
     },
     {
       "card": "MOD-B006",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -3158,7 +3160,7 @@
             }
           ],
           "lines": [
-            "They Were The Traitor is a curse. Chick has it here. A marked piece of Chick's defects at the start of Chick's next turn.",
+            "They Were The Traitor is a curse. Chick has it here. Chick's marked knight or bishop defects at the start of Chick's next turn.",
             "Chick's knight on c6 is marked. Push your pawn, then use your new knight to take the bishop."
           ],
           "goalText": "Wait for the traitor, then take the bishop with it.",
@@ -3201,6 +3203,7 @@
     },
     {
       "card": "MOD-B010",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -3212,8 +3215,8 @@
             }
           ],
           "lines": [
-            "Main Character Syndrome is a curse. After 3 of your moves without a Queen move, your 4th must be a Queen move.",
-            "Her ability counts. In check, or if she cannot move, any move goes. This is that 4th move. Move your Queen to the star."
+            "Main Character Syndrome is a curse. After 2 of your moves without a Queen move, your 3rd must be a Queen move.",
+            "Her ability counts. In check, or if she cannot move, any move goes. This is that 3rd move. Move your Queen to the star."
           ],
           "goalText": "Move the Queen to d4.",
           "goals": [
@@ -3229,7 +3232,7 @@
           "hint": "d1",
           "wrongLine": "She needs attention. Only a Queen move is allowed now.",
           "praise": "All eyes on her. The count starts again.",
-          "round": 4,
+          "round": 3,
           "maxMoves": 1
         }
       ],

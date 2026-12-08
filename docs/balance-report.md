@@ -1331,6 +1331,22 @@ Everyone Has A Price (62% at 5) holds at 5: at 6, The Pigeon Who Was There would
 
 A dearer Swipe is drafted less by the friends, so they dip; 100 games swing about 10 points.
 
+### Phase 2 rechecks: curses
+
+The four approved curse changes, checked once with the real code. Same setup as the sweep: depth 2, cost-aware, curses spend their points (`LAUNCH_SPEND=1`), cap 160 plies, card side alternating, seeds 7000 to 7159 (160 games). Win rate is W/(W+L). Raw: [balance/phase2-curses-2026-12-08.json](balance/phase2-curses-2026-12-08.json).
+
+| Card | Change | Cost | W-L-D | Win rate | Sweep | Result |
+|---|---|---|---|---|---|---|
+| Lunch Break (B016) | Rules v2: only the rooks (and rook stand-ins) go to lunch; the Queen keeps working | -2 | 60-80-20 | **43% ±8** | 32% | In band. Harness test copy read 43%. |
+| They Were The Traitor (B006) | Rules v2: the traitor is a knight, bishop or other light piece, never the Queen, a rook or the Bodyguard; a pawn only if none is left | -3 | 62-75-23 | **45% ±8** | 34% | In band. Harness test copy read 44%. Rerun after the Bodyguard was excluded: the same 160 results (the owner bought The Bodyguard in 7 games; no game changed). |
+| Main Character Syndrome (B010) | Rules v2: the Queen must move every 3 of your moves (was 4) | -1 | 70-64-26 | **52% ±8** | 70% | In band. Harness test copy read 52%. |
+| Peer Pressure (B019) | Cost -2 to -3, no rule change | -3 | 56-88-16 | **39% ±8** | 37% | Still below the band; on the manager's watch list. -3 is the curse table's floor. |
+
+White and Black tallies (W-L-D): Lunch Break 31-39-10 / 29-41-10; Traitor 26-40-14 / 36-35-9; Main Character Syndrome 27-36-17 / 43-28-9; Peer Pressure 30-40-10 / 26-48-6.
+
+- **Peer Pressure:** one point of cost moved it about 2 points (37% to 39%), inside the noise. The bot plays into forced pawn captures it does not see coming; a rule change would be the next step if real-player data agrees.
+- Old games replay these three rule changes under rules version 1 (`docs/replays.md`). Story needs no legacy costs: no cost went up.
+
 ### Phase 2 rechecks: costs
 
 Cost changes only, no rule changes, manager approved. Same setup as the sweep (depth 2, cost-aware, curses spend their points, cap 160 plies, card side alternating), 160 games each. Win rate is W/(W+L).

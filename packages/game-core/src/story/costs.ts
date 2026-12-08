@@ -21,7 +21,7 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * (docs/balance-report.md, "Full 1v1 sweep" and "Phase 1 rechecks") are listed
  * too. A run takes the lower of today's and the old cost, so it always fits
  * the budget it was built under. Curses made cheaper (Imposter Syndrome -1 to
- * -2, Rubber Banding -2 to -3) are not listed: today's lower cost already fits
+ * -2, Rubber Banding and Peer Pressure -2 to -3) are not listed: today's lower cost already fits
  * every old loadout, and curses never appear in cost-matched offers or at a
  * Roost price below 1. The Phase 2 cards made cheaper (Overseas Hire 3 to 1,
  * Hatoful Gambit 5 to 4) are not listed either: a record without costs plays

@@ -6,6 +6,7 @@ import type { GameState, Square } from '../engine/types';
 import './index';
 import { MODIFIER_IDS } from './ids';
 import { TRAITOR_EARLIEST_TURN } from './definitions/traitor';
+import { rulesVersion } from '../engine/rulesVersions';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
 /** Chick at full strength: these tests check what it sees, not its random slips. */
@@ -69,7 +70,7 @@ describe('MOD-E007 Reject Queen, Embrace Knight', () => {
   });
 });
 
-describe('MOD-B006 They Were The Traitor', () => {
+describe('MOD-B006 They Were The Traitor (rules version 1: any non-king piece)', () => {
   function traitorState(): GameState {
     const state = chessEngine.activateDraftModifiers(
       makeEmptyState([
@@ -82,6 +83,8 @@ describe('MOD-B006 They Were The Traitor', () => {
       [{ id: TRAITOR, sourceColor: 'white' }],
     );
     state.flags.castlingRights.white = { kingSide: true, queenSide: false };
+    // Old games (replays, saves, Story proofs) keep version 1, where the Queen and rooks could defect.
+    state.rules = { [TRAITOR]: 1 };
     return state;
   }
 
@@ -188,5 +191,101 @@ describe('MOD-B006 They Were The Traitor', () => {
     state = chessEngine.applyMove(state, move('a8', 'a7', 'black'));
     expect(state.pieces.get('h1')?.color).toBe('black');
     expect(state.flags.castlingRights.white.kingSide).toBe(false);
+  });
+});
+
+describe('MOD-B006 They Were The Traitor (rules version 2: knights and bishops)', () => {
+  function minorState(extra: Array<ReturnType<typeof makePiece>> = []): GameState {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([
+        makePiece('king', 'white', 'e1'),
+        makePiece('queen', 'white', 'd1'),
+        makePiece('rook', 'white', 'a1'),
+        makePiece('rook', 'white', 'h1'),
+        makePiece('king', 'black', 'e8'),
+        makePiece('rook', 'black', 'a8'),
+        ...extra,
+      ]),
+      [{ id: TRAITOR, sourceColor: 'white' }],
+    );
+    state.turnNumber = TRAITOR_EARLIEST_TURN;
+    return state;
+  }
+
+  /** The types marked as traitor over many seeds. */
+  function pickedTypes(state: GameState): Set<string> {
+    const picked = new Set<string>();
+    for (let seed = 1; seed < 300; seed++) {
+      const next = chessEngine.beginTurn({ ...state, prngState: seed });
+      const marked = Array.from(next.pieces.values()).filter(p => p.isTraitor);
+      expect(marked.length).toBeLessThanOrEqual(1);
+      for (const p of marked) picked.add(p.isAmazon ? 'amazon' : p.type);
+    }
+    return picked;
+  }
+
+  it('today\'s games are on version 2', () => {
+    expect(rulesVersion(minorState(), TRAITOR)).toBe(2);
+  });
+
+  it('picks only a knight or a bishop: never the Queen or a rook', () => {
+    const state = minorState([makePiece('knight', 'white', 'b1'), makePiece('bishop', 'white', 'c1'), makePiece('pawn', 'white', 'a2')]);
+    expect([...pickedTypes(state)].sort()).toEqual(['bishop', 'knight']);
+  });
+
+  it('other light pieces count; rook stand-ins, an Amazon and the Bodyguard never do', () => {
+    const state = minorState([
+      makePiece('archbishop', 'white', 'c1'),
+      makePiece('pigeon', 'white', 'b1'),
+      makePiece('camel', 'white', 'f1'),
+      makePiece('elephant', 'white', 'g1'),
+      makePiece('nightrider', 'white', 'a3'),
+      makePiece('chancellor', 'white', 'b2'),
+      makePiece('cannon', 'white', 'c2'),
+      makePiece('grasshopper', 'white', 'f2'),
+      makePiece('bodyguard', 'white', 'g3'),
+      { ...makePiece('queen', 'white', 'g2'), isAmazon: true },
+    ]);
+    expect([...pickedTypes(state)].sort()).toEqual(['archbishop', 'camel', 'elephant', 'nightrider', 'pigeon']);
+  });
+
+  it('The Bodyguard: never the traitor, even when it is the last non-pawn piece; a pawn goes instead', () => {
+    const state = minorState([makePiece('bodyguard', 'white', 'f1'), makePiece('pawn', 'white', 'a2')]);
+    expect([...pickedTypes(state)]).toEqual(['pawn']);
+    const alone = minorState([makePiece('bodyguard', 'white', 'f1')]);
+    expect(pickedTypes(alone).size).toBe(0);
+    // Old games (rules version 1) could still pick it.
+    expect(pickedTypes({ ...alone, rules: { [TRAITOR]: 1 } }).has('bodyguard')).toBe(true);
+  });
+
+  it('with no knight or bishop left, a pawn is picked, still never the Queen or a rook', () => {
+    const state = minorState([makePiece('pawn', 'white', 'a2'), makePiece('pawn', 'white', 'h2')]);
+    expect([...pickedTypes(state)]).toEqual(['pawn']);
+  });
+
+  it('King safety: with only the King, Queen and rooks left, nothing is picked and the search goes on', () => {
+    const state = minorState();
+    expect(pickedTypes(state).size).toBe(0);
+    for (let seed = 1; seed < 50; seed++) {
+      const next = chessEngine.beginTurn({ ...state, prngState: seed });
+      expect(next.pieces.get('e1')).toMatchObject({ type: 'king', color: 'white' });
+      expect(Array.from(next.pieces.values()).filter(p => p.color === 'white')).toHaveLength(4);
+    }
+  });
+
+  it('a warned knight defects on the owner\'s next turn, and the rooks keep their castling rights', () => {
+    const base = minorState([makePiece('knight', 'white', 'b1')]);
+    base.flags.castlingRights.white = { kingSide: true, queenSide: true };
+    let state: GameState | null = null;
+    for (let seed = 1; seed < 400 && !state; seed++) {
+      const next = chessEngine.beginTurn({ ...base, prngState: seed });
+      if (next.pieces.get('b1')?.isTraitor) state = next;
+    }
+    expect(state).not.toBeNull();
+    state = chessEngine.applyMove(state!, move('h1', 'h2', 'white'));
+    state = chessEngine.applyMove(state, move('a8', 'a7', 'black'));
+    expect(state.pieces.get('b1')).toMatchObject({ type: 'knight', color: 'black', isTraitor: false });
+    expect(state.flags.castlingRights.white.queenSide).toBe(true);
+    expect(state.eventHistory[state.eventHistory.length - 1]?.message).toBe("White's knight was The Traitor. 4 pieces remain.");
   });
 });

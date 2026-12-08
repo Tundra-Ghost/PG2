@@ -65,7 +65,7 @@ export const peerPressureDef: ModifierDefinition = {
   id: ID,
   name: 'Peer Pressure',
   category: 'B',
-  pointCost: -2,
+  pointCost: -3,
   curseRating: 2,
   activeFor: 'both',
   draftScope: 'owned',

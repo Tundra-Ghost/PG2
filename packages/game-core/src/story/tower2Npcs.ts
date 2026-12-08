@@ -41,7 +41,7 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:agatha-overdue', name: 'Agatha Overdue', short: 'Agatha', who: 'Head librarian. Collects late fees. Whispers everything.', bot: 'pigeon', depth: 1, slip: 0.1,
-    cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.lunchBreak], gimmick: 'She can take a move back. Her rooks and Queen take lunch.',
+    cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.lunchBreak], gimmick: 'She can take a move back. Her rooks take lunch.',
     intro: [
       line('agatha.1', 'Agatha', '(whispering) "Silence in the reading room, please."'),
       line('agatha.2', 'Viktor', '(whispering) "I have not said anything."'),

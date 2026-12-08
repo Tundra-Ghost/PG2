@@ -15,6 +15,15 @@
 
 ## Change log
 
+**Balance: Phase 2 curses (2026-12-08)**
+- From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: curses".
+- Lunch Break (B016), rules version 2: only the rooks (and the Chancellor, Cannon and Grasshopper, which replaced a rook) go to lunch. The Queen keeps working. Cost stays -2. It read 32%; the harness test and the recheck read 43%.
+- They Were The Traitor (B006), rules version 2: the traitor is a knight, bishop or other light piece (never the Queen, a rook or the Bodyguard); a pawn only if none is left, as before. Fairy pieces: the rook stand-ins (Chancellor, Cannon, Grasshopper), an Amazon and the Bodyguard never defect; the other non-king, non-pawn pieces (Pigeons, the Archbishop, Camels, Elephants, Nightriders, Royal Guards) can. Cost stays -3. It read 34%; the harness test read 44%, the recheck 45%.
+- Main Character Syndrome (B010), rules version 2: the Queen must move at least once every 3 of your moves (was 4). Cost stays -1. It read 70%; the harness test and the recheck read 52%.
+- Peer Pressure (B019): cost -2 to -3. No rule change; curse rating stays 2. It read 37%; 39% at -3. Off the curse pricing table, like Imposter Syndrome and Rubber Banding.
+- Lunch Break and Main Character Syndrome on the same side: the Queen now works through lunch, so a Queen demand on a lunch move binds (only Queen moves).
+- Replays: games played before this change play Lunch Break, They Were The Traitor and Main Character Syndrome under the old rules (rules version 1, `docs/replays.md`). Story runs need no old costs: Peer Pressure got cheaper, and runs use the lower of the old and new cost.
+
 **Balance: Phase 2 costs (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Cost changes only, no rule changes. Rechecks (160 games each): "Phase 2 rechecks: costs".
 - Overseas Hire (E013) 3 to 1 (41%). Hatoful Gambit (E001) 5 to 4 (50%). Wonderbread (C013) 2 to 3 (44%). BOY. (E006) 4 to 5 (57%). Gotta Go Fast (C020) 2 to 4 (46%). Zerg Rush (E018) 3 to 4 (57%). Retaliatory Swipe (C004) 2 to 3 (63%, watch: cost 4 read 49% in 1v1 but put 2v1 friends at 36%, under the 38% line; the 2v1 bot pick weight stays).
@@ -518,6 +527,8 @@ A curse should give back about as much as it takes away (Rule 08). Price each cu
 
 Under this method, Distracted Piece is likely under-priced at -2 (Gerald can cost many moves). Keep current prices until the balance test run (see Balance below) gives data.
 
+Priced by the balance run, not this table: YOU DIED, Imposter Syndrome, Rubber Banding, Peer Pressure.
+
 ### MOD-B001 · YOU DIED
 **Subtitle:** But A Piece Did · *Ref: Elden Ring / Dark Souls* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
@@ -577,14 +588,17 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 ### MOD-B006 · They Were The Traitor
 **Subtitle:** 1 Impostor Remains · *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
-From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random non-king piece of theirs. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
+From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of theirs (never the Queen, a rook or the Bodyguard). If none is left, a random pawn. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
 
 *It does not say sorry.*
 
 - Moneyball ruling: a defected piece that is later captured can be bought back.
 - Changed from v0.2: the 1 in 4 roll replaces "a random turn after turn 10".
 - Changed in balance round 3: the traitor is a random non-king piece, not the most valuable one. Cost stays -3.
-- Ruling: pawns are picked only when no other non-king piece is left, so a home-rank pawn rarely defects one step from promoting. Eggs and Ghosts are never picked.
+- Ruling: pawns are picked only when no knight, bishop or other light piece is left, so a home-rank pawn rarely defects one step from promoting. Eggs and Ghosts are never picked.
+- Ruling (rules version 2), fairy pieces: a "light piece" is every piece that is not the King, a heavy piece, the Bodyguard or a pawn. Heavy pieces never defect: the Queen (an Amazon is still a Queen) and rooks, with the pieces that replaced a rook (the Chancellor, the Cannon, the Grasshopper), as for Lunch Break. The Bodyguard never defects either: it is the King's guard, and its turning would surprise players. Everything else can: knights, bishops, Pigeons, the Archbishop, Camels, Elephants, Nightriders and Royal Guards. The pick uses the real piece, so under Sus a disguised rook never defects; the warning still names what the opponent sees.
+- Ruling: King safety. The King is never picked. With only the King, heavy pieces, the Bodyguard and no pawns left, nothing is picked and the search goes on.
+- Changed from design (balance, 2026-12-08, rules version 2): the traitor was any non-king, non-pawn piece, so the Queen or a rook often defected (34% win rate at bot depth 2 with curses spending their points). Now only knights, bishops and other light pieces (never the Bodyguard); pawns as before when none is left. The harness test read 44%, the recheck with the built code 45%. Cost stays -3. Games from before the change replay with the old rule (rules version 1).
 - Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
 
 ### MOD-B007 · Conscientious Objector
@@ -623,11 +637,12 @@ You have 15 seconds for each move. If the timer runs out, a random legal move is
 ### MOD-B010 · Main Character Syndrome
 *Ref: Social media* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
 
-Your Queen must move at least once every 4 of your moves. If you skip her too long, your next move must be a Queen move if she has one.
+Your Queen must move at least once every 3 of your moves. If you skip her too long, your next move must be a Queen move if she has one.
 
 *The queen would like to remind everyone that this is her story.*
 
-- Built: after 3 of your moves in a row without a Queen move, your 4th must be one. The feed warns you after the 3rd. Selecting another piece says why it cannot move.
+- Built: after 2 of your moves in a row without a Queen move, your 3rd must be one. The feed warns you after the 2nd. Selecting another piece says why it cannot move.
+- Changed from design (balance, 2026-12-08, rules version 2): was every 4 of your moves (70% win rate at bot depth 2 with curses spending their points: the bot moved her often anyway and banked the point). Now every 3: 52%. Cost stays -1. Games from before the change replay with the old rule (rules version 1).
 - Built: her ability (such as Quiet Quitting) counts as a Queen move. Shooing Gerald does not, and is not allowed while she is owed and has a move. Sacrificing her with This Is Necessary does not count either.
 - Ruling: in check, you may make any legal move. The demand waits.
 - Ruling: if she has no legal move, any move is allowed and she stays owed until she can move.
@@ -638,7 +653,7 @@ Your Queen must move at least once every 4 of your moves. If you skip her too lo
 - Conflict: Roll For Initiative. Same reason.
 - Conflict: Yeah, There Are Three Of Them. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Interaction: Commitment Issues. While she is owed and has a move, only a Queen can be touched.
-- Interaction: Lunch Break wins. At lunch she cannot move, so the demand waits (see Move rules below).
+- Interaction: Lunch Break (rules version 2). The Queen keeps working at lunch, so a Queen demand on a lunch move still binds: only Queen moves are allowed. (In rules version 1 she was at lunch too, so the demand waited.)
 - Conflict: Shell Game. Her forced moves would give the cup away, so one side cannot draft both.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
@@ -721,27 +736,30 @@ Touch-move rules apply to you. Once you select a piece that has a legal move, yo
 - Phones: hold-to-read never counts as touching. Only a tap selects. This holds on every square, even one with nothing to read.
 - Bots do not touch. A bot that owns the card picks one piece and moves it, which already keeps the rule.
 - Interaction: Main Character Syndrome. While the Queen is owed and has a move, only a Queen can be touched.
-- Interaction: Lunch Break. At lunch a rook or Queen cannot be touched.
+- Interaction: Lunch Break. At lunch a rook cannot be touched (in rules version 1, the Queen too).
 - Interaction: Recalculating… A piece whose dots are all fake cannot be touched, so no T appears on it. A careful player can use this to spot fakes.
 - Balance: bots never touch, so for a bot the curse costs nothing. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
 
 ### MOD-B016 · Lunch Break
 *Ref: Union rules* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
-Every 10 of your moves, your rooks and Queen go on lunch. On your next move they cannot move. A sign shows the round before.
+Every 10 of your moves, your rooks go on lunch. On your next move they cannot move. Your Queen keeps working. A sign shows the round before.
 
-*The rooks have gone to lunch. They took the queen. They did not invite Viktor.*
+*The rooks have gone to lunch. The queen stayed to work. They did not invite Viktor either.*
 
 - Ruling: in check, lunch is cancelled. Everyone works.
 - Not Quiet Quitting: this is a curse on a schedule, not a choice.
 - Built: lunch is your 11th, 21st, 31st move and so on. The sign goes up in the feed at the start of the move before (your 10th, 20th, ...). Your moves include passes and skipped turns.
-- Built: at lunch, rooks and Queen cannot move or use their abilities, and you cannot castle, because the rook would move. Shooing Gerald is still allowed.
-- Ruling: never a softlock. If only rooks and Queen could move, lunch is waived.
-- Built: the Chancellor (Equivalent Exchange), the Cannon (Overseas Hire) and the Grasshopper (Hopscotch) replaced a rook, so they go to lunch too. An Amazon is still a Queen.
+- Built: at lunch, rooks cannot move or use their abilities, and you cannot castle, because the rook would move. The Queen moves and uses abilities as normal. Shooing Gerald is still allowed.
+- Ruling: never a softlock. If only rooks could move, lunch is waived.
+- Built: the Chancellor (Equivalent Exchange), the Cannon (Overseas Hire) and the Grasshopper (Hopscotch) replaced a rook, so they go to lunch too. An Amazon is a Queen, so she keeps working.
+- Built: the sign marks only the pieces at lunch. With no rook (or stand-in) left, there is no sign.
+- Changed from design (balance, 2026-12-08, rules version 2): the rooks and the Queen went to lunch (32% win rate at bot depth 2 with curses spending their points). Now only the rooks: 43%. Cost stays -2. Games from before the change replay with the old rule (rules version 1). The Archivist's Closing Time and the flock's Lunch Recess (Story) are their own rules and still stop rooks and Queens.
 - Built: the feed says so again at the start of the lunch move.
-- Interaction: Moneyball. A drop is the King's ability, so you may drop a rook or Queen at lunch. It does not move until after lunch.
-- Interaction: Commitment Issues. At lunch a rook or Queen cannot be touched.
-- Interaction: Main Character Syndrome and Roll For Initiative. Lunch is checked first, so a Queen demand or a rook or Queen roll waits and you choose freely.
+- Interaction: Moneyball. A drop is the King's ability, so you may drop a rook at lunch. It does not move until after lunch.
+- Interaction: Commitment Issues. At lunch a rook cannot be touched.
+- Interaction: Main Character Syndrome. Lunch is checked first, but the Queen is not at lunch, so her demand still binds: on that move only Queen moves are allowed.
+- Interaction: Roll For Initiative. Lunch is checked first, so a rook roll waits and you choose freely. A Queen roll binds as usual.
 
 ### MOD-B017 · MINE!
 *Ref: Finding Nemo* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -773,7 +791,7 @@ Every 12th move you make lags: the piece moves, then snaps back to where it star
 - Changed from design (balance, 2026-12-08): was every 7th move, and the snap did not care what it left hanging (14% win rate at bot depth 2). Now every 12th move, and never a snap that itself leaves a piece free to take (that lag is skipped). 33% at bot depth 2 at cost -2, below the band, so the cost goes -2 to -3 (manager decision): 48%. The curse rating stays 2 (Story runs read curse ratings live). This is a known break from the curse pricing table (curse 2 would price at -2): the price comes from harness data, like Imposter Syndrome and YOU DIED. The lag now comes about 3 times a game. Games from before the change replay with the old rule (rules version 1).
 
 ### MOD-B019 · Peer Pressure
-*Ref: Checkers* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
+*Ref: Checkers* · **Tier A** · Cost -3 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
 If one of your pawns can capture, you must make a pawn capture. Your opponent can use this to drag your pawns out of position.
 
@@ -789,6 +807,7 @@ If one of your pawns can capture, you must make a pawn capture. Your opponent ca
 - Interaction: Crab Rave. A sideways step onto an empty square is not a capture, so it never forces you and never counts as the forced capture.
 - Conflict: Main Character Syndrome. Both demand a piece on the same move, so one side cannot draft both.
 - Conflict: Roll For Initiative. Same reason.
+- Changed from design (balance, 2026-12-08): cost -3, was -2. No rule change. At -2 it read 37% at bot depth 2 with curses spending their points; the recheck at -3 reads 39%, still under the band, so the manager watches it. This is a known break from the curse pricing table, like Imposter Syndrome and Rubber Banding: curse 2 prices at -2; -3 is set by the balance run. The curse rating stays 2 (Story runs read curse ratings live).
 
 ### MOD-B020 · Roll For Initiative
 *Ref: Dungeons & Dragons* · **Tier A** · Cost -3 · Curse 3 · Scope: Owner · Modes: All · **Built**
@@ -808,7 +827,7 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 - Changed in balance round 3: the die rolls every 4th move (was every 3rd). Cost stays -3.
 - Conflict: Peer Pressure and Main Character Syndrome. Each demands a piece on the same move, so one side cannot draft the die with either.
 - Interaction: Commitment Issues. While the die binds you, only a piece of that type can be touched.
-- Interaction: Lunch Break wins. A rook or Queen roll at lunch leaves you free.
+- Interaction: Lunch Break wins. A rook roll at lunch leaves you free. The Queen works through lunch (rules version 2), so a Queen roll still binds.
 - Changed in balance round 2: cost -2 to -3 and curse 2 to 3. It won 12% of harness games at -2 (#150).
 
 ### MOD-B021 · Whack-A-Mole
@@ -1450,7 +1469,7 @@ Your Queen can also jump like a knight, but only to an empty square.
 - Changed (2026-12-08, rules version 2): the knight jump cannot capture. Cost 5 to 6. Before, the jump captured and gave check like a knight (79% win rate). Games played before keep the old rule in replays.
 - Ruling: only your starting Queen is the Amazon. A queen you promote or buy back later is a normal queen.
 - Conflict: Yeah, There Are Three Of Them. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
-- Interaction: They Were The Traitor. If the Amazon defects, she stays an Amazon for her new side.
+- Interaction: They Were The Traitor. An Amazon is a Queen, so she never defects (rules version 2). In old games (rules version 1) she could, and stayed an Amazon for her new side.
 - Interaction: This Is My Swamp. In the Swamp she moves one square like any queen, with no knight jump.
 - Interaction: The Cordyceptic Spread. Infection slows her like any queen. A knight jump counts as 2 squares, so at 1 square of reach she cannot jump.
 - Interaction: Sus. A piece disguised as a queen wears the ♞ badge too, so the badge never gives the disguise away.
@@ -1745,7 +1764,7 @@ Values the game uses today. "Built" cards match the build.
 | B016 | Lunch Break | B | A | -2 | 2 | Owner | Built |
 | B017 | MINE! | B | A | -2 | 2 | Owner | Built |
 | B018 | Rubber Banding | B | A | -3 | 2 | Owner | Built |
-| B019 | Peer Pressure | B | A | -2 | 2 | Owner | Built |
+| B019 | Peer Pressure | B | A | -3 | 2 | Owner | Built |
 | B020 | Roll For Initiative | B | A | -3 | 3 | Owner | Built |
 | B021 | Whack-A-Mole | B | A | -3 | 3 | Owner | Built |
 | C009 | YEET | C | A | 3 | 0 | Owner | Built |

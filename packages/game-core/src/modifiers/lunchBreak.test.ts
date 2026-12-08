@@ -7,31 +7,37 @@ import { getShooBlocker } from '../engine/gameLoop';
 import { MODIFIER_IDS } from './ids';
 import { isAtLunch, isLunchMove } from './definitions/lunch-break';
 import { getBindingMoveRules } from './move-rules';
+import { latestRulesVersion } from '../engine/rulesVersions';
 import { makeEmptyState, makePiece, move, recordVector, type VectorAction } from './testHelpers';
 
 const LUNCH = MODIFIER_IDS.lunchBreak;
 
 /** White to play its `n`th move. */
-function onMove(pieces: Piece[], n: number, extra: Array<{ id: string; sourceColor: Color }> = []): GameState {
+function onMove(pieces: Piece[], n: number, extra: Array<{ id: string; sourceColor: Color }> = [], rules?: Record<string, number>): GameState {
   const state = chessEngine.activateDraftModifiers(
     makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), ...pieces]),
     [{ id: LUNCH, sourceColor: 'white' }, ...extra],
   );
   state.turnNumber = 2 * n - 1;
+  if (rules) state.rules = rules;
   return state;
 }
+
+/** Old games (replays, saves, Story proofs) keep rules version 1, where the Queen went to lunch too. */
+const V1 = { [MODIFIER_IDS.lunchBreak]: 1 };
 
 const HEAVY = [makePiece('rook', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('knight', 'white', 'b1')];
 
 describe('MOD-B016 Lunch Break', () => {
-  it('on your 11th, 21st, ... move, rooks and Queen cannot move', () => {
+  it('on your 11th, 21st, ... move, rooks cannot move; the Queen keeps working (version 2)', () => {
+    expect(latestRulesVersion(LUNCH)).toBe(2);
     for (const n of [11, 21, 31]) {
       const state = onMove(HEAVY, n);
       expect(isLunchMove(state, 'white')).toBe(true);
       const rook = chessEngine.validateMove(state, move('a1', 'a5', 'white'));
       expect(rook.valid).toBe(false);
-      expect(rook.reason).toMatch(/Lunch Break/);
-      expect(chessEngine.validateMove(state, move('d1', 'd5', 'white')).valid).toBe(false);
+      expect(rook.reason).toBe('Lunch Break: your rooks are at lunch. They cannot move this move.');
+      expect(chessEngine.validateMove(state, move('d1', 'd5', 'white')).valid).toBe(true);
       expect(chessEngine.validateMove(state, move('b1', 'c3', 'white')).valid).toBe(true);
     }
     for (const n of [1, 10, 12, 20]) {
@@ -41,11 +47,24 @@ describe('MOD-B016 Lunch Break', () => {
     }
   });
 
-  it('the sign goes up at the start of your 10th move, once', () => {
+  it('version 1 (old games): the Queen went to lunch too', () => {
+    const state = onMove(HEAVY, 11, [], V1);
+    expect(chessEngine.validateMove(state, move('a1', 'a5', 'white')).valid).toBe(false);
+    const queen = chessEngine.validateMove(state, move('d1', 'd5', 'white'));
+    expect(queen.valid).toBe(false);
+    expect(queen.reason).toBe('Lunch Break: your rooks and Queen are at lunch. They cannot move this move.');
+    expect(chessEngine.validateMove(state, move('b1', 'c3', 'white')).valid).toBe(true);
+    const sign = chessEngine.beginTurn(onMove(HEAVY, 10, [], V1)).eventHistory.filter(e => e.modifierId === LUNCH);
+    expect(sign[0].message).toMatch(/rooks and Queen cannot move/);
+    expect([...(sign[0].squares ?? [])].sort()).toEqual(['a1', 'd1']);
+  });
+
+  it('the sign goes up at the start of your 10th move, once, and marks only the rooks', () => {
     let state = chessEngine.beginTurn(onMove(HEAVY, 10));
     const signs = state.eventHistory.filter(e => e.modifierId === LUNCH);
     expect(signs).toHaveLength(1);
-    expect(signs[0].message).toMatch(/Lunch next move/);
+    expect(signs[0].message).toBe("Lunch next move: White's rooks cannot move, use abilities or castle on White's next move. Cancelled in check or if nothing else can move.");
+    expect(signs[0].squares).toEqual(['a1']);
     state = chessEngine.beginTurn(state);
     expect(state.eventHistory.filter(e => e.modifierId === LUNCH)).toHaveLength(1);
   });
@@ -75,7 +94,12 @@ describe('MOD-B016 Lunch Break', () => {
 
   it('the feed says so again on the lunch move', () => {
     const state = chessEngine.beginTurn(onMove(HEAVY, 11));
-    expect(state.eventHistory[state.eventHistory.length - 1]?.message).toMatch(/at lunch this move/);
+    expect(state.eventHistory[state.eventHistory.length - 1]?.message).toBe("White's rooks are at lunch this move.");
+  });
+
+  it('no sign when only a Queen is left to lunch (version 2)', () => {
+    const state = chessEngine.beginTurn(onMove([makePiece('queen', 'white', 'd1'), makePiece('knight', 'white', 'b1')], 10));
+    expect(state.eventHistory.filter(e => e.modifierId === LUNCH)).toHaveLength(0);
   });
 
   it('Equivalent Exchange: the Chancellor replaced a rook, so it goes to lunch', () => {
@@ -104,7 +128,7 @@ describe('MOD-B016 Lunch Break', () => {
     expect(chessEngine.validateMove(state, move('a5', 'e5', 'white')).valid).toBe(true);
   });
 
-  it('never softlocks: if only rooks and Queen can move, lunch is waived', () => {
+  it('never softlocks: if only the rooks can move, lunch is waived', () => {
     const state = onMove([makePiece('rook', 'white', 'h1')], 11);
     // The King's squares are all covered.
     state.pieces.set('d3', makePiece('rook', 'black', 'd3'));
@@ -127,14 +151,25 @@ describe('MOD-B016 Lunch Break', () => {
     expect(chessEngine.validateMove(state, move('a8', 'a2', 'black')).valid).toBe(true);
   });
 
-  it('bots leave rooks and Queen alone at lunch', () => {
+  it('bots leave the rooks alone at lunch but may move the Queen', () => {
     const moves = listBotMoves(onMove(HEAVY, 11), 'white');
     expect(moves.length).toBeGreaterThan(0);
-    expect(moves.every(m => m.from !== 'a1' && m.from !== 'd1')).toBe(true);
+    expect(moves.every(m => m.from !== 'a1')).toBe(true);
+    expect(moves.some(m => m.from === 'd1')).toBe(true);
+    const old = listBotMoves(onMove(HEAVY, 11, [], V1), 'white');
+    expect(old.every(m => m.from !== 'a1' && m.from !== 'd1')).toBe(true);
   });
 
-  it('Main Character Syndrome: lunch wins, the Queen demand waits', () => {
+  it('Main Character Syndrome (version 2): the Queen works through lunch, so her demand binds too', () => {
     const state = onMove(HEAVY, 11, [{ id: MODIFIER_IDS.mainCharacterSyndrome, sourceColor: 'white' }]);
+    expect(getBindingMoveRules(state, 'white').map(b => b.id)).toEqual([LUNCH, MODIFIER_IDS.mainCharacterSyndrome]);
+    expect(chessEngine.validateMove(state, move('d1', 'd5', 'white')).valid).toBe(true);
+    expect(chessEngine.validateMove(state, move('b1', 'c3', 'white')).valid).toBe(false);
+    expect(chessEngine.validateMove(state, move('a1', 'a5', 'white')).valid).toBe(false);
+  });
+
+  it('Main Character Syndrome (version 1): lunch wins, the Queen demand waits', () => {
+    const state = onMove(HEAVY, 11, [{ id: MODIFIER_IDS.mainCharacterSyndrome, sourceColor: 'white' }], V1);
     expect(getBindingMoveRules(state, 'white').map(b => b.id)).toEqual([LUNCH]);
     expect(chessEngine.validateMove(state, move('d1', 'd5', 'white')).valid).toBe(false);
     expect(chessEngine.validateMove(state, move('b1', 'c3', 'white')).valid).toBe(true);
