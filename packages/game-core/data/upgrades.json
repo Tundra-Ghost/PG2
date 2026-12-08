@@ -166,9 +166,9 @@
       {
         "id": "quirk:cloak_tailors_choice",
         "name": "Tailor's Choice",
-        "text": "You pick the cloaked piece at the start. The cloak lasts 7 rounds.",
+        "text": "You pick the cloaked piece at the start. The cloak lasts 8 rounds.",
         "values": {
-          "rounds": 7
+          "rounds": 8
         },
         "choiceAtStart": true
       },

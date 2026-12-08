@@ -63,7 +63,7 @@ describe('upgrades data', () => {
     expect(quirksFor(CLOAK).map(q => q.id)).toEqual(['quirk:cloak_tailors_choice', 'quirk:cloak_two']);
     expect(quirkNeedsChoice('quirk:cloak_tailors_choice')).toBe(true);
     expect(quirkNeedsChoice('quirk:cloak_two')).toBe(false);
-    expect(quirkValue('quirk:cloak_tailors_choice', 'rounds')).toBe(7);
+    expect(quirkValue('quirk:cloak_tailors_choice', 'rounds')).toBe(8);
   });
 
   it('reads and writes start choices; a Quirk waits until its choice is there', () => {

@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Balance (2026-12-08)**
+- Imposter Syndrome cost -1 to -2 (curse rating stays 1). The 1v1 balance run with curses spending their points read 36% at -1 and 42% at -2. Tailor's Choice was tested at 7 rounds (58%, was 59%) and stays at 8. Numbers: `docs/balance-report.md`, "Imposter Syndrome cost and Tailor's Choice length".
+
 **2v1 bot pick weight (2026-12-07)**
 - 2v1 only, owner decision. Retaliatory Swipe is not held: the bot may still draft it, at a quarter of the usual pick weight. Friends' drafts are unchanged. No cost change. Data: `TWO_VS_ONE_BOT_PICK_WEIGHTS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "Rechecks with the new bots".
 
@@ -30,7 +33,7 @@
 - Off in 2v1 for every seat until a rules check: Holy Knight; Shell Game; Sus; Overseas Hire; It's Dark And I'm Scared; Night Shift; Masquerade; I'm Literally Right Here. Cat Mode too, as it needs one of the two dark cards first.
 
 **Tailor's Choice built (2026-12-04)**
-- Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (usually knights, bishops and rooks; never the King). The cloak lasts 7 rounds (8 until 8 Dec, changed for balance). The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
+- Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (usually knights, bishops and rooks; never the King). The cloak lasts 8 rounds. The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
 
 **YOU DIED (2026-12-04)**
 - YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
@@ -647,11 +650,11 @@ After your Queen captures, she doubts herself. Her next move can only be one squ
 *She took the rook. She is not sure she deserved to take the rook. She will take one small step now.*
 
 - Changed from design: the doubt shows as a … badge on the Queen, not a cloud (the cloud mark is Smoke's).
+- Changed from design (balance, 8 Dec): cost -2, was -1. At -1 the drafter won 36% in the 1v1 balance run (out of band); at -2, 42%. This is a known break from the curse pricing table (a one-square Queen step costs fewer than 4 moves): the price comes from harness data, as the Distracted Piece note allows. The curse rating stays 1: Story runs replay with today's curse ratings, so changing it would change runs in progress.
 - Synergy: Main Character Syndrome. She must move, but only a little. Character development.
 - Ruling: the doubt lasts until her next move, however long she waits. If she captures with that one-square move, she doubts again.
 - Ruling: it is a move rule (see Move rules above): it does not apply in check, and never takes away your last move. Abilities that keep her in place (Quiet Quitting, GET OVER HERE!) do not count as her move.
 - Ruling: a Freaky Friday swap is an ability, so it does not count as her move; she keeps her doubt. Her doubt follows her if another card moves her (a Berserker chain, a vent).
-- Changed from design (balance, 8 Dec): cost -2, was -1. At -1 the drafter won 36% in the 1v1 balance run (out of band); at -2, 42%. The curse rating stays 1: Story runs replay with today's curse ratings, so changing it would break runs in progress.
 - Ruling: only a Queen that was a Queen when she captured. A pawn that captures and promotes to a Queen does not doubt.
 - Ruling: under Sus, a disguised Queen never shows the badge to the opponent, and her doubt is not announced in the feed.
 - Conflict: Yeah, There Are Three Of Them (one side). There is no Queen to doubt.
@@ -1134,7 +1137,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
-- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice (the player picks the cloaked piece at the end of the draft, before the board is shown; 7 rounds, was 8 until 8 Dec: see the balance report). A pick that names no allowed piece falls back to the base card's seeded pick. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice (the player picks the cloaked piece at the end of the draft, before the board is shown; 8 rounds). A pick that names no allowed piece falls back to the base card's seeded pick. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All; not in 2v1 for now (balance hold) · **Built**
