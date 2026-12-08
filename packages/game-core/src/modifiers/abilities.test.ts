@@ -27,7 +27,9 @@ describe('active abilities', () => {
     const state = withCard([makePiece('knight', 'white', 'b1'), makePiece('pawn', 'black', 'b5')], OOPS);
     const [option] = getAbilityOptions(state, 'b1');
     expect(option).toMatchObject({ modifierId: OOPS, cooldownLeft: 0 });
-    expect(option.targets).toEqual(expect.arrayContaining(['b2', 'b5', 'a1', 'd1']));
+    expect(option.targets).toEqual(expect.arrayContaining(['b2', 'b4', 'a1', 'd1']));
+    // The rook move stops in front of the pawn and cannot take it (rules version 2).
+    expect(option.targets).not.toContain('b5');
     expect(option.targets).not.toContain('b6');
   });
 
@@ -43,19 +45,19 @@ describe('active abilities', () => {
       [makePiece('knight', 'white', 'b1'), makePiece('pawn', 'black', 'b5'), makePiece('rook', 'black', 'h8')],
       OOPS,
     );
-    state = chessEngine.applyMove(state, move('b1', 'b5', 'white', { ability: OOPS }));
-    expect(state.pieces.get('b5')).toMatchObject({ type: 'knight', color: 'white' });
+    state = chessEngine.applyMove(state, move('b1', 'b4', 'white', { ability: OOPS }));
+    expect(state.pieces.get('b4')).toMatchObject({ type: 'knight', color: 'white' });
     expect(state.turn).toBe('black');
-    expect(state.moveHistory[0].notation).toBe('Nb1xb5');
+    expect(state.moveHistory[0].notation).toBe('Nb1-b4');
 
     for (let turn = 1; turn <= 6; turn++) {
       // The black rook walks down the h-file so no position repeats.
       state = chessEngine.applyMove(state, move(`h${9 - turn}` as Square, `h${8 - turn}` as Square, 'black'));
-      expect(getAbilityOptions(state, 'b5')[0].cooldownLeft).toBeGreaterThan(0);
+      expect(getAbilityOptions(state, 'b4')[0].cooldownLeft).toBeGreaterThan(0);
       state = chessEngine.applyMove(state, move(turn % 2 ? 'e1' : 'd1', turn % 2 ? 'd1' : 'e1', 'white'));
     }
     state = chessEngine.applyMove(state, move('h2', 'g2', 'black'));
-    expect(getAbilityOptions(state, 'b5')[0].cooldownLeft).toBe(0);
+    expect(getAbilityOptions(state, 'b4')[0].cooldownLeft).toBe(0);
   });
 
   it('refuses an ability that leaves the king in check', () => {
@@ -64,7 +66,8 @@ describe('active abilities', () => {
       valid: false,
       reason: 'leaves king in check',
     });
-    expect(chessEngine.validateMove(state, move('e2', 'e7', 'white', { ability: OOPS })).valid).toBe(true);
+    // Staying on the e-file still blocks the rook.
+    expect(chessEngine.validateMove(state, move('e2', 'e5', 'white', { ability: OOPS })).valid).toBe(true);
   });
 
   it('is blocked by Gerald like any other move', () => {
@@ -92,6 +95,38 @@ describe('MOD-C003 Did I Do That?', () => {
     expect(targets).toContain('b4');
     expect(targets).not.toContain('b5');
     expect(chessEngine.validateMove(state, move('b1', 'b5', 'white', { ability: OOPS })).valid).toBe(false);
+  });
+
+  it('the rook move cannot capture: only empty squares, and a capture is refused', () => {
+    const state = withCard([makePiece('knight', 'white', 'd4'), makePiece('queen', 'black', 'd7'), makePiece('rook', 'white', 'g4')], OOPS);
+    const targets = getAbilityOptions(state, 'd4')[0].targets;
+    expect(targets.sort()).toEqual(['a4', 'b4', 'c4', 'd1', 'd2', 'd3', 'd5', 'd6', 'e4', 'f4'].sort());
+    expect(chessEngine.validateMove(state, move('d4', 'd7', 'white', { ability: OOPS })).valid).toBe(false);
+    // The queen is still there after the knight slides next to it.
+    const next = chessEngine.applyMove(state, move('d4', 'd6', 'white', { ability: OOPS }));
+    expect(next.pieces.get('d6')).toMatchObject({ type: 'knight', color: 'white' });
+    expect(next.pieces.get('d7')).toMatchObject({ type: 'queen', color: 'black' });
+    expect(next.moveHistory[0].pieceCaptured).toBeUndefined();
+  });
+
+  it('old games (rules version 1) still let the rook move capture', () => {
+    const state = withCard([makePiece('knight', 'white', 'd4'), makePiece('queen', 'black', 'd7')], OOPS);
+    state.rules = { [OOPS]: 1 };
+    expect(getAbilityOptions(state, 'd4')[0].targets).toContain('d7');
+    const next = chessEngine.applyMove(state, move('d4', 'd7', 'white', { ability: OOPS }));
+    expect(next.pieces.get('d7')).toMatchObject({ type: 'knight', color: 'white' });
+    // Even on version 1, never the King.
+    expect(chessEngine.validateMove(state, move('d4', 'd8', 'white', { ability: OOPS })).valid).toBe(false);
+  });
+
+  it('interaction: Hatoful Gambit. A Pigeon slides like a rook but cannot take either', () => {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'h8'), makePiece('pigeon', 'white', 'b1'), makePiece('bishop', 'black', 'b6')]),
+      [{ id: OOPS, sourceColor: 'white' }],
+    );
+    const targets = getAbilityOptions(state, 'b1').find(o => o.modifierId === OOPS)!.targets;
+    expect(targets).toContain('b5');
+    expect(targets).not.toContain('b6');
   });
 });
 

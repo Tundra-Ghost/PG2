@@ -21,9 +21,8 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  */
 const LEGACY_LOWER: Readonly<Record<string, number>> = {
   'MOD-C012': 2,
-  // Balance sweep of 2026-12-08: Moneyball 4 to 6, Did I Do That? 3 to 6.
+  // Balance sweep of 2026-12-08: Moneyball 4 to 6.
   'MOD-E008': 4,
-  'MOD-C003': 3,
 };
 
 /** The run being stepped or checked right now (set by `withCosts`). */

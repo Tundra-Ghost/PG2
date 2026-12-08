@@ -151,7 +151,9 @@ describe('MOD-B018 Rubber Banding', () => {
     state = chessEngine.applyMove(state, move('c3', 'e4', 'white'));
     expect(state.pieces.get('e4')).toMatchObject({ type: 'knight', color: 'white' });
     expect(state.pieces.get('c3')).toBeUndefined();
-    expect(state.eventHistory.some(e => e.modifierId === ID)).toBe(false);
+    // The feed says why the ping counter jumped.
+    expect(state.eventHistory[state.eventHistory.length - 1]).toMatchObject({ modifierId: ID, title: 'LAG SKIPPED' });
+    expect(state.eventHistory[state.eventHistory.length - 1].message).toMatch(/White's lag was skipped/);
     expect(isLagDue(state, 'white')).toBe(false);
     // The counter moves on to the 24th move: 11 more moves after this one.
     expect(movesUntilLag(state, 'white')).toBe(LAG_EVERY - 1);
@@ -161,17 +163,26 @@ describe('MOD-B018 Rubber Banding', () => {
     expect(state.pieces.get('h5')).toMatchObject({ type: 'rook', color: 'white' });
   });
 
-  it('counts any piece left free, not only the one that moved; a defended piece is not free', () => {
-    // The bishop on g5 is undefended and the g8 rook attacks it, so no snap whatever moves.
+  it('no dodge: a piece left hanging either way does not stop the snap, only one the snap itself puts at risk', () => {
+    // The bishop on g5 is undefended and the g8 rook attacks it whether or not the rook move stands.
+    // Leaving it hanging does not dodge the lag: the rook move still snaps back.
     const hanging = start([...KINGS(), makePiece('bishop', 'white', 'g5'), makePiece('rook', 'black', 'g8'), makePiece('rook', 'white', 'd1')]);
-    const kept = chessEngine.applyMove({ ...hanging, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));
-    expect(kept.pieces.get('d4')).toMatchObject({ type: 'rook' });
-    expect(isLagDue(kept, 'white')).toBe(false);
-    // Defend it with a pawn on h4 and only a rook (dearer) attacks it: the snap happens.
-    const defended = start([...KINGS(), makePiece('bishop', 'white', 'g5'), makePiece('pawn', 'white', 'h4'), makePiece('rook', 'black', 'g8'), makePiece('rook', 'white', 'd1')]);
-    const snapped = chessEngine.applyMove({ ...defended, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));
-    expect(snapped.pieces.get('d1')).toMatchObject({ type: 'rook' });
-    expect(isLagDue(snapped, 'white')).toBe(false);
+    const lagged = chessEngine.applyMove({ ...hanging, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));
+    expect(lagged.pieces.get('d1')).toMatchObject({ type: 'rook' });
+    expect(lagged.pieces.get('d4')).toBeUndefined();
+    expect(lagged.eventHistory[lagged.eventHistory.length - 1]).toMatchObject({ modifierId: ID, title: 'LAG' });
+    // Moving that bishop to safety is the case the rule protects: the snap would put it back at risk, so the move stands.
+    const rescue = chessEngine.applyMove({ ...hanging, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('g5', 'e3', 'white'));
+    expect(rescue.pieces.get('e3')).toMatchObject({ type: 'bishop', color: 'white' });
+    expect(isLagDue(rescue, 'white')).toBe(false);
+  });
+
+  it('a defended piece attacked only by a dearer piece is not free: the snap happens', () => {
+    // The knight leaves c3 where a rook (dearer) attacks it, and the b2 pawn defends c3.
+    const state = start([...KINGS(), makePiece('knight', 'white', 'c3'), makePiece('pawn', 'white', 'b2'), makePiece('rook', 'black', 'c8')]);
+    const next = chessEngine.applyMove({ ...state, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('c3', 'e4', 'white'));
+    expect(next.pieces.get('c3')).toMatchObject({ type: 'knight', color: 'white' });
+    expect(isLagDue(next, 'white')).toBe(false);
   });
 
   it('King safety: the King is never counted as a piece to take, and a snapped King is never left in check', () => {

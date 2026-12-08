@@ -617,27 +617,32 @@
             }
           ],
           "lines": [
-            "Did I Do That? is a knight ability. For one move, the knight moves like a rook, and can capture.",
-            "Never the King. Then that knight waits 6 of your turns.",
-            "Pick the knight, then the ability, then the rook on b7."
+            "Did I Do That? is a knight ability. For one move, the knight slides like a rook to an empty square. It cannot capture.",
+            "It lands only on an empty square. Then that knight waits 6 of your turns.",
+            "Pick the knight, then the ability, then b6, right under the rook."
           ],
-          "goalText": "Take the rook on b7 with the knight.",
+          "goalText": "Slide the knight to b6.",
           "goals": [
             {
-              "type": "capture",
-              "square": "b7"
+              "type": "use-ability",
+              "card": "MOD-C003"
+            },
+            {
+              "type": "reach",
+              "square": "b6",
+              "piece": "knight"
             }
           ],
           "solution": [
-            "!MOD-C003:b1b7"
+            "!MOD-C003:b1b6"
           ],
           "strict": true,
-          "wrongLine": "A knight cannot reach b7. Use the ability.",
+          "wrongLine": "A knight cannot reach b6 in one jump. Use the ability.",
           "hint": "b1",
-          "praise": "Oops. The rook is gone."
+          "praise": "Oops. Straight up the file. The rook is still there: this move never captures."
         }
       ],
-      "done": "That is Did I Do That? A knight with a rook's reach, once in a while."
+      "done": "That is Did I Do That? A knight with a rook's reach to an empty square, once in a while."
     },
     {
       "card": "MOD-E009",

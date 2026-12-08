@@ -18,9 +18,10 @@
 **Balance: ability cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".
 - Moneyball (E008), rules version 2: at most 2 drops a game; after the second, no more Mercenary Tokens. Cost 4 to 6 (approved 5, plus the one extra point the manager allowed: at 5 it read 60.3%, at 6 it reads 50%). It read 90%: the bot bought back about 7 pieces a game.
-- Rubber Banding (B018), rules version 2: the lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of your pieces free to take (YOU DIED's check). The move then stands and that lag is skipped. Cost stays -2, curse rating stays 2. It read 14%; now 41%.
-- Did I Do That? (C003): cost 3 to 6. No rule change. It read 76%; at 6 it still reads 71%, so it needs a rule change next (see the balance report). With Moneyball, the first cards above 5 points; the cap is now the draft budget (8).
-- Replays: games played before this change play Rubber Banding and Moneyball under the old rules (rules version 1, `docs/replays.md`).
+- Rubber Banding (B018), rules version 2: the lag comes every 12th move (was every 7th), and the piece never snaps back if the snap itself would leave one of your pieces free to take (YOU DIED's check; a piece free either way does not count). The move then stands and that lag is skipped. Cost stays -2, curse rating stays 2, priced by the balance run. It read 14%; now XX_RB.
+- Did I Do That? (C003), rules version 2: the rook move lands only on an empty square, so it can no longer capture. Cost stays 3. It read 76%; cost 6 alone still read 71%; with the rule it reads XX_C3 at cost 3.
+- Moneyball is the first card above 5 points; the cost cap is now the draft budget (8).
+- Replays: games played before this change play Rubber Banding, Moneyball and Did I Do That? under the old rules (rules version 1, `docs/replays.md`).
 
 **Hopscotch keeps the rook (2026-12-08)**
 - Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). The 1v1 row read 72% at cost 2, so its cost goes 2 to 3 and its tier B to A, like Overseas Hire (59% at cost 3). Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
@@ -729,16 +730,16 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 ### MOD-B018 · Rubber Banding
 *Ref: Online game lag* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
-Every 12th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. It never snaps back into a position where one of your pieces is free to take. A ping counter shows when the next lag is due.
+Every 12th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. It never snaps back if the snap itself would leave one of your pieces free to take. A ping counter shows when the next lag is due.
 
 *Viktor moved the bishop. The bishop moved back. Viktor blames his internet. Viktor does not have internet.*
 
 - Ruling: captures never lag, and a move out of check never lags.
 - Skill: the counter is visible, so you can spend the lag on a move you did not need.
 - Built: your 12th, 24th, 36th ... move lags. It uses the every-N counter of the Batch 5 curses (Death And Taxes): a move that cannot lag (a capture, castling, a promotion, an ability, or any move made while in check) does not use the lag up, so it lands on your next move that can. The piece moves, every other card reacts to it (a mine, a vent, a portal), then it snaps back; the turn passes and it counts as your move. It snaps after the other cards whatever the draft order. Castling rights come back and a snapped double step gives no en passant. A piece moved or removed on the way (vents, lava, a mine) does not snap back, and a snap that would leave your King in check does not happen; the lag then waits. Lags that wait are never merged: each one still comes. The snap gives back your castling rights, gives no en passant and does not reset the 50-move count. The feed names the piece as your opponent sees it (Sus, Shell Game). Passing (shooing Gerald) never uses it. The ping counter sits in the status bar under the board, for each side that has the card.
-- Ruling (rules version 2): no snap if, after it, one of your pieces is free to take: undefended, or attacked by a cheaper piece (a King only takes undefended pieces). This is YOU DIED's check: it looks at every piece, not only the one that moved, judges only what you can see, and never counts your King or Ghost decoys. The move then stands, nothing is shown in the feed, and that lag is skipped: the counter moves on to your next multiple of 12. (A capture, castling or a move in check is different: that lag waits for your next move. A waiting lag here read 35%, a skipped one 41%.)
+- Ruling (rules version 2): no snap if it would leave one of your pieces free to take that would not be free if the move stood. Free means undefended, or attacked by a cheaper piece (a King only takes undefended pieces): YOU DIED's check. It looks at every piece, not only the one that moved, judges only what you can see, and never counts your King or Ghost decoys. A piece that is free either way does not count, so leaving a piece hanging does not dodge the lag; moving a threatened piece to safety on the lag move does keep it there, which is the point of the rule. The move then stands, the feed says "lag was skipped: the snap would have left a piece free to take" (no squares, so it points at nothing hidden), and that lag is skipped: the counter moves on to your next multiple of 12. (A capture, castling or a move in check is different: that lag waits for your next move. In the balance run a waiting lag read 35%, a skipped one 41%.)
 - Ruling: King safety. The snap never leaves your King in check, and a lag move must be legal like any move.
-- Changed from design (balance, 2026-12-08): was every 7th move, and the snap did not care what it left hanging (14% win rate at bot depth 2). Now every 12th move, and never a snap that leaves a piece free to take (that lag is skipped). 41% at bot depth 2. Cost stays -2 and curse rating stays 2 (Story runs read curse ratings live). Games from before the change replay with the old rule (rules version 1).
+- Changed from design (balance, 2026-12-08): was every 7th move, and the snap did not care what it left hanging (14% win rate at bot depth 2). Now every 12th move, and never a snap that itself leaves a piece free to take (that lag is skipped). XX_RB at bot depth 2. Cost stays -2 and curse rating stays 2 (Story runs read curse ratings live). Priced by the balance run, not the curse pricing table, like YOU DIED: the lag now comes about 3 times a game. Games from before the change replay with the old rule (rules version 1).
 
 ### MOD-B019 · Peer Pressure
 *Ref: Checkers* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -820,15 +821,16 @@ Target one enemy piece. For 2 of the opponent's moves, that piece must show its 
 - Interaction: Leap Of Faith. A confessed bishop cannot leap away from its declared square.
 
 ### MOD-C003 · Did I Do That?
-**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 6 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
+**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
-The knight moves like a rook this move and can capture (not the King). It cannot start from the Swamp.
+The knight moves like a rook this move, onto an empty square: it cannot capture. It cannot start from the Swamp.
 
 *The Knight has no regrets.*
 
 - Synergy: The Storm Closes In. Escape the edge in one move.
 - Built: Pigeons (Hatoful Gambit), Camels (Lawrence Of Arabia) and Nightriders (Knight Rider) can use it too.
-- Changed (balance, 2026-12-08): cost 3 to 6. It read 76% at bot depth 2 at cost 3, and still 71% at cost 6. No rule change yet; a rule change is suggested (balance report, "Phase 1 rechecks: ability cards"). The 2v1 bot hold stays.
+- Changed (balance, 2026-12-08, rules version 2): the rook move can no longer capture; it lands only on an empty square. It read 76% at bot depth 2 at cost 3, and still 71% at cost 6 with captures, so cost was not the lever. With the rule it reads XX_C3 at cost 3, so the cost stays 3. The 2v1 bot hold stays until a 2v1 recheck. Games from before the change replay with captures (rules version 1).
+- Ruling: King safety. The rook move never lands on the enemy King (it lands only on empty squares) and may not leave your own King in check.
 
 ### MOD-C004 · Retaliatory Swipe
 **Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
@@ -1649,7 +1651,7 @@ Values the game uses today. "Built" cards match the build.
 | B008 | 7/10 — Too Many Pieces | B | B | 0 | 0 | Owner | Built |
 | C001 | I Hereby Declare | C | S | 4 | 0 | Owner | Built |
 | C002 | Forgive Me, For I Have Moved | C | A | 3 | 0 | Owner | Built |
-| C003 | Did I Do That? | C | A | 6 | 0 | Owner | Built |
+| C003 | Did I Do That? | C | A | 3 | 0 | Owner | Built |
 | C004 | Retaliatory Swipe | C | B | 2 | 0 | Owner | Built |
 | C005 | Quiet Quitting | C | S | 5 | 0 | Owner | Built |
 | C006 | FOR THE EMPEROR | C | A | 4 | 1 | Owner | Built |

@@ -22,7 +22,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-B008': 'A pigeon critic reviews every move. No effect on play.',
   'MOD-C001': 'Your King closes a row or column to enemy pieces for 3 turns.',
   'MOD-C002': 'A bishop forces an enemy piece to announce its next move.',
-  'MOD-C003': 'Once in a while, a knight moves like a rook.',
+  'MOD-C003': 'Once in a while, a knight slides like a rook to an empty square.',
   'MOD-C004': 'A pawn can capture diagonally backwards.',
   'MOD-C005': 'Your Queen stands still and keeps enemies out of the squares around her.',
   'MOD-C006': 'A rook fires down its line and destroys the first piece it hits.',

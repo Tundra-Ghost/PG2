@@ -67,7 +67,7 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
   it('a record from before costs were kept: today\'s costs, with Freaky Friday at its old 2', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
-    const OLD: Record<string, number> = { [FF]: 2, 'MOD-E008': 4, 'MOD-C003': 3 };
+    const OLD: Record<string, number> = { [FF]: 2, 'MOD-E008': 4 };
     for (const id of built) if (!(id in OLD)) expect(legacy[id]).toBe(cardCost(id));
     const record: RunRecord = { version: 2, id: 'old', tower: 1, seed: 3, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
     expect(recordContext(record).costs).toEqual(legacy);
@@ -75,13 +75,13 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(runCosts({ costs: older })).toBe(older);
   });
 
-  it('a record from before costs were kept plays Moneyball and Did I Do That? at their costs before the 8 Dec balance change', () => {
+  it('a record from before costs were kept plays Moneyball at its cost before the 8 Dec balance change', () => {
     const legacy = runCosts({});
     expect(cardCost('MOD-E008')).toBe(6);
-    expect(cardCost('MOD-C003')).toBe(6);
     expect(legacy['MOD-E008']).toBe(4);
+    // Did I Do That? is back at 3 (it went to 6 and back on 8 Dec), so it needs no legacy cost.
     expect(legacy['MOD-C003']).toBe(3);
     // A new run keeps today's costs in its record.
-    expect(snapshotCosts(['MOD-E008', 'MOD-C003'])).toEqual({ 'MOD-E008': 6, 'MOD-C003': 6 });
+    expect(snapshotCosts(['MOD-E008', 'MOD-C003'])).toEqual({ 'MOD-E008': 6, 'MOD-C003': 3 });
   });
 });

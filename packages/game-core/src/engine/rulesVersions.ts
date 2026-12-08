@@ -55,13 +55,19 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.rubberBanding,
     version: 2,
     since: '2026-12-08T18:00:00Z',
-    what: 'The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner\'s pieces free to take; that lag is then skipped.',
+    what: 'The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner\'s pieces free to take when it would not be if the move stood; that lag is then skipped.',
   },
   {
     card: MODIFIER_IDS.moneyball,
     version: 2,
     since: '2026-12-08T18:00:00Z',
     what: 'At most 2 drops a game. After the second drop, no more Mercenary Tokens.',
+  },
+  {
+    card: MODIFIER_IDS.didIDoThat,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The rook move lands only on an empty square: it can no longer capture.',
   },
 ];
 

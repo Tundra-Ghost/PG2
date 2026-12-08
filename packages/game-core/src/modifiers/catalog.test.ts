@@ -23,7 +23,7 @@ describe('modifier catalogue', () => {
     expect(new Set(ALL_MODIFIERS.map(card => card.name)).size).toBe(TOTAL);
   });
 
-  // Cost above 5 since the balance sweep of 2026-12-08 (Did I Do That? costs 6); never above the draft budget.
+  // Cost above 5 since the balance sweep of 2026-12-08 (Moneyball costs 6); never above the draft budget.
   it('keeps every card inside the draft limits: cost -3 to the budget (8), curse 0 to 3', () => {
     for (const card of ALL_MODIFIERS) {
       expect(card.cost, card.id).toBeGreaterThanOrEqual(-3);

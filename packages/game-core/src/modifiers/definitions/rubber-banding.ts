@@ -8,7 +8,7 @@ import { capturedIds } from '../captures';
 import { getShownType } from './sus';
 import { isStuck } from '../../engine/boons';
 import { rulesVersion } from '../../engine/rulesVersions';
-import { freePieceNow } from './you-died';
+import { freePiecesNow } from './you-died';
 
 const ID = MODIFIER_IDS.rubberBanding;
 /** Every this many of your moves, one lags. */
@@ -57,6 +57,13 @@ export function movesUntilLag(state: GameState, color: Color): number | null {
   return Math.max(1, next - ownMoveNumber(state, color));
 }
 
+/** True when the snapped board has a free piece of `color` that the board with the move standing does not. */
+function snapHangsPiece(stood: GameState, snapped: GameState, color: Color): boolean {
+  const before = freePiecesNow(stood, color);
+  for (const id of freePiecesNow(snapped, color)) if (!before.has(id)) return true;
+  return false;
+}
+
 function side(color: Color): string {
   return color === 'white' ? 'White' : 'Black';
 }
@@ -67,8 +74,9 @@ function side(color: Color): string {
  * promotions, abilities and moves made in check never lag: the lag waits for
  * the next move that can. A snap that would leave the owner's King in check
  * does not happen either; the lag waits the same way. A snap that would leave
- * one of the owner's pieces free to take does not happen, and that lag is
- * spent. Rules version 1: every 7th move, no free-piece check.
+ * one of the owner's pieces free to take, when it would not be if the move
+ * stood, does not happen, and that lag is spent. Rules version 1: every 7th
+ * move, no free-piece check.
  */
 export const rubberBandingDef: ModifierDefinition = {
   id: ID,
@@ -122,12 +130,21 @@ export const rubberBandingDef: ModifierDefinition = {
       enPassantSquare: null,
       halfMoveClock: pending.halfMoveClock + 1,
     };
-    // Rules version 2: never snap into a position where one of the owner's pieces can be
-    // taken for free (YOU DIED's check). The move stands and this lag is spent: the next one
-    // is on the next multiple of 12 (a waiting lag read 35% in the balance run, a spent one 41%).
-    if (rulesVersion(state, ID) >= 2 && freePieceNow(snapped, color)) {
+    // Rules version 2: never snap into a position where the snap itself leaves one of the owner's
+    // pieces free to take (YOU DIED's check): a piece free after the snap that would not be free
+    // if the move stood. A piece already hanging either way does not count, so leaving one hanging
+    // does not dodge the lag. The move stands and this lag is spent: the next one is on the next
+    // multiple of 12.
+    if (rulesVersion(state, ID) >= 2 && snapHangsPiece(next, snapped, color)) {
       next.modifierState = { ...next.modifierState, [ID]: { lagged: { ...mine.lagged, [color]: (mine.lagged?.[color] ?? 0) + 1 } } satisfies LagState };
-      return next;
+      // Say why the ping counter jumped. No squares: the event must not point at a piece the opponent cannot see.
+      return appendGameEvent(next, {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: ID,
+        title: 'LAG SKIPPED',
+        message: `${side(color)}'s lag was skipped: the snap would have left a piece free to take.`,
+      });
     }
     snapped.modifierState = { ...snapped.modifierState, [ID]: { lagged: { ...mine.lagged, [color]: (mine.lagged?.[color] ?? 0) + 1 } } satisfies LagState };
     // Named as the opponent sees it (Sus, Shell Game), so the feed never gives a disguise away.

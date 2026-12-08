@@ -378,7 +378,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 |---|---|---|---|---|---|---|---|
 | MOD-C001 | I Hereby Declare | 4 | 0 | owned | validate, turnEnd, ability | [no-fly-zone.ts](../../packages/game-core/src/modifiers/definitions/no-fly-zone.ts) | [C001](../modifier-bible.md#mod-c001--i-hereby-declare) |
 | MOD-C002 | Forgive Me, For I Have Moved | 3 | 0 | owned | validate, preApply, postMove, revealed, ability | [forgive-me.ts](../../packages/game-core/src/modifiers/definitions/forgive-me.ts) | [C002](../modifier-bible.md#mod-c002--forgive-me-for-i-have-moved) |
-| MOD-C003 | Did I Do That? | 6 | 0 | owned | ability | [oops-knight.ts](../../packages/game-core/src/modifiers/definitions/oops-knight.ts) | [C003](../modifier-bible.md#mod-c003--did-i-do-that) |
+| MOD-C003 | Did I Do That? | 3 | 0 | owned | ability | [oops-knight.ts](../../packages/game-core/src/modifiers/definitions/oops-knight.ts) | [C003](../modifier-bible.md#mod-c003--did-i-do-that) |
 | MOD-C004 | Retaliatory Swipe | 2 | 0 | owned | ability | [retaliatory-swipe.ts](../../packages/game-core/src/modifiers/definitions/retaliatory-swipe.ts) | [C004](../modifier-bible.md#mod-c004--retaliatory-swipe) |
 | MOD-C005 | Quiet Quitting | 5 | 0 | owned | validate, turnEnd, ability | [quiet-quitting.ts](../../packages/game-core/src/modifiers/definitions/quiet-quitting.ts) | [C005](../modifier-bible.md#mod-c005--quiet-quitting) |
 | MOD-C006 | FOR THE EMPEROR | 4 | 1 | owned | ability | [for-the-emperor.ts](../../packages/game-core/src/modifiers/definitions/for-the-emperor.ts) | [C006](../modifier-bible.md#mod-c006--for-the-emperor) |
