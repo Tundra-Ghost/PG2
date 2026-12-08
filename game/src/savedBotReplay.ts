@@ -44,14 +44,19 @@ export function rebuildMatch(
   match: SavedMatch,
   /** When the saved game started (`SavedBotGame.startedAt`): the rules in force then are tried next. */
   startedAt?: string,
+  /** The player's side (`SavedBotGame.color`). Missing: White. */
+  color: 'white' | 'black' = 'white',
 ): GameState | null {
   // A save with no versions was made when every card in it was still on version 1
   // (saves record any changed card), so try the oldest rules first, then the ones in
   // force when it started, then today's (docs/replays.md).
   const cards = [...match.playerModifierIds, ...match.botModifierIds];
   const tries = match.rules ? [match.rules] : [oldestRules(cards), ...ruleCandidates(cards, [startedAt])];
+  const black = color === 'black';
+  const sides = black ? { white: match.botModifierIds, black: match.playerModifierIds } : { white: match.playerModifierIds, black: match.botModifierIds };
+  const relics = black ? { black: match.relics ?? [] } : { white: match.relics ?? [] };
   for (const rules of tries) {
-    const frames = replayFrames(id, match.prngSeed, { white: match.playerModifierIds, black: match.botModifierIds }, match.actions, { white: match.relics ?? [] }, match.streak, rules);
+    const frames = replayFrames(id, match.prngSeed, sides, match.actions, relics, match.streak, rules);
     if (frames) return frames[frames.length - 1];
   }
   return null;

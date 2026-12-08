@@ -18,6 +18,7 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 2. Keep the old rule in the card behind `rulesVersion(state, ID) < <new version>`. Keep it as small as possible: the old numbers and the old move pool, nothing else.
 3. Add a test that a game played under the old version replays with its record, and fails under today's rules (see `replay/rulesVersions.test.ts`).
 4. Old rules are never offered in new games. They exist only so old games play back.
+5. Read the card's Coach lesson (`packages/game-core/data/card-lessons.json`) against the new rule, fix it if needed, and set its `"rules"` to the new version. `cardLessons.test.ts` fails until you do.
 
 ## Changes so far
 
