@@ -1162,9 +1162,9 @@ export class BoardScene extends Phaser.Scene {
       } else {
         tiles.fillStyle(0x0c1f3a, 0.85).fillCircle(px, py, r);
         if (goldMines) {
-          // Classic, Mastery 5 gold: a gold ring on a dark edge round the same disc.
-          tiles.lineStyle(4, hex(GOLD_LOOK.edge), 1).strokeCircle(px, py, r + 1.5);
-          tiles.lineStyle(2, hex(GOLD_LOOK.gold), 1).strokeCircle(px, py, r + 1.5);
+          // Classic, Mastery 5 gold: a gold ring on a dark edge round the same disc, kept inside the square.
+          tiles.lineStyle(4, hex(GOLD_LOOK.edge), 1).strokeCircle(px, py, r + 1);
+          tiles.lineStyle(2, hex(GOLD_LOOK.gold), 1).strokeCircle(px, py, r + 1);
         }
       }
       this.labels.push(
