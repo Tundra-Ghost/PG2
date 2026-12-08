@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Text: The Floor Is Lava (2026-12-08)**
+- The card's full rules still described v0.2 (every 10 turns, rotating). They now match the rules above and the engine: lava moves every 3 moves, counting both players. Type line "Rotating" is now "Moving". No rule change.
+
 **Balance: Phase 2 curses (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: curses".
 - Lunch Break (B016), rules version 2: only the rooks (and the Chancellor, Cannon and Grasshopper, which replaced a rook) go to lunch. The Queen keeps working. Cost stays -2. It read 32%; the harness test and the recheck read 43%.
@@ -238,7 +241,7 @@ Four tiles are Lava. A piece that lands on Lava is lost, either colour. Kings ar
 
 - Synergy: Vent Tiles. A piece ejected onto Lava burns.
 - Conflict: The Cordyceptic Spread. Lava cannot become Infected.
-- Changed from v0.2: moves every 3 moves, not every 10 rounds. No amber preview yet. Kings are immune.
+- Changed from v0.2: moves every 3 moves, not every 10 rounds. Kings are immune.
 - Quirks (the drafter's, for both players): Slow Burn (moves every 4 moves, 5 tiles), Rising Heat (3 tiles, 4 after round 15), Cool Shoes (the first piece of each side to land on lava lives; that tile goes out until the lava next moves). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-A003 · Vent Tiles
