@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 5 pts.
+102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 8 pts (the draft budget); most cards cost 5 or less.
 
 | Code | Category | What it does |
 |---|---|---|
@@ -14,6 +14,13 @@
 | E | Asymmetric Armies | Non-standard piece configurations |
 
 ## Change log
+
+**Balance: ability cards (2026-12-08)**
+- From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".
+- Moneyball (E008), rules version 2: at most 2 drops a game; after the second, no more Mercenary Tokens. Cost 4 to 5. It read 90%: the bot bought back about 7 pieces a game.
+- Rubber Banding (B018), rules version 2: the lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of your pieces free to take (YOU DIED's check). The move then stands and the lag waits for your next move. Cost stays -2, curse rating stays 2. It read 14%.
+- Did I Do That? (C003): cost 3 to 6. No rule change. It read 76%. First card above 5 points; the cap is now the draft budget (8).
+- Replays: games played before this change play Rubber Banding and Moneyball under the old rules (rules version 1, `docs/replays.md`).
 
 **Rules fix (2026-12-08)**
 - Bandersnatch Protocol, rules version 2: the mirrored move no longer ticks the 50-move clock a second time. Before, every bot game was drawn by the 50-move rule after about 45 moves in all. It still resets the clock when the echo takes a piece or moves a pawn forward. Older replays keep version 1.
@@ -718,13 +725,16 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 ### MOD-B018 · Rubber Banding
 *Ref: Online game lag* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
-Every 7th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. A ping counter shows when the next lag is due.
+Every 12th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. It never snaps back into a position where one of your pieces is free to take. A ping counter shows when the next lag is due.
 
 *Viktor moved the bishop. The bishop moved back. Viktor blames his internet. Viktor does not have internet.*
 
 - Ruling: captures never lag, and a move out of check never lags.
 - Skill: the counter is visible, so you can spend the lag on a move you did not need.
-- Built: your 7th, 14th, 21st ... move lags. It uses the every-N counter of the Batch 5 curses (Death And Taxes): a move that cannot lag (a capture, castling, a promotion, an ability, or any move made while in check) does not use the lag up, so it lands on your next move that can. The piece moves, every other card reacts to it (a mine, a vent, a portal), then it snaps back; the turn passes and it counts as your move. It snaps after the other cards whatever the draft order. Castling rights come back and a snapped double step gives no en passant. A piece moved or removed on the way (vents, lava, a mine) does not snap back, and a snap that would leave your King in check does not happen; the lag then waits. Lags that wait are never merged: each one still comes. The snap gives back your castling rights, gives no en passant and does not reset the 50-move count. The feed names the piece as your opponent sees it (Sus, Shell Game). Passing (shooing Gerald) never uses it. The ping counter sits in the status bar under the board, for each side that has the card.
+- Built: your 12th, 24th, 36th ... move lags. It uses the every-N counter of the Batch 5 curses (Death And Taxes): a move that cannot lag (a capture, castling, a promotion, an ability, or any move made while in check) does not use the lag up, so it lands on your next move that can. The piece moves, every other card reacts to it (a mine, a vent, a portal), then it snaps back; the turn passes and it counts as your move. It snaps after the other cards whatever the draft order. Castling rights come back and a snapped double step gives no en passant. A piece moved or removed on the way (vents, lava, a mine) does not snap back, and a snap that would leave your King in check does not happen; the lag then waits. Lags that wait are never merged: each one still comes. The snap gives back your castling rights, gives no en passant and does not reset the 50-move count. The feed names the piece as your opponent sees it (Sus, Shell Game). Passing (shooing Gerald) never uses it. The ping counter sits in the status bar under the board, for each side that has the card.
+- Ruling (rules version 2): no snap if, after it, one of your pieces is free to take: undefended, or attacked by a cheaper piece (a King only takes undefended pieces). This is YOU DIED's check: it looks at every piece, not only the one that moved, judges only what you can see, and never counts your King or Ghost decoys. The move then stands, nothing is shown in the feed, and the lag waits for your next move, like a capture: the counter stays at "now" and the following lag is still due on the next multiple of 12.
+- Ruling: King safety. The snap never leaves your King in check, and a lag move must be legal like any move.
+- Changed from design (balance, 2026-12-08): was every 7th move, and the snap did not care what it left hanging (14% win rate at bot depth 2). Now every 12th move, and never a snap that leaves a piece free to take. Cost stays -2 and curse rating stays 2 (Story runs read curse ratings live). Games from before the change replay with the old rule (rules version 1).
 
 ### MOD-B019 · Peer Pressure
 *Ref: Checkers* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -806,7 +816,7 @@ Target one enemy piece. For 2 of the opponent's moves, that piece must show its 
 - Interaction: Leap Of Faith. A confessed bishop cannot leap away from its declared square.
 
 ### MOD-C003 · Did I Do That?
-**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
+**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 6 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 The knight moves like a rook this move and can capture (not the King). It cannot start from the Swamp.
 
@@ -814,6 +824,7 @@ The knight moves like a rook this move and can capture (not the King). It cannot
 
 - Synergy: The Storm Closes In. Escape the edge in one move.
 - Built: Pigeons (Hatoful Gambit), Camels (Lawrence Of Arabia) and Nightriders (Knight Rider) can use it too.
+- Changed (balance, 2026-12-08): cost 3 to 6. It read 76% at bot depth 2 at cost 3. No rule change. The 2v1 bot hold stays.
 
 ### MOD-C004 · Retaliatory Swipe
 **Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
@@ -1363,15 +1374,17 @@ The owner's pawns promote to knight, bishop or rook only. The promoted piece cha
 - Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
 
 ### MOD-E008 · Moneyball
-**Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+**Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
-Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8.
+Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
 - Ruling: only captures earn tokens. Pieces lost to lava, storm or gravity do not.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
+- Changed (balance, 2026-12-08): at most 2 drops a game, then no more Tokens, and cost 4 to 5. It read 90% at bot depth 2: the bot bought back about 7 pieces a game. After the second drop the ability shows "no drops left"; lost pieces still go on the list (Back From Lunch reads it). Games from before the change replay with no cap (rules version 1).
+- Ruling: King safety. A drop is a move like any other: it may not leave your own King in check, so in check only a drop that blocks it is allowed.
 
 ### MOD-E009 · Slay Queen
 **Subtitle:** The Amazon · *Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
@@ -1631,7 +1644,7 @@ Values the game uses today. "Built" cards match the build.
 | B008 | 7/10 — Too Many Pieces | B | B | 0 | 0 | Owner | Built |
 | C001 | I Hereby Declare | C | S | 4 | 0 | Owner | Built |
 | C002 | Forgive Me, For I Have Moved | C | A | 3 | 0 | Owner | Built |
-| C003 | Did I Do That? | C | A | 3 | 0 | Owner | Built |
+| C003 | Did I Do That? | C | A | 6 | 0 | Owner | Built |
 | C004 | Retaliatory Swipe | C | B | 2 | 0 | Owner | Built |
 | C005 | Quiet Quitting | C | S | 5 | 0 | Owner | Built |
 | C006 | FOR THE EMPEROR | C | A | 4 | 1 | Owner | Built |
@@ -1652,7 +1665,7 @@ Values the game uses today. "Built" cards match the build.
 | E005 | Twin Telepathy | E | B | 2 | 0 | Shared | Built |
 | E006 | BOY. | E | A | 4 | 0 | Owner | Built |
 | E007 | Reject Queen, Embrace Knight | E | B | 2 | 1 | Owner | Built |
-| E008 | Moneyball | E | A | 4 | 0 | Owner | Built |
+| E008 | Moneyball | E | A | 5 | 0 | Owner | Built |
 | A009 | The Birds | A | B | 2 | 0 | Shared | Built |
 | A010 | The Factory Must Grow | A | A | 3 | 1 | Shared | Built |
 | A011 | Thinking With Portals | A | B | 2 | 0 | Shared | Built |

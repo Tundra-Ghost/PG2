@@ -155,3 +155,28 @@ describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
     expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(1);
   });
 });
+
+describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', () => {
+  const RUBBER = MODIFIER_IDS.rubberBanding;
+  const MONEY = MODIFIER_IDS.moneyball;
+  const OLD = '2026-12-08T12:00:00Z';
+  const NEW = '2026-12-09T00:00:00Z';
+
+  it('a game finished before the change plays both cards on version 1; one after, on version 2', () => {
+    expect(latestRulesVersion(RUBBER)).toBe(2);
+    expect(latestRulesVersion(MONEY)).toBe(2);
+    expect(rulesAt([RUBBER, MONEY], OLD)).toEqual({ [RUBBER]: 1, [MONEY]: 1 });
+    expect(rulesAt([RUBBER, MONEY], NEW)).toEqual({ [RUBBER]: 2, [MONEY]: 2 });
+    // A record written before the change lists YOU DIED only: the two cards were still on version 1.
+    expect(completeRules({ [YOU_DIED]: 2 }, [YOU_DIED, RUBBER, MONEY])).toEqual({ [YOU_DIED]: 2, [RUBBER]: 1, [MONEY]: 1 });
+  });
+
+  it('a replayed state carries the old version, and each card reads it', () => {
+    const state = startReplayState('g', 77, [RUBBER, MONEY], [], {}, undefined, { [RUBBER]: 1, [MONEY]: 1 });
+    expect(rulesVersion(state, RUBBER)).toBe(1);
+    expect(rulesVersion(state, MONEY)).toBe(1);
+    const today = startReplayState('g', 77, [RUBBER, MONEY], [], {}, undefined, currentRules([RUBBER, MONEY]));
+    expect(rulesVersion(today, RUBBER)).toBe(2);
+    expect(rulesVersion(today, MONEY)).toBe(2);
+  });
+});

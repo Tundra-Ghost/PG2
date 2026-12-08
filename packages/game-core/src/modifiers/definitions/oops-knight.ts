@@ -9,7 +9,7 @@ export const didIDoThatDef: ModifierDefinition = {
   id: ID,
   name: 'Did I Do That?',
   category: 'C',
-  pointCost: 3,
+  pointCost: 6,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

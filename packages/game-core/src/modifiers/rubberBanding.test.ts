@@ -3,7 +3,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import type { GameState, Piece, Square } from '../engine/types';
 import './index';
 import { MODIFIER_IDS } from './ids';
-import { LAG_EVERY, isLagDue, movesUntilLag } from './definitions/rubber-banding';
+import { LAG_EVERY, LAG_EVERY_V1, isLagDue, movesUntilLag } from './definitions/rubber-banding';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
 const ID = MODIFIER_IDS.rubberBanding;
@@ -25,23 +25,24 @@ function toWhiteMove(state: GameState, n: number): GameState {
 const KINGS = () => [makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8')];
 
 describe('MOD-B018 Rubber Banding', () => {
-  it('the ping counter counts down to the 7th move', () => {
+  it('the ping counter counts down to the 12th move', () => {
+    expect(LAG_EVERY).toBe(12);
     let state = start([...KINGS(), makePiece('rook', 'white', 'd1')]);
-    expect(movesUntilLag(state, 'white')).toBe(6);
+    expect(movesUntilLag(state, 'white')).toBe(LAG_EVERY - 1);
     expect(movesUntilLag(state, 'black')).toBeNull();
     state = toWhiteMove(state, LAG_EVERY);
     expect(movesUntilLag(state, 'white')).toBe(0);
     expect(isLagDue(state, 'white')).toBe(true);
   });
 
-  it('the 7th move snaps back, the turn passes, and the next lag is the 14th', () => {
+  it('the 12th move snaps back, the turn passes, and the next lag is the 24th', () => {
     let state = toWhiteMove(start([...KINGS(), makePiece('rook', 'white', 'd1')]), LAG_EVERY);
     state = chessEngine.applyMove(state, move('d1', 'd5', 'white'));
     expect(state.turn).toBe('black');
     expect(state.pieces.get('d1')).toMatchObject({ type: 'rook', color: 'white' });
     expect(state.pieces.get('d5')).toBeUndefined();
     expect(state.eventHistory[state.eventHistory.length - 1]).toMatchObject({ modifierId: ID, title: 'LAG' });
-    expect(movesUntilLag(state, 'white')).toBe(6);
+    expect(movesUntilLag(state, 'white')).toBe(LAG_EVERY - 1);
     state = toWhiteMove(state, 2 * LAG_EVERY);
     expect(isLagDue(state, 'white')).toBe(true);
   });
@@ -141,5 +142,81 @@ describe('MOD-B018 Rubber Banding', () => {
       expect(next.pieces.get('d4')).toBeUndefined();
       expect(isLagDue(next, 'white')).toBe(true);
     }
+  });
+
+  it('never snaps back into a piece left free to take: the move stands and the lag waits', () => {
+    // The knight leaves c3, where the b4 pawn attacks it. Snapping back would hang it to a pawn.
+    let state = start([...KINGS(), makePiece('knight', 'white', 'c3'), makePiece('pawn', 'black', 'b4'), makePiece('rook', 'white', 'h2')]);
+    state = { ...state, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } };
+    state = chessEngine.applyMove(state, move('c3', 'e4', 'white'));
+    expect(state.pieces.get('e4')).toMatchObject({ type: 'knight', color: 'white' });
+    expect(state.pieces.get('c3')).toBeUndefined();
+    expect(state.eventHistory.some(e => e.modifierId === ID)).toBe(false);
+    expect(isLagDue(state, 'white')).toBe(true);
+    expect(movesUntilLag(state, 'white')).toBe(0);
+    // The next move with a safe snap lags.
+    state = chessEngine.applyMove(state, move('h8', 'g8', 'black'));
+    state = chessEngine.applyMove(state, move('h2', 'h5', 'white'));
+    expect(state.pieces.get('h2')).toMatchObject({ type: 'rook', color: 'white' });
+    expect(state.pieces.get('h5')).toBeUndefined();
+    expect(isLagDue(state, 'white')).toBe(false);
+    // The waited lag was on move 13; the next is still the 24th, not 12 moves on.
+    expect(movesUntilLag(state, 'white')).toBe(2 * LAG_EVERY - 14);
+  });
+
+  it('counts any piece left free, not only the one that moved; a defended piece is not free', () => {
+    // The bishop on g5 is undefended and the g8 rook attacks it, so no snap whatever moves.
+    const hanging = start([...KINGS(), makePiece('bishop', 'white', 'g5'), makePiece('rook', 'black', 'g8'), makePiece('rook', 'white', 'd1')]);
+    const kept = chessEngine.applyMove({ ...hanging, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));
+    expect(kept.pieces.get('d4')).toMatchObject({ type: 'rook' });
+    expect(isLagDue(kept, 'white')).toBe(true);
+    // Defend it with a pawn on h4 and only a rook (dearer) attacks it: the snap happens.
+    const defended = start([...KINGS(), makePiece('bishop', 'white', 'g5'), makePiece('pawn', 'white', 'h4'), makePiece('rook', 'black', 'g8'), makePiece('rook', 'white', 'd1')]);
+    const snapped = chessEngine.applyMove({ ...defended, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));
+    expect(snapped.pieces.get('d1')).toMatchObject({ type: 'rook' });
+    expect(isLagDue(snapped, 'white')).toBe(false);
+  });
+
+  it('King safety: the King is never counted as a piece to take, and a snapped King is never left in check', () => {
+    // The King steps e1-f1 and snaps back next to the d2 rook's file; the King itself is not "free to take".
+    let state = start([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'a2')]);
+    state = { ...state, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } };
+    const next = chessEngine.applyMove(state, move('e1', 'f1', 'white'));
+    expect(next.pieces.get('e1')).toMatchObject({ type: 'king', color: 'white' });
+    expect(chessEngine.isInCheck(next, 'white')).toBe(false);
+    expect(next.pieces.get('h8')).toMatchObject({ type: 'king', color: 'black' });
+    // A move that would leave the King in check is still illegal on a lag move.
+    const pinned = start([makePiece('king', 'white', 'e1'), makePiece('rook', 'white', 'e2'), makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'e8')]);
+    expect(chessEngine.validateMove({ ...pinned, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('e2', 'd2', 'white')).valid).toBe(false);
+  });
+
+  it('old games (rules version 1) lag every 7th move and snap back even into a free piece', () => {
+    expect(LAG_EVERY_V1).toBe(7);
+    let state = start([...KINGS(), makePiece('knight', 'white', 'c3'), makePiece('pawn', 'black', 'b4')]);
+    state = { ...state, rules: { [ID]: 1 } };
+    expect(movesUntilLag(state, 'white')).toBe(LAG_EVERY_V1 - 1);
+    state = { ...state, ownMoves: { white: LAG_EVERY_V1 - 1, black: LAG_EVERY_V1 - 1 } };
+    expect(isLagDue(state, 'white')).toBe(true);
+    const next = chessEngine.applyMove(state, move('c3', 'e4', 'white'));
+    expect(next.pieces.get('c3')).toMatchObject({ type: 'knight', color: 'white' });
+    expect(next.pieces.get('e4')).toBeUndefined();
+    // Today's rules: no lag due on the 7th move.
+    expect(isLagDue({ ...state, rules: undefined }, 'white')).toBe(false);
+  });
+
+  it('interaction: YOU DIED. Both fall on the 12th move: the random move lags and snaps back', () => {
+    let state = start([...KINGS(), makePiece('rook', 'white', 'd1')], [{ id: MODIFIER_IDS.youDied, sourceColor: 'white' }]);
+    state = { ...state, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 }, turn: 'black' };
+    // Black moves; White's 12th move is played by YOU DIED at once, and it lags.
+    state = chessEngine.applyMove(state, move('h8', 'g8', 'black'));
+    expect(state.turn).toBe('black');
+    expect(state.ownMoves?.white).toBe(LAG_EVERY);
+    const titles = state.eventHistory.map(e => e.title);
+    expect(titles).toContain('A PIECE MOVED');
+    expect(titles).toContain('LAG');
+    // Every white piece is back where it started.
+    expect(state.pieces.get('a1')).toMatchObject({ type: 'king', color: 'white' });
+    expect(state.pieces.get('d1')).toMatchObject({ type: 'rook', color: 'white' });
+    expect(isLagDue(state, 'white')).toBe(false);
   });
 });

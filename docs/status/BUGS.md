@@ -7,6 +7,7 @@ Last updated: 8 Dec 2026.
 | Issue | Severity | Bug | Who |
 |---|---|---|---|
 | #177 | Low | Phone: opening the Moves or Modifiers drawer may hide the bot's back-rank pieces. | Needs a check on a real phone (owner) |
+| None yet | Medium | Bandersnatch Protocol (MOD-A008) cannot be balanced yet. With the card on, both depth-2 Pigeon bots stop capturing and stop moving pawns after ply 8, so all 160 games end in a 50-move draw at ply 108 (seeds 7000 to 7159, after the 50-move clock fix). A bot problem, not a balance call. Possible fix: a small push toward pawn moves or progress when no capture is in sight. Numbers: `docs/balance-report.md`, full 1v1 sweep. | Bot work (builder) |
 
 ## Fixed in the latest round
 

@@ -63,6 +63,15 @@ export function leavesPieceHanging(state: GameState, move: Move): boolean {
       }
     }
   }
+  return hasFreePiece(next, me);
+}
+
+/**
+ * Could the opponent take one of `me`'s pieces for free on this board right now?
+ * Free as for `leavesPieceHanging`. Pass a board already cut down to what `me`
+ * can see; `freePieceNow` does that for a live state.
+ */
+function hasFreePiece(next: GameState, me: Color): boolean {
   const royal = new Set(checkableKings(next, me).map(k => k.id));
   for (const enemy of next.pieces.values()) {
     if (enemy.color === me || isFrozen(next, enemy)) continue;
@@ -78,6 +87,11 @@ export function leavesPieceHanging(state: GameState, move: Move): boolean {
     }
   }
   return false;
+}
+
+/** True when one of `me`'s pieces can be taken for free on this board, judged on what `me` can see (Rubber Banding's snap check). */
+export function freePieceNow(state: GameState, me: Color): boolean {
+  return hasFreePiece(cloneState(withoutHiddenPieces(state, me)), me);
 }
 
 /** The moves YOU DIED may pick: those that leave no piece hanging, or every move if none do. */

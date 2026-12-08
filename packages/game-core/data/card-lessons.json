@@ -1647,7 +1647,7 @@
             }
           ],
           "lines": [
-            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1.",
+            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1, and drop at most 2 a game.",
             "Your King spends it to drop a lost piece on an empty square in your first three ranks. It costs your turn and may not check.",
             "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
           ],
@@ -2224,8 +2224,9 @@
             }
           ],
           "lines": [
-            "Rubber Banding is a curse. Your 7th, 14th, 21st move and so on lags: the piece moves, then snaps back. The turn still passes.",
-            "Captures, castling, promotions, abilities and moves in check never lag. This is your 7th move. Move your rook to a5."
+            "Rubber Banding is a curse. Your 12th, 24th, 36th move and so on lags: the piece moves, then snaps back. The turn still passes.",
+            "Captures, castling, promotions, abilities and moves in check never lag. It never snaps back into a piece left free to take.",
+            "This is your 12th move. Move your rook to a5."
           ],
           "goalText": "Move the rook to a5 and watch it snap back.",
           "goals": [
@@ -2247,11 +2248,11 @@
           "hint": "a1",
           "wrongLine": "Move the rook from a1 to a5.",
           "praise": "Lag. Back on a1, and the turn is gone. A capture only puts the lag off. Spend it on a move you do not need.",
-          "round": 7,
+          "round": 12,
           "strict": true
         }
       ],
-      "done": "That is Rubber Banding. Count to 7 and pick a safe move."
+      "done": "That is Rubber Banding. Count to 12 and pick a safe move."
     },
     {
       "card": "MOD-B013",

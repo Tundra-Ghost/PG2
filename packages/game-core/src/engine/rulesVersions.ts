@@ -45,6 +45,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T06:00:00Z',
     what: 'A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all.',
   },
+  {
+    card: MODIFIER_IDS.rubberBanding,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner\'s pieces free to take; the lag then waits for the next move.',
+  },
+  {
+    card: MODIFIER_IDS.moneyball,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'At most 2 drops a game. After the second drop, no more Mercenary Tokens.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

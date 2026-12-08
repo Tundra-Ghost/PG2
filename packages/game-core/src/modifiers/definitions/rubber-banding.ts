@@ -7,10 +7,19 @@ import { affectsColor, ownMoveNumber } from '../owner';
 import { capturedIds } from '../captures';
 import { getShownType } from './sus';
 import { isStuck } from '../../engine/boons';
+import { rulesVersion } from '../../engine/rulesVersions';
+import { freePieceNow } from './you-died';
 
 const ID = MODIFIER_IDS.rubberBanding;
 /** Every this many of your moves, one lags. */
-export const LAG_EVERY = 7;
+export const LAG_EVERY = 12;
+/** Rules version 1 (before 8 Dec 2026): every 7th move, and the snap never checked for a piece left free to take. Kept so old games still replay. */
+export const LAG_EVERY_V1 = 7;
+
+/** How often this game lags: every 12th move, or every 7th for a game played under rules version 1. */
+function lagEvery(state: GameState): number {
+  return rulesVersion(state, ID) < 2 ? LAG_EVERY_V1 : LAG_EVERY;
+}
 
 interface PendingLag {
   pieceId: string;
@@ -31,20 +40,20 @@ function read(state: GameState): LagState {
 }
 
 /**
- * True when `color`'s move now is due to lag: its 7th, 14th, ... move, or a
+ * True when `color`'s move now is due to lag: its 12th, 24th, ... move, or a
  * later one if that move could not lag (the every-N counter of Death And
  * Taxes, modifiers/owner.ts). A lag that cannot happen waits; it is never lost.
  */
 export function isLagDue(state: GameState, color: Color): boolean {
   if (!affectsColor(state, ID, color)) return false;
-  return Math.floor(ownMoveNumber(state, color) / LAG_EVERY) > (read(state).lagged?.[color] ?? 0);
+  return Math.floor(ownMoveNumber(state, color) / lagEvery(state)) > (read(state).lagged?.[color] ?? 0);
 }
 
 /** The ping counter: own moves until `color`'s next lag, 0 meaning this move. Null without the card. */
 export function movesUntilLag(state: GameState, color: Color): number | null {
   if (!affectsColor(state, ID, color)) return null;
   if (isLagDue(state, color)) return 0;
-  const next = ((read(state).lagged?.[color] ?? 0) + 1) * LAG_EVERY;
+  const next = ((read(state).lagged?.[color] ?? 0) + 1) * lagEvery(state);
   return Math.max(1, next - ownMoveNumber(state, color));
 }
 
@@ -53,11 +62,12 @@ function side(color: Color): string {
 }
 
 /**
- * MOD-B018: every 7th move of the owner lags. The piece moves, then snaps
+ * MOD-B018: every 12th move of the owner lags. The piece moves, then snaps
  * back to where it started; the turn still passes. Captures, castling,
  * promotions, abilities and moves made in check never lag: the lag waits for
- * the next move that can. A snap that would leave the owner's King in check
- * does not happen either.
+ * the next move that can. A snap that would leave the owner's King in check,
+ * or one of the owner's pieces free to take, does not happen either; the lag
+ * waits the same way. Rules version 1: every 7th move, no free-piece check.
  */
 export const rubberBandingDef: ModifierDefinition = {
   id: ID,
@@ -111,6 +121,9 @@ export const rubberBandingDef: ModifierDefinition = {
       enPassantSquare: null,
       halfMoveClock: pending.halfMoveClock + 1,
     };
+    // Rules version 2: never snap into a position where one of the owner's pieces can be
+    // taken for free (YOU DIED's check). The move stands and the lag waits for the next move.
+    if (rulesVersion(state, ID) >= 2 && freePieceNow(snapped, color)) return next;
     snapped.modifierState = { ...snapped.modifierState, [ID]: { lagged: { ...mine.lagged, [color]: (mine.lagged?.[color] ?? 0) + 1 } } satisfies LagState };
     // Named as the opponent sees it (Sus, Shell Game), so the feed never gives a disguise away.
     const shownAs = getShownType(state, piece, color === 'white' ? 'black' : 'white');
