@@ -23,6 +23,7 @@ jobs:
   # The Park menu on phones: no overlapping or undersized tap targets at 4 phone sizes,
   # and the More sheet clear of the top bar (game/scripts/menu-layout-check.cjs).
   # The Story maps at 360 px: no node label word breaks in the middle or sticks out (map-label-check.cjs).
+  # The floating Settings gear never covers content while a screen scrolls (gear-overlap-check.cjs).
   menu-layout:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -41,3 +42,4 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
           node game/scripts/menu-layout-check.cjs || { tail -20 dev.log; exit 1; }
           node game/scripts/map-label-check.cjs || { tail -20 dev.log; exit 1; }
+          node game/scripts/gear-overlap-check.cjs || { tail -20 dev.log; exit 1; }

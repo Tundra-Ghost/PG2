@@ -358,8 +358,9 @@ export default function ProfileSetup({
               <h2 className={styles.title}>{titleLabel}</h2>
               <p className={styles.sub}>{titleSub}</p>
             </div>
-            {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead. */}
-            <SettingsGear inline className={styles.gear} />
+            {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead.
+                Not in the profile viewer over a match (parkSkin false): the match has its own gear, and Settings would open under the viewer. */}
+            {parkSkin && <SettingsGear inline className={styles.gear} />}
           </header>
 
           {guest && onLinkAccount && (

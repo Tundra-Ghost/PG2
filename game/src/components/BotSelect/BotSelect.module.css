@@ -279,11 +279,6 @@
 }
 
 /* ── Responsive ──────────────────────────────────── */
-@media (max-width: 600px) {
-  /* Room for the Settings gear in the screen's top-right corner. */
-  .header { padding-right: 40px; }
-}
-
 @media (max-width: 480px) {
   .scroll { padding: 1.5rem 1rem; }
   .content { gap: 1.25rem; }

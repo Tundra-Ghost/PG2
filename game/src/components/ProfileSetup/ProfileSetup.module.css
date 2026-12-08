@@ -539,8 +539,9 @@
     flex-direction: column;
   }
 
-  /* Stacked header: the gear stays beside Back, in the top-right corner of the panel. */
-  .gear {
+  /* Stacked header: the gear stays beside Back, in the top-right corner of the panel.
+     Doubled class: wins over the gear's own .inline position, whatever order the sheets load in. */
+  .gear.gear {
     position: absolute;
     top: 0;
     right: 0;
