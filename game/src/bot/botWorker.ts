@@ -8,7 +8,7 @@ self.onmessage = (event: MessageEvent<BotRequest | BossChoiceRequest>) => {
     self.postMessage(reply);
     return;
   }
-  const { id, bot, color, state, depth, slip } = event.data as BotRequest;
-  const reply: BotReply = { id, move: pickBotMove(bot, state, color, depth, slip) };
+  const { id, bot, color, state, depth, slip, story } = event.data as BotRequest;
+  const reply: BotReply = { id, move: pickBotMove(bot, state, color, depth, slip, story) };
   self.postMessage(reply);
 };

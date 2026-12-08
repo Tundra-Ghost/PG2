@@ -30,6 +30,8 @@ const MATE = 100_000;
 export interface MagnusBotOptions {
   depth?: number;
   timeBudgetMs?: number;
+  /** Most positions per move (Story: MAGNUS_STORY_NODE_BUDGET). Unset: only the time limit. */
+  nodeBudget?: number;
   random?: () => number;
 }
 
@@ -152,6 +154,7 @@ function magnusMove(state: GameState, color: Color, options: MagnusBotOptions): 
     checkExtension: true,
     deadline: now() + timeBudgetMs,
     now,
+    ...(options.nodeBudget !== undefined ? { maxNodes: options.nodeBudget } : {}),
   });
   magnusStats.depth = result.depth;
   magnusStats.nodes = result.nodes;

@@ -1,23 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../modifiers/index';
 import { chessEngine } from './ChessEngine';
-import { DEFAULT_NODE_BUDGET, getPigeonBotMove, lastPigeonSearch } from './bot';
+import { getPigeonBotMove, lastPigeonSearch, STORY_NODE_BUDGET } from './bot';
 import { storyBotMove } from '../story/botMove';
 import { TOWER_1_NPCS } from '../story/tower1Npcs';
+import { MODIFIER_IDS } from '../modifiers/ids';
 import type { GameState } from './types';
 
-/** A middlegame-ish position: a few moves in, so depth 2 has real work. */
-function midgame(): GameState {
-  let s = chessEngine.beginTurn(chessEngine.getInitialState());
+const fixed = () => 0.5;
+
+/** A few moves in, so depth 2 has real work (about 240 positions). */
+function midgame(cards: string[] = []): GameState {
+  let s = chessEngine.getInitialState();
+  if (cards.length) s = chessEngine.activateDraftModifiers(s, cards.map(id => ({ id, sourceColor: 'black' as const })));
+  s = chessEngine.beginTurn(s);
+  if (cards.length) {
+    // Cards can block a scripted opening: let a quick bot play six plies instead.
+    for (let i = 0; i < 6 && s.status === 'active'; i++) s = chessEngine.applyMove(s, getPigeonBotMove(s, s.turn, { depth: 1, timeBudgetMs: Infinity, random: fixed })!);
+    return s;
+  }
   for (const [from, to] of [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6'], ['f1', 'c4'], ['g8', 'f6']] as const) {
     s = chessEngine.applyMove(s, { from, to, playerColor: s.turn });
   }
   return s;
 }
 
-const fixed = () => 0.5;
+const wren = TOWER_1_NPCS.find(npc => npc.id === 'npc:wren')!;
 
-/** Every Date.now() call moves the clock on by `step` ms: a very slow device. */
+/** Every Date.now() call moves the clock on by `step` ms: a slow device. */
 function slowClock(step: number) {
   let t = 1_000_000;
   vi.spyOn(Date, 'now').mockImplementation(() => (t += step));
@@ -25,23 +35,31 @@ function slowClock(step: number) {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('Pigeon bot search budget', () => {
-  it('plays the same move on a slow device as on a fast one (depth 2, as Wren)', () => {
-    const fast = getPigeonBotMove(midgame(), 'white', { depth: 2, random: fixed });
+describe('Story opponents search the same on every device', () => {
+  it('Wren reaches depth 2 and plays the same move on a slow device', () => {
+    const fast = storyBotMove(midgame(), 'white', { bot: 'pigeon', depth: wren.depth, story: true });
     expect(lastPigeonSearch.depth).toBe(2);
-    // 5 ms per clock read (one read per position): the old 900 ms budget ran out after 180
-    // positions, before depth 2 (about 240 here) finished, so the bot dropped to depth 1.
+    // 5 ms per clock read (one read per position): the old 900 ms limit ran out after 180
+    // positions, before depth 2 finished, so Wren dropped to depth 1.
     slowClock(5);
-    const slow = getPigeonBotMove(midgame(), 'white', { depth: 2, random: fixed });
+    const slow = storyBotMove(midgame(), 'white', { bot: 'pigeon', depth: wren.depth, story: true });
     expect(lastPigeonSearch.depth).toBe(2);
     expect(slow).toEqual(fast);
   });
 
-  it("Wren's Story settings reach depth 2 on a slow device", () => {
-    const wren = TOWER_1_NPCS.find(npc => npc.id === 'npc:wren')!;
+  it('a whole depth-2 move fits the Story budget, with cards too', () => {
+    for (const cards of [[], [MODIFIER_IDS.bandersnatch], [MODIFIER_IDS.floorIsLava, MODIFIER_IDS.crabRave]]) {
+      const pos = midgame(cards);
+      storyBotMove(pos, pos.turn, { bot: 'pigeon', depth: 2, story: true });
+      expect(lastPigeonSearch.depth, cards.join()).toBe(2);
+      expect(lastPigeonSearch.nodes, cards.join()).toBeLessThan(STORY_NODE_BUDGET);
+    }
+  });
+
+  it('casual bots keep their quick time limit: on a slow device they stop sooner', () => {
     slowClock(5);
-    storyBotMove(midgame(), 'white', { bot: 'pigeon', depth: wren.depth });
-    expect(lastPigeonSearch.depth).toBe(2);
+    getPigeonBotMove(midgame(), 'white', { depth: 2, random: fixed });
+    expect(lastPigeonSearch.depth).toBe(1);
   });
 
   it('stops at the position budget, the same way every time', () => {
@@ -53,15 +71,11 @@ describe('Pigeon bot search budget', () => {
     expect(b).toEqual(a);
   });
 
-  it('the time limit is only a safety net: a frozen device still gets a legal move', () => {
+  it('time is only a safety net: a frozen device still gets a legal move', () => {
     slowClock(10_000);
     const state = midgame();
-    const move = getPigeonBotMove(state, 'white', { depth: 3, random: fixed });
+    const move = storyBotMove(state, 'white', { bot: 'pigeon', depth: 2, story: true });
     expect(lastPigeonSearch.depth).toBe(1);
     expect(chessEngine.validateMove(state, move!).valid).toBe(true);
-  });
-
-  it('is generous enough that depth 2 always fits', () => {
-    expect(DEFAULT_NODE_BUDGET).toBeGreaterThanOrEqual(5000);
   });
 });
