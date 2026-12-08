@@ -59,6 +59,7 @@ About 20 to 30 games with a card reach level 5. With 100 cards, maxing everythin
 
 - A game gives no XP if either side made fewer than 10 moves, or it ended by resign or abandon before move 10.
 - Each card earns at most 24 XP per day (section 10).
+- Modifier of the Week: one card is featured each week (Monday 00:00 UTC, the same for every player; the server's clock decides). A win with it that week earns it 25% more XP (rounded), still within the day's cap. The rotation features every card once before any repeats; Whack-A-Mole is left out while the capture streak is unannounced. Code: `collection/weekly.ts`.
 - Practice mode and puzzles give no XP. Story, bot games, casual and ranked all give XP.
 - Friend challenges against the same friend give XP for the first 3 games per day only.
 

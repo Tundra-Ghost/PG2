@@ -37,6 +37,7 @@ import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
 import { resolveBotColor } from './botColor';
 import { longThinkDelay } from './longThink';
+import { fetchWeeklyCard, localWeeklyCard, type WeeklyCard } from './online/weeklyCard';
 import { SettingsCorner } from './components/SettingsGear/SettingsGear';
 import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
@@ -450,6 +451,17 @@ export default function App() {
   /** A nudge on screen, and the lesson the Coach screen opens with (a nudge's Show me). */
   const [nudge, setNudge] = useState<CoachNudge | null>(null);
   const [coachStart, setCoachStart] = useState<string | null>(null);
+  /** Modifier of the Week: this device's guess at once, then the server's answer (the same for everyone). */
+  const [weeklyCard, setWeeklyCard] = useState<WeeklyCard | null>(() => localWeeklyCard());
+  useEffect(() => {
+    let live = true;
+    void fetchWeeklyCard().then(card => {
+      if (live && card) setWeeklyCard(card);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   /** The draft or match a nudge's Show me left, so its lesson can send the player back (#567). */
   const [nudgeReturn, setNudgeReturn] = useState<{ saveId: string; screen: 'draft' | 'game' } | null>(null);
   const [cameoDone, setCameoDone] = useState(cameoSeen);
@@ -2408,6 +2420,11 @@ export default function App() {
               profileName={profile.displayName || 'Player'}
               pigeon={myPigeon}
               friendsBadge={social.unread + social.list.incoming.length}
+              weeklyCard={weeklyCard}
+              onWeeklyCard={id => {
+                setCoachStart(id);
+                setScreen('coach');
+              }}
             />
           </Suspense>
         ) : (

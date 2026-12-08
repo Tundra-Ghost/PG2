@@ -201,7 +201,7 @@ Owner away until about 21 Dec. All pending questions approved to the manager's r
 ### Discord and community (owner ideas, 4 Dec)
 
 - A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
-- A Modifier of the Week poll.
+- A Modifier of the Week poll. (A Modifier of the Week banner, with a Mastery bonus, is built; the poll is not.)
 - A Discord role for players who link their account: built, off until you set its three secrets (Waiting on you, step 9).
 
 ### Later

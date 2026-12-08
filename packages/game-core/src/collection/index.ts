@@ -8,3 +8,4 @@ export * from './stats';
 export * from './avatar';
 export * from './drops';
 export * from './flair';
+export * from './weekly';
