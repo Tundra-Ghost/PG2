@@ -107,3 +107,27 @@ export function edgeLabels(squares: string[], columns: number, rows: number): { 
   }
   return out;
 }
+
+/** An angle in degrees, brought into -180..180, so a camera turn always takes the short way. */
+export function wrapDegrees(deg: number): number {
+  const d = ((((deg + 180) % 360) + 360) % 360) - 180;
+  return d === -180 ? 180 : d;
+}
+
+/** Table top uploads: which frame sends the flat board's picture to the GPU. */
+export interface TableUpload {
+  flashTick: boolean;
+  tableStale: boolean;
+}
+
+/**
+ * One frame's upload decision. A fresh position (or piece change) uploads at once.
+ * While only a flash or fade on the table moves, every other frame uploads. Any
+ * frame with a flash leaves the table owing one more picture, sent on the first
+ * frame after it, so a flash's last step is never left painted on the table.
+ */
+export function tableUpload(state: TableUpload, fresh: boolean, flashing: boolean): { upload: boolean; next: TableUpload } {
+  const flashTick = flashing ? !state.flashTick : state.flashTick;
+  const upload = fresh || (flashing ? flashTick : state.tableStale);
+  return { upload, next: { flashTick, tableStale: flashing || (state.tableStale && !upload) } };
+}

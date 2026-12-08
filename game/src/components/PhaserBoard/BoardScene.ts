@@ -697,7 +697,8 @@ export class BoardScene extends Phaser.Scene {
 
   /** Lava and storm warnings breathe, like their CSS versions, unless motion is reduced. */
   private syncPulse() {
-    if (this.calm) {
+    // Reduce Motion only: a board turning round (snapping) keeps its warning pulse.
+    if (prefersCalm()) {
       if (this.pulseTween) {
         this.pulseTween.remove();
         this.pulseTween = null;
@@ -1007,7 +1008,8 @@ export class BoardScene extends Phaser.Scene {
             bird.setData(LIFT_KEY, 0);
             bird.setAlpha(1);
             if (this.calm) bird.setPosition(bx, by);
-            else if (mount && this.hops.has(mount)) this.rideHop(bird, mount, bx - cx, by - cy);
+            // A hop, or on the 3D board any move that lifts (a Knight's arc, a throw): he rides it.
+            else if (mount && (this.hops.has(mount) || (this.standUp && this.isMoving(mount)))) this.rideHop(bird, mount, cx, cy, bx - cx, by - cy);
             else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
           }
         }
@@ -1160,13 +1162,15 @@ export class BoardScene extends Phaser.Scene {
     // He rises (kept as lift, so on the 3D board he flies up, not away across the board).
     const seatY = bird.y;
     const rise = CELL * 0.14;
+    // From wherever his fade stands (a landing cut short), so he never jumps.
+    const from = bird.alpha || 1;
     this.tweens.add({
       targets: bird,
       alpha: 0,
       duration: 200,
       ease: 'Cubic.easeIn',
       onUpdate: () => {
-        const k = 1 - bird.alpha;
+        const k = 1 - bird.alpha / from;
         this.raise(bird, seatY, rise * k);
       },
       onComplete: () => bird.destroy(),
@@ -1440,7 +1444,7 @@ export class BoardScene extends Phaser.Scene {
     // The flat board never reads the lift.
     const throwing = thrown && fromSquare && this.standUp;
     const reach = Math.hypot(x - sprite.x, y - sprite.y);
-    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : arc && fromSquare ? CELL * KNIGHT_ARC : 0;
+    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : arc && fromSquare && this.standUp ? CELL * KNIGHT_ARC : 0;
     this.tweens.add({
       targets: sprite,
       x,
@@ -1516,17 +1520,16 @@ export class BoardScene extends Phaser.Scene {
    * Gerald on a hopping piece hops too: he keeps his seat (dx, dy from its centre)
    * on the sprite's arc. A cut hop (a drag, a new move) puts him back on his seat.
    */
-  private rideHop(bird: Phaser.GameObjects.Image, seat: Phaser.GameObjects.Image, dx: number, dy: number) {
-    const hop = this.hops.get(seat);
-    if (!hop) return;
-    const bx = hop.x + dx;
-    const by = hop.y + dy;
+  private rideHop(bird: Phaser.GameObjects.Image, seat: Phaser.GameObjects.Image, toX: number, toY: number, dx: number, dy: number) {
+    const bx = toX + dx;
+    const by = toY + dy;
     this.tweens.add({
       targets: bird,
       alpha: 1,
-      duration: HOP_MS,
+      // Long enough for the longest ride (a throw); he sits still once his piece lands.
+      duration: Math.max(HOP_MS, THROW_MS),
       onUpdate: () => {
-        const riding = seat.active && this.hops.has(seat);
+        const riding = seat.active && this.isMoving(seat);
         bird.setData(LIFT_KEY, riding ? (seat.getData(LIFT_KEY) ?? 0) : 0);
         if (!riding) bird.setPosition(bx, by);
         else bird.setPosition(seat.x + dx, seat.y + dy);
@@ -1931,7 +1934,7 @@ export class BoardScene extends Phaser.Scene {
           bird.setAlpha(1);
           const x = cx - CELL / 2;
           const y = cy - CELL / 2;
-          this.rideHop(bird, sprite, x + CELL * 0.19 - cx, y + CELL * 0.16 - cy);
+          this.rideHop(bird, sprite, cx, cy, x + CELL * 0.19 - cx, y + CELL * 0.16 - cy);
         }
       }
     } else if (cue.kind === 'enPassant') {

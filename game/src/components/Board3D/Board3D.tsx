@@ -10,7 +10,7 @@ import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
 import { buildLook, updateTall } from './look3d';
-import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { MAX_TILT, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -297,7 +297,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     };
 
     // Standing pieces, mirrored from the flat board's sprites.
-    type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown };
+    type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown; trailAt: number };
     const stands = new Map<Phaser.GameObjects.Image, Stand>();
     const bases = new WeakMap<object, THREE.Texture>();
     const baseList: THREE.Texture[] = [];
@@ -335,7 +335,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           const shadow = new THREE.Mesh(shadowGeo, shadowMat);
           shadow.rotation.x = -Math.PI / 2;
           scene.add(sprite, shadow);
-          stand = { sprite, shadow, source };
+          stand = { sprite, shadow, source, trailAt: 0 };
           stands.set(img, stand);
         }
         // The flat board hides pieces from its own picture; three draws them.
@@ -368,7 +368,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         const shadowSize = 1 / (1 + lift * 1.6);
         shadow.scale.set(shadowSize, shadowSize, 1);
         // A thrown piece leaves a short gold trail along its arc, so the throw reads even on a still.
-        if (img.getData(TRAIL_KEY) && lift > 0.05) trailAt(at.x, lift + sprite.scale.y * 0.35, at.z);
+        // One puff per 16 ms at most, so a 120 Hz screen makes no more than a 60 Hz one.
+        if (img.getData(TRAIL_KEY) && lift > 0.05 && sprite.visible && performance.now() - stand.trailAt >= 16) {
+          stand.trailAt = performance.now();
+          trailAt(at.x, lift + sprite.scale.y * 0.35, at.z);
+        }
         shadow.visible = sprite.visible;
       }
       for (const [img, stand] of stands) {
@@ -524,8 +528,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let lastPrint = '';
     let lastView = '';
     let lastLayout = '';
-    let flashTick = false;
-    let tableStale = false;
+    let uploads: TableUpload = { flashTick: false, tableStale: false };
     const frame = () => {
       const now = performance.now();
       const dt = now - last;
@@ -536,12 +539,15 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       if (dragView) {
         cur.azimuth = dragView.azimuth;
         cur.tilt = dragView.tilt;
+        // A turn during a drag is not glided: the player is turning the board by hand.
+        turnKick.current = 0;
       } else {
         const goal = latest.current.view;
         // The board just turned round: the table top flipped at once, so the camera
-        // jumps the same half turn (nothing seems to move) and glides back to its rest.
+        // jumps the same half turn (nothing seems to move) and glides back to its rest,
+        // the short way (two quick flips never spin it round).
         if (turnKick.current) {
-          cur.azimuth += turnKick.current;
+          cur.azimuth = goal.azimuth + wrapDegrees(cur.azimuth + turnKick.current - goal.azimuth);
           turnKick.current = 0;
         }
         if (prefersCalm()) {
@@ -564,12 +570,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       // camera need no new picture. A piece change still sends one: a redraw after a piece
       // image loads swaps a glyph drawn on the table for a standing sprite.
       const fresh = now < dirtyUntil.current || print !== lastPrint;
-      const flashing = flatScene.isAnimating();
-      if (flashing) flashTick = !flashTick;
-      const upload = fresh || (flashing ? flashTick : tableStale);
-      // Any flash frame leaves the table owing one more picture: the flash's last step
-      // is drawn after it stops counting as moving.
-      tableStale = flashing || (tableStale && !upload);
+      const decided = tableUpload(uploads, fresh, flatScene.isAnimating());
+      uploads = decided.next;
+      const upload = decided.upload;
       const flying = bits.length > 0;
       if (flying) stepBits(now, dt);
       if (!upload && !flying && !arrowsChanged && print === lastPrint && viewKey === lastView) return;
@@ -820,7 +823,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     // placed at once and the camera turns, instead of every piece crossing the board.
     const turned = orientation !== shownOrientation.current;
     shownOrientation.current = orientation;
-    if (turned && !prefersCalm()) turnKick.current += 180;
+    if (turned && !prefersCalm() && sceneRef.current) turnKick.current += 180;
     sceneRef.current?.setBoard(views, files, turned);
     updateTall(views);
     // The flat board redraws at once; a few frames cover it.
