@@ -1,0 +1,24 @@
+import type { UnlockNotice } from '../../unlocks';
+import styles from './NewHere.module.css';
+
+/**
+ * The line at the top of a page that says what just arrived there (unlocks.ts):
+ * "New: Playroom Board, Halo". Shown while the page is open after a new unlock; gone next visit.
+ */
+export default function NewHere({ notices, note }: { notices: readonly UnlockNotice[]; note?: string }) {
+  if (notices.length === 0) return null;
+  return (
+    <p className={styles.line}>
+      <span className={styles.dot} aria-hidden="true" />
+      <span>
+        <strong className={styles.label}>New:</strong> {notices.map(n => n.name).join(', ')}
+        {note ? <span className={styles.note}> {note}</span> : null}
+      </span>
+    </p>
+  );
+}
+
+/** The small "New" tag on an item that just arrived. */
+export function NewTag() {
+  return <span className={styles.tag}>New</span>;
+}

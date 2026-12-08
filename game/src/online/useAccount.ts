@@ -127,13 +127,15 @@ export function useAccount(
   profileRef.current = profile;
 
   const start = useCallback(
-    async (next: Account) => {
+    /** False when the page is reloading after a reset on another device: nothing else should run then. */
+    async (next: Account, onSet?: () => void): Promise<boolean> => {
       // Reset on another device since this browser last synced: wipe the old copy before anything uploads it.
       if (await applyRemoteReset(next.id ?? next.username)) {
         window.location.reload();
-        return;
+        return false;
       }
       setAccount(next);
+      onSet?.();
       setSync('syncing');
       setIsAdmin(false);
       setIsModerator(false);
@@ -163,6 +165,7 @@ export function useAccount(
         // overwrite the account's profile.
         setSync('offline');
       }
+      return true;
     },
     [setProfile],
   );
@@ -187,6 +190,34 @@ export function useAccount(
     });
   }, [waking, featuresKnown]);
 
+  /**
+   * Starts a found session, then marks the account check done. Until then `ready` stays false,
+   * so a signed-in reload never passes for a guest while the session is set up.
+   */
+  const startThenReady = useCallback(
+    async (next: Account) => {
+      let reloading = false;
+      // Settles when the account is set (or the start failed or chose to reload). It waits only for
+      // the reset check, which gives up when the server cannot be woken (apiCall, about a minute);
+      // a request the network itself stalls waits for the browser's own timeout, as currentAccount does.
+      // No shorter limit: running on as a guest meanwhile would let the sign-out effects swap the saves.
+      await new Promise<void>(resolve => {
+        start(next, resolve).then(
+          ok => {
+            reloading = !ok;
+            resolve();
+          },
+          () => resolve(),
+        );
+      });
+      // A reset on another device reloads the page: marking ready now would run the sign-out
+      // effects over the wiped storage and write the old copy back as a guest's.
+      if (reloading) return;
+      setReady(true);
+    },
+    [start],
+  );
+
   /** Acts on a link back into the game. True when it is a Discord sign-in, which checks the session itself. */
   const handleReturn = useCallback(
     (back: AccountReturn, resume: () => void): boolean => {
@@ -198,8 +229,7 @@ export function useAccount(
       // Back from "Sign in with Discord": swap the one-time code for a session.
       void exchangeDiscordCode(back.code, back.nonce).then(result => {
         if (result.ok) {
-          setReady(true);
-          void start(result.account);
+          void startThenReady(result.account);
           return;
         }
         setNotice({ text: result.reason, error: true });
@@ -208,7 +238,7 @@ export function useAccount(
       });
       return true;
     },
-    [start],
+    [start, startThenReady],
   );
 
   useEffect(() => {
@@ -217,8 +247,9 @@ export function useAccount(
     const resume = () => {
       currentAccount()
         .then(found => {
-          setReady(true);
-          if (found) void start(found);
+          if (!found) return setReady(true);
+          // Ready once the account is set, so nothing takes this moment for a guest (a sign-out).
+          void startThenReady(found);
         })
         .catch(() => {
           setReady(true);
@@ -226,7 +257,7 @@ export function useAccount(
         });
     };
     if (!handleReturn(back, resume)) resume();
-  }, [start, handleReturn]);
+  }, [startThenReady, handleReturn]);
 
   useEffect(() => {
     // A link opened in a tab that already has the game (only the fragment changes, so nothing reloads).

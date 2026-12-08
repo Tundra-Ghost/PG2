@@ -1,4 +1,6 @@
 import { storyView } from './storyView';
+import NewHere from '../NewHere/NewHere';
+import type { UnlockNotice } from '../../unlocks';
 import { opponentCardsLine } from './opponentCardsLine';
 import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
@@ -192,6 +194,8 @@ export interface StoryMatchSpec {
 }
 
 interface StoryScreenProps {
+  /** New Rare Napkins since the last visit: a line under the heading. */
+  newHere?: readonly UnlockNotice[];
   onPlayMatch: (spec: StoryMatchSpec) => void;
   onBack: () => void;
   /** Signed in: new runs are started and checked by the server (docs/progression.md section 10). */
@@ -440,7 +444,7 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
 const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
 const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
 
-export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf, quirkMenu, onPickQuirk }: StoryScreenProps) {
+export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf, quirkMenu, onPickQuirk }: StoryScreenProps) {
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
@@ -1474,6 +1478,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           {save.record && showRunBar ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
         </h1>
+        <NewHere notices={newHere} note={newHere.length ? 'Rare Napkins can now turn up in the shop.' : undefined} />
         {header}
         {hasShop && showRunBar && !scene && !showCredits && session && save.record && (
           <SatchelButton ref={satchelButton} count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />

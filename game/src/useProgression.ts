@@ -89,7 +89,9 @@ export function useProgression(unlocked: Record<string, string>, { account, read
       mergeProgressionSave(next)
         .then(reply => {
           // Signed out or switched account meanwhile: this reply is not for the current save.
-          if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+          if (ownerRef.current !== owner) return;
+          commit(adopt(normalizeProgression(reply.save), saveRef.current));
+          if (owner) setLoadedFor(owner);
         })
         .catch(() => {});
     },
@@ -158,6 +160,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     let stale = false;
     const mine = ownerRef.current === null || ownerRef.current === username;
     ownerRef.current = username;
+    // Loaded again only once this sign-in's answer is here (signing back in to the same account too).
+    setLoadedFor(null);
     // Another account's copy must not be written or sent under this one.
     if (!mine) commit(emptyProgression());
     const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
@@ -207,7 +211,10 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const owner = ownerRef.current;
     fetchProgression()
       .then(reply => {
-        if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+        if (ownerRef.current !== owner) return;
+        commit(adopt(normalizeProgression(reply.save), saveRef.current));
+        // A sign-in fetch that failed is settled by this later good answer.
+        if (owner) setLoadedFor(owner);
       })
       .catch(() => {});
   }, [commit]);
@@ -219,7 +226,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   return {
     save: state.save,
-    loaded: username === null || loadedFor === username,
+    // An account whose sync failed counts as loaded too: what is here is all there will be.
+    loaded: username === null || loadedFor === username || sync === 'offline',
     owned,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),

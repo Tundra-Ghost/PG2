@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import NewHere from '../NewHere/NewHere';
+import type { UnlockNotice } from '../../unlocks';
 import type { ProgressionSave } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import SetBuilder from '../Scrapbook/SetBuilder';
@@ -17,13 +19,17 @@ interface SkinsScreenProps {
   onScrapbook?: () => void;
   /** Profile > Edit Pigeon opens straight on the pigeon. */
   focusPigeon?: boolean;
+  /** What was new here when the page opened: a line at the top and a tag on each. */
+  newHere?: readonly UnlockNotice[];
 }
 
 /**
  * Skins (the bread stall): where you change your look. Piece sets (whole or mixed),
  * boards, move effects, Gerald and your pigeon. Ownership is checked again by the server.
  */
-export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, onScrapbook, focusPigeon }: SkinsScreenProps) {
+export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, onScrapbook, focusPigeon, newHere = [] }: SkinsScreenProps) {
+  // Item ids ("board:playroom") that just arrived, for the tags on their tiles.
+  const newIds = new Set(newHere.map(n => n.key.replace(/^item:/, '')));
   useEffect(() => {
     if (focusPigeon) document.getElementById('avatar-title')?.scrollIntoView({ block: 'start' });
   }, [focusPigeon]);
@@ -42,6 +48,7 @@ export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, o
           {'<-'} Back
         </button>
         <h1 className={styles.title}>Skins</h1>
+        <NewHere notices={newHere} />
         <p className={styles.lede}>
           Change how your pieces, board and pigeon look. Looks only: nothing here changes the rules.{' '}
           {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
@@ -58,10 +65,10 @@ export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, o
             See everything you have found in the Scrapbook
           </button>
         )}
-        <SetBuilder owned={owned} />
+        <SetBuilder owned={owned} newIds={newIds} />
         <section className={`${styles.builder} ${skin.looks}`} aria-labelledby="skins-looks-title">
           <h2 id="skins-looks-title" className={styles.h2}>Board, moves and Gerald</h2>
-          <SkinsPanel withPieces={false} />
+          <SkinsPanel withPieces={false} newIds={newIds} />
         </section>
         <AvatarEditor save={save} owned={owned} onChange={onChange} />
       </div>
