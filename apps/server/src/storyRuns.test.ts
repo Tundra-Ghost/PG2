@@ -3,6 +3,7 @@ import {
   clearMadness,
   DROP_POOL,
   grantItems,
+  replayRun,
   simulateStoryRun,
   snapshotCosts,
   snapshotTiers,
@@ -204,10 +205,17 @@ describe('server-checked Story runs', () => {
     expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
 
     // A client that played the same run with other Tiers saw other offers: the server turns it down.
-    const other = await start(true);
-    const shuffled = Object.fromEntries(Object.entries(other.tiers!).map(([id, t]) => [id, t === 'B' ? 'A' : t === 'A' ? 'S' : 'B'])) as RunRecord['tiers'];
-    const wrong = simulateStoryRun({ ...other, tiers: shuffled }, 14);
-    expect((await sync(token, other.id, wrong.record.actions)).body.ok).toBe(false);
+    // The server picks the seed, so try fresh runs until the other Tiers lead to a choice the run's own do not allow.
+    let other = asked;
+    let wrong: RunAction[] = [];
+    for (let tries = 0; tries < 6; tries++) {
+      other = await start(true);
+      const shuffled = Object.fromEntries(Object.entries(other.tiers!).map(([id, t]) => [id, t === 'B' ? 'A' : t === 'A' ? 'S' : 'B'])) as RunRecord['tiers'];
+      wrong = simulateStoryRun({ ...other, tiers: shuffled }, 14).record.actions;
+      if (replayRun({ ...other, actions: wrong }).error) break;
+    }
+    expect(replayRun({ ...other, actions: wrong }).error).not.toBeNull();
+    expect((await sync(token, other.id, wrong)).body.ok).toBe(false);
 
     // An old cached client does not ask: its run gets the Tiers that client knows (Overseas Hire still A), and checks out.
     const old = await start(false);
@@ -215,7 +223,7 @@ describe('server-checked Story runs', () => {
     expect(old.tiers!['MOD-E013']).toBe('A');
     const oldPlayed = simulateStoryRun(old, 14);
     expect((await sync(token, old.id, oldPlayed.record.actions)).body.ok).toBe(true);
-  }, 120_000);
+  }, 300_000);
 
   it('a client that knows the Phase 2 loadouts gets them (npcLoadouts 2); an unknown version is not granted', async () => {
     const token = await signUp('loadouttwoviktor');
