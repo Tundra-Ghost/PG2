@@ -156,9 +156,7 @@ export function resultLine(record: MatchRecord, end: GameState): string {
         ? 'by resignation'
         : record.status === 'timeout'
           ? 'on time'
-          : record.status === 'abandoned'
-            ? 'when the game was left'
-            : '';
+          : '';
   return `${name(winner)} won ${how}`.trim();
 }
 
