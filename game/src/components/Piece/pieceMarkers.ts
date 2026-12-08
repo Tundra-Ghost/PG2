@@ -44,7 +44,7 @@ export function getPieceMarkers(piece: Piece): PieceMarkers {
     isBerserker ? 'berserker' : null,
     isTraitor ? 'traitor' : null,
     hasPromotionChain ? 'chain ready' : null,
-    amazon ? 'amazon, also moves like a knight' : null,
+    amazon ? 'amazon, also jumps like a knight to empty squares' : null,
     piece.isTouched ? 'touched, must move' : null,
     piece.isShielded ? 'guarded, cannot be captured this move' : null,
     piece.isDoubting && piece.type === 'queen' ? 'doubting, next move only one square' : null,
