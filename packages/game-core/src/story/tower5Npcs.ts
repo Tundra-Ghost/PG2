@@ -208,7 +208,9 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     // The stronger shared search made him unbeatable here (0 of 116 test games). Depth 4 with a
     // seeded 28% slip gives the decent-player proxy about 37% (docs/balance-report.md).
     id: MAGNUS_ID, name: 'Magnus Carl-seed', short: 'Magnus', who: 'Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised.', bot: 'magnus', depth: MAGNUS_GATE_DEPTH, slip: MAGNUS_GATE_SLIP,
-    cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.bulletTime, MODIFIER_IDS.theBodyguard], gimmick: 'The gatekeeper, on the Magnus bot. He can undo a move, move twice, and guard his King. Pays 2 extra Prestige.',
+    cards: [MODIFIER_IDS.noFlyZone, MODIFIER_IDS.bulletTime, MODIFIER_IDS.theBodyguard], gimmick: 'The gatekeeper, on the Magnus bot. He closes a line by decree, moves twice, and guards his King. Pays 2 extra Prestige.',
+    // Loadouts 3 (8 Dec 2026): no bot can press Ctrl+Z, so he brings I Hereby Declare (same 4 points, still 11). Earlier runs keep Ctrl+Z.
+    loadoutV2: { cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.bulletTime, MODIFIER_IDS.theBodyguard], gimmick: 'The gatekeeper, on the Magnus bot. He can undo a move, move twice, and guard his King. Pays 2 extra Prestige.' },
     intro: [
       line('magnus.1', null, 'The bell chamber. A large pigeon in a cravat sits beside a plate of sourdough. He has not touched it. It is not artisanal enough.'),
       coo('magnus.2', 'Magnus', 'Coo.', 'Crumb.'),
