@@ -104,7 +104,7 @@ describe('MOD-B021 Whack-A-Mole', () => {
     expect(pickBlocker(card, [], [], ids)).toBe('Not offered in this mode yet.');
     expect(getValidOptions([], [], ids, { streakOn: true, twoVsOneSeat: 'A' }).map(c => c.id)).not.toContain(MOLE);
     expect(draftPick(createOnlineDraft(), 'white', MOLE).ok).toBe(true);
-    expect(draftPick(createOnlineDraft({ ranked: true }), 'white', MOLE)).toEqual({ ok: false, error: 'Not in Ranked yet.' });
+    expect(draftPick(createOnlineDraft({ ranked: true }), 'white', MOLE)).toEqual({ ok: false, error: 'Not in Ranked.' });
   });
 
   it('works with Respawn: both add pawns on the second rank (interaction)', () => {
