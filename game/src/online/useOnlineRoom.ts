@@ -122,6 +122,9 @@ export interface OnlineRoom {
   stall: { stalling: Color[]; waitedMs: number } | null;
   /** Leaves a draft or start choice the opponent has held up too long. Unrated; back to the lobby. */
   leaveUnrated: () => void;
+  /** Why the last room closed, for a notice at the top of the lobby. Null once dismissed. */
+  closedNotice: string | null;
+  dismissClosedNotice: () => void;
   createRoom: (withDraft: boolean, timeControl?: TimeControlId) => void;
   joinRoom: (code: string) => void;
   /** What a room code opens: 'duel' (1v1), 'team' (2v1) or null. Older servers, or no answer in 1.5 s: 'duel'. */
@@ -163,6 +166,8 @@ export function useOnlineRoom(
   const [color, setColor] = useState<Color | null>(null);
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Why the last room closed (left unrated, called off, ended by a moderator). Shown until dismissed. */
+  const [closedNotice, setClosedNotice] = useState<string | null>(null);
   const [savedGames, setSavedGames] = useState<GameSummary[]>([]);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [clockAt, setClockAt] = useState(0);
@@ -204,7 +209,7 @@ export function useOnlineRoom(
     setRoomId(LOBBY.roomId);
     setColor(LOBBY.color);
     setSnapshot(LOBBY.snapshot);
-    setError(reason);
+    setClosedNotice(reason);
   });
   const onSeat = useCallback((res: RoomAck) => {
     queuedRef.current = false;
@@ -214,6 +219,7 @@ export function useOnlineRoom(
     }
     gateRef.current.seat();
     setError(null);
+    setClosedNotice(null);
     setRoomId(res.roomId);
     setColor(res.color);
     seatRef.current = { roomId: res.roomId, token: res.token };
@@ -384,6 +390,8 @@ export function useOnlineRoom(
     draftRandom: () => seated(socket => socket.emit('draft:random', actionAck)),
     choosing: snapshot?.choosing ?? null,
     stall: snapshot?.stall ?? null,
+    closedNotice,
+    dismissClosedNotice: () => setClosedNotice(null),
     leaveUnrated: () =>
       seated(socket =>
         socket.emit('room:leave_unrated', res => {

@@ -289,6 +289,14 @@ export default function OnlineMatch({
         <div className={`park-panel ${styles.card}`}>
           <button className={`park-plank park-back ${styles.back}`} onClick={leave}>&lt;- Back</button>
           <h1 className={styles.title}>Play Online</h1>
+          {room.closedNotice && (
+            <div className={styles.closedNotice} role="alert">
+              <p>{room.closedNotice}</p>
+              <button type="button" className={styles.closedDismiss} onClick={() => { playClick(); room.dismissClosedNotice(); }}>
+                OK
+              </button>
+            </div>
+          )}
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
           <ConnectionLine connection={room.connection} />
@@ -468,8 +476,8 @@ export default function OnlineMatch({
 
   // The opponent holds up the draft or a start choice: after 90 seconds, leave unrated.
   // Leaving lands in the online lobby, which says the game ended unrated.
-  const stallBar = (what: 'pick' | 'choice') => (
-    <StallLeave stall={room.stall} myColor={myColor} receivedAt={room.clockAt} opponentName={opponentName} what={what} onLeave={room.leaveUnrated} />
+  const stallBar = (what: 'pick' | 'choice', placement: 'dock' | 'inline') => (
+    <StallLeave stall={room.stall} myColor={myColor} receivedAt={room.clockAt} opponentName={opponentName} what={what} placement={placement} onLeave={room.leaveUnrated} />
   );
 
   if (room.draft && room.draft.turn !== null) {
@@ -482,6 +490,7 @@ export default function OnlineMatch({
           playerAvatar={myAvatar}
           opponentName={opponentName}
           onBack={leave}
+          banner={stallBar('pick', 'dock')}
           quirks={room.quirks && room.color ? { player: room.quirks[room.color], opponent: room.quirks[room.color === 'white' ? 'black' : 'white'] } : undefined}
           online={{
             ...draftViewFor(draft, myColor),
@@ -497,7 +506,6 @@ export default function OnlineMatch({
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
         {upgradedNote(room.kind, room.upgraded) && <p className={styles.draftNote} role="status">{upgradedNote(room.kind, room.upgraded)}</p>}
-        {stallBar('pick')}
       </>
     );
   }
@@ -515,11 +523,11 @@ export default function OnlineMatch({
             playClick();
             room.quirkChoose(mine!, value);
           }}
+          notice={mine ? undefined : stallBar('choice', 'inline')}
           {...(mine ? {} : { waiting: opponentAway ? `${opponentName} left while making a choice for one of their Quirks. You can wait or leave.` : `${opponentName} is making a choice for one of their Quirks. The board shows once they are done.` })}
           onBack={leave}
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
-        {stallBar('choice')}
       </>
     );
   }

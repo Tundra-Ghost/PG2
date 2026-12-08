@@ -1,21 +1,25 @@
-/* Above the draft's bottom bar and the Upgraded Cards note, centred, never wider than the screen. */
+/* In the page flow, never over a card: docked above the draft's bottom bar, or inside a panel. */
 .bar {
-  position: fixed;
-  left: 50%;
-  bottom: 12rem;
-  /* Under the draft's card sheet (z-index 60), so reading a card is never blocked. */
-  z-index: 59;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  width: min(92vw, 460px);
   box-sizing: border-box;
-  padding: 0.55rem 0.7rem;
+  padding: 0.55rem 0.8rem;
   color: var(--ui-ink);
   background: var(--ui-gold);
+}
+
+/* Full width, flush with the bottom bar under it. */
+.dock {
+  width: 100%;
+  padding-inline: max(0.8rem, env(safe-area-inset-left)) max(0.8rem, env(safe-area-inset-right));
+  border-top: 1px solid rgb(0 0 0 / 0.15);
+}
+
+/* Inside a panel (the Tailor's Choice wait). */
+.inline {
+  margin-top: 0.75rem;
   border-radius: 6px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
 
 .text {

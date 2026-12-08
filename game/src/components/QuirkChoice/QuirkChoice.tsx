@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ParkPanel, ParkScreen, Picker, Plank } from '../ParkUI/ParkUI';
 import type { QuirkChoiceRow } from './quirkChoiceView';
 import styles from './QuirkChoice.module.css';
@@ -8,7 +8,7 @@ import styles from './QuirkChoice.module.css';
  * the board is shown (docs/design/modifier-upgrades.md 11). Bot, Story and online
  * games share it. `rows` empty with `waiting` set shows the opponent's wait.
  */
-export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBack, backLabel = 'Leave', waiting, busy, overlay }: {
+export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBack, backLabel = 'Leave', waiting, busy, overlay, notice }: {
   title: string;
   prompt: string;
   label: string;
@@ -22,6 +22,8 @@ export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBa
   waiting?: string;
   /** Online: the choice was sent and the server has not answered yet. */
   busy?: boolean;
+  /** Online, while waiting: a notice under the wait text (Leave unrated). */
+  notice?: ReactNode;
 }) {
   const [value, setValue] = useState('');
   // One tap only: a second would start the match twice, or send the choice twice online.
@@ -35,7 +37,10 @@ export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBa
         {/* The park-sign look, as a plain h1 so focus can land on it (WoodSign takes no ref). */}
         <h1 className="park-sign" id="quirk-choice-title" ref={heading} tabIndex={-1}>{waiting ? 'Almost ready' : title}</h1>
         {waiting ? (
-          <p className={styles.text} role="status">{waiting}</p>
+          <>
+            <p className={styles.text} role="status">{waiting}</p>
+            {notice}
+          </>
         ) : (
           <>
             <p className={styles.text}>{prompt}</p>

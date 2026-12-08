@@ -13,13 +13,15 @@ interface StallLeaveProps {
   /** 'pick': a draft pick. 'choice': a Quirk's start choice (Tailor's Choice). */
   what: 'pick' | 'choice';
   onLeave: () => void;
+  /** 'dock': full width above the draft's bottom bar. 'inline': inside a panel. */
+  placement: 'dock' | 'inline';
 }
 
 /**
  * Shown to the waiting player once the opponent has held up the draft or a start choice for
  * 90 seconds: leave, and the game ends with no rating change and no loss for either side.
  */
-export default function StallLeave({ stall, myColor, receivedAt, opponentName, what, onLeave }: StallLeaveProps) {
+export default function StallLeave({ stall, myColor, receivedAt, opponentName, what, onLeave, placement }: StallLeaveProps) {
   const [now, setNow] = useState(() => Date.now());
   const leftMs = stallLeaveIn(stall, myColor, receivedAt, now);
   // Wake once, when the button is due. A new snapshot (a pick) resets the wait.
@@ -33,7 +35,7 @@ export default function StallLeave({ stall, myColor, receivedAt, opponentName, w
   const due = leftMs === 0;
   // One status element stays mounted for the whole wait, so screen readers announce the text when it appears.
   return (
-    <div className={due ? styles.bar : styles.srOnly}>
+    <div className={due ? `${styles.bar} ${styles[placement]}` : styles.srOnly}>
       <p className={styles.text} role="status">
         {due ? text : ''}
       </p>
