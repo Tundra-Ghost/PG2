@@ -242,6 +242,7 @@ export class TeamRoomManager {
           kind: 'team',
           finishedAt: this.now(),
           drafted: room.draft ? [...room.draft.picks[seat]] : [],
+          seat,
           opponent: { id: null, guest: false, bot: 'team', eloBefore: null },
         });
         if (line && this.playerStats) this.playerStats.record(player.id, line);
