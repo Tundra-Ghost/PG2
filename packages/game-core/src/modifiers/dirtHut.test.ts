@@ -7,6 +7,7 @@ import { MODIFIER_IDS } from './ids';
 import { MAX_WALLS, WALL_COOLDOWN } from './definitions/dirt-hut';
 import { getValidOptions } from '../draft/rules';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { gameFacts } from '../achievements/facts';
 
 const HUT = MODIFIER_IDS.dirtHut;
 
@@ -85,6 +86,36 @@ describe('MOD-C018 Dirt Hut', () => {
     state = chessEngine.applyMove(state, move('a2', 'a1', 'white'));
     state = chessEngine.applyMove(state, move('e7', 'd7', 'black'));
     expect(state.tiles.get('e5')).toBeUndefined();
+  });
+
+  it('a wall that crumbles late, on the other side\'s turn, still counts for its builder only', () => {
+    // Both sides drafted Dirt Hut, so the event cannot take its side from the card's owner.
+    let state = withHut([
+      makePiece('king', 'white', 'a1'),
+      makePiece('rook', 'white', 'd4'),
+      makePiece('rook', 'white', 'e1'),
+      makePiece('king', 'black', 'h7'),
+    ], [{ id: HUT, sourceColor: 'black' }]);
+    state = chessEngine.applyMove(state, build('d4', 'e5'));
+    const walk: [Square, Square, 'white' | 'black'][] = [
+      ['h7', 'g8', 'black'], ['a1', 'a2', 'white'], ['g8', 'f8', 'black'], ['a2', 'a1', 'white'],
+      ['f8', 'e8', 'black'], ['a1', 'a2', 'white'], ['e8', 'e7', 'black'],
+    ];
+    for (const [from, to, color] of walk) state = chessEngine.applyMove(state, move(from, to, color));
+    expect(state.tiles.get('e5')?.barrier).toBeDefined();
+    state = chessEngine.applyMove(state, move('a2', 'a1', 'white'));
+    // It crumbles at the start of Black's turn, a turn late.
+    expect(state.turn).toBe('black');
+    expect(state.tiles.get('e5')).toBeUndefined();
+    const crumble = state.eventHistory.filter(event => event.modifierId === HUT && event.message.includes('crumble'));
+    expect(crumble).toHaveLength(1);
+    expect(crumble[0].color).toBe('white');
+    // Mastery reads each side's own events: Black's Dirt Hut did nothing this game.
+    const over = { ...state, status: 'resigned' as const, resignedBy: 'black' as const };
+    const black = gameFacts(over, 'black', { opponent: 'bot', matchMode: 'quick', drafted: [HUT] });
+    const white = gameFacts(over, 'white', { opponent: 'bot', matchMode: 'quick', drafted: [HUT] });
+    expect(black?.cardUse?.[HUT]?.events).toBe(0);
+    expect(white?.cardUse?.[HUT]?.events).toBe(2);
   });
 
   it('blocks a line of check', () => {

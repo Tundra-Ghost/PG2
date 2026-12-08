@@ -83,15 +83,25 @@ export const dirtHutDef: ModifierDefinition = {
   },
 
   onTurnStart(state) {
+    const owners = new Map(getBarriers(state, 'wall').map(({ square, barrier }) => [square, barrier.owner]));
     const { state: next, lifted } = liftExpiredBarriers(state, 'wall');
     if (lifted.length === 0) return state;
-    return appendGameEvent(next, {
-      ply: state.moveHistory.length + 1,
-      type: 'modifier',
-      modifierId: ID,
-      title: 'Dirt Hut',
-      message: `The wall${lifted.length === 1 ? ' on ' : 's on '}${lifted.join(' and ')} crumble${lifted.length === 1 ? 's' : ''}.`,
-      squares: lifted,
-    });
+    // One event per builder, naming them: a wall that stayed up to shield a King crumbles on the
+    // other side's turn, and must not count as that side's card firing (Mastery credit).
+    let out = next;
+    for (const owner of ['white', 'black'] as const) {
+      const theirs = lifted.filter(square => owners.get(square) === owner);
+      if (theirs.length === 0) continue;
+      out = appendGameEvent(out, {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: ID,
+        title: 'Dirt Hut',
+        message: `The wall${theirs.length === 1 ? ' on ' : 's on '}${theirs.join(' and ')} crumble${theirs.length === 1 ? 's' : ''}.`,
+        squares: theirs,
+        color: owner,
+      });
+    }
+    return out;
   },
 };
