@@ -118,3 +118,43 @@ describe('farm guard in 2v1 rooms (Tag Team)', () => {
     expect((await teamWin(['same', 'same'], 20)).find(r => r.id === 'ann')!.facts.vetted).toBe(false);
   });
 });
+
+describe('farm guard: review fixes', () => {
+  it('a ranked count that already includes this game needs one more', () => {
+    const farm = createFarmGuard(new DatabaseSync(':memory:'), () => FARM_MIN_RATED_GAMES);
+    const check = { userId: 'ann', otherId: 'bob', myHash: 'h1', otherHash: 'h2', win: true };
+    // 5 games including this one: only 4 before it.
+    expect(farm.counts({ ...check, rated: true })).toBe(false);
+    expect(farm.counts({ ...check, rated: false })).toBe(true);
+  });
+
+  it('reads Fly-Client-IP only behind a trusted proxy peer', async () => {
+    const { socketIp } = await import('./clientIp');
+    const headers = { 'fly-client-ip': '198.51.100.9' };
+    expect(socketIp({ address: 'fdaa:0:1::3', headers }, true)).toBe('198.51.100.9');
+    expect(socketIp({ address: '::ffff:127.0.0.1', headers }, true)).toBe('198.51.100.9');
+    // A public peer sending the header itself, or trustProxy off: the peer's own address.
+    expect(socketIp({ address: '203.0.113.5', headers }, true)).toBe('203.0.113.5');
+    expect(socketIp({ address: 'fdaa:0:1::3', headers }, false)).toBe('fdaa:0:1::3');
+  });
+
+  it('never saves a connection hash with the room', async () => {
+    const { mkdtempSync, readFileSync, readdirSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { FileStore } = await import('./store');
+    const dir = mkdtempSync(join(tmpdir(), 'farm-'));
+    const rooms = new RoomManager(new FileStore(dir));
+    const created = rooms.create({ id: 'ann', username: 'ann' }, { casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.join(created.roomId, undefined, { id: 'bob', username: 'bob' });
+    rooms.setSeatConnection(created.roomId, 'white', ipHash('203.0.113.7'));
+    rooms.move(created.roomId, 'white', { from: 'e2', to: 'e4' });
+    const saved = readdirSync(dir).map(file => readFileSync(join(dir, file), 'utf8')).join('');
+    expect(saved).toContain(created.roomId);
+    expect(saved).not.toContain(ipHash('203.0.113.7'));
+    expect(saved).not.toContain('connHash');
+    expect(JSON.stringify(rooms.snapshot(created.roomId, 'white'))).not.toContain(ipHash('203.0.113.7'));
+    rmSync(dir, { recursive: true, force: true });
+  });
+});

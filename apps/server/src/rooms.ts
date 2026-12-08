@@ -864,6 +864,8 @@ export class RoomManager {
           myHash: room.seats[color]?.connHash,
           otherHash: room.seats[other]?.connHash,
           win: facts.result === 'win',
+          // settle() rates the game before judging it, so the opponent's count includes it.
+          rated: room.ratingChange != null,
         });
       }
       try {

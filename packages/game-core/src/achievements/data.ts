@@ -202,10 +202,10 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   // More goals: the Coach, 2v1, piece sets, the Scrapbook, Mastery, online, puzzles and replays.
   { id: 'ach_coach_graduate', name: 'Top of the Class', description: 'Finish a Coach graduation match.', category: 'starter', where: ['quick'], hint: 'Coach graduation match' },
   { id: 'ach_honor_roll', name: 'Honor Roll', description: 'Graduate from both Coach tracks: Chess Basics and Modifier School.', category: 'starter', where: ['quick'], hint: 'Coach graduation matches' },
-  { id: 'ach_tag_team', name: 'Tag Team', description: 'Win 5 2v1 games with a friend. Your friend needs 5 ranked games, and only 2 wins together count each day.', category: 'online', where: ['online'], hint: '2v1 games' },
+  { id: 'ach_tag_team', name: 'Tag Team', description: 'Win 5 2v1 games with a friend. Your friend needs 5 ranked games and their own connection, and only 2 wins together count each day.', category: 'online', where: ['online'], hint: '2v1 games' },
   { id: 'ach_safe_hands', name: 'Safe Hands', description: 'Win a 2v1 game without losing a piece.', category: 'online', where: ['online'], hint: '2v1 games', rare: true },
   { id: 'ach_bench_warmer', name: 'Bench Warmer', description: 'Finish 50 ranked games.', category: 'online', where: ['ranked'] },
-  { id: 'ach_unstoppable', name: 'Unstoppable', description: 'Win 10 ranked games in a row. Wins against new accounts, or the same player more than twice a day, are skipped.', category: 'online', where: ['ranked'], rare: true, megaRare: true },
+  { id: 'ach_unstoppable', name: 'Unstoppable', description: 'Win 10 ranked games in a row. Wins against new accounts, players on your connection, or the same player more than twice a day are skipped.', category: 'online', where: ['ranked'], rare: true, megaRare: true },
   { id: 'ach_bird_of_prey', name: 'Bird of Prey', description: 'Reach 2000 ELO.', category: 'online', hint: 'Ranked games', rare: true, megaRare: true },
   { id: 'ach_birds_of_a_feather', name: 'Birds of a Feather', description: 'Win with every piece in the Pigeon Set.', category: 'collection', where: SERIOUS },
   { id: 'ach_costume_party', name: 'Costume Party', description: 'Win games in 5 different main piece sets.', category: 'collection', where: SERIOUS },

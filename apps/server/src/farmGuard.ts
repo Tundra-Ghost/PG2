@@ -33,6 +33,8 @@ export interface FarmCheck {
   otherHash?: string;
   /** Only a win can farm: a loss or draw always counts (it ends a streak). */
   win: boolean;
+  /** The other player's ranked-game count already includes this game (a ranked room rates before it judges). */
+  rated?: boolean;
 }
 
 export interface FarmGuard {
@@ -55,11 +57,12 @@ export function createFarmGuard(db: DatabaseSync, ratedGames: (userId: string) =
   const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   let pruned = '';
   return {
-    counts({ userId, otherId, myHash, otherHash, win }) {
+    counts({ userId, otherId, myHash, otherHash, win, rated }) {
       if (!win) return true;
       if (!otherId || otherId === userId) return false;
       if (!myHash || !otherHash || myHash === otherHash) return false;
-      if (ratedGames(otherId) < FARM_MIN_RATED_GAMES) return false;
+      // Games before this one: a ranked room has already counted this game for both players.
+      if (ratedGames(otherId) - (rated ? 1 : 0) < FARM_MIN_RATED_GAMES) return false;
       const day = dayOf(now());
       // Old days are never read again: keep the table small.
       if (pruned !== day) {

@@ -243,7 +243,7 @@ export class TeamRoomManager {
       });
       if (!facts) continue;
       // Tag Team: a win with a possible second account as partner doesn't count (farmGuard.ts).
-      if (this.farmGuard) {
+      if (this.farmGuard && this.achievements) {
         const partner: TeamSeat = seat === 'A' ? 'B' : 'A';
         facts.vetted = this.farmGuard.counts({
           userId: player.id,

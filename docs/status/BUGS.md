@@ -10,7 +10,7 @@ Last updated: 8 Dec 2026.
 
 ## Fixed in the latest round
 
-- Unstoppable and Tag Team can no longer be farmed with a second account: a win only counts against (or with) a different connection and an account with at least 5 ranked games, at most 2 a day per opponent or partner. Connections are compared by a one-way hash kept in memory, never a stored address.
+- Unstoppable and Tag Team are much harder to farm with a second account: a win only counts against (or with) a different connection and an account with at least 5 ranked games, at most 2 a day per opponent or partner. Connections are compared by a one-way hash kept in memory, never a stored address.
 - 2v1: card events carry the seat of the friend whose card made them. Mastery and the Stats screen count them per friend, so two teammates who drafted the same card no longer share each other's credit.
 - Discord achievements line: a rate-limited post is retried after the wait Discord asks for (at most 3 tries, never over a minute), off the game's path.
 - Dirt Hut: a wall that crumbles a turn late now credits only the player who built it, even when both sides drafted the card.
@@ -27,6 +27,7 @@ Last updated: 8 Dec 2026.
 
 ## Known limits (not bugs, noted for later)
 
+- Unstoppable and Tag Team can still be farmed with effort: a second account can reach 5 ranked games against the main one, then play from another connection. Friends on one Wi-Fi can't earn Tag Team together.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
 - Replays keep only the newest 40, so two long story runs can push out older games.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
