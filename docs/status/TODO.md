@@ -36,14 +36,19 @@ Last updated: 8 Dec 2026. The manager keeps this file current.
 
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
-- **Playtester:** round 12 (log #850). Waiting on dev shortcuts to check gold Styles, Quirk switching and abandoned replays.
-- **Builder 95:** full 1v1 balance sweep of all 101 cards (confirming 43 outside 42-58%); Bandersnatch Protocol 50-move draw bug.
-- **Builder 96:** Hopscotch v2 (Grasshopper keeps rook moves and hops), PR 854.
-- **Builder 97:** #849 Story run-end "Back to the towers", dev shortcuts, anti-farm for Unstoppable and Tag Team (PR 852).
-- **Graphic artist:** standing by for round 12 bugs.
+- **Playtester:** round 13 done (log #894), one low bug (#893) being fixed.
+- **Builder 95:** Story tier pinning (PR 889); Floor Is Lava text check.
+- **Builder 96, Builder 97:** standing by for new work.
+- **Graphic artist:** keyboard focus in sheets and dialogs (PR 895 and a follow-up with a CI check).
+- Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
 
 ### Done 8 Dec
+
+- Balance: full 1v1 sweep of 101 cards; two rounds of fixes (rules and costs) for 25 cards, all versioned so old games and Story runs replay as played. Hopscotch's Grasshopper keeps rook moves. Bandersnatch bot fixed and the card kept out of Ranked, with 9 other Casual-only cards.
+- Story: three opponents swap Ctrl+Z for cards bots use; NPC loadouts kept at 8 points; Mortimer and Geraldine get mild Quirks; Story opponents play the same on every device, with a "Thinking hard…" sign.
+- New: play Black or Random vs bots; Modifier of the Week on the menu; Discord linked role (off until you set its secrets); Coach tactics T15 to T19.
+- Look: 9 card icons redrawn, clearer drawer colours, the Settings gear no longer covers anything (CI check added).
 
 - Story: longer Towers (T1 10 floors to T5 18, second Landing), Redemption Tree upgrades, Sid's fixed Quirk, switch Quirks from the loadout badge, two-tab safety.
 - Gold Styles at Mastery 5 for 10 Styles.
