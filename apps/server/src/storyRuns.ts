@@ -40,7 +40,8 @@ import {
   LONG_MAP_RULES,
   isNpcLoadoutRules,
   type NpcLoadoutRules,
-  NPC_QUIRK_RULES,
+  isNpcQuirkRules,
+  type NpcQuirkRules,
   FRESH_OFFER_RULES,
   FRESH_ROOST_RULES,
   isOfferRules,
@@ -206,7 +207,7 @@ export interface StoryRunStore {
    * `offerRules`: the offer rules the client knows (an older cached client knows none, or only 2, and must replay its own run).
    * `longMaps`: the client knows map rules 2, the longer maps, for the same reason.
    */
-  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean, treeBonuses?: boolean, npcQuirks?: boolean, npcLoadouts?: NpcLoadoutRules): RunRecord | 'limit';
+  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean, treeBonuses?: boolean, npcQuirks?: NpcQuirkRules, npcLoadouts?: NpcLoadoutRules): RunRecord | 'limit';
   /** Buys a Redemption Tree node with the account's Prestige (redemption.ts). */
   buyTree(userId: string, nodeId: string): { ok: true; progress: StoryProgress } | { ok: false; note: string };
   /** True once the player has beaten this Tower's boss. */
@@ -391,7 +392,7 @@ export function createStoryRunStore(
         throw error;
       }
     },
-    start(userId, tower, teachingMap, offerRules, longMaps = false, treeBonusesOk = false, npcQuirks = false, npcLoadouts?: NpcLoadoutRules) {
+    start(userId, tower, teachingMap, offerRules, longMaps = false, treeBonusesOk = false, npcQuirks?: NpcQuirkRules, npcLoadouts?: NpcLoadoutRules) {
       const now = Date.now();
       if ((runsSince.get(userId, now - DAY_MS) as { n: number }).n >= MAX_RUNS_PER_DAY) return 'limit';
       // One run per Tower: a new one closes the old.
@@ -409,7 +410,8 @@ export function createStoryRunStore(
       const rules: Pick<RunRecord, 'offerRules' | 'mapRules' | 'npcQuirks' | 'npcLoadouts'> = {
         ...(offerRules ? { offerRules } : {}),
         ...(longMaps ? { mapRules: LONG_MAP_RULES } : {}),
-        ...(npcQuirks ? { npcQuirks: NPC_QUIRK_RULES } : {}),
+        // The opponent Quirks the client asked for (1: Sid only), so an old cached client replays its own run.
+        ...(npcQuirks ? { npcQuirks } : {}),
         // The opponent loadouts the client asked for (1 or 2), so an old cached client replays its own.
         ...(npcLoadouts ? { npcLoadouts } : {}),
       };
@@ -594,7 +596,7 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
     // A client gets the offer rules it asks for, so an old cached client still replays its own run.
     // Clients ask for rules 3 as 2 plus `freshRoost` (#812), so an older server still grants 2.
     const asked = body.offerRules === FRESH_OFFER_RULES && body.freshRoost === true ? FRESH_ROOST_RULES : body.offerRules;
-    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(asked) ? asked : undefined, body.mapRules === LONG_MAP_RULES, body.tree === true, body.npcQuirks === NPC_QUIRK_RULES, isNpcLoadoutRules(body.npcLoadouts) ? body.npcLoadouts : undefined);
+    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(asked) ? asked : undefined, body.mapRules === LONG_MAP_RULES, body.tree === true, isNpcQuirkRules(body.npcQuirks) ? body.npcQuirks : undefined, isNpcLoadoutRules(body.npcLoadouts) ? body.npcLoadouts : undefined);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };
   });

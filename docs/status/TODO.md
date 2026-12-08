@@ -173,7 +173,7 @@ Owner away until about 21 Dec. All pending questions approved to the manager's r
 
 ### Modifiers
 
-- Modifier upgrades, part 2: let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style. Story opponents' Quirks: Mortimer Mole, "Nobody" and Geraldine were dropped for moving Viktor's rate by 10 to 15 points; retry each with an easier Quirk (see the balance report, "Story opponents with a fixed Quirk"). (Built: tap the Story loadout badge to switch Quirks; Sid's fixed Long Throw, behind `RunRecord.npcQuirks`.)
+- Modifier upgrades, part 2: let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style. Story opponents' Quirks: done. Mortimer Mole brings Big Board and Geraldine Lone Bird (npcQuirks 2, within 5 points). "Nobody" stays without one: Two Cloaks was too strong, and Tailor's Choice needs an opponent start pick that Story does not have (it changed 6 games in 100, not worth the verify code). See the balance report, "Story opponent Quirks, second try". (Built: tap the Story loadout badge to switch Quirks; Sid's fixed Long Throw, behind `RunRecord.npcQuirks`.)
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.
