@@ -293,15 +293,40 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
   useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
-  // Short landscape phones (#837): the names and turn line fill the first screen, so the
-  // game opens scrolled to the board, once. Later scrolling is the player's.
-  const scrolledToBoard = useRef(false);
+  // Short landscape phones (#837): the turn line, board and legend must fit one screen.
+  // The view buttons move under the board (CSS), the board's height budget is the screen
+  // less everything from the turn line down to the board, and the game opens scrolled to
+  // the turn line, once. Later scrolling is the player's.
+  const turnRef = useRef<HTMLParagraphElement>(null);
   const hasState = room.state !== null && room.state !== undefined;
-  useEffect(() => {
-    if (!shortLandscape || !hasState || scrolledToBoard.current) return;
-    scrolledToBoard.current = true;
-    half.wrapRef.current?.scrollIntoView({ block: 'end' });
+  useLayoutEffect(() => {
+    const wrap = half.wrapRef.current;
+    const turn = turnRef.current;
+    if (!shortLandscape || !hasState || !wrap || !turn) {
+      wrap?.style.removeProperty('--land-board');
+      return;
+    }
+    const measure = () => {
+      const above = wrap.getBoundingClientRect().top - turn.getBoundingClientRect().top;
+      const next = `${Math.max(160, Math.floor(window.innerHeight - above - 8))}px`;
+      if (wrap.style.getPropertyValue('--land-board') !== next) wrap.style.setProperty('--land-board', next);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // New chips or a wrapped line above the board move it down.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (turn.parentElement) observer?.observe(turn.parentElement);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, [shortLandscape, hasState, half.wrapRef]);
+  const scrolledToTurn = useRef(false);
+  useEffect(() => {
+    if (!shortLandscape || !hasState || scrolledToTurn.current) return;
+    scrolledToTurn.current = true;
+    turnRef.current?.scrollIntoView({ block: 'start' });
+  }, [shortLandscape, hasState]);
 
   // The first pan (opening on your half, or coming back from the whole board) jumps;
   // later taps glide unless motion is reduced.
@@ -522,7 +547,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             </div>
           ))}
         </div>
-        <p className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
+        <p ref={turnRef} className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
           {turnLine(state, room.seat, names)}
         </p>
         {/* 2v1: the bot plays Black. Its cards, as the Modifiers drawer lists them. */}

@@ -516,10 +516,11 @@
   }
 
   .wide .board {
-    width: min(
+    /* Never under 240px wide (20px squares on 12 files), however tall the rows under it get. */
+    width: max(240px, min(
       calc(100vw - 72px),
       calc((var(--land-board, calc(100dvh - 60px)) - var(--land-extra) - 42px) * var(--board-files) / var(--board-ranks))
-    );
+    ));
   }
 
   /* One row. The 2v1 screen wraps its legend and passes the real height (#828). */

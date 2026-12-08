@@ -103,6 +103,20 @@
 
 /* Landscape phones (#828): the whole board is narrower than the screen, so center it. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* #837: only the turn line stays above the board. The bot's cards, sky chips, seat hint and
+     view buttons go under it, so the turn line, board and legend share one screen. */
+  .botCards,
+  .chips,
+  .seatHint,
+  .viewRow {
+    order: 1;
+  }
+
+  .controls,
+  .chat {
+    order: 2;
+  }
+
   .boardWrap:not(.zoomed) {
     display: flex;
     justify-content: center;
