@@ -205,11 +205,16 @@ describe('server-checked Story runs', () => {
     // Tower 5, where offers draw by Tier.
     accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 0, runsFinished: 4, runsPlayed: 4, cleared: [1, 2, 3, 4], bestMadness: {} }), Date.now());
     const start = async (tiers: boolean) => (await call('/api/story/runs', { token, body: { tower: 5, teachingMap: false, offerRules: 2, ...(tiers ? { tiers: true } : {}) } })).body.record as RunRecord;
-    const asked = await start(true);
+    // The server picks the seed, so start runs until one reaches a card reward (offers draw by Tier there).
+    let asked = await start(true);
+    let played = simulateStoryRun(asked, 14);
+    for (let tries = 0; tries < 8 && !played.record.actions.some(a => a.t === 'reward' && a.cardId); tries++) {
+      asked = await start(true);
+      played = simulateStoryRun(asked, 14);
+    }
     expect(asked.tower).toBe(5);
     expect(asked.tiers).toEqual(snapshotTiers(asked.implemented));
     expect(asked.tiers!['MOD-E013']).toBe('B');
-    const played = simulateStoryRun(asked, 14);
     expect(played.record.actions.some(a => a.t === 'reward' && a.cardId)).toBe(true);
     expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
 
