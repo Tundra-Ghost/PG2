@@ -597,6 +597,27 @@ export class RoomManager {
     return true;
   }
 
+  /** Dev-only tools (devTools.ts). Off in production: devExpire is refused. */
+  devTools = false;
+
+  /**
+   * Dev only: treats this room as idle past ROOM_EXPIRY_MS now, so a playtester can see an
+   * abandoned game end (the side to move loses) without waiting 14 days. Refused unless dev
+   * tools are on. Returns what happened.
+   */
+  devExpire(roomId: string): { ok: true; result: 'abandoned' } | { ok: false; reason: string } {
+    if (!this.devTools) return { ok: false, reason: 'Not available.' };
+    const room = this.rooms.get(roomId.trim().toUpperCase());
+    if (!room) return { ok: false, reason: 'No room with that code.' };
+    // Only a running game with moves on both sides: anything else would just be deleted (a typo must not lose a game).
+    if (room.state.status !== 'active' || !room.seats.black || room.state.moveHistory.length < 2) {
+      return { ok: false, reason: 'Only a started game (both sides have moved) that is still going.' };
+    }
+    room.updatedAt = this.now() - ROOM_EXPIRY_MS - 1;
+    this.expireOld();
+    return { ok: true, result: 'abandoned' };
+  }
+
   /**
    * Calls off a game nobody has played yet: no move, no draft pick. Used when a player
    * backs out the moment the ranked queue pairs them. The room is removed unrated.

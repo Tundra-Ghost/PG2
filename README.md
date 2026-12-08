@@ -59,6 +59,10 @@ Story shortcut for playtests (dev server only, never in the built site): add `?s
 
 2v1 result shortcut for playtests (dev server only): open the 2v1 screen with `?dev2v1=win` or `?dev2v1=lose` (for example `/two-v-one?dev2v1=win`). Once the game starts, it ends as a friends win (the bot mated) or a bot win, so the result splash can be checked. It needs the local game server started with `pnpm dev:server`, which turns on dev tools; the live server and built site never accept it. A dev end never counts for stats or achievements.
 
+Mastery shortcut for playtests (dev server only): `?devMastery=MOD-C009:4` sets that card to Mastery level 4 in this browser's save (several: `?devMastery=yeet:5,dirt-hut:3`, by id or name). It never touches an account's Mastery on the server; a signed-in player's next sync replaces the local copy.
+
+Abandoned-game shortcut (dev server only): open `http://localhost:3001/api/dev/expire-room?code=ABCDE` to end that online game now as if it had sat idle for 14 days (the side to move loses). Only a game where both sides have moved; a ranked one is rated and counted like a real abandon on the local server. The live server has no such route.
+
 To try online play, run both, open the web app in two tabs, create a room in one and join with the code in the other.
 
 The live site (pigeonchess.app, with the game at /play) is built and published by `.github/workflows/pages.yml` on every merge to main. Online play there connects to the game server on Fly.io at `https://pigeon-chess-server.fly.dev` (`fly.toml`, `apps/server/Dockerfile`). The server deploys itself from `.github/workflows/fly-deploy.yml` when server code reaches main (needs the `FLY_API_TOKEN` repo secret); it can also be run by hand from the Actions tab, or with `fly deploy` from the repo root.
