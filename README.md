@@ -7,3 +7,4 @@ redemption-tree/: the Redemption Tree screen (tree-*, then the buy confirm and a
 story-quirks/: the Story loadout facing Sid (opponent Quirk line), the Quirk badge (loadout-*, quiet 'Pick a Quirk' in loadout-360x740-unpicked), the Quirk sheet (sheet-*) and after switching (switched-*), 360x740, 390x844 and desktop.
 
 abandon-tab/: a second tab taps Abandon run while the first plays the Story match; the note shows by the button and nothing is abandoned. 360x740, 390x844, desktop.
+abandon-tab/stale-*: tab B taps Abandon after tab A moved the run on; B shows the run as it is now with a note, nothing abandoned.
