@@ -1290,10 +1290,11 @@ Cost changes only, no rule changes, manager approved. Same setup as the sweep (d
 | BOY. (E006) | 4 to **5** | **57%** | 64% at 4 |
 | Gotta Go Fast (C020) | 2 to **4** | **46%** | 65% at 2 |
 | Zerg Rush (E018) | 3 to **4** | **57%** | 66% at 3 |
-| Retaliatory Swipe (C004) | 2 to 3 or 4 (pending the 2v1 check) | 63% at 3, 49% at 4 | 66% at 2 |
+| Retaliatory Swipe (C004) | 2 to **3** | **63%** ±9 (77-46-37), watch | 66% at 2 |
 
-- All six built cards are in band. Zerg Rush lands in band at 4, one point short of the sweep's suggested 5.
-- Story: runs keep the costs they started with; runs recorded before costs were kept play the cards made dearer at their old cost (`story/costs.ts`). Two fixed opponents went over 8 points with Gotta Go Fast at 4, so they changed on opponent loadouts 2: the Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (7), and "Blitz" Bertrand drops Run, Forrest, Run. Runs on earlier loadouts keep the old ones.
+- Six of the seven are in band. Zerg Rush lands in band at 4, one point short of the sweep's suggested 5.
+- **Retaliatory Swipe ships at 3, on watch.** 1v1 reads 63% at 3 and 49% at 4, but 4 drops the 2v1 friends under the manager's 38% line. 2v1 random drafts, win rate of the friends / the bot when the card is drafted: cost 2 45% / 49%, cost 3 38% / 55%, cost 4 36% / 55%. Its 2v1 bot pick weight (0.25) stays.
+- Story: runs keep the costs they started with; runs recorded before costs were kept play the cards made dearer at their old cost (`story/costs.ts`). Two fixed opponents went over 8 points with Gotta Go Fast at 4, so they changed on opponent loadouts 2: the Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (7), and "Blitz" Bertrand drops Run, Forrest, Run (7 with Swipe at 3). Coach Plover reads 8 with Swipe at 3 and stays. Runs on earlier loadouts keep the old ones.
 
 ## Card table
 

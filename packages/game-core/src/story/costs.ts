@@ -38,6 +38,7 @@ const LEGACY_COSTS: Readonly<Record<string, number>> = {
   'MOD-E006': 4, // BOY. 4 to 5
   'MOD-C020': 2, // Gotta Go Fast 2 to 4
   'MOD-E018': 3, // Zerg Rush 3 to 4
+  'MOD-C004': 2, // Retaliatory Swipe 2 to 3
 };
 
 /** The run being stepped or checked right now (set by `withCosts`). */

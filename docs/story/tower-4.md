@@ -43,7 +43,7 @@ Tower 4 is about information. Fog arrives here for the first time. Opponents hid
 |---|---|
 | A Board | Bandersnatch Protocol (3), Thinking With Portals (2), Vent Tiles (2), One Way Street (2) |
 | B Cursed | They Were The Traitor (-3, curse 3, events only), Imposter Syndrome (-2, curse 1), Main Character Syndrome (-1, curse 1), No, I Don't Think I Will (-1, curse 1) |
-| C Abilities | Everyone Has A Price (5), Freaky Friday (2), Forgive Me, For I Have Moved (3), GET OVER HERE! (4), Retaliatory Swipe (2), Wonderbread (3) |
+| C Abilities | Everyone Has A Price (5), Freaky Friday (2), Forgive Me, For I Have Moved (3), GET OVER HERE! (4), Retaliatory Swipe (3), Wonderbread (3) |
 | D Fog | It's Dark And I'm Scared (4, curse 1), Night Shift (3, curse 1), Sus (3), Poker Face (1), Shell Game (5), Camouflage (3), Invisibility Cloak (3), I'm Literally Right Here (3), What's In The Cloud, Bro (2), Known Unknowns (2, curse 1), Cat Mode (1), Footprints (1), Flashlight (2), Big Beak Is Watching (2), Jump Scare (2, curse 1), Spoiler Alert (3, curse 1), Masquerade (4, curse 2, Roost only), Tells (1), Crystal Ball (1) |
 | E Armies | The Bodyguard (3), Holy Knight (4), Equivalent Exchange (5, Roost only), Overseas Hire (1), Twin Telepathy (2) |
 

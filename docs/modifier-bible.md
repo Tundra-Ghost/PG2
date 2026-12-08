@@ -17,9 +17,9 @@
 
 **Balance: Phase 2 costs (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Cost changes only, no rule changes. Rechecks (160 games each): "Phase 2 rechecks: costs".
-- Overseas Hire (E013) 3 to 1 (41%). Hatoful Gambit (E001) 5 to 4 (50%). Wonderbread (C013) 2 to 3 (44%). BOY. (E006) 4 to 5 (57%). Gotta Go Fast (C020) 2 to 4 (46%). Zerg Rush (E018) 3 to 4 (57%).
-- Story: runs keep the costs they started with. Runs recorded before costs were kept play the cards made dearer at their old cost (Wonderbread 2, BOY. 4, Gotta Go Fast 2, Zerg Rush 3); the cards made cheaper play at today's cost.
-- Story opponents (loadouts 2): The Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (9 points to 7), and "Blitz" Bertrand drops Run, Forrest, Run. Runs started on earlier loadouts keep the old ones for the whole run.
+- Overseas Hire (E013) 3 to 1 (41%). Hatoful Gambit (E001) 5 to 4 (50%). Wonderbread (C013) 2 to 3 (44%). BOY. (E006) 4 to 5 (57%). Gotta Go Fast (C020) 2 to 4 (46%). Zerg Rush (E018) 3 to 4 (57%). Retaliatory Swipe (C004) 2 to 3 (63%, watch: cost 4 read 49% in 1v1 but put 2v1 friends at 36%, under the 38% line; the 2v1 bot pick weight stays).
+- Story: runs keep the costs they started with. Runs recorded before costs were kept play the cards made dearer at their old cost (Wonderbread 2, BOY. 4, Gotta Go Fast 2, Zerg Rush 3, Retaliatory Swipe 2); the cards made cheaper play at today's cost.
+- Story opponents (loadouts 2): The Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (9 points to 7), and "Blitz" Bertrand drops Run, Forrest, Run (10 points to 7). Runs started on earlier loadouts keep the old ones for the whole run.
 
 **Balance: ability cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".
@@ -857,7 +857,7 @@ The knight moves like a rook this move, onto an empty square: it cannot capture.
 - Ruling: King safety. The rook move never lands on the enemy King (it lands only on empty squares) and may not leave your own King in check.
 
 ### MOD-C004 · Retaliatory Swipe
-**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
+**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 3 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
 
 The pawn captures one square diagonally backwards (never the King). No promotion from this capture.
 
@@ -1691,7 +1691,7 @@ Values the game uses today. "Built" cards match the build.
 | C001 | I Hereby Declare | C | S | 4 | 0 | Owner | Built |
 | C002 | Forgive Me, For I Have Moved | C | A | 3 | 0 | Owner | Built |
 | C003 | Did I Do That? | C | A | 3 | 0 | Owner | Built |
-| C004 | Retaliatory Swipe | C | B | 2 | 0 | Owner | Built |
+| C004 | Retaliatory Swipe | C | B | 3 | 0 | Owner | Built |
 | C005 | Quiet Quitting | C | S | 5 | 0 | Owner | Built |
 | C006 | FOR THE EMPEROR | C | A | 4 | 1 | Owner | Built |
 | C007 | This Is Necessary | C | A | 4 | 0 | Owner | Built |

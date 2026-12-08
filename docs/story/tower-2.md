@@ -45,7 +45,7 @@ Only built cards. Costs are the bible's Balance summary values today.
 |---|---|
 | A Board | Tide Goes In, Tide Goes Out (3), The Magic Roundabout (2), The Storm Closes In (3), Gravitational Anomaly (5, Roost only), Monument To Gerald (1) |
 | B Cursed | 50 First Moves (-2, curse 2), Case Of The Mondays (-1, curse 1), Lunch Break (-2, curse 2), Rubber Banding (-3, curse 2), Death And Taxes (-3, curse 3, events only), Heavy Is The Crown (-2, curse 2) |
-| C Abilities | Ctrl+Z (4), Bullet Time (4), I've Been Waiting For This (2), This Is Necessary (4), Forgive Me, For I Have Moved (3), Gotta Go Fast (4), Run, Forrest, Run (2), Retaliatory Swipe (2), Wonderbread (3) |
+| C Abilities | Ctrl+Z (4), Bullet Time (4), I've Been Waiting For This (2), This Is Necessary (4), Forgive Me, For I Have Moved (3), Gotta Go Fast (4), Run, Forrest, Run (2), Retaliatory Swipe (3), Wonderbread (3) |
 | D Fog | Crystal Ball (1), Tells (1). Both are "see more" cards that hide nothing, so they fit before fog arrives in Tower 4. |
 | E Armies | Twin Telepathy (2), Zerg Rush (4), Lawrence Of Arabia (1) |
 
@@ -100,7 +100,7 @@ Every NPC has a fixed loadout, a seeded colour per node, and one gimmick shown o
 | **Dr. Wendell Hindsight** | Historian. Predicts the past with total accuracy. | Pigeon d2, 15% slips | Tide Goes In, Tide Goes Out, Crystal Ball | 4 | Match, floor 3+ |
 | **The Carrier** | A pigeon in a postman's cap. Delivers yesterday's mail. | Pigeon d2, 10% slips | Wonderbread, Run, Forrest, Run | 5 | Match, floor 5+ |
 | **Madame Horologe** | Master clockmaker. Hears every tick. Hates a slow move. | Pigeon d2, 5% slips | Bullet Time, Gotta Go Fast, Case Of The Mondays | 7 | Tough Match |
-| **"Blitz" Bertrand** | A park hustler. No clock here. It makes him itch. | Pigeon d2, 5% slips | Gotta Go Fast, Retaliatory Swipe | 6 | Tough Match |
+| **"Blitz" Bertrand** | A park hustler. No clock here. It makes him itch. | Pigeon d2, 5% slips | Gotta Go Fast, Retaliatory Swipe | 7 | Tough Match |
 | **Reginald Beak**, Chief Critic | Gatekeeper of the Reading Room. Reviews every move. His face does not change. | Pigeon d2, no slips | 7/10 — Too Many Pieces, Bullet Time, Ctrl+Z | 8 | Floor 7 Tough Match only |
 
 *Changed 8 Dec 2026 (Phase 2 costs):* Bertrand left Run, Forrest, Run behind (Gotta Go Fast went from 2 to 4 points; fixed loadouts fit 8). Runs started on earlier loadouts keep the old one for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts` 2, `StoryNpc.loadoutV1`).

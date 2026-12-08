@@ -43,7 +43,7 @@ Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, sp
 |---|---|
 | A Board | The Cordyceptic Spread (4), This Is My Swamp (2), Crop Circles (2), The Factory Must Grow (3), The Roomba (2), Minesweeper (3), Shake It Off (4, curse 2), The Birds (2), Monument To Gerald (1) |
 | B Cursed | Bless You (-1, curse 1), MINE! (-2, curse 2), Peer Pressure (-2, curse 2), Commitment Issues (-1, curse 1), Distracted Piece (-2, curse 2, events only) |
-| C Abilities | Get Off My Lawn (3), Dirt Hut (3), YEET (3), Leap Of Faith (3), Wonderbread (3), Retaliatory Swipe (2), Freaky Friday (2) |
+| C Abilities | Get Off My Lawn (3), Dirt Hut (3), YEET (3), Leap Of Faith (3), Wonderbread (3), Retaliatory Swipe (3), Freaky Friday (2) |
 | D Fog | None |
 | E Armies | Hatchery (4), Zerg Rush (4), Stonks (3), Crab Rave (3), Elephant In The Room (-3, curse 1) |
 
