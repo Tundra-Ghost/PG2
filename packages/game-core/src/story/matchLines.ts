@@ -257,11 +257,11 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     check: ['(bows at the King)'],
   },
   'npc:madame-vex': {
-    took: ['Wrong cup, darling.', 'Mine.'],
-    tookBig: ['Always the left cup.'],
+    took: ['Wrong piece, darling.', 'Mine.'],
+    tookBig: ['Never the one you were watching.'],
     lost: ['Lucky.', 'Rude.'],
-    lostBig: ['You looked. You looked under it.'],
-    check: ['Check. Pick a cup.'],
+    lostBig: ['You looked. You looked right at it.'],
+    check: ['Check. Pick a card.'],
   },
   'npc:nobody': {
     took: ['Nobody took it.', '(from the dark) Gone.'],

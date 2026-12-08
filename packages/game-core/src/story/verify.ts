@@ -12,8 +12,8 @@ import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
 import { completeRules, isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
-import { isOfferRules, newSession, NPC_QUIRK_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
-import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
+import { isOfferRules, newSession, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
+import { firstRunNpc, npcForRun, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
 import { reflectionCards, tower4Opponent } from './tower4Npcs';
@@ -126,6 +126,11 @@ export type StorySetupRecord = Pick<RunRecord, 'teachingMap' | 'implemented' | '
 
 /** Who Viktor plays at a match node. The first run meets the gentler versions. */
 export function storyOpponent(session: RunSession, node: MapNode, firstRun: boolean): StoryNpc | null {
+  // A run started before the 8 Dec 2026 loadouts keeps the old ones (npcForRun).
+  return npcForRun(towerOpponent(session, node, firstRun), session.run);
+}
+
+function towerOpponent(session: RunSession, node: MapNode, firstRun: boolean): StoryNpc | null {
   if (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss') return null;
   const floor = session.map.floors[node.floor - 1] ?? [];
   if (session.run.tower === 2) return tower2Opponent(node, session.run.seed, floor);
@@ -388,7 +393,7 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
   }
 }
 
-const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules', 'npcQuirks'];
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules', 'npcQuirks', 'npcLoadouts'];
 
 const POOL_KEYS = ['boonPool', 'napkinPool', 'housePool'] as const;
 
@@ -409,6 +414,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.offerRules !== undefined && !isOfferRules(record.offerRules)) return fail('The run has unknown offer rules.', 0);
   if (record.mapRules !== undefined && record.mapRules !== LONG_MAP_RULES) return fail('The run has unknown map rules.', 0);
   if (record.npcQuirks !== undefined && record.npcQuirks !== NPC_QUIRK_RULES) return fail('The run has unknown opponent Quirk rules.', 0);
+  if (record.npcLoadouts !== undefined && record.npcLoadouts !== NPC_LOADOUT_RULES) return fail('The run has unknown opponent loadouts.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
