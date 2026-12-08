@@ -429,6 +429,8 @@ export function useOnlineRoom(
     resumeGame: id => {
       // Without a seat on this device, a signed-in player rejoins by account.
       const seat = readSavedSeats().find(saved => saved.roomId === id);
+      // A fresh ask: an old error must not stand for this one's answer.
+      setError(null);
       socketRef.current?.emit('room:join', { roomId: id, token: seat?.token }, onSeat);
     },
     forgetGame: id => {

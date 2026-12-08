@@ -33,6 +33,7 @@ import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
+import LoadingScreen from '../LoadingScreen/LoadingScreen';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
 
 function onlineOutcome(status: string): MatchOutcome {
@@ -185,13 +186,41 @@ export default function OnlineMatch({
       return;
     }
     asking.current = code;
-    void roomKindRef.current(code).then(kind => {
-      asking.current = null;
-      if (!mounted.current) return;
-      if (kind === 'team') onTeamJoinRef.current?.(code);
-      else room.resumeGame(code);
-    });
+    void roomKindRef.current(code).then(
+      kind => {
+        asking.current = null;
+        if (!mounted.current) return;
+        if (kind === 'team') onTeamJoinRef.current?.(code);
+        else room.resumeGame(code);
+      },
+      () => {
+        asking.current = null;
+        if (mounted.current) setFinding(false);
+      },
+    );
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
+  // A room opened by link or Resume: the loading screen shows until the room arrives, instead of
+  // the lobby flashing first. It gives way on an error, when the server is out of reach, or after 12 s.
+  const [finding, setFinding] = useState(Boolean(joinRoomId));
+  // The error showing when the ask began: an old one must not end the wait at once.
+  const errorAtAsk = useRef(room.error);
+  useEffect(() => {
+    // Only a new link or Resume starts a wait, so room.error is read here, not watched.
+    if (!joinRoomId) return;
+    errorAtAsk.current = room.error;
+    setFinding(true);
+  }, [joinRoomId]);
+  useEffect(() => {
+    // Once the old error clears (a fresh join clears it), the same words again are a new answer.
+    if (!room.error) errorAtAsk.current = null;
+    const newError = room.error && room.error !== errorAtAsk.current;
+    if (room.roomId || room.state || newError || room.connection === 'offline') setFinding(false);
+  }, [room.roomId, room.state, room.error, room.connection]);
+  useEffect(() => {
+    if (!finding) return;
+    const timer = window.setTimeout(() => setFinding(false), 12000);
+    return () => window.clearTimeout(timer);
+  }, [finding]);
   // The join box's answer can come after the player left this screen: it is dropped then.
   const mounted = useRef(true);
   useEffect(() => {
@@ -282,6 +311,8 @@ export default function OnlineMatch({
   const drawer = useMatchDrawer(chatEntries);
   const dialogue = useDialogueQueue(chatEntries);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+
+  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" onBack={leaveNow} />;
 
   if (!inGame) {
     return (
