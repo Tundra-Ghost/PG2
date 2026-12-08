@@ -13,6 +13,8 @@ export interface BotReactionInput {
   moveRecord: MoveRecord;
   moveIndex: number;
   gameStatus: GameState['status'];
+  /** The player's side. Missing: White. */
+  playerColor?: 'white' | 'black';
 }
 
 export interface BotReactionOutput {
@@ -189,7 +191,8 @@ function upgradeToWinEvent(eventKey: ReactionEventKey): ReactionEventKey {
 
 function deriveReactionEvent(input: BotReactionInput): ReactionEventKey | null {
   const { moveRecord, gameStatus } = input;
-  const playerMoved = moveRecord.pieceMoved.color === 'white';
+  const you = input.playerColor ?? 'white';
+  const playerMoved = moveRecord.pieceMoved.color === you;
   const captured = moveRecord.pieceCaptured;
 
   if (gameStatus === 'checkmate') {
@@ -197,10 +200,10 @@ function deriveReactionEvent(input: BotReactionInput): ReactionEventKey | null {
   }
 
   if (!captured) return null;
-  if (playerMoved && captured.color === 'black') {
+  if (playerMoved && captured.color !== you) {
     return classifyCapture(captured.type);
   }
-  if (!playerMoved && captured.color === 'white') {
+  if (!playerMoved && captured.color === you) {
     return upgradeToWinEvent(classifyCapture(captured.type));
   }
 
