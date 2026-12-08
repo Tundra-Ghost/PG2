@@ -118,6 +118,8 @@
 
 /* A long think (over 2 s): a slow, gentle pulse so the wait reads as progress. Reduce Motion stops it. */
 .badgeBusy {
+  /* Brighter text: at least 4.5:1 on both ends of the pulse, over the whole card gradient. */
+  color: #e3eefa;
   border-color: rgba(171, 202, 237, 0.55);
   animation: badgeBusy 1.4s ease-in-out infinite alternate;
 }
