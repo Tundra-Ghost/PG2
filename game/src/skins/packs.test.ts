@@ -153,3 +153,16 @@ describe('2v1 skins (#245, #256)', () => {
     expect(sideSkinFor(teamSkins(own, 'A', { B: partner }, false), 'white', 'B')).toEqual({ pieces: 'classic', move: 'glide' });
   });
 });
+
+describe('board outline on light classic pieces', () => {
+  it('draws the classic light pieces with a bolder outline on the board, the dark ones with the art\'s', () => {
+    for (const type of ['king', 'rook', 'knight', 'pawn']) {
+      expect(pieceSvgMarkup('classic', type, 'white', 96)).toMatch(/<svg[^>]*stroke-width="2\.6"/);
+      expect(pieceSvgMarkup('classic', type, 'black', 96)).toMatch(/<svg[^>]*stroke-width="2"/);
+    }
+  });
+
+  it('keeps the art\'s outline in the page (icons)', () => {
+    expect(pieceSvg('classic', 'king')).toMatch(/<svg[^>]*stroke-width="2"/);
+  });
+});
