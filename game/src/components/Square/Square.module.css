@@ -15,6 +15,15 @@
   cursor: grab;
 }
 
+/* Keyboard focus: a dark ring inside a light one, so one of them stands out (3:1 or more)
+   on every board theme, light square or dark. Only for the keyboard, never a tap. */
+.square:focus { outline: none; }
+.square:focus-visible {
+  z-index: 4;
+  outline: none;
+  box-shadow: inset 0 0 0 3px #fff8f0, inset 0 0 0 6px #10253f;
+}
+
 .tooltip {
   position: absolute;
   left: 50%;

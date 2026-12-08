@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
@@ -26,6 +26,7 @@ import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifi
 import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
+import { firstFocus, nextFocus } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -415,8 +416,15 @@ export default function Board({
   const confirmRef = useRef<HTMLButtonElement>(null);
   const confirmOpen = pendingQuirk !== null;
   const choosing = confirmOpen || boardWideMode !== null;
+  const wasConfirmOpen = useRef(false);
   useEffect(() => {
     if (confirmOpen) confirmRef.current?.focus({ preventScroll: true });
+    // Confirmed, cancelled or Escaped: the bar is gone, so focus goes back to the board
+    // (not lost to the page), unless the player has already put it somewhere else.
+    else if (wasConfirmOpen.current && (document.activeElement === document.body || !document.activeElement)) {
+      boardRef.current?.querySelector<HTMLElement>('[data-square][tabindex="0"]')?.focus({ preventScroll: true });
+    }
+    wasConfirmOpen.current = confirmOpen;
   }, [confirmOpen]);
   useEffect(() => {
     if (!choosing) return;
@@ -817,6 +825,42 @@ export default function Board({
   const handleScene = useCallback((scene: BoardScene | null) => {
     sceneRef.current = scene;
   }, []);
+  // Keyboard play (keyboard.ts): one square is the tab stop, the arrows move it.
+  const [focusSquare, setFocusSquare] = useState<Square | null>(null);
+  const tabStop = focusSquare && squareViews.some(v => v.square === focusSquare) ? focusSquare : firstFocus(squareViews, controlColor ?? state.turn, fileOrder, rankOrder);
+  const focusOn = (square: Square) => {
+    setFocusSquare(square);
+    boardRef.current?.querySelector<HTMLElement>(`[data-square="${square}"]`)?.focus();
+  };
+  const handleBoardKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (readOnly || event.altKey || event.ctrlKey || event.metaKey) return;
+    const from = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined;
+    if (!from) return;
+    const next = nextFocus(from, event.key, fileOrder, rankOrder);
+    if (next) {
+      event.preventDefault();
+      focusOn(next);
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      // A held key repeats: one press is one tap. Otherwise the repeats would land on the
+      // Confirm button or promotion choice the tap just opened, and choose for the player.
+      if (event.repeat) return;
+      // The same as a tap: pick up, move, capture, or use an armed ability.
+      handleSquareClick(from);
+      return;
+    }
+    if (event.key === 'Escape' && !choosing && (selected || legalMoves.length > 0)) {
+      // A Quirk choice has its own Escape (cancelQuirk); this drops a picked-up piece,
+      // and nothing else (an open match drawer stays open).
+      event.preventDefault();
+      event.stopPropagation();
+      setSelected(null);
+      setLegalMoves([]);
+      setFakeMoves([]);
+    }
+  };
   const suppressClickUntil = useRef(0);
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
@@ -1003,6 +1047,18 @@ export default function Board({
             data-board-grid
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
+            onKeyDown={handleBoardKeyDown}
+            // Keyboard focus landing on a square (Tab, or back from a dialog) becomes the tab stop.
+            // A tap focuses its square too, but changes nothing here: the arrows start from the
+            // focused square anyway, and a re-render of the whole board on every tap is wasted.
+            onFocus={event => {
+              const target = event.target as HTMLElement;
+              const square = target.dataset?.square as Square | undefined;
+              if (square && square !== focusSquare && target.matches(':focus-visible')) setFocusSquare(square);
+            }}
+            // An application: screen readers (NVDA, JAWS) hand the arrow keys to the board.
+            role={readOnly ? undefined : 'application'}
+            aria-label={readOnly ? undefined : 'Board. Arrow keys move between squares, Enter or Space picks up or moves, Escape puts back.'}
           >
             {notice && (
               <div key={notice} className={styles.notice} role="status">{notice}</div>
@@ -1030,6 +1086,8 @@ export default function Board({
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
                 readOnly={readOnly}
                 grab={canDragFrom(view.square)}
+                tabStop={view.square === tabStop}
+                me={controlColor ?? state.turn}
                 onClick={handleSquareClick}
               />
             ))}
