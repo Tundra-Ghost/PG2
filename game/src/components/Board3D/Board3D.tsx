@@ -180,7 +180,6 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene: flatScene,
     });
     sceneRef.current = flatScene;
-    flatScene.setStandUp(true);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -206,7 +205,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const slab = new THREE.Mesh(new THREE.BoxGeometry(files + 0.24, 0.22, ranks + 0.24), new THREE.MeshBasicMaterial({ color: edge }));
     slab.position.y = -0.112;
     scene.add(slab);
-    buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } });
+    // Tall things leave the flat picture only once the look stands them up itself.
+    flatScene.setStandUp(buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } }));
     updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.

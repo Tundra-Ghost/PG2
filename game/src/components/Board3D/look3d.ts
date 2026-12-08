@@ -14,8 +14,14 @@ export interface LookOptions {
   colors: { boardDark: string; label: string };
 }
 
-/** Once, after the table is built. */
-export function buildLook(_scene: THREE.Scene, _options: LookOptions): void {}
+/**
+ * Once, after the table is built. Returns true when this look draws the tall
+ * things itself: only then does the flat picture leave them out
+ * (BoardScene.setStandUp), so a wall or hedge is never missing from the board.
+ */
+export function buildLook(_scene: THREE.Scene, _options: LookOptions): boolean {
+  return false;
+}
 
 /** Whenever the squares change (a move, a card event, a flip). */
 export function updateTall(_views: SquareView[]): void {}
