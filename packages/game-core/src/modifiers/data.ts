@@ -1388,10 +1388,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'Replace Knights and Bishops with 4 extra Pawns — total: 12 Pawns, King, Queen, 2 Rooks. No Knights, no Bishops. The 12-pawn side starts one rank forward (Rank 3).',
+      'Replace your Knights with 2 extra Pawns — total: 10 Pawns, King, Queen, 2 Rooks, 2 Bishops. No Knights. The pawn line starts one rank forward (Rank 3).',
     flavor: '"The pawns are singing. Viktor is uncomfortable with the energy this brings to an otherwise professional match."',
     prototypeRules:
-      'The owner starts with 8 pawns on their third rank and 4 more behind them on b, c, f and g. Pawns on the third rank cannot double step.',
+      'You have no knights. You keep your bishops. You start with 8 pawns on your third rank and 2 more behind them on b and g, where the knights stood (10 pawns). Pawns on the third rank cannot double step.',
   },
   {
     id: 'MOD-E003',
@@ -1404,10 +1404,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'No Queen. Instead: 2 additional Kings (Royal Guards). Guards can be checkmated and removed from play without ending the game. The real King must still be protected normally.',
-    flavor: '"Three kings on the board. \'Yeah,\' Viktor said, \'there are three of them.\'"',
+      'Keep your Queen and add a Royal Guard, a second King that does not matter for check. It can be captured without ending the game. The real King must still be protected normally.',
+    flavor: '"A King, a Queen, and a very large man in a suit. \'Yeah,\' Viktor said, \'there are three of them.\'"',
     prototypeRules:
-      'Your queen becomes a Royal Guard and a second Guard stands on your third rank. Guards step one square like a king and never castle. They can be captured like any piece. Only the real king matters for check.',
+      'You keep your queen and get one Royal Guard on your third rank: on e3, or the nearest free square to the centre of that rank (d, f, c, g, b, h, then a). If the whole rank is full, there is no Guard. The Guard steps one square like a king and never castles. It can be captured like any piece. Only the real king matters for check.',
   },
   {
     id: 'MOD-E004',
@@ -1499,15 +1499,15 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Queen',
-    cost: 5,
+    cost: 6,
     curseLevel: 0,
     tier: 'S',
     scope: 'owned',
     description:
-      'Your Queen can also move like a knight.',
+      'Your Queen can also jump like a knight, but only to an empty square.',
     flavor: '"She can go anywhere. She has decided to go everywhere."',
     prototypeRules:
-      'Your starting Queen also moves like a knight. A queen you promote later is a normal queen. Cannot be drafted with Yeah, There Are Three Of Them.',
+      'Your starting Queen also jumps like a knight, but only to an empty square: the jump never captures and never gives check. Her queen moves capture as usual. A queen you promote later is a normal queen. Cannot be drafted with Yeah, There Are Three Of Them.',
   },
   {
     id: 'MOD-E010',
@@ -1516,7 +1516,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Bishop Replacement',
-    cost: 4,
+    cost: 7,
     curseLevel: 0,
     tier: 'A',
     scope: 'owned',

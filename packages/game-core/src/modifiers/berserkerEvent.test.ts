@@ -24,6 +24,22 @@ describe('berserker events', () => {
     expect(chain?.ply).toBe(next.moveHistory.length);
   });
 
+  it('never chain onto the enemy King, even when the first capture gives check', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'a1'),
+      { ...makePiece('rook', 'white', 'd1'), isBerserker: true },
+      makePiece('knight', 'black', 'd4'),
+      makePiece('king', 'black', 'd8'),
+    ]);
+    state.activeModifiers = [berserker];
+
+    const next = chessEngine.applyMove(state, { from: 'd1', to: 'd4', playerColor: 'white' });
+
+    expect(next.pieces.get('d8')).toMatchObject({ type: 'king', color: 'black' });
+    expect(next.pieces.get('d4')).toMatchObject({ type: 'rook', color: 'white' });
+    expect(next.eventHistory.some(event => event.modifierId === MODIFIER_IDS.berserker)).toBe(false);
+  });
+
   it('name the square that inherits the title', () => {
     const state = makeEmptyState([
       makePiece('king', 'white', 'e1'),

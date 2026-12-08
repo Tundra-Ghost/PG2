@@ -37,8 +37,9 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
 
 /**
  * Cards one side cannot hold together, because one removes the piece the
- * other upgrades: Three Of Them turns the Queen into a Royal Guard, and
- * The Small Council has no bishops. Elephant In The Room turns every bishop
+ * other upgrades. Three Of Them (Queen) and The Small Council (bishops) pairs
+ * date from their rules version 1, when they took those pieces; since
+ * 2026-12-08 they keep them, and the pairs are kept until reviewed. Elephant In The Room turns every bishop
  * into an Elephant, so Holy Knight and Forgive Me would have no bishop.
  * Lawrence Of Arabia, Knight Rider and Hatoful Gambit all replace the knights.
  * Stonks and The Small Council both rebuild the pawns.

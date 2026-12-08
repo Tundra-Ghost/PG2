@@ -83,6 +83,8 @@ export function getBestCaptureTarget(state: GameState, from: Square): Square | n
   for (const to of moves) {
     const target = state.pieces.get(to);
     if (!target || target.color === piece.color) continue;
+    // The King is sacred: a chain never takes one, even when the first capture gave check.
+    if (target.type === 'king') continue;
     // MOD-C013: a piece guarded by Wonderbread cannot be chained.
     if (target.isShielded) continue;
     // MOD-A019: nor can a piece in a crop circle.

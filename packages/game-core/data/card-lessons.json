@@ -644,7 +644,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/8/8/8/2r5/8/3Q3K w - -",
+          "fen": "7k/8/8/8/8/8/2PPP3/3Q3K w - -",
           "cards": [
             {
               "id": "MOD-E009",
@@ -652,27 +652,28 @@
             }
           ],
           "lines": [
-            "Slay Queen makes your starting Queen also move like a knight.",
-            "A queen you promote later is a normal queen.",
-            "The rook on c3 is a knight's move away. Take it."
+            "Slay Queen lets your starting Queen also jump like a knight, over anything in the way.",
+            "The jump only lands on an empty square: it never captures or gives check. Her queen moves capture as usual.",
+            "Your pawns box her in. Jump to the star."
           ],
-          "goalText": "Take the rook with a knight move.",
+          "goalText": "Jump the Queen to e3.",
           "goals": [
             {
-              "type": "capture",
-              "square": "c3"
+              "type": "reach",
+              "square": "e3",
+              "piece": "queen"
             }
           ],
           "solution": [
-            "d1c3"
+            "d1e3"
           ],
           "maxMoves": 1,
-          "wrongLine": "Jump like a knight, from d1 to c3.",
+          "wrongLine": "Jump like a knight, from d1 to e3.",
           "hint": "d1",
-          "praise": "Slay. Queen moves and knight moves, all in one."
+          "praise": "Slay. Queen moves and knight jumps, all in one."
         }
       ],
-      "done": "That is Slay Queen. Your Queen jumps like a knight too."
+      "done": "That is Slay Queen. Your Queen jumps like a knight too, to empty squares."
     },
     {
       "card": "MOD-C001",
@@ -1498,7 +1499,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/8/8/8/8/3r3P/3Q3K w - -",
+          "fen": "7k/8/8/8/8/8/5r1P/3Q3K w - -",
           "cards": [
             {
               "id": "MOD-E003",
@@ -1506,26 +1507,26 @@
             }
           ],
           "lines": [
-            "Yeah, There Are Three Of Them turns your queen into a Royal Guard, and adds a second Guard on your third rank.",
-            "Guards step one square like a King. They can be captured, and only the real King matters for check. Take the rook on d2."
+            "Yeah, There Are Three Of Them keeps your Queen and adds a Royal Guard on your third rank.",
+            "The Guard steps one square like a King and can be captured. Only the real King matters for check. Take the rook on f2."
           ],
-          "goalText": "Take the rook on d2 with the Guard.",
+          "goalText": "Take the rook on f2 with the Guard.",
           "goals": [
             {
               "type": "capture",
-              "square": "d2"
+              "square": "f2"
             }
           ],
           "solution": [
-            "d1d2"
+            "e3f2"
           ],
-          "hint": "d1",
-          "wrongLine": "Step the Guard on d1 up to d2.",
+          "hint": "e3",
+          "wrongLine": "Step the Guard on e3 down to f2.",
           "praise": "The Guard holds the line.",
           "maxMoves": 1
         }
       ],
-      "done": "That is Yeah, There Are Three Of Them. Slow guards, many of them."
+      "done": "That is Yeah, There Are Three Of Them. A King, a Queen and a Guard."
     },
     {
       "card": "MOD-E002",
@@ -1540,7 +1541,7 @@
             }
           ],
           "lines": [
-            "The Small Council gives you 8 pawns on your third rank and 4 more behind them on b, c, f and g.",
+            "The Small Council swaps your knights for pawns: 8 on your third rank and 2 more behind them on b and g. You keep your bishops.",
             "Pawns on the third rank cannot double step. Push a pawn to the star."
           ],
           "goalText": "Push a pawn to d4.",
@@ -1560,7 +1561,7 @@
           "maxMoves": 1
         }
       ],
-      "done": "That is The Small Council. Many pawns, no knights or bishops."
+      "done": "That is The Small Council. Many pawns, no knights."
     },
     {
       "card": "MOD-E015",

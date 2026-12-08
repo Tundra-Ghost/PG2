@@ -36,7 +36,7 @@ This doc tells you how to rebuild the rules in GDScript. It covers plain chess, 
 
 `Piece` has a stable `id`, `type`, `color`, `square`, optional `seat` (2v1), `cooldowns` (per card), `abilityCooldowns`, and flags set by cards: `isGhost`, `isBerserker`, `isPacifist`, `isRealKing`, `isAmazon`, `isTouched`, `isShielded`, `isDoubting`, `isTraitor`, `hasPromotionChain`, `isFlying`, `bannedEP`.
 
-Piece types: the six standard ones plus `pigeon` (E001), `chancellor` (E004), `archbishop` (E010), `elephant` (E020), `camel` (E011), `nightrider` (E019), `egg` (E016), `cannon` (E013), `grasshopper` (E012), `bodyguard` (E017), `royal_guard` (planned for E003). Move patterns are in `engine/moveGenerator.ts`.
+Piece types: the six standard ones plus `pigeon` (E001), `chancellor` (E004), `archbishop` (E010), `elephant` (E020), `camel` (E011), `nightrider` (E019), `egg` (E016), `cannon` (E013), `grasshopper` (E012), `bodyguard` (E017), `royal_guard` (E003). Move patterns are in `engine/moveGenerator.ts`.
 
 `Move` has `from`, `to`, `playerColor`, and optional `promotion`, `isCastle`, `isEnPassant`, `ability` (card id), `extraTurn` (C007), `dropType` (E008), `timedOut` (B009), `revive` (2v1), `spoiler` (D019).
 
@@ -434,8 +434,8 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-E006 | BOY. | 4 | 0 | owned | activate, capture, promotion | [berserker.ts](../../packages/game-core/src/modifiers/definitions/berserker.ts) | [E006](../modifier-bible.md#mod-e006--boy) |
 | MOD-E007 | Reject Queen, Embrace Knight | 2 | 1 | owned | validate, capture, promotion | [reject-queen.ts](../../packages/game-core/src/modifiers/definitions/reject-queen.ts) | [E007](../modifier-bible.md#mod-e007--reject-queen-embrace-knight) |
 | MOD-E008 | Moneyball | 4 | 0 | owned | validate, capture, ability | [moneyball.ts](../../packages/game-core/src/modifiers/definitions/moneyball.ts) | [E008](../modifier-bible.md#mod-e008--moneyball) |
-| MOD-E009 | Slay Queen | 5 | 0 | owned | activate | [slay-queen.ts](../../packages/game-core/src/modifiers/definitions/slay-queen.ts) | [E009](../modifier-bible.md#mod-e009--slay-queen) |
-| MOD-E010 | Holy Knight | 4 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
+| MOD-E009 | Slay Queen | 6 | 0 | owned | activate | [slay-queen.ts](../../packages/game-core/src/modifiers/definitions/slay-queen.ts) | [E009](../modifier-bible.md#mod-e009--slay-queen) |
+| MOD-E010 | Holy Knight | 7 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
 | MOD-E011 | Lawrence Of Arabia | 1 | 0 | owned | activate | [lawrence-of-arabia.ts](../../packages/game-core/src/modifiers/definitions/lawrence-of-arabia.ts) | [E011](../modifier-bible.md#mod-e011--lawrence-of-arabia) |
 | MOD-E012 | Hopscotch | 2 | 0 | owned | activate | [hopscotch.ts](../../packages/game-core/src/modifiers/definitions/hopscotch.ts) | [E012](../modifier-bible.md#mod-e012--hopscotch) |
 | MOD-E013 | Overseas Hire | 3 | 0 | owned | activate | [overseas-hire.ts](../../packages/game-core/src/modifiers/definitions/overseas-hire.ts) | [E013](../modifier-bible.md#mod-e013--overseas-hire) |

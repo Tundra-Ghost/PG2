@@ -15,7 +15,7 @@ export const holyKnightDef: ModifierDefinition = {
   id: ID,
   name: 'Holy Knight',
   category: 'E',
-  pointCost: 4,
+  pointCost: 7,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

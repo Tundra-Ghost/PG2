@@ -11,6 +11,7 @@ import { traitorDef } from './definitions/traitor';
 import { getInfectedReach } from './definitions/cordyceptic-spread';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { startReplayState } from '../replay/replay';
 
 /** Chick at full strength: these tests check what it sees, not its random slips. */
 const BEST = { blunderRate: 0 };
@@ -50,7 +51,50 @@ describe('MOD-E009 Slay Queen', () => {
     expect(chessEngine.getLegalMoves(plain, 'd4')).not.toContain('e6');
   });
 
-  it('jumps over pieces and captures with a knight move', () => {
+  it('jumps over pieces to an empty square', () => {
+    const state = withAmazon([
+      makePiece('king', 'white', 'a1'),
+      amazon('d4'),
+      makePiece('pawn', 'white', 'd5'),
+      makePiece('pawn', 'white', 'e5'),
+      makePiece('pawn', 'white', 'e4'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    const next = chessEngine.applyMove(state, move('d4', 'e6', 'white'));
+    expect(next.pieces.get('e6')).toMatchObject({ type: 'queen', color: 'white', isAmazon: true });
+    expect(next.moveHistory[0].notation).toBe('Qe6');
+  });
+
+  it('her knight jump cannot capture (rules version 2)', () => {
+    const state = withAmazon([
+      makePiece('king', 'white', 'a1'),
+      amazon('d4'),
+      makePiece('rook', 'black', 'e6'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    expect(chessEngine.getLegalMoves(state, 'd4')).not.toContain('e6');
+    expect(chessEngine.validateMove(state, move('d4', 'e6', 'white')).valid).toBe(false);
+    // Her queen moves still capture.
+    const line = withAmazon([makePiece('king', 'white', 'a1'), amazon('d4'), makePiece('rook', 'black', 'd7'), makePiece('king', 'black', 'h8')]);
+    expect(chessEngine.applyMove(line, move('d4', 'd7', 'white')).moveHistory[0].notation).toBe('Qxd7');
+  });
+
+  it('gives no check with a knight jump, and the enemy King may step onto a jump square', () => {
+    const state = withAmazon([
+      makePiece('king', 'white', 'a1'),
+      amazon('d4'),
+      makePiece('king', 'black', 'e7'),
+    ]);
+    // e6 is a knight jump from d4 only: the King may go there, and is not in check there.
+    state.turn = 'black';
+    expect(chessEngine.getLegalMoves(state, 'e7')).toContain('e6');
+    const after = chessEngine.applyMove(state, move('e7', 'e6', 'black'));
+    expect(isInCheck(after, 'black')).toBe(false);
+    // A knight-jump square she does not also reach as a queen stays safe; a queen line does not.
+    expect(chessEngine.getLegalMoves(state, 'e7')).not.toContain('d7');
+  });
+
+  it('rules version 1 games keep the old rule: the jump captures and gives check', () => {
     const state = withAmazon([
       makePiece('king', 'white', 'a1'),
       amazon('d4'),
@@ -60,18 +104,30 @@ describe('MOD-E009 Slay Queen', () => {
       makePiece('rook', 'black', 'e6'),
       makePiece('king', 'black', 'h8'),
     ]);
+    state.rules = { [AMAZON]: 1 };
     const next = chessEngine.applyMove(state, move('d4', 'e6', 'white'));
     expect(next.pieces.get('e6')).toMatchObject({ type: 'queen', color: 'white', isAmazon: true });
     expect(next.moveHistory[0].notation).toBe('Qxe6');
+    const check = withAmazon([makePiece('king', 'white', 'a1'), amazon('d4'), makePiece('king', 'black', 'e6')]);
+    expect(isInCheck(check, 'black')).toBe(false);
+    check.rules = { [AMAZON]: 1 };
+    expect(isInCheck(check, 'black')).toBe(true);
   });
 
-  it('gives check with a knight move', () => {
-    const state = withAmazon([
-      makePiece('king', 'white', 'a1'),
-      amazon('d4'),
-      makePiece('king', 'black', 'e6'),
-    ]);
-    expect(isInCheck(state, 'black')).toBe(true);
+  it('a replay recorded under rules version 1 plays her capturing jump', () => {
+    // 1. e4 Nc6 2. Qh5 ... 3. Qxf6 is a queen move; the knight capture needs version 1.
+    const old = startReplayState('g', 1, [AMAZON], [], {}, undefined, { [AMAZON]: 1 });
+    const now = startReplayState('g', 1, [AMAZON], [], {});
+    const play = (state: GameState) => {
+      for (const m of [move('e2', 'e3', 'white'), move('e7', 'e5', 'black'), move('d1', 'f3', 'white'), move('d7', 'd5', 'black'), move('f3', 'g5', 'white'), move('h7', 'h6', 'black')]) {
+        if (!chessEngine.validateMove(state, m).valid) return null;
+        state = chessEngine.applyMove(state, m);
+      }
+      // g5 to f7 is a knight jump onto the f7 pawn.
+      return chessEngine.validateMove(state, move('g5', 'f7', 'white')).valid;
+    };
+    expect(play(old)).toBe(true);
+    expect(play(now)).toBe(false);
   });
 
   it('never makes a knight jump that leaves her King in check', () => {
@@ -99,7 +155,7 @@ describe('MOD-E009 Slay Queen', () => {
     expect(next.pieces.get('b8')?.isAmazon).toBeFalsy();
   });
 
-  it('bots see and use her knight jumps', () => {
+  it('bots see her knight jumps, and never try to capture with one', () => {
     const state = withAmazon([
       makePiece('king', 'white', 'a1'),
       amazon('d4'),
@@ -107,7 +163,27 @@ describe('MOD-E009 Slay Queen', () => {
       makePiece('king', 'black', 'h7'),
     ]);
     const botMove = getChickBotMove(state, 'white', () => 0, BEST);
-    expect(botMove).toMatchObject({ from: 'd4', to: 'e6' });
+    expect(botMove).not.toMatchObject({ from: 'd4', to: 'e6' });
+    expect(chessEngine.validateMove(state, botMove!).valid).toBe(true);
+    // Under rules version 1 the same bot takes the rook with the jump.
+    state.rules = { [AMAZON]: 1 };
+    expect(getChickBotMove(state, 'white', () => 0, BEST)).toMatchObject({ from: 'd4', to: 'e6' });
+  });
+
+  it('a Berserker Amazon never chains with a knight jump', () => {
+    const state = withAmazon([
+      makePiece('king', 'white', 'a1'),
+      { ...amazon('d1'), isBerserker: true },
+      makePiece('pawn', 'black', 'd4'),
+      makePiece('rook', 'black', 'e6'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    state.activeModifiers = [{ id: MODIFIER_IDS.berserker, name: 'BOY.', activeFor: 'both', sourceColor: 'white' }];
+    const next = chessEngine.applyMove(state, move('d1', 'd4', 'white'));
+    // e6 is a knight jump from d4: no chain capture there. The King on h8, in check on her diagonal, is never chained either.
+    expect(next.pieces.get('d4')).toMatchObject({ color: 'white', isAmazon: true });
+    expect(next.pieces.get('e6')).toMatchObject({ type: 'rook', color: 'black' });
+    expect(next.pieces.get('h8')).toMatchObject({ type: 'king', color: 'black' });
   });
 
   it('in the Swamp she is held to one square like every other piece', () => {

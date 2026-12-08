@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS } from './data';
 import { modifierRegistry } from './registry';
 import { getDraftScope } from './scope';
-import { getValidOptions, runRandomDraft } from '../draft/rules';
+import { BUDGET, getValidOptions, runRandomDraft } from '../draft/rules';
 import { seededRandom } from '../index';
 import '../modifiers/index';
 
@@ -23,10 +23,11 @@ describe('modifier catalogue', () => {
     expect(new Set(ALL_MODIFIERS.map(card => card.name)).size).toBe(TOTAL);
   });
 
-  it('keeps every card inside the draft limits: cost -3 to 5, curse 0 to 3', () => {
+  it('keeps every card inside the draft limits: cost -3 up to the draft budget, curse 0 to 3', () => {
     for (const card of ALL_MODIFIERS) {
       expect(card.cost, card.id).toBeGreaterThanOrEqual(-3);
-      expect(card.cost, card.id).toBeLessThanOrEqual(5);
+      // Holy Knight costs 7 since the 2026-12-08 balance pass; no card may cost more than a whole draft.
+      expect(card.cost, card.id).toBeLessThanOrEqual(BUDGET);
       expect(card.curseLevel, card.id).toBeGreaterThanOrEqual(0);
       expect(card.curseLevel, card.id).toBeLessThanOrEqual(3);
     }

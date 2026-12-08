@@ -45,6 +45,24 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T06:00:00Z',
     what: 'A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all.',
   },
+  {
+    card: MODIFIER_IDS.threeKings,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The owner keeps their Queen and gets one Royal Guard on their third rank. Before, the Queen became a Guard and a second Guard was added.',
+  },
+  {
+    card: MODIFIER_IDS.smallCouncil,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The owner keeps their bishops; only the knights go. 10 pawns: a full line on the third rank and 2 behind it on b and g. Before, knights and bishops went, for 12 pawns.',
+  },
+  {
+    card: MODIFIER_IDS.slayQueen,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The Amazon\'s knight jump can no longer capture (or give check). Her queen moves capture as before.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

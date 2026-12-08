@@ -8,6 +8,7 @@ import { checkableKings, isFrozen } from './team';
 import { napkinMoves } from './napkins';
 import { boardShape, castlingAllowedOn, fileIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { boonMoves } from './boons';
+import { rulesVersion } from './rulesVersions';
 
 /**
  * Void tiles are off the board: nothing may stand on, land on, or slide
@@ -246,8 +247,11 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
         [1, 0], [-1, 0], [0, 1], [0, -1],
         [1, 1], [1, -1], [-1, 1], [-1, -1],
       ]);
-      // MOD-E009: the Amazon also jumps like a knight
-      return piece.isAmazon ? [...queenMoves, ...knightMoves(state, piece)] : queenMoves;
+      // MOD-E009: the Amazon also jumps like a knight. Since rules version 2
+      // the jump only lands on an empty square: it never captures or gives check.
+      if (!piece.isAmazon) return queenMoves;
+      const jumps = knightMoves(state, piece);
+      return [...queenMoves, ...(rulesVersion(state, MODIFIER_IDS.slayQueen) < 2 ? jumps : jumps.filter(sq => !state.pieces.has(sq)))];
     }
     case 'rook':
       return slidingMoves(state, piece, [[1, 0], [-1, 0], [0, 1], [0, -1]]);
@@ -333,6 +337,10 @@ export function pieceAttackSquares(state: GameState, piece: Piece): Square[] {
   }
   // MOD-E013: a Cannon's quiet slides threaten nothing; only squares past a screen do.
   if (piece.type === 'cannon') return [...cannonAttacks(state, piece)];
+  // MOD-E009 rules version 2: the Amazon's knight jump never captures, so it threatens nothing.
+  if (piece.type === 'queen' && piece.isAmazon && rulesVersion(state, MODIFIER_IDS.slayQueen) >= 2) {
+    return getLegalMovesForPieceNocastle(state, { ...piece, isAmazon: false });
+  }
   // For king/queen/rook/bishop/knight — use their move squares as attacks
   // (excluding castling moves from attack coverage)
   return getLegalMovesForPieceNocastle(state, piece);

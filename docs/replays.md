@@ -26,3 +26,6 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | YOU DIED (MOD-B001) | 2 | 4 Dec 2026 | The random move comes every 12th move (was every 7th) and never leaves a piece to be taken for free when it can avoid it. |
 | Vent Tiles (MOD-A003) | 2 | 6 Dec 2026 | A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps. |
 | Bandersnatch Protocol (MOD-A008) | 2 | 8 Dec 2026 | A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all. |
+| Yeah, There Are Three Of Them (MOD-E003) | 2 | 8 Dec 2026 | The owner keeps their Queen and gets one Royal Guard on their third rank. Before, the Queen became a Guard and a second Guard was added. The starting setup is versioned: an old game starts with the old army. |
+| The Small Council (MOD-E002) | 2 | 8 Dec 2026 | The owner keeps their bishops; only the knights go, for 10 pawns (8 on the third rank, 2 behind on b and g). Before, knights and bishops went, for 12 pawns. The starting setup is versioned. |
+| Slay Queen (MOD-E009) | 2 | 8 Dec 2026 | The Amazon's knight jump lands only on an empty square: it never captures or gives check. |
