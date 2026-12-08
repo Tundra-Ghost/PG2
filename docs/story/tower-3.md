@@ -95,7 +95,7 @@ A typical run is 7 or 8 matches, 3 or 4 events, 2 Roosts, 2 Perches and the boss
 | **Ferdinand Fungus** | Mushroom forager. Will eat anything once. | Pigeon d1, 5% slips | The Cordyceptic Spread | 4 | Match |
 | **Barry the Beekeeper** | In a full bee suit. Can't see the board well. Doesn't need to. | Pigeon d2, 15% slips | The Birds, Wonderbread | 4 | Match, floor 3+ |
 | **Dr. Lichen** | Botanist. Speaks very slowly. Plays very fast. | Pigeon d2, 10% slips | The Factory Must Grow, Get Off My Lawn | 6 | Match, floor 5+ |
-| **Mortimer Mole** | The mole-catcher. Has never caught a mole. Has dug a great many holes. | Pigeon d2, 5% slips | Minesweeper, Dirt Hut | 6 | Tough Match |
+| **Mortimer Mole** | The mole-catcher. Has never caught a mole. Has dug a great many holes. | Pigeon d2, 5% slips | Minesweeper (Quirk: Late Bloom), Dirt Hut | 6 | Tough Match |
 | **Professor Mycelia Spore** | Mycologist. Believes the fungus is the real player. | Pigeon d2, 5% slips | The Cordyceptic Spread, Leap Of Faith | 7 | Tough Match |
 | **Pigeon**, Street Theory Grandmaster | Gatekeeper of the Hedge Maze. He followed Viktor from the bell tower. Nobody knows how. | Pigeon d2, no slips | The Birds, Hopscotch, Lawrence Of Arabia, YEET | 8 | Floor 8 Tough Match only |
 

@@ -98,7 +98,7 @@ A typical run is 8 or 9 matches, 4 events, 2 Roosts, 2 Perches and the boss.
 | **The Jester** | Laughs at every move. Is the only honest person in the palace. | Pigeon d2, 10% slips | Jump Scare, Freaky Friday | 4 | Match, floor 3+ |
 | **The Pigeon Ambassador** | A pigeon with a sash and a tiny briefcase. Accredited. | Pigeon d2, 5% slips | Everyone Has A Price, Wonderbread | 7 | Match, floor 5+ |
 | **Madame Vex** | A cardsharp. Never shows her hand. Her hand is very good. | Pigeon d2, 5% slips | Shell Game, Poker Face, I'm Literally Right Here | 7 | Tough Match |
-| **"Nobody"** | The palace spymaster. No name. No face. A very nice coat. | Pigeon d2, 5% slips | It's Dark And I'm Scared, Cat Mode, Invisibility Cloak | 8 | Tough Match |
+| **"Nobody"** | The palace spymaster. No name. No face. A very nice coat. | Pigeon d2, 5% slips | It's Dark And I'm Scared, Cat Mode, Invisibility Cloak (Quirk: Two Cloaks) | 8 | Tough Match |
 | **Viktor's Reflection** | Gatekeeper of the Hall of Mirrors. Viktor, but a beat late. Says Viktor's lines after he does. | Pigeon d2, no slips | **A copy of the owner cards Viktor brings to this match** (shared cards are in play for both already) | Same as Viktor's | Floor 8 Tough Match only |
 
 **The Reflection** is the Tower's twist on a gatekeeper: Viktor's own draft, used against him. Owner cards Viktor brings are copied to the Reflection's side; curses come too (they are part of Viktor). Own-conflict rules still apply per side. If Viktor brings nothing, neither does the Reflection.

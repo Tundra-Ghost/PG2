@@ -111,7 +111,7 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:geraldine', name: 'Geraldine', who: "Gerald's mother. Same expression. Has opinions about Viktor's posture.", bot: 'pigeon', depth: 2, slip: 0.1,
-    cards: [MODIFIER_IDS.hatofulGambit, MODIFIER_IDS.gerald, MODIFIER_IDS.monumentToGerald], gimmick: 'A pigeon hops onto your pieces, another sits on one, and a statue of Gerald stands in the way.',
+    cards: [MODIFIER_IDS.hatofulGambit, MODIFIER_IDS.gerald, MODIFIER_IDS.monumentToGerald], quirk: 'quirk:hatoful_homing', gimmick: 'A pigeon hops onto your pieces, another sits on one, and a statue of Gerald stands in the way.',
     intro: [
       line('geraldine.1', null, "A large pigeon with Gerald's exact expression. She looks at Viktor's posture."),
       coo('geraldine.2', 'Geraldine', 'Coo.', 'Shoulders back, dear.'),
@@ -160,7 +160,7 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:sid', name: 'Sid', who: 'A pigeon who is a seagull. Paper beak, painted yellow. Everyone respects this.', bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.everyoneHasAPrice, MODIFIER_IDS.yeet, MODIFIER_IDS.mine], gimmick: 'He buys your pawns, shoves your pieces and drags pawns back. His own too.',
+    cards: [MODIFIER_IDS.everyoneHasAPrice, MODIFIER_IDS.yeet, MODIFIER_IDS.mine], quirk: 'quirk:yeet_long_throw', gimmick: 'He buys your pawns, shoves your pieces and drags pawns back. His own too.',
     intro: [
       line('sid.1', null, 'A pigeon lands at the board. He wears a paper beak, painted yellow.'),
       coo('sid.2', 'Sid', 'COO.', 'MINE.'),
