@@ -1196,7 +1196,7 @@ export default function Board({
         )}
 
         {hasLegend && (
-          <div className={styles.legend} aria-label="Board markers">
+          <div className={styles.legend} aria-label="Board markers" data-board-legend>
             {markerLegend.map(entry => (
               <span key={entry.label} className={styles.legendItem}>
                 {entry.mark === 'G' ? (
