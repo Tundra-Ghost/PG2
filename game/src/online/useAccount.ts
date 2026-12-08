@@ -37,8 +37,6 @@ import { disableTurnAlerts } from './turnAlerts';
 
 /** Read once when the game loads: the page may be a return from Discord or an email link. */
 let accountReturn: AccountReturn = typeof window === 'undefined' ? null : takeAccountReturn();
-/** The longest a found session may keep `ready` back while it is set up. */
-const READY_WAIT_MS = 8000;
 
 export type SyncState = 'syncing' | 'synced' | 'offline';
 
@@ -194,14 +192,15 @@ export function useAccount(
 
   /**
    * Starts a found session, then marks the account check done. Until then `ready` stays false,
-   * so a signed-in reload never passes for a guest while the session is set up. A slow server
-   * still gives `ready` after a few seconds.
+   * so a signed-in reload never passes for a guest while the session is set up.
    */
   const startThenReady = useCallback(
     async (next: Account) => {
       let reloading = false;
-      // Settles when the account is set (or the start failed or chose to reload).
-      const accountSet = new Promise<void>(resolve => {
+      // Settles when the account is set (or the start failed or chose to reload). The reset check
+      // before it gives up on its own when the server cannot be woken (apiCall), so this always ends.
+      // No shorter limit: running on as a guest meanwhile would let the sign-out effects swap the saves.
+      await new Promise<void>(resolve => {
         start(next, resolve).then(
           ok => {
             reloading = !ok;
@@ -210,7 +209,6 @@ export function useAccount(
           () => resolve(),
         );
       });
-      await Promise.race([accountSet, new Promise(resolve => setTimeout(resolve, READY_WAIT_MS))]);
       // A reset on another device reloads the page: marking ready now would run the sign-out
       // effects over the wiped storage and write the old copy back as a guest's.
       if (reloading) return;

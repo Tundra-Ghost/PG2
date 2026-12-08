@@ -82,6 +82,8 @@ export function useAchievements(
       // Untrusted: server-only cards and counts this browser worked out as a guest stay out.
       const merged = mergeProgress(server, progressRef.current, { trusted: false }).progress;
       commit(merged, options);
+      // The server's copy is here: this account's achievements count as loaded.
+      if (ownerRef.current) setLoadedFor(ownerRef.current);
       if (aheadOf(server, merged)) void mergeAchievements(merged).catch(() => {});
     },
     [commit],
@@ -117,11 +119,10 @@ export function useAchievements(
         if (stale) return;
         if (mine) adoptServer(saved, { quiet: true });
         else commit(normalizeProgress(saved), { quiet: true });
+        setLoadedFor(username);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!stale) setLoadedFor(username);
-      });
+      // A failed fetch is not "loaded": a later good answer (a refresh, a game) settles it.
+      .catch(() => {});
     return () => {
       stale = true;
     };

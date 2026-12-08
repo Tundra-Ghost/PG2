@@ -103,6 +103,11 @@ export function useUnlockNotices({ owner, unlockedAchievements, profile, save, o
    * (a sign-out keeps the profile's titles): none of that is news.
    */
   const reseed = useRef(true);
+  /**
+   * The stored state when the page opened or the player changed. Each quiet look starts again from
+   * it, so whatever the last player left on screen for a render (a sign-out) does not stay known.
+   */
+  const baseline = useRef<UnlockState | null>(state);
   /** Until then, every look is a silent re-seed too: the last parts (titles from the server's achievements) land a render or two later. */
   const quietUntil = useRef(0);
   // Another player: their own notices, and nothing queued from the last one.
@@ -110,6 +115,7 @@ export function useUnlockNotices({ owner, unlockedAchievements, profile, save, o
     if (ownerRef.current === owner) return;
     ownerRef.current = owner;
     const theirs = readUnlockState(owner);
+    baseline.current = theirs;
     stateRef.current = theirs;
     setState(theirs);
     setQueue([]);
@@ -122,8 +128,10 @@ export function useUnlockNotices({ owner, unlockedAchievements, profile, save, o
     if (reseed.current || Date.now() < quietUntil.current) {
       if (reseed.current) quietUntil.current = Date.now() + QUIET_MS;
       reseed.current = false;
-      const next = reseedUnlocks(stateRef.current, now);
-      if (next !== stateRef.current) commit(next);
+      const next = reseedUnlocks(baseline.current, now);
+      // Dots the player has cleared meanwhile stay cleared.
+      const seen = new Set(stateRef.current?.unseen ?? next.unseen);
+      commit({ ...next, unseen: next.unseen.filter(key => seen.has(key)) });
       return;
     }
     const { state: next, toasts } = noteUnlocks(stateRef.current, now);

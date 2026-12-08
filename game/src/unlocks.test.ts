@@ -130,6 +130,18 @@ describe('after a sign-in, sign-out or account switch', () => {
     expect(unlockDots(seeded, lingering).size).toBe(0);
   });
 
+  it('each quiet look starts again from the baseline: what the last player left for a render is dropped', () => {
+    const guest = noteUnlocks(null, currentUnlocks(sources())).state;
+    // The render right after sign-out still shows the account's title...
+    const first = reseedUnlocks(guest, currentUnlocks(titles(['title_account'])));
+    expect(first.known).toContain('title:title_account');
+    // ...the next look, from the same baseline, has the guest's own data only.
+    const settled = reseedUnlocks(guest, currentUnlocks(sources()));
+    expect(settled.known).not.toContain('title:title_account');
+    // So when the guest earns it later, it is news.
+    expect(noteUnlocks(settled, currentUnlocks(titles(['title_account']))).toasts.map(t => t.key)).toEqual(['title:title_account']);
+  });
+
   it('with no stored state it starts one; with nothing new it changes nothing', () => {
     const now = currentUnlocks(titles(['title_a']));
     expect(reseedUnlocks(null, now)).toEqual({ known: ['title:title_a'], unseen: [] });

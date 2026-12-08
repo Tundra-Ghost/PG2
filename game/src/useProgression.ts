@@ -89,7 +89,9 @@ export function useProgression(unlocked: Record<string, string>, { account, read
       mergeProgressionSave(next)
         .then(reply => {
           // Signed out or switched account meanwhile: this reply is not for the current save.
-          if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+          if (ownerRef.current !== owner) return;
+          commit(adopt(normalizeProgression(reply.save), saveRef.current));
+          if (owner) setLoadedFor(owner);
         })
         .catch(() => {});
     },
@@ -207,7 +209,10 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const owner = ownerRef.current;
     fetchProgression()
       .then(reply => {
-        if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+        if (ownerRef.current !== owner) return;
+        commit(adopt(normalizeProgression(reply.save), saveRef.current));
+        // A sign-in fetch that failed is settled by this later good answer.
+        if (owner) setLoadedFor(owner);
       })
       .catch(() => {});
   }, [commit]);
