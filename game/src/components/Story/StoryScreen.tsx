@@ -269,7 +269,7 @@ const NO_QUIRK = '__none';
  * bottom sheet on phones. Shows nothing below Mastery 4. With no Quirk picked it
  * is a quiet outline, "Pick a Quirk", so it never competes with the card name.
  */
-function QuirkBadge({ cardId, menu, onPick }: { cardId: string; menu: QuirkMenu | null; onPick?: (cardId: string, quirkId: string | null) => void }) {
+export function QuirkBadge({ cardId, menu, onPick }: { cardId: string; menu: QuirkMenu | null; onPick?: (cardId: string, quirkId: string | null) => void }) {
   if (!menu || !onPick) return null;
   const name = cardName(cardId);
   return (

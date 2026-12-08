@@ -426,8 +426,7 @@
 /* The tappable Quirk badge under a loadout card (modifier-upgrades.md 6.1). The button keeps a 44px
    tap area; the pill is drawn inside it with a transparent border. */
 .quirkPicker {
-  justify-self: start;
-  margin-top: -0.25rem;
+  display: inline-grid;
 }
 
 .quirkPicker .quirkBadge,
@@ -483,4 +482,16 @@
   color: var(--ui-parchment);
   border: 1px solid rgb(var(--gold-rgb) / 0.6);
   border-radius: 999px;
+}
+
+/* Keep the Park focus ring: the pill rules above would otherwise remove its dark halo. */
+.quirkPicker .quirkBadge:focus-visible,
+.quirkPicker .quirkBadgeEmpty:focus-visible {
+  box-shadow: 0 0 0 6px #1b2433;
+}
+
+/* The caret follows the text, so it shows on the filled pill too. */
+.quirkPicker .quirkBadge :global(.park-picker-caret),
+.quirkPicker .quirkBadgeEmpty :global(.park-picker-caret) {
+  border-top-color: currentColor;
 }

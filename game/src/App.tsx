@@ -2847,6 +2847,8 @@ export default function App() {
           onPickQuirk={(cardId, quirkId) => {
             playClick();
             progression.update(current => pickQuirk(current, cardId, quirkId));
+            // Like the Scrapbook: changing the Quirk clears the card's "New pick" mark.
+            clearNewPick(cardId);
           }}
           onPlayMatch={spec => {
             playClick();
