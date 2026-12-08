@@ -35,12 +35,13 @@ import { battleTrack, isTense, useMatchMusic } from './useMatchMusic';
 import { liveRemaining } from './components/ChessClock/ChessClock';
 import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
+import { resolveBotColor } from './botColor';
 import { SettingsCorner } from './components/SettingsGear/SettingsGear';
 import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
 import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
-import { shouldAskBeforeLeaving } from './leaveMatch';
+import { movedYet, shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
 import { alertSupport, enableTurnAlerts, fetchTurnAlertKey, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
@@ -307,7 +308,10 @@ export default function App() {
   /** The Story match on the board (#298), or null for any other game. */
   const [storyMatch, setStoryMatch] = useState<StoryMatchSpec | null>(null);
   /** The side this screen plays against a bot: White, or Viktor's seeded colour in a Story match from Tower 2. */
-  const playerSide: Color = storyMatch?.viktor ?? 'white';
+  /** Your side in this bot game (settings.botColor, Random tossed when the bot is picked). Story sets its own. */
+  const [botGameColor, setBotGameColor] = useState<Color>('white');
+  // An old Story save has no Viktor colour: White, never a colour left over from a bot game.
+  const playerSide: Color = storyMatch ? (storyMatch.viktor ?? 'white') : vsBot ? botGameColor : 'white';
   const botSide: Color = playerSide === 'white' ? 'black' : 'white';
   /** The Story match that just ended, so the Story screen plays its closing lines. */
   const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string; closingRead?: number } | null>(null);
@@ -861,6 +865,7 @@ export default function App() {
         ...keptClock(saveId),
       },
       summary: { turn: match.state.turn, moves: match.state.moveHistory.length },
+      ...(playerSide === 'black' ? { color: 'black' as const } : {}),
     }));
   }, [
     match,
@@ -875,6 +880,7 @@ export default function App() {
     pendingBotModifierIds,
     storyMatch,
     rt,
+    playerSide,
   ]);
 
   // Keep every finished bot or local game to watch again (#274), once per game.
@@ -947,7 +953,7 @@ export default function App() {
       finishedAt: new Date().toISOString(),
       // A Story match as Black (Tower 2 on) puts the bot's names and cards on White.
       players: playerSide === 'black'
-        ? { white: storyMatch?.npcName ?? 'Opponent', black: profile?.displayName ?? 'Player' }
+        ? { white: storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent', black: profile?.displayName ?? 'Player' }
         : { white: profile?.displayName ?? 'Player', black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black' },
       ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
       // A named Story opponent's fixed Quirk, so the replay plays the same as the match.
@@ -994,15 +1000,17 @@ export default function App() {
       startedAt: currentMatchStartedAt,
       updatedAt: new Date().toISOString(),
       draft,
+      ...(botGameColor === 'black' ? { color: 'black' as const } : {}),
     }));
   }
 
   /** Opens a saved bot game where it was left. Returns false if it could not be rebuilt. */
   function resumeSavedGame(save: SavedBotGame, runtime: GameRuntime): boolean {
     setStoryMatch(null);
+    setBotGameColor(save.color ?? 'white');
     let state: GameState | null = null;
     if (save.match) {
-      state = runtime.rebuildMatch(save.id, save.match, save.startedAt);
+      state = runtime.rebuildMatch(save.id, save.match, save.startedAt, save.color ?? 'white');
       matchRelics.current = save.match.relics ?? [];
       if (!state || state.status !== 'active') {
         removeSavedGame(save.id);
@@ -1161,6 +1169,7 @@ export default function App() {
       moveRecord: latestMove,
       moveIndex,
       gameStatus: gameState.status,
+      playerColor: playerSide,
     });
 
     lastReactedMoveId.current = moveKey;
@@ -1300,6 +1309,7 @@ export default function App() {
       hasProfile: Boolean(profile),
       state: gameState,
       recordedIds: recordedCompletionIds.current,
+      ...(vsBot ? { you: playerSide } : {}),
     });
     if (!ask) return false;
     setLeaveAsk(way);
@@ -1320,7 +1330,7 @@ export default function App() {
   function commitAbandonmentIfNeeded() {
     if (!profile) return;
     if (gameState.status !== 'active') return;
-    if (gameState.moveHistory.length === 0) return;
+    if (!movedYet(gameState, vsBot ? playerSide : undefined)) return;
     if (recordedCompletionIds.current.has(gameState.id)) return;
 
     const nextProfile = recordProfileMatchCompletion(profile, {
@@ -1534,10 +1544,11 @@ export default function App() {
 
   function handleTutorialAction(step: TutorialStep) {
     if (step.action === 'start-match') {
-      // The tour always plays Chick with a modifier draft.
+      // The tour always plays Chick with a modifier draft, as White (its tips say so).
       handleMenuPlay('run');
       setSelectedBot('chick');
       setVsBot(true);
+      setBotGameColor('white');
       openDraft();
     } else if (step.action === 'finish') {
       setTutorialStep(null);
@@ -1558,10 +1569,12 @@ export default function App() {
   function startGraduation(track: CoachTrack) {
     coachMatch.current = { track, gameId: null };
     writeCoachMatch(coachMatch.current);
+    // Graduation matches are played as White, whatever the bot colour setting says.
     if (track === 'modifiers') {
       handleMenuPlay('run');
       setSelectedBot('chick');
       setVsBot(true);
+      setBotGameColor('white');
       openDraft();
       setTutorialStep(1);
     } else {
@@ -1570,7 +1583,7 @@ export default function App() {
         setPendingBotModifierIds([]);
         setActivePlayerModifierIds([]);
         setBotSelectMode('quick');
-        selectBot('chick', runtime, 'quick');
+        selectBot('chick', runtime, 'quick', 'white');
       });
     }
   }
@@ -1591,10 +1604,13 @@ export default function App() {
     withRuntime(runtime => selectBot(botId, runtime));
   }
 
-  function selectBot(botId: BotId, runtime: GameRuntime, mode: BotSelectMode = botSelectMode) {
+  function selectBot(botId: BotId, runtime: GameRuntime, mode: BotSelectMode = botSelectMode, forceColor?: Color) {
     setStoryMatch(null);
     setSelectedBot(botId);
     setVsBot(true);
+    // A reopened save below sets its own colour back.
+    const color = forceColor ?? resolveBotColor(settings.botColor);
+    setBotGameColor(color);
 
     if (mode === 'run' || mode === 'practice') {
       // Picking the bot of a draft you just left reopens it, never a second one.
@@ -1607,7 +1623,7 @@ export default function App() {
     const id = newSaveId();
     matchRelics.current = [];
     // The capture streak is on in bot games (Practice always goes through the draft, where it is off).
-    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], 'white', [], 'on');
+    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], color, [], 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -1642,11 +1658,12 @@ export default function App() {
     const seed = chosen?.seed ?? (Date.now() | 0);
     // The draft screen is part of the game code, so it has loaded.
     const runtime = gameRuntime();
-    const state = runtime.startMatchState(id, seed, playerModifierIds, opponentModifierIds, relics, 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
+    const color: Color = vsBot ? botGameColor : 'white';
+    const state = runtime.startMatchState(id, seed, playerModifierIds, opponentModifierIds, relics, color, [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     // A Quirk's start choice (Tailor's Choice) comes before the board is shown. The game is built again from the same seed.
-    const choice = runtime.quirkChoicesNeeded(state, 'white')[0];
+    const choice = runtime.quirkChoicesNeeded(state, color)[0];
     if (choice) {
-      setQuirkChoice({ state, color: 'white', quirk: choice, choose: value => handleStartMatch(playerModifierIds, opponentModifierIds, draft, { relics: runtime.withQuirkChoice(relics, choice, value), seed }) });
+      setQuirkChoice({ state, color, quirk: choice, choose: value => handleStartMatch(playerModifierIds, opponentModifierIds, draft, { relics: runtime.withQuirkChoice(relics, choice, value), seed }) });
       return;
     }
     setQuirkChoice(null);
@@ -1949,13 +1966,17 @@ export default function App() {
     // A modifier match starts over at the draft against the same bot, so the
     // next game has modifiers too. Standard chess just resets the board.
     if (vsBot && selectedBot && (botSelectMode === 'run' || botSelectMode === 'practice')) {
+      // Random tosses again for the new game, as in Standard chess.
+      setBotGameColor(coachMatch.current ? 'white' : resolveBotColor(settings.botColor));
       openDraft();
       return;
     }
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
     matchRelics.current = [];
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
+    const color: Color = vsBot && !coachMatch.current ? resolveBotColor(settings.botColor) : 'white';
+    if (vsBot) setBotGameColor(color);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], color, [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -2794,6 +2815,12 @@ export default function App() {
             saveSettings(next);
             setSettings(next);
           }}
+          color={settings.botColor}
+          onColorChange={botColor => {
+            const next = { ...settings, botColor };
+            saveSettings(next);
+            setSettings(next);
+          }}
         />
         {settingsOverlay}
       </div>
@@ -2977,7 +3004,7 @@ export default function App() {
               <MoveHistory
                 state={gameState}
                 whiteLabel={playerSide === 'black' ? opponentName : storyMatch ? 'Viktor' : playerName}
-                blackLabel={playerSide === 'black' ? 'Viktor' : vsBot ? opponentName : 'Black'}
+                blackLabel={playerSide === 'black' ? (storyMatch ? 'Viktor' : playerName) : vsBot ? opponentName : 'Black'}
                 chatEntries={feedChatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}

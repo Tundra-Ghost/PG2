@@ -2,6 +2,7 @@ import type { TimeControlId } from '@pigeon-chess/game-core';
 import { TIME_CONTROL_IDS, TIME_CONTROLS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { BOTS, type BotId } from '../../opponents';
+import { BOT_COLOR_CHOICES, type BotColorChoice } from '../../botColor';
 import styles from './BotSelect.module.css';
 
 export type BotMatchMode = 'run' | 'quick' | 'practice';
@@ -16,6 +17,9 @@ interface BotSelectProps {
   /** With onClockChange, shows a chess clock picker for the next game. */
   clock?: TimeControlId;
   onClockChange?: (clock: TimeControlId) => void;
+  /** With onColorChange, shows a White / Black / Random picker for your side. */
+  color?: BotColorChoice;
+  onColorChange?: (color: BotColorChoice) => void;
 }
 
 const MODES: { mode: BotMatchMode; label: string }[] = [
@@ -42,6 +46,8 @@ export default function BotSelect({
   onModeChange,
   clock,
   onClockChange,
+  color,
+  onColorChange,
 }: BotSelectProps) {
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
@@ -97,6 +103,25 @@ export default function BotSelect({
                 >
                   <span>{TIME_CONTROLS[id].name}</span>
                   <span className={styles.clockShort}>{TIME_CONTROLS[id].short}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {color && onColorChange && (
+            <div className={`${styles.modeRow} ${styles.colorRow}`} role="radiogroup" aria-label="Your colour">
+              {BOT_COLOR_CHOICES.map(option => (
+                <button
+                  key={option.id}
+                  role="radio"
+                  aria-checked={color === option.id}
+                  className={`${styles.modeBtn} ${color === option.id ? styles.modeOn : ''}`}
+                  onClick={() => {
+                    playClick();
+                    onColorChange(option.id);
+                  }}
+                >
+                  {option.id === 'random' ? option.label : `Play ${option.label}`}
                 </button>
               ))}
             </div>

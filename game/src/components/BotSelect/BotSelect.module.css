@@ -333,3 +333,8 @@
   letter-spacing: 0.04em;
   text-transform: none;
 }
+
+/* Your colour: sits close under the clock row, like the clock row under the mode row. */
+.colorRow {
+  margin-top: 0.5rem;
+}
