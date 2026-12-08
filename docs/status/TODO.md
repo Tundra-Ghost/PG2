@@ -23,6 +23,12 @@ Last updated: 8 Dec 2026. The manager keeps this file current.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
 7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
+9. Turn on the Discord role for players who link their account (the game only gives an existing role; it never makes roles or posts):
+   1. In the Discord Developer Portal, open the Pigeon Chess app (the one used for "Sign in with Discord") > Bot > Reset Token, and copy the token. Under OAuth2 > URL Generator, tick `bot` and the `Manage Roles` permission, open the link, and add the bot to the Pigeon Chess server.
+   2. In the server: Server Settings > Roles > Create Role (any name, for example "Linked"; the game just says "the linked-player role"). Drag the bot's own role above it, or Discord refuses to give it.
+   3. Turn on Developer Mode (User Settings > Advanced). Right-click the server icon > Copy Server ID, and right-click the new role > Copy Role ID.
+   4. Run: `fly secrets set -a pigeon-chess-server DISCORD_BOT_TOKEN='token' DISCORD_GUILD_ID='server id' DISCORD_LINKED_ROLE_ID='role id'`
+   5. Settings > Account then tells players that linking gives the role. Linked players already in the server get it within 5 minutes; others when they join (checked every few hours).
 10. Turn on phone alerts for online games (once, on your computer): run `npx web-push@3.6.7 generate-vapid-keys`, then `fly secrets set -a pigeon-chess-server VAPID_PUBLIC_KEY='public key' VAPID_PRIVATE_KEY='private key' VAPID_SUBJECT='mailto:your email'`. Then try it on an Android phone in Chrome, and on an iPhone from the Home Screen app.
 9. Check the server disk: Admin > Overview > "Data disk", or `fly ssh console -a pigeon-chess-server -C "df -h /data"`. If it is over about 50%, grow it to 3 GB: `fly volumes list -a pigeon-chess-server`, then `fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server`.
 
@@ -196,7 +202,7 @@ Owner away until about 21 Dec. All pending questions approved to the manager's r
 
 - A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
 - A Modifier of the Week poll.
-- A Discord role for players who link their account.
+- A Discord role for players who link their account: built, off until you set its three secrets (Waiting on you, step 9).
 
 ### Later
 
