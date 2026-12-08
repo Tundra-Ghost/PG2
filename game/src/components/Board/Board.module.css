@@ -506,9 +506,10 @@
     max-width: calc(var(--land-board, calc(100dvh - 60px)) - var(--land-extra));
   }
 
-  /* The 2v1 board (12 files) keeps its own shape; its screen scrolls. The squares get a
+  /* Wide boards (2v1's 12 files, Story's 9 and 10) keep their own shape. The squares get a
      set width (#828): the frame sizes to them, so "100% of the frame" would collapse.
-     The whole board fits the screen height, and never the screen width less the labels. */
+     The squares' height is the same budget as a square frame (--land-board, less the rows
+     under the board) less the frame's edges: two 18px label rows and two 3px borders. */
   .wide.frame {
     width: auto;
     max-width: none;
@@ -517,7 +518,7 @@
   .wide .board {
     width: min(
       calc(100vw - 72px),
-      calc((100dvh - 60px - var(--land-extra)) * var(--board-files) / var(--board-ranks))
+      calc((var(--land-board, calc(100dvh - 60px)) - var(--land-extra) - 42px) * var(--board-files) / var(--board-ranks))
     );
   }
 
