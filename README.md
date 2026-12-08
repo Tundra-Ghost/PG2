@@ -5,3 +5,5 @@ longer-towers/: the longer Story maps. Tower 5 at floor 14 of 18 (long card name
 redemption-tree/: the Redemption Tree screen (tree-*, then the buy confirm and after buying), 360x740, 390x844 and desktop.
 
 story-quirks/: the Story loadout facing Sid (opponent Quirk line), the Quirk badge (loadout-*, quiet 'Pick a Quirk' in loadout-360x740-unpicked), the Quirk sheet (sheet-*) and after switching (switched-*), 360x740, 390x844 and desktop.
+
+abandon-tab/: a second tab taps Abandon run while the first plays the Story match; the note shows by the button and nothing is abandoned. 360x740, 390x844, desktop.
