@@ -15,6 +15,10 @@
 
 ## Change log
 
+**Ranked follows each card's Modes line (2026-12-08)**
+- The Ranked draft now keeps out every card whose Modes line leaves out Ranked. Newly kept out: Gravitational Anomaly, Bandersnatch Protocol, YOU DIED, 50 First Moves, They Were The Traitor, Recalculating…, Equivalent Exchange, Moneyball, Slay Queen and Holy Knight (with Respawn and Whack-A-Mole, as before). A test checks the Ranked list against the Modes lines.
+- In a Ranked draft, "All except Ranked S1" cards read "Not in Ranked yet."; "No Ranked" and "Casual, Story" cards read "Not in Ranked.".
+
 **Hidden-piece cards (2026-12-08)**
 - Camouflage, rules version 2: only one of your pieces is hidden at a time, a piece must stand still for 6 of your moves (was 4), and a hidden piece also shows when an enemy piece you can see attacks it. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King) blends in; a tie is a seeded random pick. Cost stays 3. The full 1v1 sweep read 99%. Older replays keep version 1.
 - Shell Game cost 3 to 5. No rule change. The full 1v1 sweep read 72%.

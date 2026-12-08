@@ -432,6 +432,16 @@ export const RANKED_BANNED: readonly string[] = [
   MODIFIER_IDS.respawn,
 ];
 
+/** RANKED_BANNED cards the bible keeps out of Ranked for Season 1 only ("All except Ranked S1"); the rest never play Ranked. */
+const RANKED_LATER: readonly string[] = [
+  MODIFIER_IDS.gravitationalAnomaly,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.moneyball,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.respawn,
+];
+
 /**
  * Cards offered only where the capture streak is on (engine/streak.ts):
  * Whack-A-Mole is priced with the streak's payoff in play (docs/design/tactical-nuke.md).
@@ -551,7 +561,7 @@ export function pickBlocker(
   const ownCost = ownCards.reduce((sum, c) => sum + c.cost, 0);
   if (!implementedIds.has(card.id)) return 'Not in this build yet.';
   if (online && OFFLINE_ONLY.includes(card.id)) return 'Not in online games: they have no clock.';
-  if (options.ranked && RANKED_BANNED.includes(card.id)) return 'Not in Ranked yet.';
+  if (options.ranked && RANKED_BANNED.includes(card.id)) return RANKED_LATER.includes(card.id) ? 'Not in Ranked yet.' : 'Not in Ranked.';
   if (!options.streakOn && STREAK_ONLY.includes(card.id)) return 'Not offered in this mode yet.';
   if (twoVsOneSeat) {
     const blocked = twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady);
