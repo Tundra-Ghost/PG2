@@ -1033,3 +1033,12 @@ a.friendsButton {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+
+/* The card's dot sits after the name without taking room, so it never wraps onto a line of its own. */
+.cardLabel { position: relative; }
+.cardDot { position: absolute; margin-left: 0.35rem; top: 0.2em; }
+
+/* Narrow phones: the round quick buttons span most of the top row, so the title starts under them. */
+@media (max-width: 389px) {
+  .brandTitle { margin-top: calc(2.6rem + env(safe-area-inset-top)); }
+}

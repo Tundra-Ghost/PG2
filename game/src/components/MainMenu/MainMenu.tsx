@@ -108,7 +108,7 @@ function ModeCard({ card }: { card: MenuCard }) {
       }}
     >
       <span className={styles.cardCopy}>
-        <span className={styles.cardLabel}>{card.label}{card.isNew && <NewDot />}</span>
+        <span className={styles.cardLabel}>{card.label}{card.isNew && <NewDot className={styles.cardDot} />}</span>
         <span className={styles.cardDetail}>{card.detail}</span>
         {!isDisabled && (
           <span className={styles.cardArrow} aria-hidden="true">
