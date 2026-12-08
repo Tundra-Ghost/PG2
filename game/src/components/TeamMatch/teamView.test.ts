@@ -7,6 +7,11 @@ describe('homeView (#314)', () => {
     expect(homeView('B')).toBe('right');
     expect(homeView(null)).toBe('left');
   });
+
+  it('opens on the whole board on a short landscape phone (#837)', () => {
+    expect(homeView('A', true)).toBe('whole');
+    expect(homeView('B', true)).toBe('whole');
+  });
 });
 
 describe('halfViewSize (#814)', () => {

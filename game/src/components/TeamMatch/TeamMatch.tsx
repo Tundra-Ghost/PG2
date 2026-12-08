@@ -66,8 +66,13 @@ const PHONE_QUERY = '(max-width: 600px)';
 
 export type TeamView = 'left' | 'whole' | 'right';
 
-/** Friend A starts on files a to f, Friend B on g to l: each opens on their own half. */
-export function homeView(seat: TeamSeat | null): TeamView {
+/**
+ * Friend A starts on files a to f, Friend B on g to l: each opens on their own half.
+ * A short landscape phone (#837) opens on the whole board: a half view is sized to the
+ * screen width, so it would be taller than the screen and hide your own pieces.
+ */
+export function homeView(seat: TeamSeat | null, shortLandscape = false): TeamView {
+  if (shortLandscape) return 'whole';
   return seat === 'B' ? 'right' : 'left';
 }
 
@@ -164,17 +169,20 @@ function useLegendHeight(wrapRef: React.RefObject<HTMLDivElement | null>, active
   }, [wrapRef, active]);
 }
 
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches === true);
+/** Short landscape phones (#837): the same query the board's landscape rules use. */
+const SHORT_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 520px)';
+
+function useMedia(media: string): boolean {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(media).matches === true);
   useEffect(() => {
-    const query = window.matchMedia?.(PHONE_QUERY);
+    const query = window.matchMedia?.(media);
     if (!query) return;
-    const update = () => setPhone(query.matches);
+    const update = () => setMatches(query.matches);
     update();
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
-  }, []);
-  return phone;
+  }, [media]);
+  return matches;
 }
 
 const cardNames = (ids: readonly string[]) => ids.map(id => ALL_MODIFIERS.find(card => card.id === id)?.name ?? id).join('; ');
@@ -277,13 +285,23 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
     wasFinished.current = finished;
   }, [finished]);
   const [withDraft, setWithDraft] = useState(true);
-  const phone = usePhone();
+  const phone = useMedia(PHONE_QUERY);
+  const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
   const [view, setView] = useState<TeamView | null>(null);
-  const shownView: TeamView = view ?? homeView(room.seat);
+  const shownView: TeamView = view ?? homeView(room.seat, shortLandscape);
   const zoomed = phone && shownView !== 'whole';
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
   useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
+  // Short landscape phones (#837): the names and turn line fill the first screen, so the
+  // game opens scrolled to the board, once. Later scrolling is the player's.
+  const scrolledToBoard = useRef(false);
+  const hasState = room.state !== null && room.state !== undefined;
+  useEffect(() => {
+    if (!shortLandscape || !hasState || scrolledToBoard.current) return;
+    scrolledToBoard.current = true;
+    half.wrapRef.current?.scrollIntoView({ block: 'end' });
+  }, [shortLandscape, hasState, half.wrapRef]);
 
   // The first pan (opening on your half, or coming back from the whole board) jumps;
   // later taps glide unless motion is reduced.
