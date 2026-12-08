@@ -103,7 +103,7 @@ export const TOWER_4_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:nobody', name: '"Nobody"', short: 'Nobody', who: 'The palace spymaster. No name. No face. A very nice coat.', bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.darkAndScared, MODIFIER_IDS.catMode, MODIFIER_IDS.invisibilityCloak], quirk: 'quirk:cloak_two', gimmick: 'Fog: each side sees only near its own pieces. Nobody sees further, and one piece is cloaked.',
+    cards: [MODIFIER_IDS.darkAndScared, MODIFIER_IDS.catMode, MODIFIER_IDS.invisibilityCloak], gimmick: 'Fog: each side sees only near its own pieces. Nobody sees further, and one piece is cloaked.',
     intro: [
       line('nobody.1', null, 'The lights go down. A voice from the dark.'),
       line('nobody.2', 'Nobody', 'Who are you playing, Viktor?'),

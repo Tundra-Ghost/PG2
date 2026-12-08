@@ -22,14 +22,18 @@ function facing(rec: RunRecord, npcId: string, type: 'match' | 'tough'): RunSess
   return { ...s, pending: { t: 'match', node: { id: 'f5n0', floor: 5, type, next: [], content: npcId, color: 'white' }, seed: 99 } };
 }
 
+// Sid only for now: the other three moved Viktor's rate by more than 5 points (balance-report.md).
 const CASES: [TowerId, string, 'match' | 'tough', string][] = [
-  [3, 'npc:mortimer-mole', 'tough', 'quirk:mines_late_bloom'],
-  [4, 'npc:nobody', 'tough', 'quirk:cloak_two'],
-  [5, 'npc:geraldine', 'match', 'quirk:hatoful_homing'],
   [5, 'npc:sid', 'tough', 'quirk:yeet_long_throw'],
 ];
 
 describe('fixed Quirks for named Story opponents (modifier-upgrades.md section 4)', () => {
+  it('only Sid carries a Quirk; the flagged three play base cards', () => {
+    expect(tower3Npc('npc:mortimer-mole')!.quirk).toBeUndefined();
+    expect(tower4Npc('npc:nobody')!.quirk).toBeUndefined();
+    expect(tower5Npc('npc:geraldine')!.quirk).toBeUndefined();
+  });
+
   it('each Quirk belongs to one of that opponent\'s own cards and needs no in-match choice', () => {
     const npcs = { 3: tower3Npc, 4: tower4Npc, 5: tower5Npc } as const;
     for (const [tower, id, , quirk] of CASES) {

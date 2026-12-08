@@ -87,11 +87,9 @@ function rows(tower: TowerId): Row[] {
 
 const implemented = modifierRegistry.getAll().map(def => def.id);
 
-/** The named opponents that carry a fixed Quirk, by Tower, with their node type. */
+/** The named opponents that carry a fixed Quirk, by Tower, with their node type (only Sid since 8 Dec). */
 const NPC_QUIRK_ROWS: Partial<Record<TowerId, [string, 'match' | 'tough'][]>> = {
-  3: [['npc:mortimer-mole', 'tough']],
-  4: [['npc:nobody', 'tough']],
-  5: [['npc:geraldine', 'match'], ['npc:sid', 'tough']],
+  5: [['npc:sid', 'tough']],
 };
 
 /** The match a row plays for game `g`: built through the real run setup (storyMatchSetup). */

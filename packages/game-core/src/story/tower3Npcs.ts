@@ -85,7 +85,7 @@ export const TOWER_3_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:mortimer-mole', name: 'Mortimer Mole', short: 'Mortimer', who: 'The mole-catcher. Has never caught a mole. Has dug a great many holes.', bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.minesweeper, MODIFIER_IDS.dirtHut], quirk: 'quirk:mines_late_bloom', gimmick: 'Hidden mines on the middle ranks. His rooks build walls.',
+    cards: [MODIFIER_IDS.minesweeper, MODIFIER_IDS.dirtHut], gimmick: 'Hidden mines on the middle ranks. His rooks build walls.',
     intro: [
       line('mortimer.1', 'Mortimer', "Watch your step. I've been busy."),
       line('mortimer.2', 'Viktor', 'Where are the holes?'),
