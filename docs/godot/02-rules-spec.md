@@ -368,7 +368,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-B015 | Commitment Issues | -1 | 1 | owned | validate, postMove, blocksPass | [commitment-issues.ts](../../packages/game-core/src/modifiers/definitions/commitment-issues.ts) | [B015](../modifier-bible.md#mod-b015--commitment-issues) |
 | MOD-B016 | Lunch Break | -2 | 2 | owned | turnStart, validate, blocksPass | [lunch-break.ts](../../packages/game-core/src/modifiers/definitions/lunch-break.ts) | [B016](../modifier-bible.md#mod-b016--lunch-break) |
 | MOD-B017 | MINE! | -2 | 2 | owned | postMove | [mine.ts](../../packages/game-core/src/modifiers/definitions/mine.ts) | [B017](../modifier-bible.md#mod-b017--mine) |
-| MOD-B018 | Rubber Banding | -2 | 2 | owned | preApply, postMove | [rubber-banding.ts](../../packages/game-core/src/modifiers/definitions/rubber-banding.ts) | [B018](../modifier-bible.md#mod-b018--rubber-banding) |
+| MOD-B018 | Rubber Banding | -3 | 2 | owned | preApply, postMove | [rubber-banding.ts](../../packages/game-core/src/modifiers/definitions/rubber-banding.ts) | [B018](../modifier-bible.md#mod-b018--rubber-banding) |
 | MOD-B019 | Peer Pressure | -2 | 2 | owned | validate, blocksPass | [peer-pressure.ts](../../packages/game-core/src/modifiers/definitions/peer-pressure.ts) | [B019](../modifier-bible.md#mod-b019--peer-pressure) |
 | MOD-B020 | Roll For Initiative | -3 | 3 | owned | turnStart, validate, blocksPass | [roll-for-initiative.ts](../../packages/game-core/src/modifiers/definitions/roll-for-initiative.ts) | [B020](../modifier-bible.md#mod-b020--roll-for-initiative) |
 

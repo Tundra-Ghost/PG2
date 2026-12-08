@@ -652,7 +652,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Lag · Counter',
-    cost: -2,
+    cost: -3,
     curseLevel: 2,
     tier: 'A',
     scope: 'owned',

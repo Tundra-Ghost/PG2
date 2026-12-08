@@ -18,7 +18,7 @@
 **Balance: ability cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".
 - Moneyball (E008), rules version 2: at most 2 drops a game; after the second, no more Mercenary Tokens. Cost 4 to 6 (approved 5, plus the one extra point the manager allowed: at 5 it read 60.3%, at 6 it reads 50%). It read 90%: the bot bought back about 7 pieces a game.
-- Rubber Banding (B018), rules version 2: the lag comes every 12th move (was every 7th), and the piece never snaps back if the snap itself would leave one of your pieces free to take (YOU DIED's check; a piece free either way does not count). The move then stands and that lag is skipped. Cost stays -2, curse rating stays 2, priced by the balance run. It read 14%; now 33% at -2 (below the band; 48% at -3, the owner's call).
+- Rubber Banding (B018), rules version 2: the lag comes every 12th move (was every 7th), and the piece never snaps back if the snap itself would leave one of your pieces free to take (YOU DIED's check; a piece free either way does not count). The move then stands and that lag is skipped, with a feed line. Cost -2 to -3 (manager decision); curse rating stays 2. A known break from the curse pricing table, like Imposter Syndrome: priced by the balance run. It read 14%; with the new rule 33% at -2 and 48% at -3.
 - Did I Do That? (C003), rules version 2: the rook move lands only on an empty square, so it can no longer capture. Cost stays 3. It read 76%; cost 6 alone still read 71%; with the rule it reads 57% at cost 3.
 - Replays: games played before this change play Rubber Banding, Moneyball and Did I Do That? under the old rules (rules version 1, `docs/replays.md`).
 
@@ -742,7 +742,7 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 - Lore: the seagull is not a pigeon. The pigeons are embarrassed for it.
 
 ### MOD-B018 · Rubber Banding
-*Ref: Online game lag* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
+*Ref: Online game lag* · **Tier A** · Cost -3 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
 Every 12th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. It never snaps back if the snap itself would leave one of your pieces free to take. A ping counter shows when the next lag is due.
 
@@ -753,7 +753,7 @@ Every 12th move you make lags: the piece moves, then snaps back to where it star
 - Built: your 12th, 24th, 36th ... move lags. It uses the every-N counter of the Batch 5 curses (Death And Taxes): a move that cannot lag (a capture, castling, a promotion, an ability, or any move made while in check) does not use the lag up, so it lands on your next move that can. The piece moves, every other card reacts to it (a mine, a vent, a portal), then it snaps back; the turn passes and it counts as your move. It snaps after the other cards whatever the draft order. Castling rights come back and a snapped double step gives no en passant. A piece moved or removed on the way (vents, lava, a mine) does not snap back, and a snap that would leave your King in check does not happen; the lag then waits. Lags that wait are never merged: each one still comes. The snap gives back your castling rights, gives no en passant and does not reset the 50-move count. The feed names the piece as your opponent sees it (Sus, Shell Game). Passing (shooing Gerald) never uses it. The ping counter sits in the status bar under the board, for each side that has the card.
 - Ruling (rules version 2): no snap if it would leave one of your pieces free to take that would not be free if the move stood. Free means undefended, or attacked by a cheaper piece (a King only takes undefended pieces): YOU DIED's check. It looks at every piece, not only the one that moved, judges only what you can see, and never counts your King or Ghost decoys. A piece that is free either way does not count, so leaving a piece hanging does not dodge the lag; moving a threatened piece to safety on the lag move does keep it there, which is the point of the rule. The move then stands, the feed says "lag was skipped: the snap would have left a piece free to take" (no squares, so it points at nothing hidden), and that lag is skipped: the counter moves on to your next multiple of 12. (A capture, castling or a move in check is different: that lag waits for your next move. In the balance run a waiting lag read 35%, a skipped one 41%.)
 - Ruling: King safety. The snap never leaves your King in check, and a lag move must be legal like any move.
-- Changed from design (balance, 2026-12-08): was every 7th move, and the snap did not care what it left hanging (14% win rate at bot depth 2). Now every 12th move, and never a snap that itself leaves a piece free to take (that lag is skipped). 33% at bot depth 2 (below the band; at -3 it reads 48%, a call for the owner since the cost was to stay -2). Cost stays -2 and curse rating stays 2 (Story runs read curse ratings live). Priced by the balance run, not the curse pricing table, like YOU DIED: the lag now comes about 3 times a game. Games from before the change replay with the old rule (rules version 1).
+- Changed from design (balance, 2026-12-08): was every 7th move, and the snap did not care what it left hanging (14% win rate at bot depth 2). Now every 12th move, and never a snap that itself leaves a piece free to take (that lag is skipped). 33% at bot depth 2 at cost -2, below the band, so the cost goes -2 to -3 (manager decision): 48%. The curse rating stays 2 (Story runs read curse ratings live). This is a known break from the curse pricing table (curse 2 would price at -2): the price comes from harness data, like Imposter Syndrome and YOU DIED. The lag now comes about 3 times a game. Games from before the change replay with the old rule (rules version 1).
 
 ### MOD-B019 · Peer Pressure
 *Ref: Checkers* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -1723,7 +1723,7 @@ Values the game uses today. "Built" cards match the build.
 | B015 | Commitment Issues | B | B | -1 | 1 | Owner | Built |
 | B016 | Lunch Break | B | A | -2 | 2 | Owner | Built |
 | B017 | MINE! | B | A | -2 | 2 | Owner | Built |
-| B018 | Rubber Banding | B | A | -2 | 2 | Owner | Built |
+| B018 | Rubber Banding | B | A | -3 | 2 | Owner | Built |
 | B019 | Peer Pressure | B | A | -2 | 2 | Owner | Built |
 | B020 | Roll For Initiative | B | A | -3 | 3 | Owner | Built |
 | B021 | Whack-A-Mole | B | A | -3 | 3 | Owner | Built |

@@ -1241,14 +1241,14 @@ Same setup as the sweep: depth 2, cost-aware, curses spend their points (`LAUNCH
 | Rubber Banding (B018), draft | Every 12th; no snap if any piece is free after it; that lag waits | -2 | 47-87-26 | 35% ±8 | 14% |
 | Rubber Banding (B018), draft | Same; that lag waits | -3 (test) | 59-75-26 | 44% ±8 | |
 | Rubber Banding (B018), draft | Same; that lag is skipped | -2 | 57-81-22 | 41% ±8 | |
-| **Rubber Banding (B018), built** | Every 12th; no snap only if the snap itself leaves a piece free; that lag is skipped | **-2** | 47-95-18 | **33%** ±8 | |
-| Rubber Banding (B018) | Same as built | -3 (test) | 63-69-28 | 48% ±9 | |
+| Rubber Banding (B018) | Every 12th; no snap only if the snap itself leaves a piece free; that lag is skipped | -2 | 47-95-18 | 33% ±8 | |
+| **Rubber Banding (B018), built** | Same | **-3** | 63-69-28 | **48%** ±9 | |
 | Did I Do That? (C003) | Cost only (rook move captures) | 6 | 96-40-24 | 71% ±8 | 76% at 3 |
 | **Did I Do That? (C003), built** | Rook move to an empty square only | **3** | 67-50-43 | **57%** ±9 | |
 
 - **Moneyball: in band at cost 6.** The cap works (the bot now drops 2 times a game, was about 7), but at cost 5 it sat just over the line, so it took the one extra point the manager allowed. Cost 6 lands at 50%.
 - **Did I Do That?: in band at cost 3 with the new rule.** Three points of cost alone moved it only 5 points (71% at 6). With the rook move unable to capture it reads 57% at its old cost 3, so the cost goes back to 3 and Story needs no legacy cost for it. It stays on the 2v1 bot hold until a 2v1 recheck.
-- **Rubber Banding: below the band at -2 (33%).** The first draft skipped the snap whenever any piece was free after it (41%), but that let a player dodge the lag by leaving an unrelated piece hanging. The built rule skips the snap only for a piece the snap itself leaves free, as the rules-keeper and reviewer asked, and it reads 33%. The draft rows sit inside each other's noise (±8), so the true drop may be smaller. At -3 the built rule reads 48%. **Owner's call:** keep -2 (the manager's instruction, 33%), or go to -3 (48%; beyond the curse pricing table's -2 for curse 2, priced by the balance run like YOU DIED). Curse rating stays 2 either way.
+- **Rubber Banding: below the band at -2 (33%).** The first draft skipped the snap whenever any piece was free after it (41%), but that let a player dodge the lag by leaving an unrelated piece hanging. The built rule skips the snap only for a piece the snap itself leaves free, as the rules-keeper and reviewer asked, and it reads 33%. The draft rows sit inside each other's noise (±8), so the true drop may be smaller. At -3 the built rule reads 48%. **Decision (manager):** cost -2 to -3, curse rating stays 2. A known break from the curse pricing table (curse 2 would price at -2), priced by the balance run like Imposter Syndrome and YOU DIED. A cheaper curse needs no Story legacy cost: an old run keeps the lower of its old and new cost, and -3 is lower.
 
 ## Card table
 

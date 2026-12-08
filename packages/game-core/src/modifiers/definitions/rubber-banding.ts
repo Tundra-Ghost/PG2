@@ -82,7 +82,7 @@ export const rubberBandingDef: ModifierDefinition = {
   id: ID,
   name: 'Rubber Banding',
   category: 'B',
-  pointCost: -2,
+  pointCost: -3,
   curseRating: 2,
   activeFor: 'both',
   draftScope: 'owned',
