@@ -3,6 +3,7 @@ import '../modifiers/index';
 import { chessEngine } from '../engine/ChessEngine';
 import { modifierRegistry } from '../modifiers/registry';
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { latestRulesVersion } from '../engine/rulesVersions';
 import { CARD_LESSON_IDS, CARD_LESSON_SPECS, cardLesson } from './cardLessons';
 import { buildStageState, judgeAction, parseAction, startStage, unseenEnemies, type LessonStage, type StageRun } from './lesson';
 import { emptyCoach, markLesson, normalizeCoach } from './save';
@@ -39,6 +40,13 @@ describe('card lessons (the Modifiers section)', () => {
     // A card with a lesson leaves the waiting list.
     for (const id of WAITING) expect(CARD_LESSON_IDS.includes(id), `${id} has a lesson: take it off WAITING`).toBe(false);
     for (const id of WAITING) expect(modifierRegistry.get(id), id).toBeDefined();
+  });
+
+  it("every lesson was written for its card's current rules version", () => {
+    // A card with a new rules version needs its lesson read again: then raise `rules` in card-lessons.json.
+    for (const spec of CARD_LESSON_SPECS) {
+      expect(spec.rules ?? 1, `${spec.card}: check the lesson against rules version ${latestRulesVersion(spec.card)}, then set "rules"`).toBe(latestRulesVersion(spec.card));
+    }
   });
 
   it('one lesson per card, each for a built card, titled with its name', () => {
