@@ -1,3 +1,4 @@
+import { devToolsOn } from './devTools';
 import { achievementFeedFrom } from './achievementFeed';
 import { createAccounts } from './accounts';
 import { discordSettingsFrom } from './discord';
@@ -59,6 +60,8 @@ const trustProxy = trustProxyFor(process.env);
 const achievementFeedWebhook = achievementFeedFrom(process.env);
 // VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are Fly secrets (docs/admin.md). Unset: turn alerts are off.
 const vapid = vapidFrom(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid });
+// Dev-only tools: `pnpm dev:server` passes --dev-tools; never on Fly or in production (devTools.ts).
+const devTools = devToolsOn(process.argv, process.env);
+const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid, devTools });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

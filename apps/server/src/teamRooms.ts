@@ -121,6 +121,9 @@ export class TeamRoomManager {
   /** Where the bot's search runs: a worker thread, so it never holds the event loop. */
   botSearch: BotSearch = sharedBotThread.search;
 
+  /** Dev-only tools (devTools.ts). Off in production: devEnd is refused. */
+  devTools = false;
+
   /** True when a 1v1 room holds this code, so one code box can join either. */
   codeTaken: (id: string) => boolean = () => false;
 
@@ -327,6 +330,23 @@ export class TeamRoomManager {
     if (next === room.state) return { ok: false, reason: 'You are already out.' };
     room.state = next;
     this.playBotTurns(room);
+    this.touch(room);
+    return { ok: true };
+  }
+
+  /**
+   * Dev only: ends the game as a friends win ('win': the bot resigns) or a bot win ('lose').
+   * Lets a playtester check the result splash. Never counts for achievements or stats.
+   */
+  devEnd(roomId: string, outcome: unknown): ActionAck {
+    if (!this.devTools) return { ok: false, reason: 'Not available.' };
+    if (outcome !== 'win' && outcome !== 'lose') return { ok: false, reason: 'Say win or lose.' };
+    const room = this.rooms.get(roomId);
+    if (!room?.state) return { ok: false, reason: 'No game to end.' };
+    if (room.state.status !== 'active') return { ok: false, reason: 'The game is over.' };
+    // A win looks like a real one, the bot mated (bots never resign); a loss is both friends resigning.
+    room.state = outcome === 'win' ? { ...room.state, status: 'checkmate', turn: 'black' } : resignSeat(resignSeat(room.state, 'A'), 'B');
+    room.achievementsRecorded = true;
     this.touch(room);
     return { ok: true };
   }

@@ -22,6 +22,7 @@ import { teamSkins } from '../../skins/packs';
 import appStyles from '../../App.module.css';
 import lobby from '../OnlineMatch/OnlineMatch.module.css';
 import { copyText } from '../../clipboard';
+import type { Dev2v1Outcome } from '../../online/dev2v1';
 import styles from './TeamMatch.module.css';
 
 interface TeamMatchProps {
@@ -29,6 +30,8 @@ interface TeamMatchProps {
   /** A room code from a shared link: join it once connected. */
   joinRoomId?: string | null;
   onJoined?: () => void;
+  /** Dev builds only (online/dev2v1.ts): end the running game as a friends win or a bot win. */
+  devOutcome?: Dev2v1Outcome | null;
   onBack: () => void;
   onSettings: () => void;
   /** Signed in: friends to invite to a waiting room, and how to send the invite. */
@@ -205,7 +208,7 @@ function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, on
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome = null, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
   // A tab opening a room joins it, and takes back another tab's seat only in that room (#815).
   const room = useTeamRoom(joinRoomId ?? null);
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
@@ -269,6 +272,14 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     else if (room.roomId !== code) setJoinNote(`You are still in 2v1 room ${room.roomId}. Leave it to join ${code}.`);
     onJoined?.();
   }, [joinRoomId, room, onJoined]);
+
+  // Dev builds only: ?dev2v1=win or ?dev2v1=lose ends the running game once, to check the splash.
+  const devSent = useRef(false);
+  useEffect(() => {
+    if (!devOutcome || devSent.current || room.state?.status !== 'active' || !room.seat) return;
+    devSent.current = true;
+    room.devEnd(devOutcome);
+  }, [devOutcome, room]);
 
   // Music: 2v1 battle music while a game is on, the menu track in the lobby.
   const teamPlaying = room.state?.status === 'active';

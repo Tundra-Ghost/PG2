@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import {
   fromWire,
+  getWinner,
   seatToMove,
   type ActionAck,
   type ClientToServerEvents,
@@ -118,6 +119,45 @@ describe('2v1 rooms', () => {
     expect(manager.resign(roomId, 'A')).toEqual({ ok: true });
     state = manager.get(roomId)!.state!;
     expect(state.status).toBe('resigned');
+  });
+
+  it('dev end: refused unless dev tools are on, which they never are by default', () => {
+    const { manager, roomId } = seated();
+    expect(manager.devTools).toBe(false);
+    expect(manager.devEnd(roomId, 'win')).toEqual({ ok: false, reason: 'Not available.' });
+    expect(manager.get(roomId)!.state!.status).toBe('active');
+    // A server built without the option (as production is) has them off too.
+    const server = createGameServer({});
+    expect(server.teamRooms.devTools).toBe(false);
+    void server.app.close();
+  });
+
+  it('dev end: a friends win or a bot win, never counted for stats', () => {
+    // A real end counts for both signed-in friends (the control); a dev end never does.
+    const signedIn = () => {
+      const manager = new TeamRoomManager();
+      manager.botTimeMs = 50;
+      const a = manager.create({ id: 'u1', username: 'ann' });
+      if (!a.ok) throw new Error('create');
+      manager.join(a.roomId, undefined, { id: 'u2', username: 'bob' });
+      const recorded: string[] = [];
+      manager.playerStats = { record: id => recorded.push(id) };
+      return { manager, roomId: a.roomId, recorded };
+    };
+    const control = signedIn();
+    control.manager.resign(control.roomId, 'A');
+    control.manager.resign(control.roomId, 'B');
+    expect(control.recorded.sort()).toEqual(['u1', 'u2']);
+    for (const [outcome, winner] of [['win', 'white'], ['lose', 'black']] as const) {
+      const { manager, roomId, recorded } = signedIn();
+      manager.devTools = true;
+      expect(manager.devEnd(roomId, 'draw')).toEqual({ ok: false, reason: 'Say win or lose.' });
+      expect(manager.devEnd(roomId, outcome)).toEqual({ ok: true });
+      expect(getWinner(manager.get(roomId)!.state!)).toBe(winner);
+      expect(manager.get(roomId)!.state!.status).toBe(outcome === 'win' ? 'checkmate' : 'resigned');
+      expect(manager.devEnd(roomId, outcome).ok).toBe(false);
+      expect(recorded).toEqual([]);
+    }
   });
 
   it('shares one chat between the friends', () => {
