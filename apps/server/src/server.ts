@@ -32,6 +32,8 @@ import { createModifierStats, type ModifierStats } from './modStats';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
 import type { SurveyMailer } from './surveyMail';
 import { registerAccountEmailRoutes, type AccountMailer } from './accountEmail';
+import { createRoleGranter, type DiscordRoleSettings } from './discordRole';
+
 import { createModeration } from './moderation';
 import { createConduct, type Conduct } from './conduct';
 import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
@@ -44,6 +46,9 @@ import { TeamRoomManager } from './teamRooms';
 import { createFarmGuard, deviceHash, validDeviceId } from './farmGuard';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
 import { readBuildInfo, versionInfo, type BuildInfo } from './version';
+
+/** How often the Discord role job runs. */
+const DISCORD_ROLE_EVERY_MS = 5 * 60 * 1000;
 
 /** How long after a ranked pairing a player can back out and call the game off, unrated. */
 export const ABORT_WINDOW_MS = 10_000;
@@ -78,6 +83,10 @@ export interface ServerOptions {
   achievementFeedPost?: FeedPoster;
   /** VAPID keys for turn alerts (VAPID_* Fly secrets). Null or left out: turn alerts are off. */
   vapid?: VapidKeys | null;
+  /** The Discord role for linked players (DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_LINKED_ROLE_ID). Null or left out: off. */
+  discordRole?: DiscordRoleSettings | null;
+  /** How the role job calls Discord. Tests swap it out. */
+  discordFetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** How turn alerts are sent. Tests swap it out. */
   pushSender?: PushSender;
   /** How long to wait before checking again on a player who was still connected. Tests shorten it. */
@@ -354,7 +363,20 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       exposedHeaders: ['set-auth-token'],
     });
     registerAccountRoutes(app, options.accounts);
-    registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null);
+    registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null, undefined, Boolean(options.discordRole));
+    // The Discord role for linked players: a small job, every few minutes, only when the owner set it up.
+    if (options.discordRole && options.accounts.discordEnabled) {
+      const granter = createRoleGranter(options.accounts.db, options.discordRole, { fetch: options.discordFetch });
+      const tick = () => void granter.runOnce().catch(error => console.error('discord role job failed', error));
+      const first = setTimeout(tick, 30_000);
+      const every = setInterval(tick, DISCORD_ROLE_EVERY_MS);
+      first.unref?.();
+      every.unref?.();
+      app.addHook('onClose', async () => {
+        clearTimeout(first);
+        clearInterval(every);
+      });
+    }
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerPlayerStatsRoutes(app, options.accounts, playerStats!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));

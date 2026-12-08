@@ -278,3 +278,19 @@ server with the new secrets. Fill in a survey after a game to test it; a failure
 
 Never put the password in the repo, in `fly.toml` or in a chat. To turn email off:
 `fly secrets unset -a pigeon-chess-server SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS SURVEY_EMAIL_TO`.
+
+## Discord role for linked players
+
+Off until all three secrets are set. The steps are in `docs/status/TODO.md` (Waiting on you, step 9):
+
+```
+fly secrets set -a pigeon-chess-server DISCORD_BOT_TOKEN='token' DISCORD_GUILD_ID='server id' DISCORD_LINKED_ROLE_ID='role id'
+```
+
+How it works:
+- It needs Discord sign-in on too (`DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`), since the role goes to linked accounts.
+- Every 5 minutes the server gives the role to each linked Discord account that lacks it, at most 20 per run. A player not in the server yet is tried again 6 hours later. After an unlink the role is taken back.
+- It only adds or removes that one existing role. It never creates roles or channels and never posts.
+- If Discord rate-limits the server, the run stops and the next one carries on.
+
+To turn it off: `fly secrets unset -a pigeon-chess-server DISCORD_BOT_TOKEN DISCORD_GUILD_ID DISCORD_LINKED_ROLE_ID`. Roles already given stay; remove the role in Discord if you want it gone.

@@ -399,6 +399,8 @@ export interface AccountFeatures {
   discord: boolean;
   /** The server can send email (SMTP is set up). */
   email: boolean;
+  /** Linking Discord gives the Linked role on the Pigeon Chess Discord server. Optional: older servers don't say. */
+  discordRole?: boolean;
   /** The server answered. Until then nothing is offered, and nothing is called "not available yet". */
   known: boolean;
 }
@@ -408,8 +410,8 @@ export async function fetchAccountFeatures(): Promise<AccountFeatures> {
   try {
     const res = await apiCall('/api/account/features');
     if (!res.ok) return none;
-    const body = (await res.json()) as { discord?: unknown; email?: unknown };
-    return { discord: body.discord === true, email: body.email === true, known: true };
+    const body = (await res.json()) as { discord?: unknown; email?: unknown; discordRole?: unknown };
+    return { discord: body.discord === true, email: body.email === true, discordRole: body.discordRole === true, known: true };
   } catch {
     return none;
   }
