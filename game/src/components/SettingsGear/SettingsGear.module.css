@@ -11,9 +11,11 @@
 }
 
 /* Top-right corner of every screen that has no Settings button of its own.
-   Below toasts, popups and dialogs; above the page. */
+   Below toasts, popups and dialogs; above the page. It sits at the top of the
+   page and scrolls away with it, so it never covers content while scrolling
+   (a fixed gear covered labels and titles on phones). */
 .corner {
-  position: fixed;
+  position: absolute;
   top: max(8px, env(safe-area-inset-top));
   right: max(8px, env(safe-area-inset-right));
   z-index: 44;

@@ -4,6 +4,7 @@ import { playClick } from '../../sound';
 import { BOTS, type BotId } from '../../opponents';
 import { BOT_COLOR_CHOICES, type BotColorChoice } from '../../botColor';
 import styles from './BotSelect.module.css';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 
 export type BotMatchMode = 'run' | 'quick' | 'practice';
 
@@ -67,6 +68,8 @@ export default function BotSelect({
               <h2 className={styles.title}>Choose Opponent</h2>
               <p className={styles.sub}>{subtitle}</p>
             </div>
+            {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead. */}
+            <SettingsGear inline className={styles.gear} />
           </header>
 
           {mode && onModeChange && (
