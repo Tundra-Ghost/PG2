@@ -14,7 +14,7 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 
 ## Changing a card's rules
 
-1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed.
+1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed. Use the time you merge, never a later one: a future `since` makes old games and Story proofs without versions replay on the old rule first. A test fails if one is in the future.
 2. Keep the old rule in the card behind `rulesVersion(state, ID) < <new version>`. Keep it as small as possible: the old numbers and the old move pool, nothing else.
 3. Add a test that a game played under the old version replays with its record, and fails under today's rules (see `replay/rulesVersions.test.ts`).
 4. Old rules are never offered in new games. They exist only so old games play back.

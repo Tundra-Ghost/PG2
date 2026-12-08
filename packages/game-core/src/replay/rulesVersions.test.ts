@@ -53,6 +53,16 @@ function record(actions: ReplayAction[], finishedAt: string, rules?: Record<stri
 }
 
 describe('card rules versions (docs/replays.md)', () => {
+  it('no change is dated in the future: since is the merge time or earlier', () => {
+    // A since still ahead puts a game with no recorded versions on the old rule first,
+    // and the server's Story check then rejects honest runs (Hopscotch, BOY. on 8 Dec 2026).
+    for (const change of RULE_CHANGES) {
+      const at = Date.parse(change.since);
+      expect(Number.isFinite(at), `${change.card}: since must be an ISO time`).toBe(true);
+      expect(at <= Date.now(), `${change.card} v${change.version}: since ${change.since} is in the future; use the merge time`).toBe(true);
+    }
+  });
+
   it('lists YOU DIED\'s change and works out versions per card and per time', () => {
     expect(RULE_CHANGES.some(c => c.card === YOU_DIED && c.version === 2)).toBe(true);
     expect(latestRulesVersion(YOU_DIED)).toBe(2);
@@ -183,7 +193,7 @@ describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
 describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', () => {
   const RUBBER = MODIFIER_IDS.rubberBanding;
   const MONEY = MODIFIER_IDS.moneyball;
-  const OLD = '2026-12-08T12:00:00Z';
+  const OLD = '2026-12-08T07:00:00Z';
   const NEW = '2026-12-09T00:00:00Z';
 
   it('a game finished before the change plays both cards on version 1; one after, on version 2', () => {
@@ -206,7 +216,7 @@ describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', (
 });
 
 describe('8 Dec 2026 balance changes: old games replay under their old rules (docs/replays.md step 3)', () => {
-  const OLD = '2026-12-08T12:00:00.000Z';
+  const OLD = '2026-12-08T07:00:00.000Z';
   const NEW = '2026-12-09T12:00:00.000Z';
   const m = (from: string, to: string, playerColor: 'white' | 'black', extra: Record<string, unknown> = {}): ReplayAction =>
     ({ t: 'move', move: { ...move(from as never, to as never, playerColor), ...extra } });
@@ -287,7 +297,7 @@ describe('Camouflage rules version 2 (one hidden piece, attacks show it)', () =>
 
   it('lists the change at version 2', () => {
     expect(latestRulesVersion(CAMO)).toBe(2);
-    expect(rulesAt([CAMO], '2026-12-08T12:00:00Z')).toEqual({ [CAMO]: 1 });
+    expect(rulesAt([CAMO], '2026-12-08T07:00:00Z')).toEqual({ [CAMO]: 1 });
     expect(rulesAt([CAMO], '2026-12-08T19:00:00Z')).toEqual({ [CAMO]: 2 });
   });
 

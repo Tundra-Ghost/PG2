@@ -20,7 +20,11 @@ export interface RuleChange {
   card: string;
   /** The version this change brings in. The first rules of every card are version 1. */
   version: number;
-  /** When the change went live (ISO). Games finished before it used the older rules. */
+  /**
+   * When the change went live (ISO): its merge time, never later. Games finished before it
+   * used the older rules. A time still ahead makes a game with no recorded versions replay
+   * on the old rule first, so a test checks none is in the future.
+   */
   since: string;
   /** What changed, in plain words. */
   what: string;
@@ -54,55 +58,55 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.camouflage,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T07:26:00Z',
     what: 'Only one of your pieces is hidden at a time, after 6 still moves, and a hidden piece shows when an enemy piece attacks it. Before, every piece that stood still for 4 moves hid, and attacks did not show it.',
   },
   {
     card: MODIFIER_IDS.threeKings,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T07:19:00Z',
     what: 'The owner keeps their Queen and gets one Royal Guard on their third rank. Before, the Queen became a Guard and a second Guard was added.',
   },
   {
     card: MODIFIER_IDS.smallCouncil,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T07:19:00Z',
     what: 'The owner keeps their bishops; only the knights go. 10 pawns: a full line on the third rank and 2 behind it on b and g. Before, knights and bishops went, for 12 pawns.',
   },
   {
     card: MODIFIER_IDS.slayQueen,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T07:19:00Z',
     what: 'The Amazon\'s knight jump can no longer capture (or give check), and under fog she jumps only to squares she can see. Her queen moves capture as before.',
   },
   {
     card: MODIFIER_IDS.holyKnight,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T07:19:00Z',
     what: 'The Archbishop\'s knight move lands only on an empty square: it never captures or gives check, and under fog it jumps only to squares it can see. Its bishop moves capture as before.',
   },
   {
     card: MODIFIER_IDS.berserker,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T07:19:00Z',
     what: 'The extra capture never takes a King the rules protect, even when the first capture gave check. Before, it could take the enemy King.',
   },
   {
     card: MODIFIER_IDS.rubberBanding,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T08:35:00Z',
     what: 'The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner\'s pieces free to take when it would not be if the move stood; that lag is then skipped.',
   },
   {
     card: MODIFIER_IDS.moneyball,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T08:35:00Z',
     what: 'At most 2 drops a game. After the second drop, no more Mercenary Tokens.',
   },
   {
     card: MODIFIER_IDS.didIDoThat,
     version: 2,
-    since: '2026-12-08T18:00:00Z',
+    since: '2026-12-08T08:35:00Z',
     what: 'The rook move lands only on an empty square: it can no longer capture.',
   },
 ];
