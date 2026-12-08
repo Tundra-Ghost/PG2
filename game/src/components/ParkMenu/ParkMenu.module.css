@@ -426,13 +426,16 @@ a.plank { text-decoration: none; }
   /* Art follows the width, but rows are a share of the height: on wider, shorter screens the art
      also follows the height, so the rows keep room between them. Tall phones are unchanged. */
   .root { --s: min(0.44vw, 0.24vh); }
+  /* The park is the height you can see. On phones that is less than vh while the browser bars
+     show, so use dvh where the browser has it (older browsers keep the line above). */
+  .root { --s: min(0.44vw, 0.24dvh); }
   .root { --back-b: 50%; --seam: 52%; --path-gap: calc(10 * var(--s)); }
   .skyline { bottom: 60%; }
   .ground { height: calc(52% + 40px); object-position: 50% 0; }
   .hedge { display: none; }
 
   .treeA { --l: -6%; --b: 49%; }
-  .treeB { --l: 84%; --b: 49%; }
+  .treeB { --l: 86%; --b: 49%; }
   .fountain { --l: 30%; --b: 29%; --k: 0.65; }
   .lampA { --l: 2%; --b: 29%; }
   .lampB { --l: 91%; --b: 24%; }
