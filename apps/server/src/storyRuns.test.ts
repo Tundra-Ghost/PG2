@@ -188,6 +188,18 @@ describe('server-checked Story runs', () => {
     }
   }, 120_000);
 
+  it('stalemates are played again only on runs a client asked for (stalemateRematch 1)', async () => {
+    const token = await signUp('stalemateviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, stalemateRematch: 1 } })).body.record as RunRecord;
+    expect(asked.stalemateRematch).toBe(1);
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    for (const bad of [2, '1', true]) {
+      const odd = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, stalemateRematch: bad } })).body.record as RunRecord;
+      expect(odd.stalemateRematch, String(bad)).toBeUndefined();
+    }
+  }, 120_000);
+
   it('named opponents bring the 8 Dec 2026 loadouts only on runs a client asked for (npcLoadouts 1)', async () => {
     const token = await signUp('loadoutviktor');
     const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 1 } })).body.record as RunRecord;

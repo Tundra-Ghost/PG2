@@ -1427,7 +1427,7 @@ export default function App() {
   function storyReplayTag(spec: StoryMatchSpec, record: MatchRecord): StoryReplayTag | null {
     if (!spec.run) return null;
     const result = record.winner === 'draw' || record.winner === null ? 'draw' : record.winner === playerSide ? 'win' : 'loss';
-    const facts = gameRuntime().storyRunFactsFor(spec, result);
+    const facts = gameRuntime().storyRunFactsFor(spec, result, undefined, 0, isStalemate(gameState));
     const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
@@ -1475,6 +1475,8 @@ export default function App() {
 
   /** Judges a finished bot or local game for achievements. The player is White. */
   function reportAchievements(state: GameState, result: GameFacts['result']) {
+    // A stalemate that will be played again gives no Mastery XP and no achievements, as on the server.
+    if (storyMatch?.stalemateRematch && isStalemate(state) && storyMatch.stalemateRematch.played < storyMatch.stalemateRematch.cap) return;
     const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
     const seen = clockSeen.current.view;
     const whiteLeft = seen ? Math.max(0, seen.remaining.white - (seen.running === 'white' ? Date.now() - clockSeen.current.at : 0)) : null;
@@ -1483,7 +1485,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide)) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide), isStalemate(state)) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1814,9 +1816,10 @@ export default function App() {
   function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime, chosenQuirks?: string[]) {
     const id = newSaveId();
     // Story is where Trinkets live: they ride with Viktor's match relics.
-    const trinkets = trinketsFor(storySpec.playerCards);
+    // A rematch after a stalemate keeps the Trinkets and Quirks of the first match.
+    const trinkets = storySpec.rematchKit?.trinkets ?? trinketsFor(storySpec.playerCards);
     // A start choice (Tailor's Choice) rides with the Quirks, so the run proof carries it.
-    const quirks = chosenQuirks ?? quirksFor(storySpec.playerCards);
+    const quirks = chosenQuirks ?? storySpec.rematchKit?.quirks ?? quirksFor(storySpec.playerCards);
     // The card rules versions go with the proof, so a run that spans a rules change still replays (docs/replays.md).
     const rules = currentRules([...storySpec.playerCards, ...(storySpec.playerExtra ?? []), ...storySpec.opponentCards]);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}), ...(rules ? { rules } : {}) };
@@ -2006,7 +2009,7 @@ export default function App() {
     const result: 'win' | 'loss' | 'draw' | null = s.status === 'active' ? (s.moveHistory.length > 0 ? 'loss' : null) : finishedResult(s);
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
-      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, runtime.crumbFeathers(s, playerSide));
+      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, runtime.crumbFeathers(s, playerSide), isStalemate(s));
       // Closing lines already read on the result card are not shown again on the Story screen;
       // any the player skipped (left early, or tapped only some) still are.
       const read = storyClosingRead.current;
@@ -2018,6 +2021,16 @@ export default function App() {
     }
     return result;
   }
+
+  /** A finished game drawn by stalemate. */
+  function isStalemate(s: GameState): boolean {
+    return s.status === 'draw' && s.drawReason === 'stalemate';
+  }
+
+  /** Story, a run with rematches: this stalemate is played again (the cap not reached yet). */
+  const storyRematch = storyMatch?.stalemateRematch && isStalemate(gameState) && storyMatch.stalemateRematch.played < storyMatch.stalemateRematch.cap
+    ? storyMatch.stalemateRematch.played + 1
+    : null;
 
   /** The result card's button in a Story match: back to the run. */
   function returnToStory(runtime: GameRuntime) {
@@ -3181,7 +3194,8 @@ export default function App() {
             <GameStatus
               state={gameState}
               onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}
-              {...(storyMatch ? { actionLabel: 'Back to the tower' } : {})}
+              {...(storyMatch ? { actionLabel: storyRematch ? 'Rematch' : 'Back to the tower' } : {})}
+              {...(storyRematch && storyMatch?.stalemateRematch ? { resultNote: `Stalemate. Rematch? Same cards, no Composure lost (rematch ${storyRematch} of ${storyMatch.stalemateRematch.cap}).` } : {})}
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
               }
@@ -3193,7 +3207,8 @@ export default function App() {
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
-              closing={storyClosing}
+              closing={storyRematch && storyMatch ? [{ id: 'story.rematch', speaker: storyMatch.npcName, text: 'Again. From the top.' }] : storyClosing}
+              hideReview={storyRematch !== null}
               onClosingRead={onClosingRead}
               levelUps={levelUps && levelUps.gameId === gameState.id
                 ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />

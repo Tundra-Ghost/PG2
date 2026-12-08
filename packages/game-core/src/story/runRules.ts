@@ -1,5 +1,5 @@
 /**
- * Rule versions a Story run carries (npcQuirks, npcLoadouts, offerRules).
+ * Rule versions a Story run carries (npcQuirks, npcLoadouts, offerRules, stalemateRematch).
  * Kept apart from `session.ts` so the menu can read them without the Story code.
  */
 
@@ -36,3 +36,9 @@ export const OFFER_RULES: OfferRules = FRESH_ROOST_RULES;
 export function isOfferRules(value: unknown): value is OfferRules {
   return value === FRESH_OFFER_RULES || value === FRESH_ROOST_RULES;
 }
+
+/** RunRecord.stalemateRematch for runs whose stalemates are played again. */
+export const STALEMATE_REMATCH_RULES = 1;
+
+/** Rematches after a stalemate, per match; the next stalemate counts as a draw. */
+export const STALEMATE_REMATCHES = 2;

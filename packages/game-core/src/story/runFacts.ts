@@ -77,7 +77,7 @@ function waitingKind(session: RunSession): RunMatchKind | null {
  * when it does not, or a choice does not apply. Pass the match's `proof`:
  * some relics pay Feathers from its cards and moves, as on the server.
  */
-export function storyRunFacts(record: RunRecord, result: RunMatchResult, proof: StoryMatchProof = { cards: [], actions: [] }, crumbs = 0): StoryRunFacts | null {
+export function storyRunFacts(record: RunRecord, result: RunMatchResult, proof: StoryMatchProof = { cards: [], actions: [] }, crumbs = 0, stalemate = false): StoryRunFacts | null {
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
   const trail = new RunTrail(session);
@@ -90,7 +90,7 @@ export function storyRunFacts(record: RunRecord, result: RunMatchResult, proof: 
   const kind = waitingKind(session);
   if (!kind) return null;
   // Breadcrumb Trail Feathers ride with the result, as the server steps them.
-  const match: RunAction = { t: 'match', result, proof, ...(crumbs ? { crumbs } : {}) };
+  const match: RunAction = { t: 'match', result, proof, ...(crumbs ? { crumbs } : {}), ...(stalemate ? { stalemate: true as const } : {}) };
   const step = stepRun(session, match, ctx);
   if (step.error) return null;
   trail.step(match, step.session);
