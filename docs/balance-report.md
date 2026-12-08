@@ -277,7 +277,7 @@ Seeds 1000 onward (1000 to 1399 at depth 1, 1000 to 1059 at depth 2). Each cell:
 |---|---|---|---|---|---|
 | Warm Up (6 to 5) | YEET (C009) | 8% to 8%, 0 changed | 7% to 7%, 1 | 57% to 57%, 0 | 0 / 0.5 / 0.15 |
 | Short Chain (8 to 7) | GET OVER HERE! (C011) | 6% to 6%, 0 | 0% to 0%, 0 | 46% to 46%, 0 | 0 / 0.6 / 0.08 |
-| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | 57% to 57%, 0 | n/a |
+| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | ~~13% to 13%, 0~~ rerun 8 Dec: 13% to 13%, 4 | (no ability) | ~~57% to 57%, 0~~ rerun 8 Dec: 53% to 58%, 3 | n/a |
 | Slow Motion (8 to 7) | Bullet Time (C016) | 11% to 11%, 0 | 2% to 2%, 0 | 67% to 65%, 9 | 1.9 / 2.0 / 2.8 to 3.0 |
 | Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | 61% to 58%, 9 | 0.2 / 17 to 22 / 4.5 to 4.7 |
 | Fresh Loaf (6 to 5) | Wonderbread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | 51% to 52%, 38 (260 games) | 0.03 / 26 to 27 / 7 to 9 |
@@ -289,7 +289,7 @@ Seeds 1000 onward (1000 to 1399 at depth 1, 1000 to 1059 at depth 2). Each cell:
 - **No Trinket moves its card by more than 5 points.** In normal bot play at most 1 game in 400 changed result at depth 1. At depth 2, Slow Motion and Quick Change each changed 9 games in 60 but moved their card down 2 and 3 points (noise, and the wrong way). Fresh Loaf showed +5.4 points on the first 60 games (49% to 54%), so it got 200 more on seeds 2000 to 2199: over all 260 it is 50.8% to 51.9%, +1 point. None is flagged for the 5-point rule.
 - **Quick Change under eager play.** When the bot swaps every time it can (17 to 22 swaps a game), Quick Change changed 92 games in 400 and moved the score by 5 points (win rate 0% to 3%). That player is not real: it throws away its moves and loses almost every game. But it shows Quick Change is the one Trinket that bites when the ability is spammed, because Freaky Friday has many piece pairs to swap. Watch it in playtests.
 - **Why so little.** A cooldown only matters when the player wants the ability again before it is ready. At depth 1 bots use these abilities 0 to 2 times a game, so the wait almost never binds. At depth 2 Wonderbread is used 7 to 9 times and Freaky Friday about 4.5, and still nothing moved more than noise. A one-step cooldown gives at most 14% (8 to 7) to 25% (5 to 4) more uses even for a player who fires every time it is ready. Running Start is the biggest relative step.
-- **Long Cloak.** Two more rounds of hiding changed no game. Most likely the cloak has already ended by then (the piece captured or gave check).
+- **Long Cloak.** *Void, rerun 8 Dec.* The 3 Dec run never gave the cloak its 2 extra rounds: the harness put relics on after the cards started, and the cloak reads its length when it starts. Fixed rerun, same seeds: depth 1, 4 games changed in 400 (13% both); depth 2, 3 changed in 60 (53% to 58%, inside the noise of 60 games). Still small. The depth-2 base reads 53% now, not 57%, because the game has changed since 3 Dec.
 - **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 the pairs sit at 46 to 63%, the same with or without the Trinket. **Bullet Time (67%), Leap Of Faith (63%) are above 60% at depth 2 with or without their Trinket, and Freaky Friday is 61% (58% with Quick Change)**: flagged, but as base-card questions for the card table (60 games is a small sample), not Trinket ones.
 - **The bot is the limit.** The bots cannot show what a skilled human gets from a shorter cooldown. A playtest with the Trinkets on is the next real check.
 
@@ -900,6 +900,73 @@ The Tough and Flock bots did not change, and their rows match the earlier runs g
 - The rule works as written: it lasts one enemy move, the Flock never tried a covered capture, and no game got stuck.
 - When Viktor's own search cannot see the Umbrella, the Napkin is neutral (+1). So the harm comes from the proxy's 2-move search trusting the Umbrella: it leaves the covered piece where it is, or uses it to grab material, and finds the trouble one move later, when the cover is gone. A person reads "cannot be captured on the next move" and knows it ends.
 - No rules change. For later balance runs, the proxy should play the Umbrella and then search as if it were not there. The other bosses' shop rows (-5 to +4) may carry the same small error.
+
+## Curses that spend their points, and Quirk choices (2026-12-08)
+
+Two harness changes, then rechecks. Raw rows: [balance/curse-spend-and-quirk-bot-2026-12-08.json](balance/curse-spend-and-quirk-bot-2026-12-08.json).
+
+**Curses spend their points.** A curse grants draft points. Before, the 1v1 harness turned them into extra pawns, and the 2v1 single-card rows dropped them. Now the side buys random legal cards with them, like a player would (`spendGrantedPoints` in `balance/harness.ts`, `spendTwoVsOneGrants` in `balance/twoVsOne.ts`; `LAUNCH_SPEND=1` and `BALANCE_SPEND=1`). It buys cards with a cost above 0 that fit what is left, under the normal draft rules. 1v1 skips Shared cards (their cost is no edge for the drafter). The 2v1 bot picks with its live weights. Points left unspent still become pawns.
+
+**A bot that uses Quirk choices.** Live bots play base cards, so Flag It, Carrier Pigeon and Tailor's Choice were never measured with a real choice. `balance/quirkBot.ts` (harness only, `LAUNCH_QUIRK_BOT=1`) gives the card side a simple use of each, reading only what that side may see:
+- *Flag It:* flag the square a clue points at, when the chance is 1 in 2 or better. Never in check, never instead of a capture. Used 0.99 times a game.
+- *Carrier Pigeon:* when a hop is announced, move it to a square no enemy attacks, nearest the centre, if that beats the announced square. Used 4.2 times a game.
+- *Tailor's Choice:* cloak a bishop, king side first (else a knight, else a rook).
+
+The harness now uses the real built Quirks (`LAUNCH_RELICS`), not the 4 Dec copies. Relics now go on before the cards start, as the server does. This fixes one old result: the 3 Dec Long Cloak Trinket row never got its extra rounds. It is rerun and corrected in "Trinkets and Mastery" (still a small effect). Base rows are unchanged: Minesweeper 48%, Hatoful Gambit 45% and Invisibility Cloak 53% match the 4 Dec run game for game.
+
+**Setup.** 1v1: Pigeon depth 2 on both sides, cost-aware, cap 160 moves, card side alternating, seeds 6000 to 6319 (320 games a row). 2v1: the repeatable proxy of 2026-12-07 (depth 2, friends on the bot's search, bot slip 20%), seeds 1 to 100.
+
+### Imposter Syndrome and Elephant In The Room, 1v1
+
+| Card | Cost | Points become | Win rate | W-L-D | Cards bought |
+|---|---|---|---|---|---|
+| Imposter Syndrome | -1 | 1 pawn (old way) | **35%** ±6 | 84-155-81 | |
+| Imposter Syndrome | -1 | 1 random card | **36%** ±6 | 97-173-50 | Lawrence Of Arabia 178, Poker Face 142 |
+| Elephant In The Room | -3 | 3 pawns (old way) | **28%** ±6 | 68-177-75 | |
+| Elephant In The Room | -3 | random cards | 42% ±6 | 120-168-32 | 436 cards, 25 kinds; Poker Face 78, Lawrence Of Arabia 42 |
+
+- **Elephant In The Room is in band when it spends its points (42%).** Three pawns were worth less to the bot than three points of cards. No change.
+- **Imposter Syndrome is out of band either way (35%, 36%).** One point buys only Lawrence Of Arabia or Poker Face, and bots never use Poker Face, so spending changes little. The curse costs the drafter more than 1 point. **Suggestion (needs the manager's OK):** re-rate it to curse 2 (cost -2), then rerun.
+
+### Imposter Syndrome and Elephant In The Room, 2v1
+
+No-card baseline on this proxy: friends 39.5%, bot 50.5%. "Old" is the row without spending (rerun today on the same seeds; it matches the 2026-12-07 table).
+
+| Card | Drafted by | Old: friends / bot / draws | Spend: friends / bot / draws | Drafting side, spend | vs no card |
+|---|---|---|---|---|---|
+| Imposter Syndrome | friend | 35% / 52% / 13% | 33% / 56% / 11% | 33% ⚠ | -6.5 |
+| Imposter Syndrome | bot | 38% / 54% / 8% | 38% / 54% / 8% | 54% | +3.5 |
+| Elephant In The Room | friend | 42% / 49% / 9% | 44% / 46% / 10% | 44% | +4.5 |
+| Elephant In The Room | bot | 45% / 45% / 10% | 46% / 42% / 12% | 42% | -8.5 |
+
+- The bot's Imposter row cannot change: with 1 point, every one of its drafts buys Poker Face, which bots never use.
+- Imposter Syndrome drafted by a friend reads 33%, 6.5 under no cards. Inside the noise on its own, but it agrees with the 1v1 result: the curse is worth more than 1 point.
+- Elephant In The Room stays inside the noise for both drafters.
+
+### Quirk choices with the Quirk bot, 1v1
+
+Same seeds as the base card, so each pair is compared game by game. "Seeded" means the Quirk is on but the side never chooses (the hop square or cloaked piece is the seeded one).
+
+| Card | Quirk | Seeds | Base | With Quirk | Change | Games changed |
+|---|---|---|---|---|---|---|
+| Minesweeper (Shared) | Flag It | 6000-6159 | 46% | 53% | +6 | 101 |
+| | | 6160-6319 | 49% | 53% | +4 | 100 |
+| | | **all 320** | 48% | **53%** | **+5** | 201 |
+| Hatoful Gambit | Carrier Pigeon, seeded | 6000-6159 | 47% | 48% | +2 | 98 |
+| | Carrier Pigeon, bot picks | 6000-6159 | 47% | 50% | +3 | 94 |
+| | | 6160-6319 | 43% | 50% | +7 | 98 |
+| | | **all 320** | 45% | **50%** | **+5** | 192 |
+| Invisibility Cloak | Tailor's Choice, seeded | 6000-6159 | 50% | 52% | +2 | 14 |
+| | Tailor's Choice, bot picks | 6000-6159 | 50% | 55% | +5 | 74 |
+| | | 6160-6319 | 57% | 63% | +5 | 67 |
+| | | **all 320** | 53% | **59%** | **+5** | 141 |
+
+- **All three are in band (50% to 59%).** None is outside 40% to 60%.
+- **All three gain about 5 points**, over the design's 3-point mark. With about 200 changed games the noise on a difference is about ±7, so Flag It and Carrier Pigeon are leads, not verdicts.
+- **Carrier Pigeon at every 8 rounds is fine.** It lifts Hatoful Gambit from 45% to 50%. On 4 Dec the old proxy at every 5 rounds read +12. No change suggested.
+- **Flag It** is the one owner-only edge on a Shared card. Its +5 leaves the drafter at 53%. No change suggested.
+- **Tailor's Choice is the one to watch.** +5 on both seed ranges, and it changes fewer games (141), so the gain is steadier. 59% sits at the top of the band, and 63% on the second range. **Suggestion (needs the manager's OK):** cloak lasts 7 rounds instead of 8, then rerun. Keep it as is if the team prefers to wait for player data.
+- A person may choose better than these simple rules, so treat these as a floor.
 
 ## Longer Towers: full-run clear rate (2026-12-07)
 

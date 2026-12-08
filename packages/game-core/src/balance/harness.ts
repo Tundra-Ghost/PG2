@@ -6,7 +6,13 @@ import { cloneState } from '../engine/gameLoop';
 import { positionKey } from '../engine/gameLoop';
 import { withRelics } from '../engine/relics';
 import { ALL_MODIFIERS } from '../modifiers/data';
-import { getDraftScope } from '../modifiers/scope';
+import { getDraftScope, isSharedDraftModifier } from '../modifiers/scope';
+import { modifierRegistry } from '../modifiers/registry';
+import { getValidOptions } from '../draft/rules';
+import { seededRandom } from '../engine/prng';
+import { withQuirkChoice } from '../engine/quirkChoices';
+import { CLOAK_QUIRKS } from '../modifiers/definitions/invisibility-cloak';
+import { flagItMove, playCarrierPigeon, tailorsChoicePick } from './quirkBot';
 
 /**
  * Bible balance test plan: bot-vs-bot games with one card on one side, so
@@ -51,6 +57,14 @@ export interface BalanceOptions {
    * is an upper bound on what a cooldown change can do.
    */
   eagerAbilities?: boolean;
+  /**
+   * A curse's granted points are spent, like a player would: the card side
+   * adds random legal Owner cards (cost above 0) until the points run out or
+   * nothing fits. Only points left unspent become compensation pawns.
+   */
+  spendGrantedPoints?: boolean;
+  /** The card side uses its Quirk choices (balance/quirkBot.ts): Flag It, Carrier Pigeon, Tailor's Choice. */
+  quirkBot?: boolean;
 }
 
 const VALUES: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
@@ -84,6 +98,10 @@ export interface GameResult {
   cardUse: Record<string, { events: number; abilityUses: number; abilityCaptures: number }>;
   /** Moves each side made. */
   moves: Record<Color, number>;
+  /** Every card the card side drafted: the cards under test, then any bought with a curse's points. */
+  drafted: string[];
+  /** Quirk choices the card side made with quirkBot (Flag It, Carrier Pigeon, Tailor's Choice). */
+  quirkUses: number;
 }
 
 export interface CardResult {
@@ -129,6 +147,25 @@ export function addCompensationPawns(state: GameState, color: Color, count: numb
   return added;
 }
 
+/**
+ * Spends the points a curse grants on random legal Owner cards, as a player
+ * would: cards with a cost above 0 that fit what is left, within the normal
+ * draft caps. Shared cards are skipped: their cost is no edge for the drafter
+ * (see compensation). Returns the full draft, the given cards first.
+ */
+export function spendGrantedPoints(cardIds: string[], random: () => number): string[] {
+  const own = [...cardIds];
+  const implemented = new Set(modifierRegistry.getAll().map(def => def.id));
+  const owned = () => own.filter(id => !isSharedDraftModifier(id)).reduce((sum, id) => sum + cardCost(id), 0);
+  for (let guard = 0; guard < 8 && owned() < 0; guard++) {
+    const left = -owned();
+    const pool = getValidOptions(own, [], implemented, { forBot: true }).filter(card => card.cost > 0 && card.cost <= left && !isSharedDraftModifier(card.id));
+    if (pool.length === 0) break;
+    own.push(pool[Math.floor(random() * pool.length)].id);
+  }
+  return own;
+}
+
 /** Which side gets how many compensation pawns for these cards. */
 export function compensation(cardIds: string[], cardSide: Color): { color: Color; pawns: number } | null {
   const total = cardIds.filter(id => getDraftScope(id) !== 'shared').reduce((sum, id) => sum + cardCost(id), 0);
@@ -150,14 +187,26 @@ export function playBalanceGame(
   cardIds: string[],
   cardSide: Color,
   seed: number,
-  { maxPlies = 160, bot = 'pigeon', depth = 1, costAware = true, relics, cardDepth, eagerAbilities }: BalanceOptions = {},
+  { maxPlies = 160, bot = 'pigeon', depth = 1, costAware = true, relics, cardDepth, eagerAbilities, spendGrantedPoints: spend, quirkBot }: BalanceOptions = {},
 ): GameResult {
-  let state = chessEngine.getInitialState();
-  state.prngSeed = seed;
-  state.prngState = seed;
-  state = chessEngine.activateDraftModifiers(state, cardIds.map(id => ({ id, sourceColor: cardSide })));
-  if (relics?.length) state = withRelics(state, { [cardSide]: relics });
-  const comp = costAware ? compensation(cardIds, cardSide) : null;
+  const drafted = spend ? spendGrantedPoints(cardIds, seededRandom(seed * 7919 + 101)) : [...cardIds];
+  // Relics go on before the cards, as the server does, so a card reads its Quirk when it starts.
+  const start = (sideRelics: string[] | undefined) => {
+    let built = chessEngine.getInitialState();
+    built.prngSeed = seed;
+    built.prngState = seed;
+    if (sideRelics?.length) built = withRelics(built, { [cardSide]: sideRelics });
+    return chessEngine.activateDraftModifiers(built, drafted.map(id => ({ id, sourceColor: cardSide })));
+  };
+  let state = start(relics);
+  let quirkUses = 0;
+  // Tailor's Choice: pick from the start built without the choice, then build it again with it.
+  const tailor = quirkBot && relics?.includes(CLOAK_QUIRKS.tailorsChoice) ? tailorsChoicePick(state, cardSide) : null;
+  if (tailor) {
+    state = start(withQuirkChoice(relics!, CLOAK_QUIRKS.tailorsChoice, tailor));
+    quirkUses++;
+  }
+  const comp = costAware ? compensation(drafted, cardSide) : null;
   let missingPawns = 0;
   let extraPawns = 0;
   if (comp) {
@@ -171,7 +220,17 @@ export function playBalanceGame(
   while (state.status === 'active' && state.moveHistory.length < maxPlies && steps < maxPlies * 2) {
     steps++;
     const mine = state.turn === cardSide;
-    const move = (mine && eagerAbilities ? eagerAbilityMove(state, cardIds) : null) ?? botMove(state, bot, mine ? cardDepth ?? depth : depth);
+    if (mine && quirkBot) {
+      const carrier = playCarrierPigeon(state, cardSide);
+      state = carrier.state;
+      quirkUses += carrier.uses;
+    }
+    let move = (mine && eagerAbilities ? eagerAbilityMove(state, drafted) : null) ?? botMove(state, bot, mine ? cardDepth ?? depth : depth);
+    const flag = mine && quirkBot ? flagItMove(state, cardSide, move) : null;
+    if (flag) {
+      move = flag;
+      quirkUses++;
+    }
     if (move) {
       state = chessEngine.applyMove(state, move);
     } else if (chessEngine.canShooGerald(state)) {
@@ -184,7 +243,7 @@ export function playBalanceGame(
   }
   const winner = state.status === 'checkmate' ? (state.turn === 'white' ? 'black' : 'white') : null;
   const cardUse: GameResult['cardUse'] = {};
-  for (const id of cardIds) {
+  for (const id of drafted) {
     const uses = state.moveHistory.filter(record => record.move.ability === id && record.move.playerColor === cardSide);
     cardUse[id] = {
       events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === cardSide)).length,
@@ -194,7 +253,7 @@ export function playBalanceGame(
   }
   const moves = { white: 0, black: 0 };
   for (const record of state.moveHistory) moves[record.move.playerColor]++;
-  return { winner, plies: state.moveHistory.length, skipped, capped: state.status === 'active', extraPawns, missingPawns, cardUse, moves };
+  return { winner, plies: state.moveHistory.length, skipped, capped: state.status === 'active', extraPawns, missingPawns, cardUse, moves, drafted, quirkUses };
 }
 
 /** Plays `games` games with the card on alternating sides and sums them up. */
