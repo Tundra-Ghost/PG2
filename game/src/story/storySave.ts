@@ -3,6 +3,7 @@ import {
   replayRun,
   runPrestige,
   snapshotCosts,
+  snapshotTiers,
   snapshotRunPools,
   rareNapkinUnlocks,
   runCountsAsFinished,
@@ -147,6 +148,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
   };
   // The run keeps today's card costs, so a later balance change never breaks it.
   record.costs = snapshotCosts(record.implemented);
+  // And today's card Tiers (Tower 5 offers draw by Tier), for the same reason.
+  record.tiers = snapshotTiers(record.implemented);
   return { ...save, record };
 }
 

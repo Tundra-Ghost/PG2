@@ -2,6 +2,7 @@ import { QUIRK_CHOICE_PREFIX } from '../collection/quirks';
 import { canMoveTo, findNode, generateMap, seedElites, tower1TeachingMap, type MapNode, type RunMap } from './map';
 import { ELITE_FEATHERS } from './houseRules';
 import { runCosts, withCosts, type CardCosts } from './costs';
+import { runTiers, withTiers, type CardTiers } from './tiers';
 import {
   RULES_V1_FLAG,
   clearFloor,
@@ -189,6 +190,11 @@ export interface RunRecord {
   implemented: string[];
   /** The card costs when the run started (costs.ts). Older records have none and use today's costs. */
   costs?: CardCosts;
+  /**
+   * The card Tiers when the run started (tiers.ts): Tower 5 offers draw by Tier. Older records
+   * have none and use the Tiers they started with (today's, except the cards listed in tiers.ts).
+   */
+  tiers?: CardTiers;
   /** Version 3: the Boons that existed when the run started (shopPools.ts). */
   boonPool?: string[];
   /** Version 3: the Napkins this player could draw when the run started (base plus unlocks). */
@@ -273,6 +279,8 @@ export interface RunContext {
   implemented: ReadonlySet<string>;
   /** The run's card costs (from its record); unset means today's costs. */
   costs?: CardCosts;
+  /** The run's card Tiers (from its record); unset means today's Tiers. */
+  tiers?: CardTiers;
   /** The run's shop pools: set for a version 3 run only. Without it the run has no Boons, Napkins or House Rules. */
   shop?: RunShopContext;
   /** RunRecord.stalemateRematch: a stalemate is played again. */
@@ -414,7 +422,7 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
 }
 
 export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts'>>, ctx: RunContext): RunSession {
-  return withCosts(ctx.costs, () => newSessionWith(record, ctx));
+  return withTiers(ctx.tiers, () => withCosts(ctx.costs, () => newSessionWith(record, ctx)));
 }
 
 function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts'>>, ctx: RunContext): RunSession {
@@ -464,7 +472,7 @@ function afterNode(s: RunSession): RunSession {
  * the session unchanged with an error, so a bad record never corrupts a run.
  */
 export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { session: RunSession; error: string | null } {
-  return withCosts(ctx.costs, () => stepRunWith(s, action, ctx));
+  return withTiers(ctx.tiers, () => withCosts(ctx.costs, () => stepRunWith(s, action, ctx)));
 }
 
 function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { session: RunSession; error: string | null } {
@@ -843,9 +851,9 @@ export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string)
   return here?.next.some(id => findNode(s.map, id)?.next.includes(nodeId)) ?? false;
 }
 
-/** The context a record replays in: the cards that were built when it started. */
+/** The context a record replays in: the cards that were built when it started, with their costs and Tiers then. */
 export function recordContext(record: RunRecord): RunContext {
-  const ctx: RunContext = { implemented: new Set(record.implemented), costs: runCosts(record), ...(record.stalemateRematch === STALEMATE_REMATCH_RULES ? { stalemateRematch: true } : {}) };
+  const ctx: RunContext = { implemented: new Set(record.implemented), costs: runCosts(record), tiers: runTiers(record), ...(record.stalemateRematch === STALEMATE_REMATCH_RULES ? { stalemateRematch: true } : {}) };
   if (record.version === SHOP_RUN_VERSION) {
     ctx.shop = { boons: new Set(record.boonPool ?? []), napkins: new Set(record.napkinPool ?? []), house: new Set(record.housePool ?? []) };
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { canMoveTo, replayRun } from '@pigeon-chess/game-core';
+import { canMoveTo, replayRun, runFloors, towerFloors, type TowerId } from '@pigeon-chess/game-core';
 import { devStorySave, parseDevStoryJump } from './devStory';
-import type { StorySave } from './storySave';
+import { newRun, type StorySave } from './storySave';
 
 vi.mock('../online/account', () => ({ syncStoryRun: () => undefined }));
 
@@ -59,5 +59,21 @@ describe('dev Story jump', () => {
     expect(error).toBeNull();
     expect(session.pending.t).toBe('map');
     expect(session.map.floors.flat().filter(n => canMoveTo(session.map, session.at, n.id)).some(n => n.type === 'boss')).toBe(true);
+  });
+  it('builds today\'s run: the same map length and run rules as a real new run (Tower 2 has 15 floors)', () => {
+    expect(towerFloors(2, true)).toBe(15);
+    for (const tower of [2, 3, 4, 5] as TowerId[]) {
+      const save = devStorySave(empty, { tower, to: 9 });
+      const real = newRun(save, tower).record!;
+      const { session, error } = replayRun(save.record!);
+      expect(error).toBeNull();
+      // The top bar reads "Floor 9/15" on Tower 2, like a run a player starts.
+      expect(session.map.floors.length).toBe(towerFloors(tower, true));
+      expect(runFloors(session.run)).toBe(replayRun(real).session.map.floors.length);
+      expect(session.run.floor).toBe(9);
+      for (const key of ['version', 'mapRules', 'offerRules', 'npcQuirks', 'npcLoadouts', 'costs', 'tiers', 'implemented'] as const) {
+        expect(save.record![key]).toEqual(real[key]);
+      }
+    }
   });
 });

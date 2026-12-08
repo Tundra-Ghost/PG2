@@ -358,9 +358,10 @@ export async function saveSkins(skins: unknown): Promise<unknown> {
 export async function startStoryRun(tower: number, teachingMap: boolean): Promise<unknown | null> {
   // offerRules, freshRoost and mapRules: this client's game-core knows fresh card offers, the fresh
   // tree: this client applies Redemption Tree bonuses, so the server may freeze them into the run.
+  // tiers: this client replays with the run's own card Tiers (tiers.ts), so the server may freeze today's.
   // Roost shelf (offer rules 3, #812) and the longer maps (RunRecord). Rules 3 is asked as 2 plus
   // freshRoost, so a server without it still grants 2.
-  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, freshRoost: true, mapRules: LONG_MAP_RULES, tree: true, npcQuirks: NPC_QUIRK_RULES, npcLoadouts: NPC_LOADOUT_RULES, stalemateRematch: STALEMATE_REMATCH_RULES } });
+  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, freshRoost: true, mapRules: LONG_MAP_RULES, tree: true, npcQuirks: NPC_QUIRK_RULES, npcLoadouts: NPC_LOADOUT_RULES, tiers: true, stalemateRematch: STALEMATE_REMATCH_RULES } });
   if (!res.ok) return null;
   return ((await res.json()) as { record?: unknown }).record ?? null;
 }

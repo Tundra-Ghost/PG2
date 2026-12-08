@@ -3,8 +3,11 @@ import {
   clearMadness,
   DROP_POOL,
   grantItems,
+  replayRun,
   simulateStoryRun,
   snapshotCosts,
+  snapshotTiers,
+  clientTiers,
   storyClearRewards,
   storyRunRewards,
   verifyStoryRun,
@@ -207,6 +210,46 @@ describe('server-checked Story runs', () => {
     const old = await startRun(token, false);
     expect(old.npcLoadouts).toBeUndefined();
   }, 120_000);
+
+  it('freezes card Tiers into every new run: today\'s when the client asks (tiers), else the ones an old client knows', async () => {
+    const token = await signUp('tierviktor');
+    const userId = (accounts.db.prepare('SELECT id FROM user WHERE username = ?').get('tierviktor') as { id: string }).id;
+    // Tower 5, where offers draw by Tier.
+    accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 0, runsFinished: 4, runsPlayed: 4, cleared: [1, 2, 3, 4], bestMadness: {} }), Date.now());
+    const start = async (tiers: boolean) => (await call('/api/story/runs', { token, body: { tower: 5, teachingMap: false, offerRules: 2, ...(tiers ? { tiers: true } : {}) } })).body.record as RunRecord;
+    // The server picks the seed, so start runs until one reaches a card reward (offers draw by Tier there).
+    let asked = await start(true);
+    let played = simulateStoryRun(asked, 14);
+    for (let tries = 0; tries < 20 && !played.record.actions.some(a => a.t === 'reward' && a.cardId); tries++) {
+      asked = await start(true);
+      played = simulateStoryRun(asked, 14);
+    }
+    expect(asked.tower).toBe(5);
+    expect(asked.tiers).toEqual(snapshotTiers(asked.implemented));
+    expect(asked.tiers!['MOD-E013']).toBe('B');
+    expect(played.record.actions.some(a => a.t === 'reward' && a.cardId)).toBe(true);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+
+    // A client that played the same run with other Tiers saw other offers: the server turns it down.
+    // The server picks the seed, so try fresh runs until the other Tiers lead to a choice the run's own do not allow.
+    let other = asked;
+    let wrong: RunAction[] = [];
+    for (let tries = 0; tries < 20; tries++) {
+      other = await start(true);
+      const shuffled = Object.fromEntries(Object.entries(other.tiers!).map(([id, t]) => [id, t === 'B' ? 'A' : t === 'A' ? 'S' : 'B'])) as RunRecord['tiers'];
+      wrong = simulateStoryRun({ ...other, tiers: shuffled }, 14).record.actions;
+      if (replayRun({ ...other, actions: wrong }).error) break;
+    }
+    expect(replayRun({ ...other, actions: wrong }).error).not.toBeNull();
+    expect((await sync(token, other.id, wrong)).body.ok).toBe(false);
+
+    // An old cached client does not ask: its run gets the Tiers that client knows (Overseas Hire still A), and checks out.
+    const old = await start(false);
+    expect(old.tiers).toEqual(clientTiers(old.implemented, false, old.costs));
+    expect(old.tiers!['MOD-E013']).toBe('A');
+    const oldPlayed = simulateStoryRun(old, 14);
+    expect((await sync(token, old.id, oldPlayed.record.actions)).body.ok).toBe(true);
+  }, 300_000);
 
   it('a client that knows the Phase 2 loadouts gets them (npcLoadouts 2); an unknown version is not granted', async () => {
     const token = await signUp('loadouttwoviktor');

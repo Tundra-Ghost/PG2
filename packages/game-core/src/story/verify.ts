@@ -1,5 +1,6 @@
 import type { Color, GameState, Move, Square } from '../engine/types';
 import { isCostTable, runCosts } from './costs';
+import { isTierTable } from './tiers';
 import { buildMove, isPromotionMove } from '../engine/gameLoop';
 import { isBossChoice } from '../engine/bossChoice';
 import type { StreakRules } from '../engine/streak';
@@ -367,7 +368,7 @@ export interface VerifiedMatch {
 export interface VerifyOptions {
   /**
    * The run as the server started it. The record's opening details (id, tower,
-   * seed, map, rules version, bonuses, built cards) must match it exactly, so a
+   * seed, map, rules version, bonuses, built cards, their costs and Tiers) must match it exactly, so a
    * player cannot pick a lucky seed, a teaching map, bonuses or a card pool.
    */
   issued?: Omit<RunRecord, 'actions'>;
@@ -400,7 +401,7 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
   }
 }
 
-const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules', 'npcQuirks', 'npcLoadouts', 'stalemateRematch'];
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'tiers', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules', 'npcQuirks', 'npcLoadouts', 'stalemateRematch'];
 
 const POOL_KEYS = ['boonPool', 'napkinPool', 'housePool'] as const;
 
@@ -417,6 +418,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (record.costs !== undefined && !isCostTable(record.costs, 400)) return fail('The run has a bad cost list.', 0);
+  if (record.tiers !== undefined && !isTierTable(record.tiers, 400)) return fail('The run has a bad Tier list.', 0);
   if (!poolsFit(record)) return fail('The run has a bad shop list.', 0);
   if (record.offerRules !== undefined && !isOfferRules(record.offerRules)) return fail('The run has unknown offer rules.', 0);
   if (record.mapRules !== undefined && record.mapRules !== LONG_MAP_RULES) return fail('The run has unknown map rules.', 0);
