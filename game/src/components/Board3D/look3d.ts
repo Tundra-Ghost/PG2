@@ -90,7 +90,7 @@ export interface LookOptions {
 /** One board's look: what Board3D keeps for as long as that board is mounted. */
 export interface Look {
   /** Whenever the squares change (a move, a card event, a flip): walls, hedges and the rest stand up. */
-  updateTall(views: SquareView[]): void;
+  updateTall(views: SquareView[], options?: TallUpdateOptions): void;
   /** The tall-things layer, for the animator (setGrow) and the checks. */
   tall: TallLayer;
   /** How high a standing sprite on this cell stands: on top of the statue's plinth, else 0. */
@@ -108,8 +108,8 @@ export function buildLook(scene: THREE.Scene, options: LookOptions): Look {
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
   const tall = createTallLayer(scene, options.files, options.ranks);
   return {
-    updateTall: views => {
-      tall.update(views);
+    updateTall: (views, options) => {
+      tall.update(views, options);
     },
     tall,
     standHeight: cell => (tall.get(cell)?.kind === 'plinth' ? HEIGHT.plinth : 0),
@@ -157,10 +157,20 @@ export interface TallThing {
 
 export interface TallLayer {
   /** Adds and removes things to match the board. Returns a fingerprint, so a still board is not redrawn. */
-  update(views: readonly TallView[]): string;
+  /**
+   * Adds and removes things to match the board. Returns a fingerprint, so a still board is not redrawn.
+   * With onRemove, a thing that goes away is handed over instead of removed at once: it stays in the
+   * scene (for a sink animation) until its dispose() is called. Without it, it goes at once.
+   */
+  update(views: readonly TallView[], options?: TallUpdateOptions): string;
   get(cell: number): TallThing | undefined;
   all(): TallThing[];
   dispose(): void;
+}
+
+export interface TallUpdateOptions {
+  /** A thing leaving the board: animate it (setGrow), then call dispose() to take it away. */
+  onRemove?: (thing: TallThing, dispose: () => void) => void;
 }
 
 /** The parts of a square's view this layer reads (boardView's SquareView has them all). */
@@ -357,15 +367,32 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       }
     });
   };
-  const remove = (cell: number) => {
+  /** Things handed to onRemove and not yet disposed: freed with the layer if it goes first. */
+  const leaving = new Set<THREE.Group>();
+  const free = (object: THREE.Group) => {
+    if (!object.parent && !leaving.has(object)) return;
+    leaving.delete(object);
+    scene.remove(object);
+    disposeGroup(object);
+  };
+  const remove = (cell: number, onRemove?: TallUpdateOptions['onRemove']) => {
     const t = things.get(cell);
     if (!t) return;
-    scene.remove(t.object);
-    disposeGroup(t.object);
     things.delete(cell);
+    if (!onRemove) {
+      free(t.object);
+      return;
+    }
+    leaving.add(t.object);
+    let done = false;
+    onRemove(t, () => {
+      if (done) return;
+      done = true;
+      free(t.object);
+    });
   };
   return {
-    update(views) {
+    update(views, options) {
       let print = '';
       views.forEach((view, cell) => {
         const kind = kindOf(view);
@@ -375,8 +402,9 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
           print += `${cell}${key}${had.object.scale.y};`;
           return;
         }
-        if (had) remove(cell);
+        // Gone: the loop below takes it away (with onRemove). Replaced by another kind: away at once.
         if (!kind) return;
+        if (had) remove(cell);
         const object = build(kind, view);
         const at = cellToWorld(cell, files, ranks);
         object.position.set(at.x, 0, at.z);
@@ -388,13 +416,15 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
         things.set(cell, thing);
         print += `${cell}${key}1;`;
       });
-      for (const cell of [...things.keys()]) if (cell >= views.length || !kindOf(views[cell]!)) remove(cell);
+      // A thing whose square is now empty leaves (onRemove may animate it); one replaced by another kind went above, at once.
+      for (const cell of [...things.keys()]) if (cell >= views.length || !kindOf(views[cell]!)) remove(cell, options?.onRemove);
       return print;
     },
     get: cell => things.get(cell),
     all: () => [...things.values()],
     dispose() {
       for (const cell of [...things.keys()]) remove(cell);
+      for (const object of [...leaving]) free(object);
     },
   };
 }
