@@ -90,11 +90,11 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
     // Made dearer on 2026-12-08: a loadout brought before still fits its budget.
-    const lowered: Record<string, number> = { [FF]: 2, [MODIFIER_IDS.shellGame]: 3, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2, 'MOD-E008': 4, 'MOD-B014': -1, 'MOD-B018': -2 };
-    // Curses made cheaper keep their old, higher cost: Imposter Syndrome -1, Rubber Banding -2.
-    expect(cardCost('MOD-B014')).toBe(-2);
-    expect(cardCost('MOD-B018')).toBe(-3);
+    const lowered: Record<string, number> = { [FF]: 2, [MODIFIER_IDS.shellGame]: 3, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2, 'MOD-E008': 4 };
     for (const [id, cost] of Object.entries(lowered)) expect(legacy[id]).toBe(cost);
+    // Curses made cheaper keep today's lower cost: every loadout built at -1 or -2 still fits at -2 or -3.
+    expect(legacy['MOD-B014']).toBe(cardCost('MOD-B014'));
+    expect(legacy['MOD-B018']).toBe(cardCost('MOD-B018'));
     expect(legacy[MODIFIER_IDS.shellGame]).toBe(3);
     expect(cardCost(MODIFIER_IDS.shellGame)).toBe(5);
     expect(legacy['MOD-E009']).toBe(5);

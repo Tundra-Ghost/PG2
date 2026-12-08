@@ -399,7 +399,7 @@ export function createSoundTracker(): SoundTracker {
 export interface SoundUpdate {
   gameId: string;
   plies: number;
-  events: readonly { id: string; modifierId: string; ply: number }[];
+  events: readonly { id: string; modifierId: string; ply: number; title?: string }[];
   /** Either side is in check now. */
   inCheck: boolean;
   active: boolean;

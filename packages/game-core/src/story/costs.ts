@@ -19,12 +19,14 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * kept played it at 3, so a cost-matched offer or a Roost price for it can
  * differ on replay; budgets never do). The balance changes of 8 Dec 2026
  * (docs/balance-report.md, "Full 1v1 sweep" and "Phase 1 rechecks") are listed
- * too, curses included: a curse made cheaper keeps its old, higher cost.
+ * too. A run takes the lower of today's and the old cost, so it always fits
+ * the budget it was built under. Curses made cheaper (Imposter Syndrome -1 to
+ * -2, Rubber Banding -2 to -3) are not listed: today's lower cost already fits
+ * every old loadout, and curses never appear in cost-matched offers or at a
+ * Roost price below 1.
  */
 const LEGACY_COSTS: Readonly<Record<string, number>> = {
   'MOD-C012': 2, // Freaky Friday 2 to 3
-  'MOD-B014': -1, // Imposter Syndrome -1 to -2
-  'MOD-B018': -2, // Rubber Banding -2 to -3
   'MOD-D014': 3, // Shell Game 3 to 5
   'MOD-E008': 4, // Moneyball 4 to 6
   'MOD-E009': 5, // Slay Queen 5 to 6
@@ -49,7 +51,7 @@ export function snapshotCosts(ids: Iterable<string>): Record<string, number> {
 export function runCosts(record: { costs?: CardCosts }): CardCosts {
   if (record.costs) return record.costs;
   const out: Record<string, number> = {};
-  for (const [id, cost] of BASE) out[id] = id in LEGACY_COSTS ? LEGACY_COSTS[id] : cost;
+  for (const [id, cost] of BASE) out[id] = id in LEGACY_COSTS ? Math.min(cost, LEGACY_COSTS[id]) : cost;
   return out;
 }
 
