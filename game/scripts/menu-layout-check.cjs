@@ -1,14 +1,16 @@
 // Park menu layout check for phones held upright. Start the game first (`pnpm dev`), then:
 //   node game/scripts/menu-layout-check.cjs            (BASE_URL to test another address)
 //   SHOTS=dir node game/scripts/menu-layout-check.cjs  (also saves a screenshot per size)
-// At 360x740, 375x667, 390x844 and 412x915 it checks every tap target on the menu, and again
+// At 360x740, 375x667, 390x844, 412x915, 360x560 and a 768x1024 tablet it checks every tap target on the menu, and again
 // with the More sheet open: each is at least 44x44, inside the screen, never overlaps another,
 // and keeps at least 8px from the next one. The open sheet must not reach the top bar.
+// Scenery: the bench's drawn art (not its empty frame) keeps clear of the fountain.
 // Exits 1 and lists each problem when something fails. CI runs it (the menu-layout job in ci.yml).
 const { chromium } = require('playwright');
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173/';
-const SIZES = [[360, 740], [375, 667], [390, 844], [412, 915]];
+// 360x560 is a 360x640 phone with its browser bars showing.
+const SIZES = [[360, 740], [375, 667], [390, 844], [412, 915], [360, 560], [768, 1024]];
 const GAP = 8;
 const MIN = 44;
 
@@ -38,6 +40,19 @@ function targets(scope) {
       const name = (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 30);
       return { name, x: r.left, y: r.top, w: r.width, h: r.height };
     });
+}
+
+/** The bench's drawn art (x 16-75, y 13-48 of its 96x64 frame) against the fountain's box. */
+function benchClear() {
+  const bench = document.querySelector('[class*="o_bench"]');
+  const fountain = document.querySelector('[class*="fountain"]');
+  if (!bench || !fountain) return null;
+  const b = bench.getBoundingClientRect();
+  const f = fountain.getBoundingClientRect();
+  const art = { x: b.left + b.width * 16 / 96, y: b.top + b.height * 13 / 64, r: b.left + b.width * 75 / 96, bottom: b.top + b.height * 48 / 64 };
+  const dx = Math.max(f.left - art.r, art.x - f.right);
+  const dy = Math.max(f.top - art.bottom, art.y - f.bottom);
+  return Math.max(dx, dy);
 }
 
 function problems(list, vw, vh, label) {
@@ -72,11 +87,18 @@ function problems(list, vw, vh, label) {
     });
     await page.goto(BASE);
     await page.waitForSelector('[aria-label="Park menu"]');
+    // A cold dev server shows the menu's shell first and draws the scene a few seconds later:
+    // wait for the scenery, so the checks below never measure an empty menu.
+    await page.waitForSelector('[class*="o_bench"]', { timeout: 20000 }).catch(() => {});
+    await page.waitForSelector('[class*="fountain"]', { timeout: 20000 }).catch(() => {});
     // Reduce Motion: the scene stands still, so boxes are where they rest.
     await page.evaluate(() => document.body.classList.add('reduce-motion'));
     await page.waitForTimeout(600);
     const label = `${w}x${h}`;
     found.push(...problems(await page.evaluate(targets), w, h, `${label} menu`));
+    const benchGap = await page.evaluate(benchClear);
+    if (benchGap === null) found.push(`${label}: no bench or fountain found`);
+    else if (benchGap < 4) found.push(`${label}: the bench is ${benchGap.toFixed(1)}px from the fountain (overlap if negative), under 4px`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu-${label}.png` });
 
     const more = page.locator('[data-park-more-button]');
@@ -105,5 +127,5 @@ function problems(list, vw, vh, label) {
     for (const line of found) console.log(line);
     process.exit(1);
   }
-  console.log(`Park menu layout: all ${SIZES.length} phone sizes pass.`);
+  console.log(`Park menu layout: all ${SIZES.length} portrait sizes pass.`);
 })();
