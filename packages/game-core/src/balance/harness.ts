@@ -130,8 +130,12 @@ export function cardCost(id: string): number {
   return ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0;
 }
 
-/** Compensation squares for White, in order. Black uses the mirrored ranks. */
-const COMPENSATION_SQUARES = ['a3', 'h3', 'b3', 'g3', 'a4', 'h4'] as const;
+/**
+ * Compensation squares for White, in order. Black uses the mirrored ranks.
+ * Up to 8 pawns, so costs up to the draft budget of 8 can be measured. The
+ * first six are the original order, so results at cost 6 or less are unchanged.
+ */
+const COMPENSATION_SQUARES = ['a3', 'h3', 'b3', 'g3', 'a4', 'h4', 'b4', 'g4'] as const;
 
 /** Adds `count` extra pawns for `color` on edge squares. Returns how many fit. */
 export function addCompensationPawns(state: GameState, color: Color, count: number): number {

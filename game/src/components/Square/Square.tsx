@@ -36,6 +36,7 @@ function getPieceTooltipLines(
   piece: PieceType | undefined,
   infectedReach: number | undefined,
   pigeonsHop = false,
+  capturingJump = false,
 ): string[] {
   if (!piece) return [];
 
@@ -64,7 +65,7 @@ function getPieceTooltipLines(
       : 'Pigeon: Moves like a knight.');
   }
   if (piece.type === 'chancellor') {
-    lines.push('Chancellor: Moves like a rook or a knight.');
+    lines.push(capturingJump ? 'Chancellor: Moves like a rook or a knight.' : 'Chancellor: Moves like a rook, or jumps like a knight to empty squares only.');
   }
   if (piece.isTouched) {
     lines.push('Commitment Issues: This piece was touched. It must move this turn.');
@@ -76,7 +77,7 @@ function getPieceTooltipLines(
     lines.push('Wonderbread: This piece is guarded. It cannot be captured this move.');
   }
   if (piece.type === 'archbishop') {
-    lines.push('Archbishop: Moves like a bishop, or jumps like a knight to empty squares only.');
+    lines.push(capturingJump ? 'Archbishop: Moves like a bishop or a knight.' : 'Archbishop: Moves like a bishop, or jumps like a knight to empty squares only.');
   }
   if (piece.type === 'elephant') {
     lines.push('Elephant: Moves 1 or 2 squares diagonally, jumping on 2.');
@@ -103,7 +104,7 @@ function getPieceTooltipLines(
     lines.push('Nightrider: Repeats one knight jump in a straight line over empty landing squares.');
   }
   if (piece.type === 'queen' && piece.isAmazon) {
-    lines.push('Slay Queen: This Queen also jumps like a knight, to empty squares only.');
+    lines.push(capturingJump ? 'Slay Queen: This Queen also moves like a knight.' : 'Slay Queen: This Queen also jumps like a knight, to empty squares only.');
   }
   if (piece.type === 'royal_guard') {
     lines.push('Royal Guard: Steps one square like a king. Losing it does not lose the game.');
@@ -180,6 +181,7 @@ export default function Square({
   crownOrder,
   pigeonHop,
   pigeonsHop,
+  capturingJump,
   isHidden,
   blindSpot,
   surveillance,
@@ -230,7 +232,7 @@ export default function Square({
   const longPressTriggeredRef = useRef(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const pieceTooltipLines = getPieceTooltipLines(piece, infectedReach, pigeonsHop);
+  const pieceTooltipLines = getPieceTooltipLines(piece, infectedReach, pigeonsHop, capturingJump);
   const tileTooltipLines = getTileTooltipLines(tileEffects, isFrozenZone, isSwamp, isShaft, ventOpen, storm, quietZone, noFlyZone);
   const tooltipLines = [
     ...(frozenPiece ? ['Frozen: this friend is out. It cannot move or give check. Promote a pawn to revive them.'] : []),

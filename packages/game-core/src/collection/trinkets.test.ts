@@ -115,7 +115,7 @@ describe('Trinket rules', () => {
     expect(bulletTimeUsesLeft(game({ white: ['trinket:slow_motion'] }), 'white')).toBe(BULLET_TIME_USES + 1);
     expect(bulletTimeUsesLeft(game({ white: ['trinket:slow_motion', 'trinket:slow_motion'] }), 'white')).toBe(BULLET_TIME_USES + 1);
     expect(bulletTimeUsesLeft(game({ black: ['trinket:slow_motion'] }), 'white')).toBe(BULLET_TIME_USES);
-    expect(getItem('trinket:slow_motion')?.text).toBe('Bullet Time has 3 uses a game, not 2.');
+    expect(getItem('trinket:slow_motion')?.text).toBe('Bullet Time has 2 uses a game, not 1.');
   });
 
   it('Long Cloak: the cloak lasts 2 more rounds', () => {

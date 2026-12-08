@@ -36,6 +36,7 @@ import { liveRemaining } from './components/ChessClock/ChessClock';
 import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
 import { resolveBotColor } from './botColor';
+import { longThinkDelay } from './longThink';
 import { SettingsCorner } from './components/SettingsGear/SettingsGear';
 import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
@@ -300,6 +301,8 @@ export default function App() {
   const [selectedBot, setSelectedBot] = useState<BotId | null>(null);
   /** The bot is working out its move. */
   const [botThinking, setBotThinking] = useState(false);
+  /** A Story opponent has been thinking for over 2 s: the badge says so and pulses gently. */
+  const [botThinkingLong, setBotThinkingLong] = useState(false);
   // A link straight to the opponent list starts on the modifier draft tab.
   const [botSelectMode, setBotSelectMode] = useState<BotSelectMode>(() => (screen === 'botselect' ? 'run' : null));
   const [activePlayerModifierIds, setActivePlayerModifierIds] = useState<string[]>([]);
@@ -727,6 +730,12 @@ export default function App() {
     setMusic(menuTrackFor(new Date().getHours()));
   }, [baseScreenNow]);
 
+  /** The bot's planned pause before it searches: the VS intro when it opens a Story match as White, else a beat. */
+  function botPauseMs(): number {
+    // As Black, the bot opens: wait for the VS intro, so its first move is seen.
+    return storyMatch && gameState.moveHistory.length === 0 ? VS_INTRO_MS + 150 : 350;
+  }
+
   useEffect(() => {
     // Off the match screen the bot waits: a kept match must not move on unseen and unsaved.
     // Under Settings a timed match plays on (matchLive).
@@ -739,10 +748,9 @@ export default function App() {
 
     let cancelled = false;
     setBotThinking(true);
-    // As Black, the bot opens: wait for the VS intro, so its first move is seen.
-    const wait = storyMatch && gameState.moveHistory.length === 0 ? VS_INTRO_MS + 150 : 350;
+    const wait = botPauseMs();
     const timer = setTimeout(() => {
-      void rt.requestBotMove(selectedBot, gameState, botSide, storyMatch?.depth, storyMatch?.slip).then(move => {
+      void rt.requestBotMove(selectedBot, gameState, botSide, storyMatch?.depth, storyMatch?.slip, Boolean(storyMatch)).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
@@ -761,6 +769,18 @@ export default function App() {
       setBotThinking(false);
     };
   }, [matchLive, vsBot, selectedBot, gameState, act, rt, storyMatch, botSide]);
+
+  // A Story opponent searches the same on every device, so on a slow phone a move can take a few
+  // seconds. After 2 s of search (not counting the bot's own pause) the badge reads "Thinking hard…"
+  // and pulses, so the wait reads as progress.
+  useEffect(() => {
+    if (!botThinking || !storyMatch) return;
+    const timer = setTimeout(() => setBotThinkingLong(true), longThinkDelay(botPauseMs()));
+    return () => {
+      clearTimeout(timer);
+      setBotThinkingLong(false);
+    };
+  }, [botThinking, storyMatch]);
 
   // Story bosses (Tower 2): the Archivist writes his Script before Viktor moves. His bot's search runs in the worker.
   useEffect(() => {
@@ -806,7 +826,8 @@ export default function App() {
         const after = rt.applyAction(gameState, { t: 'move', move });
         if (!after || after.status !== 'active' || after.turn === playerSide) continue;
         // The same depth and seeded slip as the bot's real move, so the arrow is the reply it will make.
-        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth, storyMatch.slip);
+        // Magnus keeps his quick time limit here: one full search per arrow would take far too long on a phone.
+        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth, storyMatch.slip, selectedBot !== 'magnus');
         if (cancelled) return;
         if (!reply) continue;
         const key = `${reply.from}-${reply.to}`;
@@ -2968,7 +2989,8 @@ export default function App() {
               name={opponentName}
               metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
-              badge={gameState.turn === botSide ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
+              badge={gameState.turn === botSide ? (vsBot && botThinking ? (botThinkingLong ? 'Thinking hard…' : 'Thinking…') : 'To Move') : 'Standing By'}
+              badgeBusy={gameState.turn === botSide && vsBot && botThinking && botThinkingLong}
               streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}

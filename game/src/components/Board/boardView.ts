@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, houseRuleViews, houseSide, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, houseRuleViews, houseSide, MODIFIER_IDS, boardShape, FILE_LETTERS, rulesVersion, type Flow } from '@pigeon-chess/game-core';
 
 /**
  * A House Rule's mark on a square or piece (story-run-shop.md section 2.3):
@@ -70,6 +70,11 @@ export interface SquareView {
   pigeonHop?: 'white' | 'black';
   /** MOD-E001 is in play for this Pigeon's side, so it hops on its own every few rounds. */
   pigeonsHop?: boolean;
+  /**
+   * MOD-E004/E009/E010 on rules version 1 (an old replay): this Chancellor,
+   * Amazon or Archbishop's knight jump still captures. Unset: it lands only on an empty square.
+   */
+  capturingJump?: boolean;
   isShaft: boolean;
   /** MOD-A003: a used vent, open to both sides. Landing here vents the piece to the opposite square. */
   ventOpen?: boolean;
@@ -239,6 +244,14 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
     state.activeModifiers.some(
       mod => mod.id === MODIFIER_IDS.hatofulGambit && (mod.sourceColor == null || mod.sourceColor === color),
     );
+  // Rules version 1 (old replays): the knight jump of these pieces still captures.
+  const capturingJump = (shown: Piece | undefined) => {
+    if (!shown) return false;
+    if (shown.type === 'chancellor') return rulesVersion(state, MODIFIER_IDS.chancellor) < 2;
+    if (shown.type === 'archbishop') return rulesVersion(state, MODIFIER_IDS.holyKnight) < 2;
+    if (shown.type === 'queen' && shown.isAmazon) return rulesVersion(state, MODIFIER_IDS.slayQueen) < 2;
+    return false;
+  };
   const blindSpot = new Set(viewer ? getBlindSpot(state, viewer) : []);
   const eye = getSurveillanceSquare(state);
   const smoke = getSmokeSquares(state);
@@ -309,6 +322,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         crownOrder: crownOrders.get(square),
         pigeonHop: pigeonHops.get(square),
         ...(piece?.type === 'pigeon' && pigeonsHopFor(piece.color) ? { pigeonsHop: true } : {}),
+        ...(capturingJump(piece) ? { capturingJump: true } : {}),
         isShaft: tile?.isVoid === true && !storm && !tile.isClosed && !tile.statue && !tile.barrier,
         ...(tile?.ventOpen ? { ventOpen: true } : {}),
         ...(tile?.barrier?.kind === 'wall' && tile.barrier.owner ? { wall: tile.barrier.owner } : {}),

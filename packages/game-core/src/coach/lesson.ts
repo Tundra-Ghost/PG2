@@ -36,6 +36,8 @@ export type CoachGoal =
   | { type: 'escape-check'; way?: 'move' | 'block' | 'capture' }
   /** The player checkmated Chick. */
   | { type: 'mate' }
+  /** The game is drawn by threefold repetition (a perpetual check). */
+  | { type: 'draw' }
   /** The player used this card's ability. */
   | { type: 'use-ability'; card: string }
   /** The player shooed Gerald. */
@@ -489,6 +491,8 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
     }
     case 'mate':
       return getWinner(state) === PLAYER;
+    case 'draw':
+      return state.status === 'draw' && state.drawReason === 'threefold';
     case 'use-ability':
       return played.some(text => text.startsWith(`!${goal.card}:`));
     case 'shoo':

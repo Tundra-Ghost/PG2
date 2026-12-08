@@ -14,7 +14,7 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 
 ## Changing a card's rules
 
-1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed.
+1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed. Use the time you merge, never a later one: a future `since` makes old games and Story proofs without versions replay on the old rule first. A test fails if one is in the future.
 2. Keep the old rule in the card behind `rulesVersion(state, ID) < <new version>`. Keep it as small as possible: the old numbers and the old move pool, nothing else.
 3. Add a test that a game played under the old version replays with its record, and fails under today's rules (see `replay/rulesVersions.test.ts`).
 4. Old rules are never offered in new games. They exist only so old games play back.
@@ -37,3 +37,5 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Rubber Banding (MOD-B018) | 2 | 8 Dec 2026 | The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner's pieces free to take when it would not be if the move stood; that lag is then skipped. |
 | Moneyball (MOD-E008) | 2 | 8 Dec 2026 | At most 2 drops a game. After the second drop, no more Mercenary Tokens. |
 | Did I Do That? (MOD-C003) | 2 | 8 Dec 2026 | The rook move lands only on an empty square: it can no longer capture. |
+| Equivalent Exchange (MOD-E004) | 2 | 8 Dec 2026 | The Chancellor's knight move lands only on an empty square: it never captures or gives check. Under fog it jumps only to squares it can see. Its rook moves capture as before. |
+| Bullet Time (MOD-C016) | 2 | 8 Dec 2026 | 1 use a game (was 2). The Slow Motion Trinket still adds one. Story boss grants (Second Hand) have no use limit, as before. |
