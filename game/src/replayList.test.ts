@@ -39,7 +39,7 @@ describe('replayRow', () => {
     expect(replayRow(record({ winner: 'white' }), NOW).result).toBe('Lost');
     expect(replayRow(record({ winner: 'draw', status: 'draw' }), NOW).result).toBe('Draw');
     const local = replayRow(record({ kind: 'local', seat: null }), NOW);
-    expect(local).toMatchObject({ title: 'Ada vs Bo', result: 'Bo won', shareable: false });
+    expect(local).toMatchObject({ title: 'Ada vs Bo', result: 'Bo won', shareable: true });
     expect(replayRow(record({ modifiers: { white: [], black: [] } }), NOW).modifiers).toBeNull();
   });
 

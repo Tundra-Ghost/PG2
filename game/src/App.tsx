@@ -138,6 +138,7 @@ import {
 } from './savedBotGames';
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
+import { recordIdForLink } from './replayLinks';
 import { discordShareNote, shareToDiscord } from './discordShare';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
@@ -985,7 +986,9 @@ export default function App() {
   // A shared link: this device's copy keeps your seat; otherwise fetch it from the server.
   useEffect(() => {
     if (!OPENED_REPLAY_ID) return;
-    const local = findReplay(OPENED_REPLAY_ID);
+    // The sharer's own link: their copy (kept under its own id) keeps their seat.
+    const ownId = recordIdForLink(OPENED_REPLAY_ID);
+    const local = findReplay(OPENED_REPLAY_ID) ?? (ownId ? findReplay(ownId) : null);
     if (local) {
       setReplayOpen(local);
       setSharedStatus(null);

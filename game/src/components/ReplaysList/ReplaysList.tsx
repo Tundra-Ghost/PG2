@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
-import { groupReplays, replayRow, runMatchTitle, shareReplay, type ReplayRunGroup } from '../../replayList';
+import { groupReplays, replayRow, runMatchTitle, shareNote, shareReplay, type ReplayRunGroup } from '../../replayList';
 import { MAX_PINS, keptWithoutPin, pinReplay, readPins } from '../../replays';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import own from './ReplaysList.module.css';
@@ -35,10 +35,17 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
   };
   const pinning: PinProps = { pins, onPin: pin };
 
+  /** The game whose link is being made (a bot game is sent to the server first). */
+  const [sharingId, setSharingId] = useState<string | null>(null);
   const share = async (record: MatchRecord) => {
+    if (sharingId) return;
     playClick();
-    const done = await shareReplay(record);
-    setNotice(done === 'copied' ? 'Link copied. Anyone with it can watch this game.' : done === 'shared' ? '' : 'Could not share the link on this device.');
+    setSharingId(record.id);
+    try {
+      setNotice(shareNote(await shareReplay(record)));
+    } finally {
+      setSharingId(null);
+    }
   };
 
   return (
@@ -68,7 +75,7 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
               entry.t === 'run' ? (
                 <RunGroup key={entry.run.runId} run={entry.run} onOpen={onOpen} onRemove={remove} {...pinning} />
               ) : (
-                <MatchRow key={entry.record.id} record={entry.record} onOpen={onOpen} onRemove={onRemove} onShare={share} {...pinning} />
+                <MatchRow key={entry.record.id} record={entry.record} onOpen={onOpen} onRemove={onRemove} onShare={share} sharing={sharingId === entry.record.id} {...pinning} />
               ),
             )}
           </ul>
@@ -89,12 +96,14 @@ interface MatchRowProps extends PinProps {
   onOpen: (record: MatchRecord) => void;
   onRemove: (id: string) => void;
   onShare?: (record: MatchRecord) => void;
+  /** This row's link is being made. */
+  sharing?: boolean;
   /** Overrides the row title: a run's matches show their floor. */
   title?: string;
 }
 
 /** One finished game: watch it, share it (online) or remove it. */
-function MatchRow({ record, onOpen, onRemove, onShare, title, pins, onPin }: MatchRowProps) {
+function MatchRow({ record, onOpen, onRemove, onShare, sharing = false, title, pins, onPin }: MatchRowProps) {
   const row = replayRow(record);
   const name = title ?? row.title;
   const pinned = pins.includes(record.id);
@@ -121,8 +130,8 @@ function MatchRow({ record, onOpen, onRemove, onShare, title, pins, onPin }: Mat
       </button>
       <span className={own.actions}>
         {row.shareable && onShare && (
-          <button type="button" className={own.action} onClick={() => onShare(record)} aria-label={`Share the replay of ${name}`}>
-            Share
+          <button type="button" className={own.action} disabled={sharing} onClick={() => onShare(record)} aria-label={`Share the replay of ${name}`}>
+            {sharing ? 'Sharing...' : 'Share'}
           </button>
         )}
         <button type="button" className={own.action} aria-pressed={pinned} onClick={() => onPin(record.id, !pinned)} aria-label={`Pin the replay of ${name}`}>
