@@ -131,7 +131,7 @@ export const invisibilityCloakDef: ModifierDefinition = {
       const quirk = quirkOf(next, ID, color);
       const two = quirk === CLOAK_QUIRKS.twoCloaks;
       const tailor = quirk === CLOAK_QUIRKS.tailorsChoice;
-      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5, Tailor's Choice: 8. Trinkets and Quirks share one clamp.
+      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5, Tailor's Choice: 7. Trinkets and Quirks share one clamp.
       const rounds = (two || tailor ? quirkValue(quirk!, 'rounds') : CLOAK_PLIES / 2) + trinketDelta(next, color, ID, 'cloakRounds');
       const count = two ? quirkValue(quirk, 'pieces') : 1;
       const options: TailorOption[] | undefined = tailor ? candidates.map(p => ({ pieceId: p.id, square: p.square })) : undefined;

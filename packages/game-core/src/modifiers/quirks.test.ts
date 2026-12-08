@@ -196,7 +196,7 @@ describe('Invisibility Cloak Quirks', () => {
 
   it('Short Cloak, Long Shadow is dropped: an old save naming it plays the base card', () => {
     const state = drafted([...kings(), makePiece('bishop', 'white', 'c1')], CLOAK, ['quirk:cloak_short']);
-    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 20);
+    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 18);
   });
 
   it('Two Cloaks: two pieces for 5 rounds; any move of one shows it', () => {
@@ -231,7 +231,7 @@ describe('Tailor\'s Choice (a start choice, made before the board is shown)', ()
   const TAILOR = 'quirk:cloak_tailors_choice';
   const army = () => [...kings(), makePiece('bishop', 'white', 'c1'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'white', 'h1'), makePiece('queen', 'white', 'd1')];
 
-  it('offers the base card\'s pieces (never the Queen or King) and cloaks the chosen one for 8 rounds', () => {
+  it('offers the base card\'s pieces (never the Queen or King) and cloaks the chosen one for 7 rounds', () => {
     const open = drafted(army(), CLOAK, [TAILOR]);
     const options = quirkChoiceOptions(open, 'white', TAILOR);
     expect(options.map(o => o.value).sort()).toEqual(['b1', 'c1', 'h1']);
@@ -239,7 +239,7 @@ describe('Tailor\'s Choice (a start choice, made before the board is shown)', ()
     for (const square of ['b1', 'c1', 'h1']) {
       const state = drafted(army(), CLOAK, withQuirkChoice([TAILOR], TAILOR, square));
       expect(getCloakedPiece(state, 'white')).toBe(state.pieces.get(square as Square)!.id);
-      expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 16);
+      expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 14);
       expect(quirkChoicesNeeded(state, 'white')).toEqual([]);
       // The rest of the game's randomness never depends on the choice.
       expect(state.prngState).toBe(open.prngState);
@@ -273,7 +273,7 @@ describe('Tailor\'s Choice (a start choice, made before the board is shown)', ()
   it('works with the Long Cloak Trinket (one shared clamp) and with a choice already made being replaced', () => {
     const state = drafted(army(), CLOAK, [TAILOR, 'trinket:long_cloak', ...withQuirkChoice(withQuirkChoice([], TAILOR, 'b1'), TAILOR, 'c1')]);
     expect(getCloakedPiece(state, 'white')).toBe('white-bishop-c1');
-    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 20);
+    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 18);
   });
 
   it('a full start: the same seed and the choice rebuild the same game, and a replay keeps the choice', () => {

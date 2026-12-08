@@ -12,7 +12,7 @@ describe('the Tailor\'s Choice pick step', () => {
   it('says what the Quirk does in simple words', () => {
     const text = quirkChoiceText('quirk:cloak_tailors_choice');
     expect(text.title).toBe('Tailor\'s Choice');
-    expect(text.prompt).toContain('8 rounds');
+    expect(text.prompt).toContain('7 rounds');
     expect(text.prompt).not.toMatch(/—/);
   });
 });

@@ -208,7 +208,7 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 
 | Quirk | Effect | Trade |
 |---|---|---|
-| Tailor's Choice | You pick the cloaked piece at match start, from the same pieces the base card may pick (usually knights, bishops and rooks; never the King). | The cloak lasts 8 rounds. |
+| Tailor's Choice | You pick the cloaked piece at match start, from the same pieces the base card may pick (usually knights, bishops and rooks; never the King). | The cloak lasts 7 rounds (was 8; changed 8 Dec for balance). |
 | ~~Short Cloak, Long Shadow~~ | Dropped by the owner (4 Dec): its trade gave the cloak away under fog. | |
 | Two Cloaks | Two pieces are cloaked. | Each lasts 5 rounds, and the cloak breaks on any move, not only captures or checks. |
 
@@ -407,7 +407,7 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - *Flag It:* ranks 3 to 6, not a void tile, and no piece the flagger can see (a cloaked or fogged piece does not block it). It uses the move, but an unused flag never counts as a legal move for stalemate. The feed line has no square list, so redaction never blanks it.
 - *Tailor's Choice:* built with a pick step at the end of the draft, before the board is shown (owner's call), so it never hides a piece the opponent has already seen (rule 2.2). See "Start choices" below.
 - *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. The targets come from the board the owner sees. Free; both players see it in the feed.
-- *Balance (rechecked 8 Dec):* the harness now has a bot that uses Flag It, Carrier Pigeon and Tailor's Choice (`balance/quirkBot.ts`). Over 320 games each: Flag It 53% (+5), Carrier Pigeon at every 8 rounds 50% (+5), Tailor's Choice 59% (+5). All in band. Tailor's Choice is the one to watch: a 7-round cloak is suggested to the manager. See the balance report, "Curses that spend their points, and Quirk choices".
+- *Balance (rechecked 8 Dec):* the harness now has a bot that uses Flag It, Carrier Pigeon and Tailor's Choice (`balance/quirkBot.ts`). Over 320 games each: Flag It 53% (+5), Carrier Pigeon at every 8 rounds 50% (+5), Tailor's Choice 59% (+5). All in band. Tailor's Choice was the one to watch: its cloak now lasts 7 rounds (manager's OK, 8 Dec). See the balance report, "Curses that spend their points, and Quirk choices".
 
 **Dropped by the owner (4 Dec):** Short Cloak, Long Shadow. The rules-keeper found its log trade gave the cloak away under fog and hid nothing without fog. It is removed from the data and the code. Two Cloaks is the Cloak's only playable Quirk for now.
 
