@@ -89,6 +89,12 @@ export interface LookOptions {
 
 /** One board's look: what Board3D keeps for as long as that board is mounted. */
 export interface Look {
+  /**
+   * True when this look draws the tall things itself (walls, hedges, open vents, the statue's
+   * plinth, square counters): only then does the flat picture leave them out (BoardScene.setStandUp),
+   * so a wall or hedge is never missing from the board.
+   */
+  standsUp: boolean;
   /** Whenever the squares change (a move, a card event, a flip). */
   updateTall(views: SquareView[]): void;
   /** On unmount: frees everything buildLook made for this board. */
@@ -102,6 +108,7 @@ export interface Look {
 export function buildLook(scene: THREE.Scene, options: LookOptions): Look {
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
   return {
+    standsUp: false,
     updateTall: () => undefined,
     dispose: disposeFrame,
   };

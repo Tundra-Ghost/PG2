@@ -168,7 +168,6 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene: flatScene,
     });
     sceneRef.current = flatScene;
-    flatScene.setStandUp(true);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -192,6 +191,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     // The wooden frame and the table under the squares (look3d.ts).
     const look = buildLook(scene, { files, ranks });
     lookRef.current = look;
+    // Tall things leave the flat picture only once the look stands them up itself.
+    flatScene.setStandUp(look.standsUp);
     look.updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
