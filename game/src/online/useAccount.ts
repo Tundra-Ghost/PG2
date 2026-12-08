@@ -197,8 +197,9 @@ export function useAccount(
   const startThenReady = useCallback(
     async (next: Account) => {
       let reloading = false;
-      // Settles when the account is set (or the start failed or chose to reload). The reset check
-      // before it gives up on its own when the server cannot be woken (apiCall), so this always ends.
+      // Settles when the account is set (or the start failed or chose to reload). It waits only for
+      // the reset check, which gives up when the server cannot be woken (apiCall, about a minute);
+      // a request the network itself stalls waits for the browser's own timeout, as currentAccount does.
       // No shorter limit: running on as a guest meanwhile would let the sign-out effects swap the saves.
       await new Promise<void>(resolve => {
         start(next, resolve).then(

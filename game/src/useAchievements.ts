@@ -113,6 +113,8 @@ export function useAchievements(
     let stale = false;
     const mine = ownerRef.current === null || ownerRef.current === username;
     ownerRef.current = username;
+    // Loaded again only once this sign-in's answer is here (signing back in to the same account too).
+    setLoadedFor(null);
     const request = mine ? mergeAchievements(progressRef.current) : fetchAchievements();
     request
       .then(saved => {
@@ -141,17 +143,26 @@ export function useAchievements(
       if (!signedInRef.current) return commit(recordLocalGame(progressRef.current, facts).progress);
       // The server's answer is the account's progress. If it can't be reached,
       // the game counts here and goes up with the next merge.
+      const owner = ownerRef.current;
       sendAchievementGame(facts)
-        .then(saved => adoptServer(saved))
-        .catch(() => commit(recordLocalGame(progressRef.current, facts).progress));
+        .then(saved => {
+          // Signed out or switched account meanwhile: this answer is not for the current copy.
+          if (ownerRef.current === owner) adoptServer(saved);
+        })
+        .catch(() => {
+          if (ownerRef.current === owner) commit(recordLocalGame(progressRef.current, facts).progress);
+        });
     },
     [commit, adoptServer],
   );
 
   const refresh = useCallback(() => {
     if (!signedInRef.current) return;
+    const owner = ownerRef.current;
     fetchAchievements()
-      .then(saved => adoptServer(saved))
+      .then(saved => {
+        if (ownerRef.current === owner) adoptServer(saved);
+      })
       .catch(() => {});
   }, [adoptServer]);
 

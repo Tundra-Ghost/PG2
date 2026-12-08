@@ -160,6 +160,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     let stale = false;
     const mine = ownerRef.current === null || ownerRef.current === username;
     ownerRef.current = username;
+    // Loaded again only once this sign-in's answer is here (signing back in to the same account too).
+    setLoadedFor(null);
     // Another account's copy must not be written or sent under this one.
     if (!mine) commit(emptyProgression());
     const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
