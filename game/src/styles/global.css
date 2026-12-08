@@ -151,3 +151,7 @@ body.reduce-motion *::after {
   font-family: var(--font-body);
   color: var(--ui-parchment);
 }
+
+/* A heading focused when its screen opens shows no ring until the player has used the keyboard
+   (main.tsx sets data-keyboard on a key press). */
+:root:not([data-keyboard]) [tabindex="-1"]:focus-visible { outline: none; }
