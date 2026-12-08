@@ -31,6 +31,12 @@ const KNIGHT_JUMP_DISTANCE = 2;
 function leaps(state: GameState, piece: Piece, from: Square, to: Square): boolean {
   if (!LEAPERS.has(piece.type)) return false;
   if (piece.type !== 'grasshopper' || rulesVersion(state, MODIFIER_IDS.hopscotch) < 2) return true;
+  const df0 = Math.abs(to.charCodeAt(0) - from.charCodeAt(0));
+  const dr0 = Math.abs(Number(to[1]) - Number(from[1]));
+  // Its rook moves are straight, so a diagonal move is always a hop.
+  if (df0 !== 0 && dr0 !== 0) return true;
+  // Straight: a hop has a piece in between. In onPostMove the hopped piece is normally still there,
+  // since a hop never captures it. A card that removes it first would make the hop read as a slide.
   const df = Math.sign(to.charCodeAt(0) - from.charCodeAt(0));
   const dr = Math.sign(Number(to[1]) - Number(from[1]));
   for (const sq of lineSquares(state, from, df, dr)) {

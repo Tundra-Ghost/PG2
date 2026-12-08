@@ -4,7 +4,7 @@ import '../src/modifiers/index';
 import type { Color, GameState } from '../src/engine/types';
 import { chessEngine } from '../src/engine/ChessEngine';
 import { botSlipMove, getPigeonBotMove, listBotMoves } from '../src/engine/bot';
-import { PIECE_VALUE } from '../src/engine/pieceValue';
+import { BOT_VALUE_OVERRIDES } from '../src/engine/pieceValue';
 import { seededRandom } from '../src/engine/prng';
 import { MODIFIER_IDS as M } from '../src/modifiers/ids';
 import { startReplayState } from '../src/replay/replay';
@@ -118,13 +118,13 @@ interface RuleLog { rule: string; start: number; end: number; swing: number }
         if (move) slips++;
       } else {
         move = color === 'black' ? botSlipMove(state, color, wrenSlip) : null;
-        // BOSS_VIKTOR_GH: the Grasshopper's value (centipawns) in Viktor's search only. Wren keeps the shared table.
-        const ghBase = PIECE_VALUE.grasshopper;
-        if (color === 'white' && env.BOSS_VIKTOR_GH) PIECE_VALUE.grasshopper = Number(env.BOSS_VIKTOR_GH);
+        // BOSS_VIKTOR_GH: the Grasshopper's bot value (centipawns) in Viktor's search only. Wren keeps the shared value; rules tables are untouched.
+        const ghBase = BOT_VALUE_OVERRIDES.grasshopper;
+        if (color === 'white' && env.BOSS_VIKTOR_GH) BOT_VALUE_OVERRIDES.grasshopper = Number(env.BOSS_VIKTOR_GH);
         try {
           move ??= getPigeonBotMove(state, color, { depth: color === 'white' ? viktorDepth : wrenDepth, timeBudgetMs: Infinity });
         } finally {
-          PIECE_VALUE.grasshopper = ghBase;
+          BOT_VALUE_OVERRIDES.grasshopper = ghBase;
         }
       }
       if (trace && move && color === 'white') {

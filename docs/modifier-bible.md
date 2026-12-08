@@ -1435,7 +1435,7 @@ One of your rooks becomes a Grasshopper. It still moves like a rook. It can also
 - Ruling: it gives check both ways, by a rook line or by a hop.
 - Changed (2026-12-08, manager decision): it keeps its rook moves. Before, it could only hop and could not move with nothing to hop over. Rules version 2; games played before replay with the hop-only Grasshopper.
 - Built: one random rook becomes the Grasshopper (seeded). That side loses castling on the Grasshopper side. Ghost rooks are never picked.
-- Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm) and cannot push the Statue.
+- Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm). Under rules v1 it could not push the Statue; under v2 it pushes it straight like a rook.
 - Built: a hop that leaves your King in check is illegal (Core rule 2).
 - Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Its rook moves follow fog like any rook's. Check and threats still use the real board.
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.

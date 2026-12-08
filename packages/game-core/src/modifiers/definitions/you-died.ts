@@ -1,11 +1,8 @@
 import type { ModifierDefinition } from '../types';
-import type { Color, GameState, Move, Piece, Square } from '../../engine/types';
+import type { Color, GameState, Move, Square } from '../../engine/types';
 import { appendGameEvent, buildMove, cloneState, getValidPromotionTypes, isPromotionMove } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isSquareAttacked, pieceAttackSquares } from '../../engine/moveGenerator';
 import { pieceValue } from '../../engine/pieceValue';
-
-/** Piece values as YOU DIED v2 shipped with them. The Grasshopper keeps its old 250, so YOU DIED games replay the same after the bot's value changed. */
-const youDiedValue = (piece: Piece): number => (piece.type === 'grasshopper' ? 250 : pieceValue(piece));
 import { statuePushTarget } from '../../engine/statue';
 import { checkableKings, isFrozen } from '../../engine/team';
 import { withoutHiddenPieces } from '../../engine/visibility';
@@ -72,7 +69,7 @@ export function leavesPieceHanging(state: GameState, move: Move): boolean {
     for (const sq of pieceAttackSquares(next, enemy)) {
       const target = next.pieces.get(sq);
       if (!target || target.color !== me || target.isGhost || royal.has(target.id)) continue;
-      if (enemy.type !== 'king' && youDiedValue(enemy) < youDiedValue(target)) return true;
+      if (enemy.type !== 'king' && pieceValue(enemy) < pieceValue(target)) return true;
       // Defended? Play the capture and see if the mover can take back.
       const probe = cloneState(next);
       probe.pieces.delete(enemy.square);

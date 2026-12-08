@@ -9,6 +9,7 @@ import './index';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 import { statuePushTarget } from '../engine/statue';
+import { botPieceValue, pieceValue } from '../engine/pieceValue';
 import { cordycepticSpreadDef, getInfectedReach } from './definitions/cordyceptic-spread';
 import { thisIsMySwampDef } from './definitions/this-is-my-swamp';
 
@@ -256,4 +257,12 @@ describe('MOD-E012 Hopscotch (The Grasshopper)', () => {
     expect(statuePushTarget(statue, 'e3', 'e4')).toBe('e5');
     expect(statuePushTarget({ ...statue, rules: V1 }, 'e3', 'e4')).toBeNull();
   });
+  it('rules tables keep the Grasshopper at 250; only the bots value it as a rook', () => {
+    // Cards and Story house rules read pieceValue, so old games and Story proofs replay the same.
+    const hopper = makePiece('grasshopper', 'white', 'a1');
+    expect(pieceValue(hopper)).toBe(250);
+    expect(botPieceValue(hopper)).toBe(550);
+    expect(botPieceValue(makePiece('rook', 'white', 'h1'))).toBe(pieceValue(makePiece('rook', 'white', 'h1')));
+  });
+
 });
