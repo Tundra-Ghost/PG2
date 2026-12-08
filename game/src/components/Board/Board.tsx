@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
@@ -26,6 +26,7 @@ import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifi
 import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
+import { firstFocus, nextFocus } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -817,6 +818,37 @@ export default function Board({
   const handleScene = useCallback((scene: BoardScene | null) => {
     sceneRef.current = scene;
   }, []);
+  // Keyboard play (keyboard.ts): one square is the tab stop, the arrows move it.
+  const [focusSquare, setFocusSquare] = useState<Square | null>(null);
+  const tabStop = focusSquare && squareViews.some(v => v.square === focusSquare) ? focusSquare : firstFocus(squareViews, controlColor ?? state.turn, fileOrder, rankOrder);
+  const focusOn = (square: Square) => {
+    setFocusSquare(square);
+    boardRef.current?.querySelector<HTMLElement>(`[data-square="${square}"]`)?.focus();
+  };
+  const handleBoardKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (readOnly || event.altKey || event.ctrlKey || event.metaKey) return;
+    const from = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined;
+    if (!from) return;
+    const next = nextFocus(from, event.key, fileOrder, rankOrder);
+    if (next) {
+      event.preventDefault();
+      focusOn(next);
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      // The same as a tap: pick up, move, capture, or use an armed ability.
+      event.preventDefault();
+      handleSquareClick(from);
+      return;
+    }
+    if (event.key === 'Escape' && !choosing && (selected || legalMoves.length > 0)) {
+      // A Quirk choice has its own Escape (cancelQuirk); this drops a picked-up piece.
+      event.preventDefault();
+      setSelected(null);
+      setLegalMoves([]);
+      setFakeMoves([]);
+    }
+  };
   const suppressClickUntil = useRef(0);
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
@@ -1003,6 +1035,14 @@ export default function Board({
             data-board-grid
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
+            onKeyDown={handleBoardKeyDown}
+            // A tap focuses its square too: the arrows then go on from there.
+            onFocus={event => {
+              const square = (event.target as HTMLElement).dataset?.square as Square | undefined;
+              if (square && square !== focusSquare) setFocusSquare(square);
+            }}
+            role={readOnly ? undefined : 'group'}
+            aria-label={readOnly ? undefined : 'Board. Arrow keys move between squares, Enter or Space picks up or moves, Escape puts back.'}
           >
             {notice && (
               <div key={notice} className={styles.notice} role="status">{notice}</div>
@@ -1030,6 +1070,7 @@ export default function Board({
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
                 readOnly={readOnly}
                 grab={canDragFrom(view.square)}
+                tabStop={view.square === tabStop}
                 onClick={handleSquareClick}
               />
             ))}
