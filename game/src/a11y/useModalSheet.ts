@@ -1,0 +1,106 @@
+import { useEffect, useRef } from 'react';
+
+/** Everything Tab can reach inside a sheet. */
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+export function focusableIn(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[hidden], [inert]') && el.getClientRects().length > 0);
+}
+
+/**
+ * Keeps Tab inside `container`: from the last item it wraps to the first, and Shift+Tab
+ * from the first wraps to the last. Focus outside the sheet comes back to its first item.
+ * Returns true when it handled the key.
+ */
+export function trapTab(event: KeyboardEvent, container: HTMLElement): boolean {
+  if (event.key !== 'Tab') return false;
+  const items = focusableIn(container);
+  if (items.length === 0) {
+    event.preventDefault();
+    return true;
+  }
+  const first = items[0]!;
+  const last = items[items.length - 1]!;
+  const active = document.activeElement;
+  if (!container.contains(active)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  } else if (event.shiftKey && (active === first || active === container)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+  return true;
+}
+
+/** Where focus lands when a sheet opens: a [data-autofocus] item, its heading, its first item, or the sheet. */
+function initialTarget(sheet: HTMLElement): HTMLElement {
+  const marked = sheet.querySelector<HTMLElement>('[data-autofocus]');
+  if (marked) return marked;
+  const labelledBy = sheet.getAttribute('aria-labelledby');
+  const heading = labelledBy ? document.getElementById(labelledBy) : null;
+  if (heading && sheet.contains(heading)) {
+    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+    return heading;
+  }
+  return focusableIn(sheet)[0] ?? sheet;
+}
+
+export interface ModalSheetOptions {
+  /** Escape closes the sheet (default true). A sheet that must be answered turns this off. */
+  escape?: boolean;
+  /** Focus moves into the sheet when it opens (default true). */
+  focus?: boolean;
+  /** Focus goes back to what opened the sheet when it closes (default true). */
+  restore?: boolean;
+}
+
+/**
+ * Keyboard and screen-reader behaviour for an aria-modal sheet (#893). Put the returned ref on
+ * the element with role="dialog". While `open`:
+ * - focus moves into the sheet (its heading, or its first button);
+ * - Escape calls `onClose`;
+ * - Tab stays inside the sheet;
+ * and when it closes, focus returns to the element that had it before.
+ * The backdrop click stays with each sheet, as before.
+ */
+export function useModalSheet<T extends HTMLElement = HTMLDivElement>(open: boolean, onClose: () => void, options: ModalSheetOptions = {}) {
+  const ref = useRef<T>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const { escape = true, focus = true, restore = true } = options;
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const sheet = ref.current;
+    if (sheet && focus) {
+      if (sheet === initialTarget(sheet) && !sheet.hasAttribute('tabindex')) sheet.setAttribute('tabindex', '-1');
+      initialTarget(sheet).focus({ preventScroll: true });
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !ref.current) return;
+      if (event.key === 'Escape' && escape) {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      trapTab(event, ref.current);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      // Back to the card or button that opened the sheet, if it is still on the page.
+      if (restore && opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [open, escape, focus, restore]);
+  return ref;
+}

@@ -1,3 +1,4 @@
+import { trapTab } from '../../a11y/useModalSheet';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
@@ -128,6 +129,8 @@ export default function ParkMenu(props: ParkMenuProps) {
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') window.history.back();
+      // Tab stays inside the sheet while it is open (#893).
+      else if (sheetRef.current) trapTab(e, sheetRef.current);
     };
     window.addEventListener('popstate', onPop);
     window.addEventListener('keydown', esc);

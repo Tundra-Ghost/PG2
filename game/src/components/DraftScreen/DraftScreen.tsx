@@ -1,3 +1,4 @@
+import { useModalSheet } from '../../a11y/useModalSheet';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import {
@@ -430,6 +431,9 @@ export default function DraftScreen({
   /** Phones: the draft sheet, open on one side's tab. */
   const [summaryOpen, setSummaryOpen] = useState<null | 'you' | 'them' | 'partner'>(null);
   const detailCard = detailId ? ALL_MODIFIERS.find(card => card.id === detailId) ?? null : null;
+  // Keyboard (#893): focus moves into each sheet, Escape closes it, Tab stays inside, and focus returns to what opened it.
+  const summarySheet = useModalSheet(summaryOpen !== null, () => setSummaryOpen(null));
+  const detailSheet = useModalSheet(detailCard !== null, () => setDetailId(null));
   /** Who picks now when it is not you: the opponent, or in 2v1 the bot or your friend. */
   const pickerName = team?.pickerName ?? opponentName;
   const turnLabel = practice
@@ -990,7 +994,7 @@ export default function DraftScreen({
 
       {summaryOpen && (
         <div className={styles.sheetBackdrop} onClick={() => setSummaryOpen(null)}>
-          <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Draft summary" onClick={e => e.stopPropagation()}>
+          <div ref={summarySheet} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Draft summary" onClick={e => e.stopPropagation()}>
             <div className={styles.sheetGrip} aria-hidden="true" />
             <div className={styles.sheetTabs} role="group" aria-label="Whose draft">
               {(team ? (['you', 'partner', 'them'] as const) : (['you', 'them'] as const)).map(tab => (
@@ -1018,6 +1022,7 @@ export default function DraftScreen({
       {detailCard && (
         <div className={styles.sheetBackdrop} onClick={() => setDetailId(null)}>
           <div
+            ref={detailSheet}
             className={`${styles.sheet} ${styles.detail}`}
             style={{ '--cat': CATEGORY_COLORS[detailCard.category] } as CSSProperties}
             role="dialog"
