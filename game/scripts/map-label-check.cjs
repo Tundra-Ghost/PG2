@@ -57,6 +57,9 @@ function brokenWords(minPx) {
 
 const MAP = 'ol[aria-label="Tower floors, top first"]';
 
+/** What went wrong while the current map loaded (failed requests, error responses, console errors). */
+const trouble = [];
+
 /** Fails after `ms` instead of waiting forever (a page stuck mid-navigation never answers). */
 function within(ms, promise, what) {
   let timer;
@@ -72,20 +75,27 @@ function within(ms, promise, what) {
  * the map, or anything at all on it, is a failure, never a retry.
  */
 async function openMap(page, jump) {
+  trouble.length = 0;
   for (let attempt = 1; ; attempt++) {
     let reason;
     try {
-      await page.goto(`${BASE}?story=${jump}`, { timeout: 15000 });
-      await page.waitForSelector(`${MAP} button`, { timeout: 15000 });
+      // Not the full load event: it also waits for every image and the web font stylesheet, which a
+      // cold dev server in CI can take past the limit on the long shop maps, though the map has drawn.
+      // The page's own script has run at DOMContentLoaded; settle() then waits for fonts and layout.
+      await page.goto(`${BASE}?story=${jump}`, { timeout: 30000, waitUntil: 'domcontentloaded' });
+      await page.waitForSelector(`${MAP} button`, { timeout: 30000 });
       return;
     } catch (error) {
       reason = String(error.message).split('\n')[0];
     }
     const shown = await within(3000, page.evaluate(() => document.body.innerText.slice(0, 200)), 'Reading the page').catch(() => null);
     // A crash shows the error screen (and is a page error too); only an empty page is the hiccup.
-    if (shown !== null && shown.trim() !== '') throw new Error(`${jump}: the map never showed (${reason}). Page text: ${JSON.stringify(shown)}`);
-    if (attempt >= 2) throw new Error(`${jump}: the page never finished loading, twice (${reason}).`);
-    console.log(`${jump}: the page never finished loading (${reason}); trying once more.`);
+    // What went wrong while loading: failed requests, error responses and console errors.
+    const seen = trouble.splice(0).slice(-12).join('\n  ');
+    const why = seen ? `\n  ${seen}` : '';
+    if (shown !== null && shown.trim() !== '') throw new Error(`${jump}: the map never showed (${reason}). Page text: ${JSON.stringify(shown)}${why}`);
+    if (attempt >= 2) throw new Error(`${jump}: the page never finished loading, twice (${reason}).${why}`);
+    console.log(`${jump}: the page never finished loading (${reason}); trying once more.${why}`);
   }
 }
 
@@ -127,13 +137,34 @@ async function settle(page, jump) {
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  // One context, so the Story save carries over; one fresh tab per load (see below).
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const problems = [];
-  // A page error is a failure, so no retry or random run can hide a crash.
   let current = '';
-  page.on('pageerror', error => problems.push(`${current}: page error: ${error.message}`));
+  /**
+   * A new tab for each load, with the last one closed first. In the dev server each Story page
+   * also preloads the board (Phaser) and the engine, and one tab kept that memory long after it
+   * moved on: about 50 MB more per load, near 1 GB by the 13th, where a slow CI machine stalled.
+   */
+  const freshPage = async old => {
+    if (old) await old.close();
+    const page = await context.newPage();
+    // For a page that does not load: what failed on the way (printed with the failure).
+    // A new page load cancels the last page's open requests (net::ERR_ABORTED): not this map's trouble.
+    page.on('requestfailed', request => {
+      const why = request.failure()?.errorText ?? '';
+      if (!why.includes('ERR_ABORTED')) trouble.push(`request failed: ${request.url().replace(BASE, '/')} (${why})`);
+    });
+    page.on('response', response => { if (response.status() >= 400) trouble.push(`HTTP ${response.status()}: ${response.url().replace(BASE, '/')}`); });
+    page.on('console', message => { if (message.type() === 'error') trouble.push(`console error: ${message.text().slice(0, 200)}`); });
+    // A page error is a failure, so no retry or random run can hide a crash.
+    page.on('pageerror', error => problems.push(`${current}: page error: ${error.message}`));
+    return page;
+  };
+  let page = null;
   for (const jump of JUMPS) {
     for (let load = 0; load < LOADS; load++) {
+      page = await freshPage(page);
       current = jump;
       await openMap(page, jump);
       await settle(page, jump);
