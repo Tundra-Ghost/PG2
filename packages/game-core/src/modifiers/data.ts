@@ -660,7 +660,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Every 12th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. A ping counter shows when the next lag is due.',
     flavor: '"Viktor moved the bishop. The bishop moved back. Viktor blames his internet. Viktor does not have internet."',
     prototypeRules:
-      'Your 12th, 24th, 36th ... move lags: the piece moves, then snaps back to where it started, and the turn still passes. Captures, castling, promotions, abilities and moves made in check never lag; the lag waits for your next move that can. It never snaps back if that would leave your King in check or one of your pieces free to take (undefended, or attacked by a cheaper piece): the move stands and the lag waits for your next move. A piece moved or removed by another card on the way does not snap back. A ping counter under the board shows how many moves until the next lag.',
+      'Your 12th, 24th, 36th ... move lags: the piece moves, then snaps back to where it started, and the turn still passes. Captures, castling, promotions, abilities and moves made in check never lag; the lag waits for your next move that can. A snap that would leave your King in check does not happen; the lag waits. It never snaps back if that would leave one of your pieces free to take (undefended, or attacked by a cheaper piece): the move stands and that lag is skipped (the next one is still on the 24th, 36th ... move). A piece moved or removed by another card on the way does not snap back. A ping counter under the board shows how many moves until the next lag.',
   },
   {
     id: 'MOD-B019',

@@ -26,5 +26,5 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | YOU DIED (MOD-B001) | 2 | 4 Dec 2026 | The random move comes every 12th move (was every 7th) and never leaves a piece to be taken for free when it can avoid it. |
 | Vent Tiles (MOD-A003) | 2 | 6 Dec 2026 | A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps. |
 | Bandersnatch Protocol (MOD-A008) | 2 | 8 Dec 2026 | A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all. |
-| Rubber Banding (MOD-B018) | 2 | 8 Dec 2026 | The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner's pieces free to take; the lag then waits for the next move. |
+| Rubber Banding (MOD-B018) | 2 | 8 Dec 2026 | The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner's pieces free to take; that lag is then skipped. |
 | Moneyball (MOD-E008) | 2 | 8 Dec 2026 | At most 2 drops a game. After the second drop, no more Mercenary Tokens. |

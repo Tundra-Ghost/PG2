@@ -144,7 +144,7 @@ describe('MOD-B018 Rubber Banding', () => {
     }
   });
 
-  it('never snaps back into a piece left free to take: the move stands and the lag waits', () => {
+  it('never snaps back into a piece left free to take: the move stands and that lag is spent', () => {
     // The knight leaves c3, where the b4 pawn attacks it. Snapping back would hang it to a pawn.
     let state = start([...KINGS(), makePiece('knight', 'white', 'c3'), makePiece('pawn', 'black', 'b4'), makePiece('rook', 'white', 'h2')]);
     state = { ...state, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } };
@@ -152,16 +152,13 @@ describe('MOD-B018 Rubber Banding', () => {
     expect(state.pieces.get('e4')).toMatchObject({ type: 'knight', color: 'white' });
     expect(state.pieces.get('c3')).toBeUndefined();
     expect(state.eventHistory.some(e => e.modifierId === ID)).toBe(false);
-    expect(isLagDue(state, 'white')).toBe(true);
-    expect(movesUntilLag(state, 'white')).toBe(0);
-    // The next move with a safe snap lags.
+    expect(isLagDue(state, 'white')).toBe(false);
+    // The counter moves on to the 24th move: 11 more moves after this one.
+    expect(movesUntilLag(state, 'white')).toBe(LAG_EVERY - 1);
+    // So the 13th move is a normal move.
     state = chessEngine.applyMove(state, move('h8', 'g8', 'black'));
     state = chessEngine.applyMove(state, move('h2', 'h5', 'white'));
-    expect(state.pieces.get('h2')).toMatchObject({ type: 'rook', color: 'white' });
-    expect(state.pieces.get('h5')).toBeUndefined();
-    expect(isLagDue(state, 'white')).toBe(false);
-    // The waited lag was on move 13; the next is still the 24th, not 12 moves on.
-    expect(movesUntilLag(state, 'white')).toBe(2 * LAG_EVERY - 14);
+    expect(state.pieces.get('h5')).toMatchObject({ type: 'rook', color: 'white' });
   });
 
   it('counts any piece left free, not only the one that moved; a defended piece is not free', () => {
@@ -169,7 +166,7 @@ describe('MOD-B018 Rubber Banding', () => {
     const hanging = start([...KINGS(), makePiece('bishop', 'white', 'g5'), makePiece('rook', 'black', 'g8'), makePiece('rook', 'white', 'd1')]);
     const kept = chessEngine.applyMove({ ...hanging, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));
     expect(kept.pieces.get('d4')).toMatchObject({ type: 'rook' });
-    expect(isLagDue(kept, 'white')).toBe(true);
+    expect(isLagDue(kept, 'white')).toBe(false);
     // Defend it with a pawn on h4 and only a rook (dearer) attacks it: the snap happens.
     const defended = start([...KINGS(), makePiece('bishop', 'white', 'g5'), makePiece('pawn', 'white', 'h4'), makePiece('rook', 'black', 'g8'), makePiece('rook', 'white', 'd1')]);
     const snapped = chessEngine.applyMove({ ...defended, ownMoves: { white: LAG_EVERY - 1, black: LAG_EVERY - 1 } }, move('d1', 'd4', 'white'));

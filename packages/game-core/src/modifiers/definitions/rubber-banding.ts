@@ -65,9 +65,10 @@ function side(color: Color): string {
  * MOD-B018: every 12th move of the owner lags. The piece moves, then snaps
  * back to where it started; the turn still passes. Captures, castling,
  * promotions, abilities and moves made in check never lag: the lag waits for
- * the next move that can. A snap that would leave the owner's King in check,
- * or one of the owner's pieces free to take, does not happen either; the lag
- * waits the same way. Rules version 1: every 7th move, no free-piece check.
+ * the next move that can. A snap that would leave the owner's King in check
+ * does not happen either; the lag waits the same way. A snap that would leave
+ * one of the owner's pieces free to take does not happen, and that lag is
+ * spent. Rules version 1: every 7th move, no free-piece check.
  */
 export const rubberBandingDef: ModifierDefinition = {
   id: ID,
@@ -122,8 +123,12 @@ export const rubberBandingDef: ModifierDefinition = {
       halfMoveClock: pending.halfMoveClock + 1,
     };
     // Rules version 2: never snap into a position where one of the owner's pieces can be
-    // taken for free (YOU DIED's check). The move stands and the lag waits for the next move.
-    if (rulesVersion(state, ID) >= 2 && freePieceNow(snapped, color)) return next;
+    // taken for free (YOU DIED's check). The move stands and this lag is spent: the next one
+    // is on the next multiple of 12 (a waiting lag read 35% in the balance run, a spent one 41%).
+    if (rulesVersion(state, ID) >= 2 && freePieceNow(snapped, color)) {
+      next.modifierState = { ...next.modifierState, [ID]: { lagged: { ...mine.lagged, [color]: (mine.lagged?.[color] ?? 0) + 1 } } satisfies LagState };
+      return next;
+    }
     snapped.modifierState = { ...snapped.modifierState, [ID]: { lagged: { ...mine.lagged, [color]: (mine.lagged?.[color] ?? 0) + 1 } } satisfies LagState };
     // Named as the opponent sees it (Sus, Shell Game), so the feed never gives a disguise away.
     const shownAs = getShownType(state, piece, color === 'white' ? 'black' : 'white');

@@ -49,7 +49,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.rubberBanding,
     version: 2,
     since: '2026-12-08T18:00:00Z',
-    what: 'The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner\'s pieces free to take; the lag then waits for the next move.',
+    what: 'The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner\'s pieces free to take; that lag is then skipped.',
   },
   {
     card: MODIFIER_IDS.moneyball,
