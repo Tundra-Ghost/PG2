@@ -1,17 +1,19 @@
 import type { ModifierDefinition } from '../types';
-import type { Color, GameState, Square } from '../../engine/types';
+import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { cloneState, revealHiddenPieces } from '../../engine/gameLoop';
 import { isSquareAttacked } from '../../engine/moveGenerator';
 import { prngPickIndex } from '../../engine/prng';
 import { rulesVersion } from '../../engine/rulesVersions';
-import { getVisibleSquares, withoutHiddenPieces } from '../../engine/visibility';
+import { getVisibleSquares, shieldsOwnKing, withoutHiddenPieces } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor, affectsPiece, draftedFor } from '../owner';
 import { seatToMove } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.camouflage;
-/** A piece blends in after staying still for this many of its owner's moves. */
-export const CAMO_MOVES = 4;
+/** A piece blends in after staying still for this many of its owner's moves (rules version 2). */
+export const CAMO_MOVES = 6;
+/** The same under rules version 1 (old replays). */
+export const CAMO_MOVES_V1 = 4;
 
 interface Still {
   square: Square;
@@ -47,12 +49,17 @@ function candidates(state: GameState, color: Color, seat?: string | null) {
 export function getCamouflageCountdown(state: GameState, pieceId: string): number | null {
   const entry = camo(state)[pieceId];
   if (!entry) return null;
-  return Math.max(0, CAMO_MOVES - entry.count);
+  return Math.max(0, stillMoves(state) - entry.count);
 }
 
 /** True when this game plays the one-hidden-piece rules (version 2). */
 function oneAtATime(state: GameState): boolean {
   return rulesVersion(state, ID) >= 2;
+}
+
+/** Still moves a piece needs to blend in: 6 on version 2, 4 on version 1. */
+function stillMoves(state: GameState): number {
+  return oneAtATime(state) ? CAMO_MOVES : CAMO_MOVES_V1;
 }
 
 /** The board as `color` sees it: enemy pieces hidden from it or in its fog taken off. */
@@ -87,10 +94,10 @@ function revealAttacked(state: GameState): GameState {
 
 /**
  * Version 2, at the end of the owner's move: if none of `mine` is hidden, the
- * one that has stood still longest (at least 4 moves, and not under attack)
- * blends in. A tie is broken with the game's seeded generator.
+ * one that has stood still longest (at least 6 moves, not under attack, and
+ * not shielding its own King) blends in. A tie is broken with the game's seeded generator.
  */
-function blendOne(state: GameState, color: Color, mine: { id: string; square: Square }[]): GameState {
+function blendOne(state: GameState, color: Color, mine: Piece[]): GameState {
   const table = camo(state);
   if (mine.some(p => table[p.id]?.hidden)) return state;
   const still = mine.filter(p => {
@@ -99,7 +106,8 @@ function blendOne(state: GameState, color: Color, mine: { id: string; square: Sq
   });
   if (still.length === 0) return state;
   const view = ownerView(state, color);
-  const ready = still.filter(p => !underAttack(view, color, p.square));
+  // A piece shielding its own King never hides (engine/visibility.ts), so it must not take the one slot.
+  const ready = still.filter(p => !underAttack(view, color, p.square) && !shieldsOwnKing(state, p));
   if (ready.length === 0) return state;
   const best = Math.max(...ready.map(p => table[p.id].count));
   const tied = ready.filter(p => table[p.id].count === best).sort((a, b) => a.square.localeCompare(b.square));
@@ -121,8 +129,8 @@ function blendOne(state: GameState, color: Color, mine: { id: string; square: Sq
  * (engine/visibility.ts). Then it must stay still for 4 more moves.
  *
  * Rules version 2 (2026-12-08): only one of the owner's pieces is hidden at a
- * time, chosen at the end of the owner's move, and a hidden piece also shows
- * when an enemy piece attacks it. Version 1 (every still piece hides, attacks
+ * time, chosen at the end of the owner's move, after 6 still moves (was 4),
+ * and a hidden piece also shows when an enemy piece attacks it. Version 1 (every still piece hides, attacks
  * do not reveal) stays for old replays.
  */
 export const camouflageDef: ModifierDefinition = {
@@ -187,7 +195,7 @@ export const camouflageDef: ModifierDefinition = {
     const ids: string[] = [];
     for (const piece of state.pieces.values()) {
       const entry = table[piece.id];
-      if (!entry || entry.square !== piece.square || entry.count < CAMO_MOVES || !draftedFor(state, ID, piece)) continue;
+      if (!entry || entry.square !== piece.square || entry.count < stillMoves(state) || !draftedFor(state, ID, piece)) continue;
       if (one && !entry.hidden) continue;
       ids.push(piece.id);
     }

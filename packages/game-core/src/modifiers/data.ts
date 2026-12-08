@@ -1273,10 +1273,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     tier: 'A',
     scope: 'owned',
     description:
-      'One of your non-King pieces at a time can blend in: after it stays still for 4 of your moves, it turns invisible to your opponent. It reappears when it moves, gives check, is attacked, or is touched by an enemy move.',
+      'One of your non-King pieces at a time can blend in: after it stays still for 6 of your moves, it turns invisible to your opponent. It reappears when it moves, gives check, is attacked, or is touched by an enemy move.',
     flavor: '"The rook has been very still. The rook is part of the board now. The rook has achieved peace."',
     prototypeRules:
-      'Only one of your pieces (never the King) is hidden at a time. At the end of your move, if none is hidden, the one that has stood still longest (4 of your moves or more, and not under attack) turns invisible to your opponent. It shows again when it moves, gives check, is attacked by an enemy piece you can see, or an enemy move runs into it (that player moves again). Then it must stay still for 4 more moves, and the next still piece can blend in. A piece shielding your King from a line attack never hides. You see a ○ badge on it.',
+      'Only one of your pieces (never the King) is hidden at a time. At the end of your move, if none is hidden, the one that has stood still longest (6 of your moves or more, and not under attack) turns invisible to your opponent. It shows again when it moves, gives check, is attacked by an enemy piece you can see, or an enemy move runs into it (that player moves again). Then it must stay still for 6 more moves, and the next still piece can blend in. A piece shielding your King from a line attack never hides. You see a ○ badge on it.',
   },
   {
     id: 'MOD-D016',

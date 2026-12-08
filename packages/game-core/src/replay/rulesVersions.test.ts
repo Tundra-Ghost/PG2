@@ -23,6 +23,7 @@ import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, st
 import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 import { getHiddenPieceIds } from '../engine/visibility';
+import type { GameState } from '../engine/types';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
 const BEFORE = '2026-12-01T10:00:00.000Z';
@@ -187,6 +188,12 @@ describe('Camouflage rules version 2 (one hidden piece, attacks show it)', () =>
     let v1 = startReplayState('g', 77, [CAMO], [], {}, undefined, { [CAMO]: 1 });
     for (const action of actions.slice(0, 12)) v1 = applyReplayAction(v1, action)!;
     expect(getHiddenPieceIds(v1, 'black').size).toBeGreaterThan(1);
+    // Under today's rules the same actions do not play the same game: it fails, or hides fewer pieces along the way.
+    const today = replayFrames('g', 77, { white: [CAMO], black: [] }, actions, {}, undefined, currentRules([CAMO]));
+    const then = replayFrames('g', 77, { white: [CAMO], black: [] }, actions, {}, undefined, { [CAMO]: 1 })!;
+    const hiddenCounts = (frames: GameState[]) => frames.map(f => getHiddenPieceIds(f, 'black').size);
+    expect(today === null || JSON.stringify(hiddenCounts(today)) !== JSON.stringify(hiddenCounts(then))).toBe(true);
+    if (today) expect(Math.max(...hiddenCounts(today))).toBeLessThanOrEqual(1);
   });
 
   it('a game on today\'s rules never hides more than one White piece', () => {

@@ -16,7 +16,7 @@
 ## Change log
 
 **Hidden-piece cards (2026-12-08)**
-- Camouflage, rules version 2: only one of your pieces is hidden at a time, and a hidden piece also shows when an enemy piece you can see attacks it. At the end of your move, if none is hidden, the piece that has stood still longest (at least 4 of your moves, and not under attack) blends in; a tie is a seeded random pick. Cost stays 3. The full 1v1 sweep read 99%. Older replays keep version 1.
+- Camouflage, rules version 2: only one of your pieces is hidden at a time, a piece must stand still for 6 of your moves (was 4), and a hidden piece also shows when an enemy piece you can see attacks it. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King) blends in; a tie is a seeded random pick. Cost stays 3. The full 1v1 sweep read 99%. Older replays keep version 1.
 - Shell Game cost 3 to 5. No rule change. The full 1v1 sweep read 72%.
 - Rechecks (160 games): Camouflage 73% (was 99%), Shell Game 72% at cost 5 (was 72% at 3). Both still above 60%; next steps for the manager. Numbers: `docs/balance-report.md`, "Phase 1 rechecks".
 
@@ -1213,17 +1213,17 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 ### MOD-D015 · Camouflage
 *Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
-One of your non-King pieces at a time can blend in: after it stays still for 4 of your moves, it turns invisible to your opponent. It reappears when it moves, gives check, is attacked, or is touched by an enemy move.
+One of your non-King pieces at a time can blend in: after it stays still for 6 of your moves, it turns invisible to your opponent. It reappears when it moves, gives check, is attacked, or is touched by an enemy move.
 
 *The rook has been very still. The rook is part of the board now. The rook has achieved peace.*
 
 - Ruling: enemy moves still bump into hidden pieces, revealing them.
 - Skill: rewards patient, planned ambushes.
-- Built: uses the shared hidden-piece rules of Invisibility Cloak. Pawns count. A piece moved by any card counts as moved. After it shows (a move, a check, a bump, Big Beak, blocking a check on the enemy King, or the enemy having no move it can see) it must stay still for 4 more of your moves.
+- Built: uses the shared hidden-piece rules of Invisibility Cloak. Pawns count. A piece moved by any card counts as moved. After it shows (a move, a check, a bump, Big Beak, blocking a check on the enemy King, or the enemy having no move it can see) it must stay still for 6 more of your moves (4 under rules version 1).
 - Ruling: a piece that shields its own King from a line attack never hides (for both hiding cards), so the opponent never sees an open line with no check. The owner sees a ○ badge on hidden pieces.
-- Ruling (rules version 2): only one of your pieces is hidden at a time. At the end of your move, if none is hidden, the piece that has stood still longest (at least 4 of your moves) blends in; on a tie the game picks one with the seeded generator. The others keep counting and wait: when the hidden piece shows, the next one blends in at the end of your next move (or of the same move, when the hidden piece is the one you moved). In 2v1 each friend who drafted it has their own one piece.
-- Ruling (rules version 2): a hidden piece shows, with an event, when an enemy piece attacks its square (checked after every move and at every turn start), and a piece under attack does not blend in. Only enemy pieces the owner can see count, so a reveal never gives away a hidden or fogged enemy. Like any reveal, the piece must then stay still for 4 more of your moves. Since a slide that would run into a hidden piece already attacks it, bumps now come mostly from pawn pushes and castling paths.
-- Changed (2026-12-08): rules version 2 (balance). Before, every piece that stood still for 4 moves hid, and attacks did not show them; the full 1v1 sweep read 99%. Cost stays 3. Older replays and Story proofs play version 1 (`docs/replays.md`).
+- Ruling (rules version 2): only one of your pieces is hidden at a time. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King from a line attack) blends in; on a tie the game picks one with the seeded generator. The others keep counting and wait: when the hidden piece shows, the next one blends in at the end of your next move (or of the same move, when the hidden piece is the one you moved). In 2v1 each friend who drafted it has their own one piece.
+- Ruling (rules version 2): a hidden piece shows, with an event, when an enemy piece attacks its square (checked after every move and at every turn start), and a piece under attack does not blend in. Only enemy pieces the owner can see count, so a reveal never gives away a hidden or fogged enemy. Like any reveal, the piece must then stay still for 6 more of your moves. Since a slide that would run into a hidden piece already attacks it, bumps now come mostly from pawn pushes and castling paths.
+- Changed (2026-12-08): rules version 2 (balance). Before, every piece that stood still for 4 moves hid, and attacks did not show them; the full 1v1 sweep read 99%. Version 2 also needs 6 still moves (manager's decision after the first recheck read 73% with 4). Cost stays 3. Older replays and Story proofs play version 1 (`docs/replays.md`).
 - Conflict: Invisibility Cloak. Both hide your pieces, so one player may not draft both.
 
 ### MOD-D016 · Jump Scare

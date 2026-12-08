@@ -3423,7 +3423,7 @@
             }
           ],
           "lines": [
-            "Camouflage: one piece at a time that stays still for 4 of its owner's moves turns invisible to the other player. Never the King.",
+            "Camouflage: one piece at a time that stays still for 6 of its owner's moves turns invisible to the other player. Never the King.",
             "It shows when it moves, gives check, is attacked, or a move runs into it. Chick has a hidden piece. Push your d-pawn."
           ],
           "goalText": "Find the hidden piece with a bump.",
@@ -3449,13 +3449,13 @@
               "state": {
                 "@d5": {
                   "square": "d5",
-                  "count": 4,
+                  "count": 6,
                   "hidden": true
                 }
               }
             }
           },
-          "round": 5
+          "round": 7
         }
       ],
       "done": "That is Camouflage. Pieces that sit still can vanish."
