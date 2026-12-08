@@ -15,32 +15,52 @@ const OFFLINE = PRECACHE.length > 0;
 const scope = () => self.registration.scope;
 const shellUrl = () => new URL('./', scope()).href;
 
+/**
+ * The whole build is kept up front only on Wi-Fi or another unmetered link. On cellular, or
+ * with Data Saver on, files are kept as they are used, and the rest when the phone is next on
+ * Wi-Fi (the page asks, see src/offline.ts). Browsers that do not say what the link is
+ * (Safari, desktop) count as unmetered.
+ */
+function bulkAllowed() {
+  const link = self.navigator.connection;
+  if (!link) return true;
+  if (link.saveData) return false;
+  return link.type !== 'cellular';
+}
+
+/** Keeps the files not kept yet, 6 at a time. A failed file throws. */
+async function keep(paths) {
+  const cache = await caches.open(CACHE);
+  const urls = paths.map(path => new URL(path, scope()).href);
+  for (let i = 0; i < urls.length; i += 6) {
+    await Promise.all(
+      urls.slice(i, i + 6).map(async url => {
+        if (await cache.match(url)) return;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`sw: ${url} ${res.status}`);
+        await cache.put(url, res);
+      }),
+    );
+  }
+}
+
 self.addEventListener('install', event => {
   self.skipWaiting();
   if (!OFFLINE) return;
-  // Fetch what is not kept yet (hashed files never change).
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
       // A failed file fails the install, so the last worker (and the build it kept) stays in
       // charge: otherwise activate would drop files an older kept page still needs. The
       // browser tries the install again on a later visit.
       const shell = await fetch(shellUrl(), { cache: 'no-store' });
       if (!shell.ok) throw new Error(`sw: page ${shell.status}`);
-      await cache.put(shellUrl(), shell);
-      // Data Saver on: keep only the page; the rest is kept as it is used.
-      if (self.navigator.connection && self.navigator.connection.saveData) return;
-      const urls = PRECACHE.map(path => new URL(path, scope()).href);
-      for (let i = 0; i < urls.length; i += 6) {
-        await Promise.all(
-          urls.slice(i, i + 6).map(async url => {
-            if (await cache.match(url)) return;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`sw: ${url} ${res.status}`);
-            await cache.put(url, res);
-          }),
-        );
-      }
+      const html = await shell.clone().text();
+      await (await caches.open(CACHE)).put(shellUrl(), shell);
+      // Always the files the page itself loads (main script, styles, preloads), so the kept
+      // page opens offline even when nothing else is kept yet.
+      const own = PRECACHE.filter(path => html.includes(`./${path}`) || html.includes(`"${path}"`));
+      await keep(own);
+      if (bulkAllowed()) await keep(PRECACHE);
     })(),
   );
 });
@@ -149,6 +169,11 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('message', event => {
+  // The page tells the worker the phone is on Wi-Fi now: keep the rest of the build.
+  if (event.data && event.data.type === 'keep-all') {
+    if (OFFLINE && bulkAllowed()) event.waitUntil(keep(PRECACHE).catch(() => undefined));
+    return;
+  }
   if (event.data && event.data.type === 'offline-status') {
     event.waitUntil(
       (async () => {
