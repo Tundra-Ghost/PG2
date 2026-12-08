@@ -428,6 +428,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
+  /** The save this tab wrote last, so its own quick second tap is never taken for another tab's change. */
+  const lastWrite = useRef<StorySave | null>(null);
   /** Why "Abandon run" did nothing (another tab is playing the match). Shown by the button. */
   const [abandonNote, setAbandonNote] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
@@ -568,6 +570,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     // Another tab may have moved this run on (a match played, a reward picked) since this tab read it.
     // Never write over that: show the run as it is now instead (BUGS.md, known limits).
     const latest = readStorySave();
+    // A second tap before the screen caught up: this tab's own last write, not another tab's. Ignore it.
+    if (runChanged(save, latest) && lastWrite.current && !runChanged(lastWrite.current, latest)) return;
     if (runChanged(save, latest)) {
       setSave(latest);
       // The screen jumps to the run's current step, so the note goes at the top with it.
@@ -588,6 +592,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     setSellPick(null);
     setPerchFirst(null);
     setPerchSecond(null);
+    lastWrite.current = result.save;
     setSave(result.save);
     // The starting pack opens right after the free card (story-run-shop.md section 3.2).
     if (action.t === 'start' && result.save.record) {
@@ -619,6 +624,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     // A signed-in player's local fallback run gets no upgrades: theirs live on the account.
     const fresh = newRun(readStorySave(), pick, issued, signedIn && !issued);
     setShowTree(false);
+    // Kept at once, so the run's first choice finds it in storage (act() re-reads it).
+    writeStorySave(fresh);
+    lastWrite.current = fresh;
     setSave(fresh);
     const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4 | 5] ?? TOWER_INTRO[1]).arrival;
     setScene(fresh.record!.teachingMap && pick === 1 ? [...TOWER_1_PROLOGUE, ...arrival] : [...arrival]);
