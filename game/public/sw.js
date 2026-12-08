@@ -44,6 +44,17 @@ async function keep(paths) {
   }
 }
 
+/**
+ * Keeps a page, after the files it loads itself (main script, styles, preloads), so the kept
+ * page always opens offline. If one of them fails, the old page stays and this throws.
+ */
+async function keepPage(page) {
+  const html = await page.clone().text();
+  const own = PRECACHE.filter(path => html.includes(`./${path}`) || html.includes(`"${path}"`));
+  await keep(own);
+  await (await caches.open(CACHE)).put(shellUrl(), page);
+}
+
 self.addEventListener('install', event => {
   self.skipWaiting();
   if (!OFFLINE) return;
@@ -54,13 +65,8 @@ self.addEventListener('install', event => {
       // browser tries the install again on a later visit.
       const shell = await fetch(shellUrl(), { cache: 'no-store' });
       if (!shell.ok) throw new Error(`sw: page ${shell.status}`);
-      const html = await shell.clone().text();
-      await (await caches.open(CACHE)).put(shellUrl(), shell);
-      // Always the files the page itself loads (main script, styles, preloads), so the kept
-      // page opens offline even when nothing else is kept yet.
-      const own = PRECACHE.filter(path => html.includes(`./${path}`) || html.includes(`"${path}"`));
-      await keep(own);
       if (bulkAllowed()) await keep(PRECACHE);
+      await keepPage(shell);
     })(),
   );
 });
@@ -140,8 +146,8 @@ async function networkFirstPage(event) {
     const res = await fetch(event.request);
     const url = new URL(event.request.url);
     if (res.ok && url.href.split(/[?#]/)[0] === shellUrl()) {
-      const cache = await caches.open(CACHE);
-      await cache.put(shellUrl(), res.clone());
+      // In the background: the page shows now, and is kept once its own files are.
+      event.waitUntil(keepPage(res.clone()).catch(() => undefined));
     }
     return res;
   } catch {
