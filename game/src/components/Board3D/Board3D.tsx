@@ -8,7 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, labelTexture, type Look, type TallKind } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, labelTexture, type Look, type TallKind, type TallThing } from './look3d';
 import { MAX_TILT, cameraDirection, risingCells, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -60,6 +60,8 @@ const TILT_PER_PX = 0.3;
 const GLIDE_MS = 90;
 /** A tall thing that appears mid-game rises out of the table this fast. */
 const RISE_MS = 220;
+/** A tall thing that goes sinks into the table this fast. */
+const SINK_MS = 160;
 /** Tall things that rise (a seedling's counter just appears). */
 const RISES = new Set<TallKind>(['wall', 'hedge', 'vent', 'plinth']);
 /** Phaser's depth for a held piece (BoardScene DEPTH.held). */
@@ -143,8 +145,29 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const dirtyUntil = useRef(0);
   /** Tall things rising out of the table: cell to start time (performance.now). */
   const rising = useRef(new Map<number, number>());
+  /** Tall things sinking into the table as they go (onRemove): freed when they are down. */
+  const sinking = useRef<{ thing: TallThing; from: number; start: number; dispose: () => void }[]>([]);
   /** Squares that had a tall thing after the last update; null until the board's first position. */
   const tallSeen = useRef<Set<string> | null>(null);
+  /** Walls, hedges and the rest follow the squares: new ones rise, ones that go sink. */
+  const syncTall = (views: SquareView[]) => {
+    // A tall thing that goes sinks back into the table (Reduce Motion: it goes at once).
+    lookRef.current?.updateTall(views, {
+      onRemove: (thing, dispose) => {
+        if (prefersCalm()) dispose();
+        else sinking.current.push({ thing, from: thing.object.scale.y, start: performance.now(), dispose });
+      },
+    });
+    // A wall, hedge, vent rim or plinth that appears mid-game rises out of the table.
+    // Ones already there on the first position just stand; Reduce Motion: they appear.
+    const layer = lookRef.current?.tall;
+    if (layer) {
+      const things = layer.all().map(t => ({ cell: t.cell, kind: t.kind, square: views[t.cell]?.square ?? '' }));
+      const fresh = risingCells(tallSeen.current, things, RISES);
+      tallSeen.current = new Set(things.map(t => t.square));
+      if (!prefersCalm()) for (const cell of fresh) startRise(cell);
+    }
+  };
   /** Starts a tall thing rising out of the table from nothing. */
   const startRise = (cell: number) => {
     const thing = lookRef.current?.tall.get(cell);
@@ -447,10 +470,23 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let renders = 0;
     let lastPrint = '';
     let lastView = '';
-    /** Grows each rising tall thing; true while any grew this frame (so the frame is drawn). */
+    /** Grows each rising tall thing and lowers each sinking one; true while any moved this frame (so the frame is drawn). */
     const stepRise = (now: number): boolean => {
+      const sinks = sinking.current;
+      // Drawn on the frame a sink ends too, so the thing is seen gone.
+      const sank = sinks.length > 0;
+      for (let i = sinks.length - 1; i >= 0; i--) {
+        const sink = sinks[i]!;
+        const t = prefersCalm() ? 1 : Math.min(1, (now - sink.start) / SINK_MS);
+        // Ease in: it settles, then drops out of sight.
+        sink.thing.setGrow(sink.from * (1 - t * t));
+        if (t >= 1) {
+          sink.dispose();
+          sinks.splice(i, 1);
+        }
+      }
       const layer = lookRef.current?.tall;
-      if (!layer || rising.current.size === 0) return false;
+      if (!layer || rising.current.size === 0) return sank;
       for (const [cell, start] of rising.current) {
         const thing = layer.get(cell);
         const t = prefersCalm() ? 1 : Math.min(1, (now - start) / RISE_MS);
@@ -675,6 +711,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       // For the animator and the checks: tall things (look3d.ts), each with setGrow(0..1).
       // Plays a tall thing's rise, as when it appears mid-game.
       rise: (cell: number) => startRise(cell),
+      // Updates the tall things from these squares, as a move would (rise and sink included).
+      syncTall: (views: SquareView[]) => syncTall(views),
       get tall() {
         return lookRef.current?.tall ?? null;
       },
@@ -716,6 +754,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       latest.current.onScene?.(null);
       if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
       look.dispose();
+      sinking.current = [];
       lookRef.current = null;
       for (const stand of stands.values()) {
         stand.sprite.material.map?.dispose();
@@ -747,16 +786,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
   useEffect(() => {
     sceneRef.current?.setBoard(views, files);
-    lookRef.current?.updateTall(views);
-    // A wall, hedge, vent rim or plinth that appears mid-game rises out of the table.
-    // Ones already there on the first position just stand; Reduce Motion: they appear.
-    const layer = lookRef.current?.tall;
-    if (layer) {
-      const things = layer.all().map(t => ({ cell: t.cell, kind: t.kind, square: views[t.cell]?.square ?? '' }));
-      const fresh = risingCells(tallSeen.current, things, RISES);
-      tallSeen.current = new Set(things.map(t => t.square));
-      if (!prefersCalm()) for (const cell of fresh) startRise(cell);
-    }
+    syncTall(views);
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
   }, [views, files]);
