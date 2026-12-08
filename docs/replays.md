@@ -36,3 +36,5 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Rubber Banding (MOD-B018) | 2 | 8 Dec 2026 | The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner's pieces free to take when it would not be if the move stood; that lag is then skipped. |
 | Moneyball (MOD-E008) | 2 | 8 Dec 2026 | At most 2 drops a game. After the second drop, no more Mercenary Tokens. |
 | Did I Do That? (MOD-C003) | 2 | 8 Dec 2026 | The rook move lands only on an empty square: it can no longer capture. |
+| Equivalent Exchange (MOD-E004) | 2 | 8 Dec 2026 | The Chancellor's knight move lands only on an empty square: it never captures or gives check. Under fog it jumps only to squares it can see. Its rook moves capture as before. |
+| Bullet Time (MOD-C016) | 2 | 8 Dec 2026 | 1 use a game (was 2). The Slow Motion Trinket still adds one. Story boss grants (Second Hand) have no use limit, as before. |

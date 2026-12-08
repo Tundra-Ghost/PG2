@@ -38,6 +38,10 @@ This doc tells you how to rebuild the rules in GDScript. It covers plain chess, 
 
 Piece types: the six standard ones plus `pigeon` (E001), `chancellor` (E004), `archbishop` (E010), `elephant` (E020), `camel` (E011), `nightrider` (E019), `egg` (E016), `cannon` (E013), `grasshopper` (E012), `bodyguard` (E017), `royal_guard` (E003). Move patterns are in `engine/moveGenerator.ts`.
 
+Quiet knight jumps (`hasQuietJump`): the Amazon (E009), the Archbishop (E010) and the Chancellor (E004), each from its card's rules version 2, jump like a knight only to an empty square. The jump never captures, never gives check and attacks nothing (so it does not stop castling through that square), and under fog it lands only on a square the mover can see. Their other moves capture as usual. Rules version 1 games keep the capturing jump.
+
+Bullet Time (C016) counts uses per side: 1 a game from rules version 2 (2 on version 1), plus the Slow Motion Trinket's one. A Story boss grant (Second Hand) has no limit.
+
 `Move` has `from`, `to`, `playerColor`, and optional `promotion`, `isCastle`, `isEnPassant`, `ability` (card id), `extraTurn` (C007), `dropType` (E008), `timedOut` (B009), `revive` (2v1), `spoiler` (D019).
 
 **Piece ids are random UUIDs** (`ChessEngine.ts` `makePiece`). Do not compare ids across engines. Vectors compare by square, type and colour.

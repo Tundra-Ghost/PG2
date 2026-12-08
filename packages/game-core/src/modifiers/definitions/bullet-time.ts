@@ -6,6 +6,7 @@ import { getHiddenPieceIds, getVisibleSquares, withoutHiddenPieces } from '../..
 import { offset } from '../../engine/push';
 import { trinketDelta } from '../../collection/trinkets';
 import { MODIFIER_IDS } from '../ids';
+import { rulesVersion } from '../../engine/rulesVersions';
 
 const ID = MODIFIER_IDS.bulletTime;
 
@@ -14,7 +15,15 @@ const JUMPS: [number, number][] = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 
 /** MOD-C016: uses a side gets in one game. Shared by all its knights. */
-export const BULLET_TIME_USES = 2;
+export const BULLET_TIME_USES = 1;
+
+/** Rules version 1 (games before 8 Dec 2026): 2 uses a game. */
+const OLD_BULLET_TIME_USES = 2;
+
+/** The uses a side starts with under this game's rules version, before Trinkets. */
+export function bulletTimeBaseUses(state: Pick<GameState, 'rules'>): number {
+  return rulesVersion(state, ID) < 2 ? OLD_BULLET_TIME_USES : BULLET_TIME_USES;
+}
 
 /**
  * Story bosses lend a side Bullet Time for one move under this name
@@ -36,7 +45,7 @@ function hasGrant(state: GameState, color: Color): boolean {
 export function bulletTimeUsesLeft(state: GameState, color: Color): number {
   if (hasGrant(state, color)) return Infinity;
   const used = (state.modifierState[ID] as UsedState | undefined)?.[color] ?? 0;
-  return Math.max(0, BULLET_TIME_USES + trinketDelta(state, color, ID, 'uses') - used);
+  return Math.max(0, bulletTimeBaseUses(state) + trinketDelta(state, color, ID, 'uses') - used);
 }
 
 /** Knight jumps from `from` that stay on the board and off void squares (statue, storm, barriers). */
@@ -88,8 +97,8 @@ export function bulletTimePath(state: GameState, from: Square, to: Square): Squa
  * second may capture (and may give check). The ability flow picks the final
  * square; the first jump is the first one that works, in a fixed order, and
  * the move list shows it. Squares are only stopped on at the end, so tiles on
- * the first square do nothing. Each side has 2 uses a game, shared by its
- * knights, and no cooldown.
+ * the first square do nothing. Each side has 1 use a game (2 under rules
+ * version 1), shared by its knights, and no cooldown.
  */
 export const bulletTimeDef: ModifierDefinition = {
   id: ID,
@@ -102,7 +111,7 @@ export const bulletTimeDef: ModifierDefinition = {
 
   ability: {
     label: 'Bullet Time',
-    hint: 'This knight jumps twice. The first jump cannot capture or give check. The second can capture. 2 uses a game.',
+    hint: 'This knight jumps twice. The first jump cannot capture or give check. The second can capture. 1 use a game.',
     pieceTypes: ['knight'],
     // Only a Story boss grant (Second Hand) rests its knight, as before. The card itself counts uses.
     cooldown: 8,

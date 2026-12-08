@@ -923,6 +923,7 @@
     },
     {
       "card": "MOD-C016",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -935,7 +936,7 @@
           ],
           "lines": [
             "Bullet Time lets a knight make two knight jumps in one move. The first must land on an empty square.",
-            "Only the second may capture. You get 2 uses a game, shared by all your knights.",
+            "Only the second may capture. You get 1 use a game, shared by all your knights.",
             "Pick the knight, then Bullet Time, then the rook on e4."
           ],
           "goalText": "Take the rook on e4 in one move.",
@@ -951,7 +952,7 @@
           "strict": true,
           "wrongLine": "One jump does not reach. Use Bullet Time.",
           "hint": "b1",
-          "praise": "Two jumps, one move. The button now shows 1 use left."
+          "praise": "Two jumps, one move. The button now shows it is used up."
         }
       ],
       "done": "That is Bullet Time. A knight that arrives before you see it."
@@ -1254,10 +1255,11 @@
     },
     {
       "card": "MOD-E004",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/8/8/8/1r6/7P/R6K w - -",
+          "fen": "7k/8/8/8/8/8/PPP4P/R6K w - -",
           "cards": [
             {
               "id": "MOD-E004",
@@ -1265,14 +1267,16 @@
             }
           ],
           "lines": [
-            "Equivalent Exchange turns one of your rooks into The Chancellor. It moves like a rook or like a knight.",
-            "That side cannot castle on the Chancellor's side. The rook on b3 is a knight's jump away. Take it."
+            "Equivalent Exchange turns one of your rooks into The Chancellor. It moves like a rook, or jumps like a knight.",
+            "The jump only lands on an empty square: it never captures. That side cannot castle on the Chancellor's side.",
+            "Jump over your pawns to the star."
           ],
-          "goalText": "Take the rook on b3 with a knight jump.",
+          "goalText": "Jump the Chancellor to b3.",
           "goals": [
             {
-              "type": "capture",
-              "square": "b3"
+              "type": "reach",
+              "square": "b3",
+              "piece": "chancellor"
             }
           ],
           "solution": [
@@ -1284,7 +1288,7 @@
           "maxMoves": 1
         }
       ],
-      "done": "That is Equivalent Exchange. Rook lines and knight jumps in one piece."
+      "done": "That is Equivalent Exchange. Rook lines, and knight jumps to empty squares."
     },
     {
       "card": "MOD-E019",

@@ -64,7 +64,7 @@ function getPieceTooltipLines(
       : 'Pigeon: Moves like a knight.');
   }
   if (piece.type === 'chancellor') {
-    lines.push('Chancellor: Moves like a rook or a knight.');
+    lines.push('Chancellor: Moves like a rook, or jumps like a knight to empty squares only.');
   }
   if (piece.isTouched) {
     lines.push('Commitment Issues: This piece was touched. It must move this turn.');
