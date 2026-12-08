@@ -12,7 +12,7 @@ export const hopscotchDef: ModifierDefinition = {
   id: MODIFIER_IDS.hopscotch,
   name: 'Hopscotch',
   category: 'E',
-  pointCost: 2,
+  pointCost: 3,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

@@ -31,3 +31,4 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Slay Queen (MOD-E009) | 2 | 8 Dec 2026 | The Amazon's knight jump lands only on an empty square: it never captures or gives check. Under fog she jumps only to squares she can see. |
 | Holy Knight (MOD-E010) | 2 | 8 Dec 2026 | The Archbishop's knight move lands only on an empty square: it never captures or gives check. Under fog it jumps only to squares it can see. |
 | BOY. (MOD-E006) | 2 | 8 Dec 2026 | The Berserker's extra capture never takes a King the rules protect (in 2v1: the bot's King or a friend's last King; a spare King can still be taken). Before, it could take the enemy King when the first capture gave check. |
+| Hopscotch (MOD-E012) | 2 | 8 Dec 2026 | The Grasshopper keeps its rook moves and can also hop. This Is My Swamp, The Cordyceptic Spread and Monument To Gerald treat its rook moves like a rook's. Moving Day can castle with it. |

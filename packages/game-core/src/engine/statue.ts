@@ -1,5 +1,7 @@
 import type { GameState, Piece, PieceType, Square } from './types';
 import { ALL_DIRECTIONS, DIAGONAL_DIRECTIONS, ORTHOGONAL_DIRECTIONS, offset } from './push';
+import { rulesVersion } from './rulesVersions';
+import { MODIFIER_IDS } from '../modifiers/ids';
 
 /**
  * MOD-A016 Monument To Gerald: a statue tile. It is also a void square, so
@@ -11,8 +13,12 @@ const ALL = ALL_DIRECTIONS;
 const ORTHOGONAL = ORTHOGONAL_DIRECTIONS;
 const DIAGONAL = DIAGONAL_DIRECTIONS;
 
-/** Directions a piece may step into the statue. Leapers never push. */
-function pushDirections(piece: Piece): ReadonlyArray<readonly [number, number]> {
+/**
+ * Directions a piece may step into the statue. Leapers never push. A
+ * Grasshopper under Hopscotch rules v2 moves like a rook, so it pushes like one.
+ */
+function pushDirections(state: GameState, piece: Piece): ReadonlyArray<readonly [number, number]> {
+  if (piece.type === 'grasshopper') return rulesVersion(state, MODIFIER_IDS.hopscotch) >= 2 ? ORTHOGONAL : [];
   const kinds: Partial<Record<PieceType, ReadonlyArray<readonly [number, number]>>> = {
     king: ALL, queen: ALL, royal_guard: ALL, bodyguard: ALL,
     rook: ORTHOGONAL, chancellor: ORTHOGONAL, cannon: ORTHOGONAL,
@@ -43,7 +49,7 @@ function canHoldStatue(state: GameState, sq: Square | null): sq is Square {
 export function statuePushTarget(state: GameState, from: Square, to: Square): Square | null {
   const piece = state.pieces.get(from);
   if (!piece || !isStatueSquare(state, to)) return null;
-  for (const [df, dr] of pushDirections(piece)) {
+  for (const [df, dr] of pushDirections(state, piece)) {
     if (offset(from, df, dr) !== to) continue;
     const beyond = offset(to, df, dr);
     return canHoldStatue(state, beyond) ? beyond : null;

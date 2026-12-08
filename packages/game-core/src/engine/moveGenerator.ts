@@ -315,8 +315,10 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
       // MOD-E013: slides like a rook, captures only over exactly one screen
       return cannonMoves(state, piece);
     case 'grasshopper':
-      // MOD-E012: hops exactly one piece on a queen line, landing right behind it
-      return grasshopperMoves(state, piece);
+      // MOD-E012: hops exactly one piece on a queen line, landing right behind it.
+      // Rules v2 (rulesVersions.ts): it also slides like a rook.
+      if (rulesVersion(state, MODIFIER_IDS.hopscotch) < 2) return grasshopperMoves(state, piece);
+      return [...slidingMoves(state, piece, [[1, 0], [-1, 0], [0, 1], [0, -1]]), ...grasshopperMoves(state, piece)];
     case 'bodyguard':
       // MOD-E017: steps like a King, never castles
     case 'royal_guard':

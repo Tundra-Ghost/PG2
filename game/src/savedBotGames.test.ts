@@ -106,8 +106,8 @@ describe('saved bot games', () => {
     const old = rebuildMatch('three', match, '2026-12-05T10:00:00.000Z');
     expect(old?.pieces.get('d1')?.type).toBe('royal_guard');
     expect(old?.pieces.get('e3')?.type).toBe('royal_guard');
-    // Started after the change: today's rules, the Queen stays.
-    const now = rebuildMatch('three', match, '2026-12-09T10:00:00.000Z');
+    // A save that records its versions plays them: today's rules keep the Queen.
+    const now = rebuildMatch('three', { ...match, rules: { [MODIFIER_IDS.threeKings]: 2 } }, '2026-12-09T10:00:00.000Z');
     expect(now?.pieces.get('d1')?.type).toBe('queen');
   });
 

@@ -98,7 +98,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-E009': 'Your Queen can also jump like a knight, to empty squares only.',
   'MOD-E010': 'A bishop becomes an Archbishop: a bishop, or a knight jump to an empty square.',
   'MOD-E011': 'Your knights become Camels that leap 3 squares one way and 1 the other.',
-  'MOD-E012': 'One rook becomes a Grasshopper that hops over a piece to move.',
+  'MOD-E012': 'One rook becomes a Grasshopper: a rook that can also hop over a piece.',
   'MOD-E013': 'One rook becomes a Cannon that captures by jumping over a piece.',
   'MOD-E014': 'Your pawns can also step one square sideways.',
   'MOD-E015': 'Trade your two edge pawns for an extra knight.',

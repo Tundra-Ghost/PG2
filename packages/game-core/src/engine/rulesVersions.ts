@@ -46,6 +46,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all.',
   },
   {
+    card: MODIFIER_IDS.hopscotch,
+    version: 2,
+    since: '2026-12-08T06:00:00Z',
+    what: 'The Grasshopper keeps its rook moves and can also hop.',
+  },
+  {
     card: MODIFIER_IDS.threeKings,
     version: 2,
     since: '2026-12-08T18:00:00Z',
