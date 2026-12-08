@@ -93,7 +93,9 @@ describe('online replays (#274)', () => {
     const replays = new MemoryReplays();
     const rooms = new RoomManager(new MemoryStore(), () => Date.now());
     rooms.replays = replays;
-    const created = rooms.create(undefined, { casual: true });
+    const told: string[] = [];
+    rooms.onTimeout = roomId => told.push(roomId);
+    const created = rooms.create(undefined, { casual: true, timeControl: 'bullet' });
     if (!created.ok) throw new Error(created.reason);
     const joined = rooms.join(created.roomId);
     if (!joined.ok) throw new Error(joined.reason);
@@ -104,6 +106,9 @@ describe('online replays (#274)', () => {
     rooms.move(id, 'black', { from: 'e7', to: 'e5' });
     vi.setSystemTime(ROOM_EXPIRY_MS + 1);
     rooms.expireOld();
+    // Connected players are told, and the clock is stopped with the game.
+    expect(told).toEqual([id]);
+    expect(rooms.snapshot(id)!.clock?.running ?? null).toBeNull();
     // The room stays, finished, so each player's game list hands them the replay.
     const [mine] = rooms.summaries([{ roomId: id, token: black }]);
     expect(mine.status).toBe('abandoned');

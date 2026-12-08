@@ -626,10 +626,14 @@ export class RoomManager {
       if (room.updatedAt >= cutoff) continue;
       if (room.state.status === 'active' && room.seats.black && room.state.moveHistory.length >= 2) {
         room.state = { ...room.state, status: 'abandoned' };
+        // The clock stops with the game, so a restart never resumes it.
+        if (room.clock?.running) room.clock = stopClock(room.clock, this.now());
         this.settle(room);
         room.updatedAt = this.now();
         this.store.save(room);
         this.armFlag(room);
+        // Tell anyone still connected that the game is over.
+        this.onTimeout(room.id);
         continue;
       }
       this.rooms.delete(room.id);
