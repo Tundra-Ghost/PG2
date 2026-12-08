@@ -1,0 +1,363 @@
+{
+  "note": "Made by scripts/coach-index.mjs from coach-lessons.json and card-lessons.json. Do not edit.",
+  "lessons": [
+    {
+      "id": "M1",
+      "track": "modifiers",
+      "title": "What a modifier is",
+      "minutes": 1
+    },
+    {
+      "id": "M2",
+      "track": "modifiers",
+      "title": "The draft",
+      "minutes": 2
+    },
+    {
+      "id": "M3",
+      "track": "modifiers",
+      "title": "Curses",
+      "minutes": 2
+    },
+    {
+      "id": "M4",
+      "track": "modifiers",
+      "title": "Shared and Owner",
+      "minutes": 2
+    },
+    {
+      "id": "M5",
+      "track": "modifiers",
+      "title": "Board Mutations",
+      "minutes": 2
+    },
+    {
+      "id": "M6",
+      "track": "modifiers",
+      "title": "Abilities",
+      "minutes": 1
+    },
+    {
+      "id": "M7",
+      "track": "modifiers",
+      "title": "Fog of War",
+      "minutes": 2
+    },
+    {
+      "id": "M8",
+      "track": "modifiers",
+      "title": "Asymmetric Armies",
+      "minutes": 2
+    },
+    {
+      "id": "M9",
+      "track": "modifiers",
+      "title": "Reading a match",
+      "minutes": 1
+    },
+    {
+      "id": "M10",
+      "track": "modifiers",
+      "title": "Graduation: Chick",
+      "minutes": 8
+    },
+    {
+      "id": "B1",
+      "track": "basics",
+      "title": "The board and the King",
+      "minutes": 1
+    },
+    {
+      "id": "B2",
+      "track": "basics",
+      "title": "Rook and Bishop",
+      "minutes": 2
+    },
+    {
+      "id": "B3",
+      "track": "basics",
+      "title": "The Queen",
+      "minutes": 2
+    },
+    {
+      "id": "B4",
+      "track": "basics",
+      "title": "The Knight",
+      "minutes": 2
+    },
+    {
+      "id": "B5",
+      "track": "basics",
+      "title": "Pawns",
+      "minutes": 2
+    },
+    {
+      "id": "B6",
+      "track": "basics",
+      "title": "Capturing",
+      "minutes": 2
+    },
+    {
+      "id": "B7",
+      "track": "basics",
+      "title": "Check",
+      "minutes": 2
+    },
+    {
+      "id": "B8",
+      "track": "basics",
+      "title": "Checkmate",
+      "minutes": 2
+    },
+    {
+      "id": "B9",
+      "track": "basics",
+      "title": "Special moves",
+      "minutes": 2
+    },
+    {
+      "id": "B10",
+      "track": "basics",
+      "title": "Graduation: Chick",
+      "minutes": 8
+    },
+    {
+      "id": "T1",
+      "track": "tactics",
+      "title": "Forks",
+      "minutes": 2
+    },
+    {
+      "id": "T2",
+      "track": "tactics",
+      "title": "Pins",
+      "minutes": 2
+    },
+    {
+      "id": "T3",
+      "track": "tactics",
+      "title": "Discovered attacks",
+      "minutes": 3
+    },
+    {
+      "id": "T4",
+      "track": "tactics",
+      "title": "Practice: Forks",
+      "minutes": 2
+    },
+    {
+      "id": "T5",
+      "track": "tactics",
+      "title": "Practice: Pins",
+      "minutes": 2
+    },
+    {
+      "id": "T6",
+      "track": "tactics",
+      "title": "Practice: Discoveries",
+      "minutes": 2
+    },
+    {
+      "id": "T7",
+      "track": "tactics",
+      "title": "Skewers",
+      "minutes": 2
+    },
+    {
+      "id": "T8",
+      "track": "tactics",
+      "title": "Double check",
+      "minutes": 2
+    },
+    {
+      "id": "T9",
+      "track": "tactics",
+      "title": "Back-rank mate",
+      "minutes": 3
+    },
+    {
+      "id": "T10",
+      "track": "tactics",
+      "title": "Removing the defender",
+      "minutes": 2
+    },
+    {
+      "id": "T11",
+      "track": "tactics",
+      "title": "In-between moves",
+      "minutes": 2
+    },
+    {
+      "id": "T12",
+      "track": "tactics",
+      "title": "Deflection",
+      "minutes": 2
+    },
+    {
+      "id": "T13",
+      "track": "tactics",
+      "title": "Decoy",
+      "minutes": 2
+    },
+    {
+      "id": "T14",
+      "track": "tactics",
+      "title": "Smothered mate",
+      "minutes": 3
+    },
+    {
+      "id": "T15",
+      "track": "tactics",
+      "title": "Overloading",
+      "minutes": 2
+    },
+    {
+      "id": "T16",
+      "track": "tactics",
+      "title": "Interference",
+      "minutes": 2
+    },
+    {
+      "id": "T17",
+      "track": "tactics",
+      "title": "X-ray",
+      "minutes": 2
+    },
+    {
+      "id": "T18",
+      "track": "tactics",
+      "title": "Zugzwang",
+      "minutes": 2
+    },
+    {
+      "id": "T19",
+      "track": "tactics",
+      "title": "Perpetual check",
+      "minutes": 2
+    },
+    {
+      "id": "L1",
+      "track": "later",
+      "title": "Mastery and Trinkets",
+      "minutes": 2,
+      "opens": "mastery3"
+    },
+    {
+      "id": "L2",
+      "track": "later",
+      "title": "Online",
+      "minutes": 2,
+      "opens": "online"
+    },
+    {
+      "id": "L3",
+      "track": "later",
+      "title": "2v1",
+      "minutes": 2,
+      "opens": "team"
+    }
+  ],
+  "cards": [
+    "MOD-C009",
+    "MOD-C013",
+    "MOD-A002",
+    "MOD-A014",
+    "MOD-E001",
+    "MOD-D009",
+    "MOD-B002",
+    "MOD-C010",
+    "MOD-C011",
+    "MOD-C014",
+    "MOD-C020",
+    "MOD-C004",
+    "MOD-C018",
+    "MOD-C003",
+    "MOD-E009",
+    "MOD-C001",
+    "MOD-C002",
+    "MOD-C005",
+    "MOD-C006",
+    "MOD-C007",
+    "MOD-C012",
+    "MOD-C016",
+    "MOD-C017",
+    "MOD-C019",
+    "MOD-E010",
+    "MOD-E011",
+    "MOD-E012",
+    "MOD-E013",
+    "MOD-C008",
+    "MOD-E014",
+    "MOD-E004",
+    "MOD-E019",
+    "MOD-E020",
+    "MOD-E005",
+    "MOD-E007",
+    "MOD-E018",
+    "MOD-E006",
+    "MOD-E003",
+    "MOD-E002",
+    "MOD-E015",
+    "MOD-E017",
+    "MOD-E008",
+    "MOD-A011",
+    "MOD-A020",
+    "MOD-A012",
+    "MOD-A008",
+    "MOD-A013",
+    "MOD-A010",
+    "MOD-B019",
+    "MOD-B014",
+    "MOD-B011",
+    "MOD-B004",
+    "MOD-B007",
+    "MOD-D001",
+    "MOD-B003",
+    "MOD-B017",
+    "MOD-B018",
+    "MOD-B013",
+    "MOD-B016",
+    "MOD-A017",
+    "MOD-D010",
+    "MOD-A016",
+    "MOD-A004",
+    "MOD-A006",
+    "MOD-D016",
+    "MOD-D020",
+    "MOD-D002",
+    "MOD-D008",
+    "MOD-D012",
+    "MOD-D006",
+    "MOD-B008",
+    "MOD-D013",
+    "MOD-E016",
+    "MOD-A019",
+    "MOD-A009",
+    "MOD-A018",
+    "MOD-A015",
+    "MOD-B006",
+    "MOD-B010",
+    "MOD-B012",
+    "MOD-B020",
+    "MOD-D005",
+    "MOD-D014",
+    "MOD-D015",
+    "MOD-D003",
+    "MOD-D004",
+    "MOD-E021",
+    "MOD-A003",
+    "MOD-A001",
+    "MOD-C015",
+    "MOD-A005",
+    "MOD-A007",
+    "MOD-B001",
+    "MOD-B005",
+    "MOD-B009",
+    "MOD-B015",
+    "MOD-D007",
+    "MOD-D011",
+    "MOD-D017",
+    "MOD-D018",
+    "MOD-D019"
+  ]
+}

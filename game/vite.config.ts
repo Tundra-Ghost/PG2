@@ -18,6 +18,9 @@ export default defineConfig({
   base: './', // Relative, so the build works at any address (pigeonchess.app/play, github.io)
   define: { __BUILD_INFO__: JSON.stringify(BUILD) },
   build: {
+    // Portraits and sounds load as their own files, not as base64 in the main script:
+    // they are about 230 KB the menu would otherwise parse before its first paint.
+    assetsInlineLimit: (file: string) => (/\/assets\/(characters|sfx)\//.test(file) ? false : undefined),
     rollupOptions: {
       output: {
         // Libraries change rarely, so they get their own files and stay cached across deploys (#243).

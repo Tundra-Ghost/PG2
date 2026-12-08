@@ -75,12 +75,12 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     name: 'The Floor Is Lava',
     category: 'A',
     categoryName: 'Board Mutations',
-    typeLine: 'Board Mutation · Persistent · Rotating',
+    typeLine: 'Board Mutation · Persistent · Moving',
     cost: 3,
     curseLevel: 1,
     tier: 'A',
     description:
-      'Four tiles are Lava. Any piece landing on Lava is immediately captured — including your own. Every 10 turns, each Lava tile rotates clockwise one square. Next position is shown as an amber outline one turn in advance.',
+      'Four tiles are Lava. A piece that lands on Lava is lost, either colour. Kings are immune. Lava moves every 3 moves, counting both players. The next 4 spots show a dashed amber outline. If a piece stands on a shown spot when lava moves, that spot is swapped for a random empty square.',
     flavor: '"The floor is lava. Viktor\'s knight is on the floor. Viktor is processing this."',
     prototypeRules:
       'Lava moves every 3 moves, counting both players. The next 4 spots show a dashed amber outline. Kings are immune.',

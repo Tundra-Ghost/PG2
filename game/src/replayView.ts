@@ -12,7 +12,7 @@ import {
   type MatchRecord,
   type ReplayAction,
 } from '@pigeon-chess/game-core';
-import { formatEventMessage } from './matchFeed';
+import { formatEventMessage } from './matchChat';
 
 /**
  * The replay viewer's data (#274): every position of a finished game, as
