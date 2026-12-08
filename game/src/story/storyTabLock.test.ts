@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 function fakeLocks() {
   const held = new Set<string>();
   return {
+    query: () => Promise.resolve({ held: [...held].map(name => ({ name })) }),
     request(name: string, _options: { ifAvailable: boolean }, callback: (lock: unknown) => Promise<void> | void) {
       if (held.has(name)) return Promise.resolve(callback(null));
       held.add(name);
@@ -50,6 +51,23 @@ describe('one tab at a time plays the Story match', () => {
     expect(await second.storyMatchElsewhere()).toBe(false);
     // Looking let go again, so the second tab can now play.
     expect(await second.claimStoryMatch()).toBe(true);
+  });
+
+  it('a look never takes the lock, so a tab starting its match right then is not refused', async () => {
+    const locks = fakeLocks();
+    const request = vi.spyOn(locks, 'request');
+    vi.stubGlobal('navigator', { locks });
+    const second = await tab();
+    expect(await second.storyMatchElsewhere()).toBe(false);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('a tab still taking the match does not see itself as elsewhere', async () => {
+    vi.stubGlobal('navigator', { locks: fakeLocks() });
+    const first = await tab();
+    const claim = first.claimStoryMatch();
+    expect(await first.storyMatchElsewhere()).toBe(false);
+    expect(await claim).toBe(true);
   });
 
   it('every tab may play where the browser has no locks', async () => {

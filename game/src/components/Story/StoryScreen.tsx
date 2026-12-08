@@ -262,6 +262,17 @@ export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4 | 5)[] {
   return open;
 }
 
+/** Shown when another tab moved the run on since this tab read it: nothing was changed here. */
+export const RUN_CHANGED = 'This run moved on in another tab. Here it is now. Nothing you tapped was changed.';
+
+/** True when `latest` (just read from storage) is not the run this tab is showing. */
+export function runChanged(shown: Pick<StorySave, 'record'>, latest: Pick<StorySave, 'record'>): boolean {
+  const a = shown.record;
+  const b = latest.record;
+  if (!a || !b) return a !== b;
+  return a.id !== b.id || a.actions.length !== b.actions.length;
+}
+
 /** Shown when "Abandon run" is tapped while another tab plays this run's match. */
 export const ABANDON_ELSEWHERE = "This run's match is being played in another tab. Finish or leave it there, then you can abandon the run.";
 
@@ -554,6 +565,17 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   }, [matchKey]);
 
   function act(action: RunAction, after?: StoryLine[]) {
+    // Another tab may have moved this run on (a match played, a reward picked) since this tab read it.
+    // Never write over that: show the run as it is now instead (BUGS.md, known limits).
+    const latest = readStorySave();
+    if (runChanged(save, latest)) {
+      setSave(latest);
+      // The screen jumps to the run's current step, so the note goes at the top with it.
+      setAbandonNote(null);
+      setNotice(RUN_CHANGED);
+      return;
+    }
+    setAbandonNote(null);
     const result = applyRunAction(save, action);
     if (result.error) {
       setError(result.error);
