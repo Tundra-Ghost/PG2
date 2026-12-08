@@ -1,3 +1,4 @@
+import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ParkPanel, ParkScreen, Picker, Plank } from '../ParkUI/ParkUI';
 import type { QuirkChoiceRow } from './quirkChoiceView';
@@ -31,6 +32,17 @@ export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBa
   const heading = useRef<HTMLHeadingElement>(null);
   // Screen readers start here, not at the top of the page.
   useEffect(() => heading.current?.focus(), [waiting]);
+  // Over another screen, Tab stays inside the picker (#893). Escape does not close it: the
+  // choice must be made, and Leave is a button of its own.
+  useEffect(() => {
+    if (!overlay) return;
+    const onKey = (event: KeyboardEvent) => {
+      const box = heading.current?.closest<HTMLElement>('[role="dialog"]');
+      if (box) trapTab(event, box);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overlay]);
   return (
     <ParkScreen className={overlay ? `${styles.root} ${styles.overlay}` : styles.root} {...(overlay ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'quirk-choice-title' } : {})}>
       <ParkPanel className={styles.panel} aria-labelledby="quirk-choice-title">
