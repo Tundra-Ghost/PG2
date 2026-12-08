@@ -18,7 +18,7 @@
   padding: 0 16px; text-align: center;
 }
 /* Desktop: a bigger pigeon, sign and line, so they do not look lost in the sky. */
-@media (min-width: 900px) { .inner { transform: scale(1.5); } }
+@media (min-width: 900px) and (min-height: 600px) { .inner { transform: scale(1.5); } }
 .bird {
   width: 128px; height: 128px;
   background: no-repeat 0 0 / 800% 100%;

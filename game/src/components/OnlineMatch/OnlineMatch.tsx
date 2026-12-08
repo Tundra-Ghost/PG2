@@ -211,6 +211,8 @@ export default function OnlineMatch({
     setFinding(true);
   }, [joinRoomId]);
   useEffect(() => {
+    // Once the old error clears (a fresh join clears it), the same words again are a new answer.
+    if (!room.error) errorAtAsk.current = null;
     const newError = room.error && room.error !== errorAtAsk.current;
     if (room.roomId || room.state || newError || room.connection === 'offline') setFinding(false);
   }, [room.roomId, room.state, room.error, room.connection]);
@@ -310,7 +312,7 @@ export default function OnlineMatch({
   const dialogue = useDialogueQueue(chatEntries);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
-  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" onBack={() => setFinding(false)} />;
+  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" onBack={leaveNow} />;
 
   if (!inGame) {
     return (
