@@ -289,7 +289,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
   const [view, setView] = useState<TeamView | null>(null);
   const shownView: TeamView = view ?? homeView(room.seat, shortLandscape);
-  const zoomed = phone && shownView !== 'whole';
+  const halfView = phone && shownView !== 'whole';
+  // 3D board: the camera shows the half (Board3D fits it); the flat board is zoomed and panned.
+  const zoomed = halfView && !settings.board3d;
+  const focus3d = settings.board3d && halfView ? (shownView === 'left' ? { from: 0, to: HALF_FILES } : { from: TEAM_FILES - HALF_FILES, to: TEAM_FILES }) : undefined;
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
   useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
@@ -604,6 +607,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
             board3d={settings.board3d}
+            focus3d={focus3d}
             canRevive={(from, to) => mine && canOfferRevive(state, room.seat, from, to)}
             skins={boardSkins}
           />

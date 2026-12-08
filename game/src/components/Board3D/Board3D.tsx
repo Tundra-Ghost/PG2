@@ -44,6 +44,8 @@ export interface Board3DProps {
   holdable?: (cell: number) => boolean;
   /** No WebGL here (or it failed): the board shows the flat board instead. */
   onUnavailable?: () => void;
+  /** Fit the camera to these files only, columns from (inclusive) to (exclusive): 2v1's half views on a phone. */
+  focus?: { from: number; to: number };
 }
 
 const NO_LOOKS: CardLooks = {};
@@ -143,14 +145,14 @@ function labelTexture(text: string, color: string): THREE.CanvasTexture {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
-  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable });
-  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable };
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -374,17 +376,25 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const cur: View3D = { ...latest.current.view };
     let dragView: View3D | null = null;
     let size = { w: 1, h: 1 };
-    const fitPoints = [
-      new THREE.Vector3(-files / 2 - 0.6, 0, -ranks / 2 - 0.6),
-      new THREE.Vector3(files / 2 + 0.6, 0, -ranks / 2 - 0.6),
-      new THREE.Vector3(-files / 2 - 0.6, 0, ranks / 2 + 0.6),
-      new THREE.Vector3(files / 2 + 0.6, 0, ranks / 2 + 0.6),
-      // Far pieces' heads.
-      new THREE.Vector3(-files / 2, 0.8, -ranks / 2),
-      new THREE.Vector3(files / 2, 0.8, -ranks / 2),
-      new THREE.Vector3(-files / 2, 0.8, ranks / 2),
-      new THREE.Vector3(files / 2, 0.8, ranks / 2),
-    ];
+    /** The part of the board the camera fits: all of it, or the focused files (2v1 on a phone). */
+    const fitPointsFor = (focus: { from: number; to: number } | undefined) => {
+      const left = (focus ? focus.from : 0) - files / 2;
+      const right = (focus ? focus.to : files) - files / 2;
+      // Label margins only where the board really ends.
+      const ml = !focus || focus.from === 0 ? 0.6 : 0;
+      const mr = !focus || focus.to === files ? 0.6 : 0;
+      return [
+        new THREE.Vector3(left - ml, 0, -ranks / 2 - 0.6),
+        new THREE.Vector3(right + mr, 0, -ranks / 2 - 0.6),
+        new THREE.Vector3(left - ml, 0, ranks / 2 + 0.6),
+        new THREE.Vector3(right + mr, 0, ranks / 2 + 0.6),
+        // Far pieces' heads.
+        new THREE.Vector3(left, 0.8, -ranks / 2),
+        new THREE.Vector3(right, 0.8, -ranks / 2),
+        new THREE.Vector3(left, 0.8, ranks / 2),
+        new THREE.Vector3(right, 0.8, ranks / 2),
+      ];
+    };
     const ndc = new THREE.Vector3();
     const target = new THREE.Vector3();
     const place = (v: View3D) => {
@@ -402,7 +412,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        for (const p of fitPoints) {
+        for (const p of fitPointsFor(latest.current.focus)) {
           ndc.copy(p).project(camera);
           minX = Math.min(minX, ndc.x);
           maxX = Math.max(maxX, ndc.x);
@@ -465,7 +475,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         }
       }
       // Only redraw when something changed: pieces, camera, a running animation, or a fresh position.
-      const viewKey = `${cur.azimuth},${cur.tilt}`;
+      const focus = latest.current.focus;
+      const viewKey = `${cur.azimuth},${cur.tilt},${focus ? `${focus.from}-${focus.to}` : 'all'}`;
       const busy = flatScene.isAnimating() || now < dirtyUntil.current;
       const flatChanged = busy || print !== lastPrint;
       if (!flatChanged && !arrowsChanged && viewKey === lastView) return;

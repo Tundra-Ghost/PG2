@@ -116,6 +116,8 @@ interface BoardProps {
   showCoordinates?: boolean;
   /** 3D board (beta): draw this board tilted and turnable. */
   board3d?: boolean;
+  /** 3D board: show these files, columns from (inclusive) to (exclusive), instead of the whole board (2v1's half views on a phone). */
+  focus3d?: { from: number; to: number };
   /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
   arrows?: readonly BoardArrow[];
   /** Told which square's piece is picked up (or null), with its legal moves. Story's Stage Whisper reads it. */
@@ -247,6 +249,7 @@ export default function Board({
   autoQueen = false,
   showCoordinates = true,
   board3d = false,
+  focus3d,
   arrows,
   onPopupChange,
   readOnly = false,
@@ -1035,6 +1038,8 @@ export default function Board({
             data-board-grid
             data-board3d={use3d || undefined}
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
+            data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
+            style={use3d && focus3d ? ({ '--board3d-files': focus3d.to - focus3d.from } as CSSProperties) : undefined}
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
           >
@@ -1076,6 +1081,7 @@ export default function Board({
                     return label.includes(',') || (touchMove && state.pieces.get(sq)?.color === state.turn);
                   }}
                   onUnavailable={() => setNo3d(true)}
+                  focus={focus3d}
                   onTap={cell => {
                     const sq = dragCtx.current.squareViews[cell]?.square;
                     if (sq) dragCtx.current.handleSquareClick(sq);
