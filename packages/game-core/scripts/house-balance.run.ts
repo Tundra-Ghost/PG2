@@ -43,7 +43,8 @@ import type { RulesVersions } from '../src/engine/rulesVersions';
  * opponent (`npc:street-pigeon:tough,npc:ruy-lopeck:match`, no Quirk, no House
  * Rule), and HOUSE_CARD_RULES plays every row on older card rules
  * (`MOD-E012=1`, engine/rulesVersions.ts), and HOUSE_SWAP_CARD swaps one of
- * the opponent's cards for another (`MOD-E012=MOD-C010`), or drops it (`MOD-E011=`). Run:
+ * the opponent's cards for another (`MOD-E012=MOD-C010`), or drops it (`MOD-E011=`), and HOUSE_NPC_SLIP tries another slip rate for
+ * every opponent (tuning). Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 
@@ -157,7 +158,8 @@ function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
     : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), CARD_RULES, { black: boons });
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
-  const slip = setup.npc.bot === 'magnus' && process.env.HOUSE_MAGNUS_SLIP !== undefined ? Number(process.env.HOUSE_MAGNUS_SLIP) : setup.npc.slip;
+  const slip = process.env.HOUSE_NPC_SLIP !== undefined ? Number(process.env.HOUSE_NPC_SLIP)
+    : setup.npc.bot === 'magnus' && process.env.HOUSE_MAGNUS_SLIP !== undefined ? Number(process.env.HOUSE_MAGNUS_SLIP) : setup.npc.slip;
   const enemy = { bot: setup.npc.bot, depth: setup.npc.depth ?? (setup.npc.bot === 'magnus' ? MAGNUS_DEPTH : undefined), slip, timeBudgetMs: Infinity };
   let napkins = 0;
   let steps = 0;
