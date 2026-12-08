@@ -8,6 +8,7 @@ import { applyMoveInternal, buildMove, cloneState, getValidPromotionTypes } from
 import { withBotSpoiler } from '../modifiers/definitions/spoiler-alert';
 import { redactForViewer } from '../net/redact';
 import { botRandom, seededRandom } from './prng';
+import { MODIFIER_IDS } from '../modifiers/ids';
 
 /**
  * Chick Bot — depth-1 material evaluator.
@@ -247,6 +248,44 @@ function orderMoves(state: GameState, moves: Move[]): Move[] {
   return [...moves].sort((a, b) => value(b) - value(a));
 }
 
+/**
+ * Bandersnatch Protocol mirrors moves, so both sides soon face matching pawn
+ * walls. At the search's last ply every push looked like losing a pawn (the
+ * recapture was past the horizon), the bots stopped moving pawns, and every
+ * bot game ended in a 50-move draw. In those games the search follows
+ * captures a few plies past the horizon, so an even trade reads as even.
+ */
+const ECHO_CAPTURE_PLIES = 4;
+
+function followsCaptures(state: GameState): boolean {
+  return state.activeModifiers.some(mod => mod.id === MODIFIER_IDS.bandersnatch);
+}
+
+/** Captures and promotions only, from the side to move. Standing pat is always allowed. */
+function captureSearch(state: GameState, color: Color, plies: number, ply: number, alpha: number, beta: number, deadline: number): number {
+  if (Date.now() > deadline) throw new OutOfTime();
+  const standPat = evaluate(state, color, ply);
+  if (plies === 0 || state.status !== 'active') return standPat;
+  const maximizing = state.turn === color;
+  if (maximizing ? standPat >= beta : standPat <= alpha) return standPat;
+  if (maximizing) alpha = Math.max(alpha, standPat);
+  else beta = Math.min(beta, standPat);
+  let best = standPat;
+  const loud = listBotMoves(state, state.turn).filter(move => !move.ability && (state.pieces.has(move.to) || move.promotion));
+  for (const move of orderMoves(state, loud)) {
+    const score = captureSearch(chessEngine.applyMove(state, move), color, plies - 1, ply + 1, alpha, beta, deadline);
+    if (maximizing) {
+      best = Math.max(best, score);
+      alpha = Math.max(alpha, score);
+    } else {
+      best = Math.min(best, score);
+      beta = Math.min(beta, score);
+    }
+    if (beta <= alpha) break;
+  }
+  return best;
+}
+
 /** Thrown inside the search when the time budget runs out. */
 class OutOfTime extends Error {}
 
@@ -260,6 +299,7 @@ function search(
   deadline: number,
 ): number {
   if (Date.now() > deadline) throw new OutOfTime();
+  if (depth === 0 && state.status === 'active' && followsCaptures(state)) return captureSearch(state, color, ECHO_CAPTURE_PLIES, ply, alpha, beta, deadline);
   if (depth === 0 || state.status !== 'active') return evaluate(state, color, ply);
   const moves = listBotMoves(state, state.turn);
   if (moves.length === 0) return evaluate(state, color, ply);
