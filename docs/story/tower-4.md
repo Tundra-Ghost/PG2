@@ -97,11 +97,13 @@ A typical run is 8 or 9 matches, 4 events, 2 Roosts, 2 Perches and the boss.
 | **Count Fumée** | Arrives in a puff of smoke. Leaves the same way. Mid-sentence. | Pigeon d2, 10% slips | What's In The Cloud, Bro, Camouflage | 5 | Match |
 | **The Jester** | Laughs at every move. Is the only honest person in the palace. | Pigeon d2, 10% slips | Jump Scare, Freaky Friday | 4 | Match, floor 3+ |
 | **The Pigeon Ambassador** | A pigeon with a sash and a tiny briefcase. Accredited. | Pigeon d2, 5% slips | Everyone Has A Price, Wonderbread | 7 | Match, floor 5+ |
-| **Madame Vex** | A cardsharp. Never shows her hand. Her hand is very good. | Pigeon d2, 5% slips | Shell Game, Poker Face, I'm Literally Right Here | 7 | Tough Match |
+| **Madame Vex** | A cardsharp. Never shows her hand. Her hand is very good. | Pigeon d2, 5% slips | Sus, Poker Face, I'm Literally Right Here | 7 | Tough Match |
 | **"Nobody"** | The palace spymaster. No name. No face. A very nice coat. | Pigeon d2, 5% slips | It's Dark And I'm Scared, Cat Mode, Invisibility Cloak | 8 | Tough Match |
 | **Viktor's Reflection** | Gatekeeper of the Hall of Mirrors. Viktor, but a beat late. Says Viktor's lines after he does. | Pigeon d2, no slips | **A copy of the owner cards Viktor brings to this match** (shared cards are in play for both already) | Same as Viktor's | Floor 8 Tough Match only |
 
 **The Reflection** is the Tower's twist on a gatekeeper: Viktor's own draft, used against him. Owner cards Viktor brings are copied to the Reflection's side; curses come too (they are part of Viktor). Own-conflict rules still apply per side. If Viktor brings nothing, neither does the Reflection.
+
+*Changed 8 Dec 2026:* Madame Vex brings Sus instead of Shell Game (Shell Game went from 3 to 5 points, which put her at 9; fixed loadouts fit 8). Her lines are card tricks now, not cups. Runs started before then keep the old loadout for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts`, `StoryNpc.before`). Those runs keep her Shell Game but hear her new lines (accepted: lines never change a replay).
 
 *Changed from design:* Lady Lorgnette brings Poker Face, not Tells: Tells needs an ability card on Viktor's side, and he may bring none. *Build note:* a copied card that would break the rules on the Reflection's side (its own conflicts, or sharing squares with Viktor's cards) is left out (`reflectionCards` in `tower4Npcs.ts`); the server rebuilds the copy from Viktor's picks.
 
@@ -350,11 +352,11 @@ The Diplomat is soft, courteous and never direct. Viktor is direct. Envoy is sil
 - It wins: (takes Viktor's pawn. Puts it in the briefcase.)
 
 **Madame Vex** (Tough Match)
-> **Vex:** "Pick a cup, Mister Crumb."
+> **Vex:** "Pick a card, Mister Crumb. Any piece."
 > **Viktor:** "This is chess."
-> **Vex:** "Everything is cups, if you're good enough."
-- She loses: "You looked under the right one. Rude."
-- She wins: "Always the left cup, darling. Always."
+> **Vex:** "Everything is a card trick, if you're good enough."
+- She loses: "You saw through it. Rude."
+- She wins: "Never the one you were watching, darling. Never."
 
 **"Nobody"** (Tough Match)
 > *The lights go down. A voice from the dark.*

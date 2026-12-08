@@ -188,7 +188,10 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: WAS_THERE_ID, name: 'The Pigeon Who Was There', short: 'The Pigeon', who: "One bent feather. Carries a folded score sheet. Claims to have been Viktor's real World Championship opponent. Makes no sound; taps the sheet.", bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.slayQueen, MODIFIER_IDS.moneyball, MODIFIER_IDS.youDied], gimmick: "It plays Viktor's own World Championship game back at him. Win: the Ballot Box relic.",
+    cards: [MODIFIER_IDS.slayQueen, MODIFIER_IDS.everyoneHasAPrice, MODIFIER_IDS.youDied], gimmick: "It plays Viktor's own World Championship game back at him. Win: the Ballot Box relic.",
+    // 8 Dec 2026: Everyone Has A Price for Moneyball. The manager approved Moneyball at 6 in the pending Phase 1
+    // balance change, which would put the old loadout at 9; swapped now so it stays at 8 either way. Older runs keep Moneyball.
+    before: { cards: [MODIFIER_IDS.slayQueen, MODIFIER_IDS.moneyball, MODIFIER_IDS.youDied], gimmick: "It plays Viktor's own World Championship game back at him. Win: the Ballot Box relic." },
     intro: [
       line('there.1', null, "The scruffy pigeon with the bent feather. It sets the pieces up in the exact position of Viktor's last World Championship game, move 41."),
       line('there.2', 'Viktor', '(to himself) ...How does it know this position.'),

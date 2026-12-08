@@ -92,14 +92,16 @@ export const TOWER_4_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:madame-vex', name: 'Madame Vex', short: 'Vex', who: 'A cardsharp. Never shows her hand. Her hand is very good.', bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.shellGame, MODIFIER_IDS.pokerFace, MODIFIER_IDS.ghosts], gimmick: 'Pieces under cups, a log that hides her moves, and two decoys.',
+    cards: [MODIFIER_IDS.sus, MODIFIER_IDS.pokerFace, MODIFIER_IDS.ghosts], gimmick: 'One piece lies about what it is, a log that hides her moves, and two decoys.',
+    // 8 Dec 2026: Sus for Shell Game, so she fits 8 points after Shell Game went to 5. Older runs keep the cups.
+    before: { cards: [MODIFIER_IDS.shellGame, MODIFIER_IDS.pokerFace, MODIFIER_IDS.ghosts], gimmick: 'Pieces under cups, a log that hides her moves, and two decoys.' },
     intro: [
-      line('vex.1', 'Vex', 'Pick a cup, Mister Crumb.'),
+      line('vex.1', 'Vex', 'Pick a card, Mister Crumb. Any piece.'),
       line('vex.2', 'Viktor', 'This is chess.'),
-      line('vex.3', 'Vex', "Everything is cups, if you're good enough."),
+      line('vex.3', 'Vex', "Everything is a card trick, if you're good enough."),
     ],
-    onLose: [line('vex.lose', 'Vex', 'You looked under the right one. Rude.')],
-    onWin: [line('vex.win', 'Vex', 'Always the left cup, darling. Always.')],
+    onLose: [line('vex.lose', 'Vex', 'You saw through it. Rude.')],
+    onWin: [line('vex.win', 'Vex', 'Never the one you were watching, darling. Never.')],
   },
   {
     id: 'npc:nobody', name: '"Nobody"', short: 'Nobody', who: 'The palace spymaster. No name. No face. A very nice coat.', bot: 'pigeon', depth: 2, slip: 0.05,
