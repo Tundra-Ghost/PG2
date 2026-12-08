@@ -10,6 +10,7 @@ import {
   LONG_MAP_RULES,
   NPC_LOADOUT_RULES,
   NPC_QUIRK_RULES,
+  STALEMATE_REMATCH_RULES,
   cleanTree,
   treeBlocker,
   treeBonuses,
@@ -139,6 +140,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     npcQuirks: NPC_QUIRK_RULES,
     // Named opponents bring today's loadouts (loadouts 3: 8 points or less after the Phase 2 costs, and no Ctrl+Z, which bots cannot use).
     npcLoadouts: NPC_LOADOUT_RULES,
+    // A stalemate is played again, twice at most, with no Composure lost.
+    stalemateRematch: STALEMATE_REMATCH_RULES,
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.
@@ -218,13 +221,15 @@ export function takeEpilogue(save: StorySave, npcId: string | undefined, result:
 }
 
 /** Called by the match screen when a Story match ends. `proof` lets the server play it again. */
-export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): void {
+export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0, stalemate = false): void {
   clearStoryMatch();
   const save = readStorySave();
   const session = save.record ? sessionOf(save.record) : null;
   if (session?.pending.t !== 'match') return;
   // Breadcrumb Trail: the Feathers picked up in the match ride with the result, and the server checks them.
-  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}), ...(crumbs ? { crumbs } : {}) });
+  // A stalemate on a run with rematches says so: the run plays the match again (RunRecord.stalemateRematch).
+  const rematch = stalemate && result === 'draw' && save.record?.stalemateRematch !== undefined;
+  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}), ...(crumbs ? { crumbs } : {}), ...(rematch ? { stalemate: true as const } : {}) });
 }
 
 /**

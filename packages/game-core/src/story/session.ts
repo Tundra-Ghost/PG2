@@ -89,7 +89,8 @@ export type RunAction =
   | { t: 'go'; nodeId: string }
   /** `proof` holds the match's cards and moves, so a server can play it again (verify.ts). Old records have none. */
   /** `crumbs`: Feathers from Breadcrumb Trail picked up in the match (engine/boonTerrain.ts crumbFeathers). */
-  | { t: 'match'; result: RunMatchResult; proof?: StoryMatchProof; crumbs?: number }
+  /** `stalemate`: the draw was a stalemate (runs with RunRecord.stalemateRematch); it may be played again. */
+  | { t: 'match'; result: RunMatchResult; proof?: StoryMatchProof; crumbs?: number; stalemate?: true }
   | { t: 'reward'; cardId: string | null }
   /** With 3 relics held, `replaceId` names the one a new relic replaces. */
   | { t: 'relic'; relicId: string | null; replaceId?: string }
@@ -123,12 +124,23 @@ export type RunAction =
   /** Version 3: the hand is full. Throw away this Napkin (one in hand, or the new one). */
   | { t: 'discard'; napkinId: string };
 
+/** A match played again after a stalemate: which rematch, and what Viktor brought (kept the same). */
+export interface StalemateRematch {
+  count: number;
+  cards: string[];
+  trinkets: string[];
+  quirks: string[];
+}
+
 /** What the screen must ask next. */
 export type RunPending =
   | { t: 'startPick'; offer: string[] }
   | { t: 'map' }
-  /** `seed` starts the match: drawn on arrival, and again for a boss replay. */
-  | { t: 'match'; node: MapNode; seed: number }
+  /**
+   * `seed` starts the match: drawn on arrival, and again for a boss replay.
+   * `rematch`: the match is played again after a stalemate (count 1 or 2), with the same cards.
+   */
+  | { t: 'match'; node: MapNode; seed: number; rematch?: StalemateRematch }
   /** `skipPays`: only a match reward pays Feathers for skipping (README section 3). */
   | { t: 'reward'; offer: string[]; relicOffer: string[] | null; skipPays: boolean; napkinOffer?: string[]; cart?: CartStock }
   | { t: 'relic'; offer: string[]; napkinOffer?: string[]; cart?: CartStock }
@@ -207,6 +219,11 @@ export interface RunRecord {
    * Unset on older records, whose opponents keep their old loadouts (StoryNpc.before) for the whole run.
    */
   npcLoadouts?: NpcLoadoutRules;
+  /**
+   * 1: a match that ends in stalemate is played again (STALEMATE_REMATCHES times at most) with
+   * no Composure loss, then counts as a draw. Unset on older records, where a stalemate is a draw.
+   */
+  stalemateRematch?: typeof STALEMATE_REMATCH_RULES;
   actions: RunAction[];
 }
 
@@ -226,6 +243,12 @@ export type NpcLoadoutRules = 1 | 2 | 3;
 
 /** RunRecord.npcLoadouts for new runs: named opponents bring today's loadouts. */
 export const NPC_LOADOUT_RULES = 3;
+
+/** RunRecord.stalemateRematch for runs whose stalemates are played again. */
+export const STALEMATE_REMATCH_RULES = 1;
+
+/** Rematches after a stalemate, per match; the next stalemate counts as a draw. */
+export const STALEMATE_REMATCHES = 2;
 
 /** True for an RunRecord.npcLoadouts value a run may carry. */
 export function isNpcLoadoutRules(value: unknown): value is NpcLoadoutRules {
@@ -251,6 +274,8 @@ export interface RunContext {
   costs?: CardCosts;
   /** The run's shop pools: set for a version 3 run only. Without it the run has no Boons, Napkins or House Rules. */
   shop?: RunShopContext;
+  /** RunRecord.stalemateRematch: a stalemate is played again. */
+  stalemateRematch?: boolean;
 }
 
 /** What a version 3 run may stock, draw and meet, from its record. */
@@ -270,6 +295,12 @@ function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readon
 }
 
 /** Draws a match seed from the run. */
+/** True when a match's proof brings what the stalemate rematch keeps (order does not matter). */
+function sameRematchKit(kit: StalemateRematch, proof: StoryMatchProof): boolean {
+  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+  return same(kit.cards, proof.cards) && same(kit.trinkets, proof.trinkets ?? []) && same(kit.quirks, proof.quirks ?? []);
+}
+
 export function matchSeed(run: RunState): [number, RunState] {
   const [f, next] = runRandom(run);
   return [Math.floor(f * 0x7fffffff), next];
@@ -479,6 +510,20 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
       if (played.length) {
         if (!(s.run.napkins ?? []).includes(played[0].id)) return fail('That Napkin was not in your hand.');
         hand = removeNapkin(s.run, played[0].id);
+      }
+      // A rematch keeps what Viktor brought (the first stalemate's cards, Trinkets and Quirks).
+      if (p.rematch && action.proof && !sameRematchKit(p.rematch, action.proof)) return fail('A rematch brings the same cards.');
+      if (action.stalemate) {
+        if (!ctx.stalemateRematch) return fail('This run has no stalemate rematches.');
+        if (action.result !== 'draw') return fail('A stalemate is a draw.');
+        const count = p.rematch?.count ?? 0;
+        // Stalemate: play the same match again with a new seed, no Composure lost, at most STALEMATE_REMATCHES times.
+        if (count < STALEMATE_REMATCHES) {
+          const [seed, next] = matchSeed(hand);
+          const kit = p.rematch ?? { cards: [...(action.proof?.cards ?? [])], trinkets: [...(action.proof?.trinkets ?? [])], quirks: [...(action.proof?.quirks ?? [])] };
+          const rematch: StalemateRematch = { count: count + 1, cards: kit.cards, trinkets: kit.trinkets, quirks: kit.quirks };
+          return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed, rematch } });
+        }
       }
       // Bookmark: once per run, a lost match before the boss is replayed with a new seed, free.
       if (action.result === 'loss' && kind !== 'boss' && s.run.relics.includes(RELIC_IDS.bookmark)) {
@@ -765,7 +810,7 @@ export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string)
 
 /** The context a record replays in: the cards that were built when it started. */
 export function recordContext(record: RunRecord): RunContext {
-  const ctx: RunContext = { implemented: new Set(record.implemented), costs: runCosts(record) };
+  const ctx: RunContext = { implemented: new Set(record.implemented), costs: runCosts(record), ...(record.stalemateRematch === STALEMATE_REMATCH_RULES ? { stalemateRematch: true } : {}) };
   if (record.version === SHOP_RUN_VERSION) {
     ctx.shop = { boons: new Set(record.boonPool ?? []), napkins: new Set(record.napkinPool ?? []), house: new Set(record.housePool ?? []) };
   }

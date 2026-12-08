@@ -12,7 +12,7 @@ import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
 import { completeRules, isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
-import { isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
+import { isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, newSession, STALEMATE_REMATCH_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, npcForRun, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
@@ -393,7 +393,7 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
   }
 }
 
-const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules', 'npcQuirks', 'npcLoadouts'];
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules', 'npcQuirks', 'npcLoadouts', 'stalemateRematch'];
 
 const POOL_KEYS = ['boonPool', 'napkinPool', 'housePool'] as const;
 
@@ -415,6 +415,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.mapRules !== undefined && record.mapRules !== LONG_MAP_RULES) return fail('The run has unknown map rules.', 0);
   if (record.npcQuirks !== undefined && !isNpcQuirkRules(record.npcQuirks)) return fail('The run has unknown opponent Quirk rules.', 0);
   if (record.npcLoadouts !== undefined && !isNpcLoadoutRules(record.npcLoadouts)) return fail('The run has unknown opponent loadouts.', 0);
+  if (record.stalemateRematch !== undefined && record.stalemateRematch !== STALEMATE_REMATCH_RULES) return fail('The run has unknown stalemate rules.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
@@ -451,6 +452,8 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       }
       if (!state) return fail('A match does not replay.', i);
       if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
+      // A stalemate rematch needs a real stalemate, not another kind of draw.
+      if (action.stalemate && !(state.status === 'draw' && state.drawReason === 'stalemate')) return fail('A match claims a stalemate it did not have.', i);
       // Breadcrumb Trail: the Feathers the run is paid must be the crumbs picked up in the match.
       if ((action.crumbs ?? 0) !== crumbFeathers(state, setup.viktor)) return fail('A match claims crumbs it did not pick up.', i);
       played = {
