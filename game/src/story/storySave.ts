@@ -11,6 +11,7 @@ import {
   NPC_LOADOUT_RULES,
   NPC_QUIRK_RULES,
   STALEMATE_REMATCH_RULES,
+  storyDropIndex,
   cleanTree,
   treeBlocker,
   treeBonuses,
@@ -201,7 +202,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   }
   // A Story win can drop a Trinket (owner decision 3).
   if (action.t === 'match' && action.result === 'win') {
-    const match = save.record.actions.filter(a => a.t === 'match').length;
+    // The roll skips rematched stalemates, as the server's (storyDropIndex).
+    const match = storyDropIndex(save.record.actions, save.record.actions.filter(a => a.t === 'match').length);
     const drop = storyDrop(save.record.seed, match, save.record.tower);
     if (drop) reportStoryDrop(save.record.seed, match, save.record.tower);
   }
@@ -237,10 +239,11 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0, stalemate = false): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] }, crumbs);
+  // A stalemate on a run with rematches is stepped as the run steps it (played again, not a draw).
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] }, crumbs, stalemate && result === 'draw' && record.stalemateRematch !== undefined);
 }
 
 let checking: Promise<void> | null = null;

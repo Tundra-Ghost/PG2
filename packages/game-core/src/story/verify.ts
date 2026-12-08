@@ -78,6 +78,9 @@ export const PROOF_LIMITS = { cards: 12, trinkets: 12, quirks: 12, actions: 1500
 /** Limits on a whole run: choices, matches, and match actions replayed in all. */
 export const RUN_LIMITS = { actions: 380, matches: 30, replayed: 15000 } as const;
 
+/** Extra plies the run check allows for each rematched stalemate (a long game that pays nothing). */
+const REMATCH_PLIES = 500;
+
 export interface StoryMatchSetup {
   node: MapNode;
   npc: StoryNpc;
@@ -355,6 +358,10 @@ export interface VerifiedMatch {
   madness: number;
   /** The run up to the end of this match, for the Story achievements. */
   run: StoryRunFacts;
+  /** A stalemate that was played again (RunRecord.stalemateRematch): no Mastery XP, no achievements. */
+  rematched?: true;
+  /** Its Trinket drop roll: its place among the run's matches, rematched stalemates skipped. */
+  dropIndex: number;
 }
 
 export interface VerifyOptions {
@@ -424,15 +431,17 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   let replayed = 0;
   for (let i = 0; i < record.actions.length; i++) {
     const action = record.actions[i];
-    let played: Omit<VerifiedMatch, 'run'> | null = null;
+    let played: Omit<VerifiedMatch, 'run' | 'dropIndex'> | null = null;
     if (action?.t === 'match') {
       const setup = storyMatchSetup(session, record);
       if (!setup) return fail('No match was waiting.', i);
-      if (matches.length >= RUN_LIMITS.matches) return fail('The run has too many matches.', i);
+      // Rematched stalemates do not count toward the limits: each may add a long game.
+      const rematches = matches.filter(m => m.rematched).length;
+      if (matches.length - rematches >= RUN_LIMITS.matches) return fail('The run has too many matches.', i);
       const proof = readProof(action.proof, setup.viktor);
       if (!proof) return fail('A match has no moves to check.', i);
       replayed += proof.actions.length;
-      if (replayed > RUN_LIMITS.replayed) return fail('The run is too long to check.', i);
+      if (replayed > RUN_LIMITS.replayed + rematches * REMATCH_PLIES) return fail('The run is too long to check.', i);
       if (validateLoadoutPicks(proof.cards, setup.input).length > 0) return fail('A match brought cards the loadout could not.', i);
       const trinkets = proof.trinkets ?? [];
       if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
@@ -473,7 +482,9 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
     const step = stepRun(session, action, ctx);
     if (step.error) return fail(step.error, i);
     trail.step(action, step.session);
-    if (played) matches.push({ ...played, run: trail.facts(session, step.session, played.kind) });
+    // A stalemate that sends the match round again pays nothing; only the deciding game counts.
+    const rematched = action.t === 'match' && action.stalemate === true && step.session.pending.t === 'match' && step.session.pending.rematch !== undefined;
+    if (played) matches.push({ ...played, run: trail.facts(session, step.session, played.kind), dropIndex: matches.filter(m => !m.rematched).length, ...(rematched ? { rematched: true as const } : {}) });
     session = step.session;
   }
   return { ok: true, session, matches };
@@ -534,7 +545,7 @@ export const GOTH_GERALD_ID = 'companion:gerald_goth';
 export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { session: RunSession; matches: readonly VerifiedMatch[] }, cleared: readonly TowerId[]): StoryRunRewards {
   const drops = verified.matches
     .filter(m => m.result === 'win')
-    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index, verified.session.run.tower) }))
+    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.dropIndex, verified.session.run.tower) }))
     .filter((d): d is { match: number; trinket: string } => d.trinket !== null);
   if (!runOver(verified.session)) return { drops, end: null };
   // The Time Capsule (Tower 2): one extra drop roll at run end, counted as match TIME_CAPSULE_DROP.

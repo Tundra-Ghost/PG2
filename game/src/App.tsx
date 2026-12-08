@@ -1426,7 +1426,7 @@ export default function App() {
   function storyReplayTag(spec: StoryMatchSpec, record: MatchRecord): StoryReplayTag | null {
     if (!spec.run) return null;
     const result = record.winner === 'draw' || record.winner === null ? 'draw' : record.winner === playerSide ? 'win' : 'loss';
-    const facts = gameRuntime().storyRunFactsFor(spec, result);
+    const facts = gameRuntime().storyRunFactsFor(spec, result, undefined, 0, isStalemate(gameState));
     const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
@@ -1474,6 +1474,8 @@ export default function App() {
 
   /** Judges a finished bot or local game for achievements. The player is White. */
   function reportAchievements(state: GameState, result: GameFacts['result']) {
+    // A stalemate that will be played again gives no Mastery XP and no achievements, as on the server.
+    if (storyMatch?.stalemateRematch && isStalemate(state) && storyMatch.stalemateRematch.played < storyMatch.stalemateRematch.cap) return;
     const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
     const seen = clockSeen.current.view;
     const whiteLeft = seen ? Math.max(0, seen.remaining.white - (seen.running === 'white' ? Date.now() - clockSeen.current.at : 0)) : null;
@@ -1482,7 +1484,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide)) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide), isStalemate(state)) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),

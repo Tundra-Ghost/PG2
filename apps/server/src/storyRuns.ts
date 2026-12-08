@@ -499,7 +499,8 @@ export function createStoryRunStore(
             return choice ? setsInUse(choice) : ['classic'];
           })(),
         }));
-        if (facts) achievements.recordGame(userId, facts);
+        // A stalemate that was played again gives no Mastery XP and no achievements (only the deciding game does).
+        if (facts && !match.rematched) achievements.recordGame(userId, facts);
         try {
           const line = stats ? storyMatchLine(row.id, match, Date.now()) : null;
           if (line) stats!.record(userId, line);
