@@ -318,7 +318,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
           )}
           {reads && panelOpen && (
             <div className={styles.readPanel}>
-              <ModifierPanel state={board} playerLabel="Your cards" opponentLabel="Chick's cards" />
+              <ModifierPanel state={board} playerColor="white" playerLabel="Your cards" opponentLabel="Chick's cards" />
             </div>
           )}
           {reads && feedOpen && (
