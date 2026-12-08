@@ -71,13 +71,23 @@ describe('3D board geometry', () => {
 describe('risingCells', () => {
   const rises = new Set(['wall', 'hedge']);
   it('raises nothing on the first position', () => {
-    expect(risingCells(null, [{ cell: 3, kind: 'wall' }], rises)).toEqual([]);
+    expect(risingCells(null, [{ cell: 3, square: 'd8', kind: 'wall' }], rises)).toEqual([]);
   });
-  it('raises only new cells of a kind that rises', () => {
-    const things = [{ cell: 3, kind: 'wall' }, { cell: 9, kind: 'wall' }, { cell: 12, kind: 'counter' }, { cell: 20, kind: 'hedge' }];
-    expect(risingCells(new Set([3]), things, rises)).toEqual([9, 20]);
+  it('raises only new squares of a kind that rises', () => {
+    const things = [
+      { cell: 3, square: 'd8', kind: 'wall' },
+      { cell: 9, square: 'b7', kind: 'wall' },
+      { cell: 12, square: 'e7', kind: 'counter' },
+      { cell: 20, square: 'e6', kind: 'hedge' },
+    ];
+    expect(risingCells(new Set(['d8']), things, rises)).toEqual([9, 20]);
   });
-  it('does not raise a thing that only changed on its cell', () => {
-    expect(risingCells(new Set([20]), [{ cell: 20, kind: 'hedge' }], rises)).toEqual([]);
+  it('does not raise a thing that only changed on its square', () => {
+    expect(risingCells(new Set(['e6']), [{ cell: 20, square: 'e6', kind: 'hedge' }], rises)).toEqual([]);
+  });
+  it('raises nothing when the board flips (same squares, other cells)', () => {
+    const before = new Set(['e2', 'c5']);
+    const flipped = [{ cell: 11, square: 'e2', kind: 'wall' }, { cell: 37, square: 'c5', kind: 'hedge' }];
+    expect(risingCells(before, flipped, rises)).toEqual([]);
   });
 });

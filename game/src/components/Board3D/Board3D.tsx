@@ -141,8 +141,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const dirtyUntil = useRef(0);
   /** Tall things rising out of the table: cell to start time (performance.now). */
   const rising = useRef(new Map<number, number>());
-  /** Cells that had a tall thing after the last update; null until the board's first position. */
-  const tallSeen = useRef<Set<number> | null>(null);
+  /** Squares that had a tall thing after the last update; null until the board's first position. */
+  const tallSeen = useRef<Set<string> | null>(null);
   /** Starts a tall thing rising out of the table from nothing. */
   const startRise = (cell: number) => {
     const thing = tallLayer()?.get(cell);
@@ -746,9 +746,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     // Ones already there on the first position just stand; Reduce Motion: they appear.
     const layer = tallLayer();
     if (layer) {
-      const things = layer.all();
+      const things = layer.all().map(t => ({ cell: t.cell, kind: t.kind, square: views[t.cell]?.square ?? '' }));
       const fresh = risingCells(tallSeen.current, things, RISES);
-      tallSeen.current = new Set(things.map(t => t.cell));
+      tallSeen.current = new Set(things.map(t => t.square));
       if (!prefersCalm()) for (const cell of fresh) startRise(cell);
     }
     // The flat board redraws at once; a few frames cover it.

@@ -109,11 +109,12 @@ export function edgeLabels(squares: string[], columns: number, rows: number): { 
 }
 
 /**
- * Tall things to raise out of the table after a board update: those on a cell
- * that had none before, of a kind that rises. None on the board's first
+ * Tall things to raise out of the table after a board update: those on a square
+ * that had none before, of a kind that rises. Squares, not cells: a flipped
+ * board puts the same square in another cell. None on the board's first
  * position (`seen` is null), so a board that opens with walls just shows them.
  */
-export function risingCells<K extends string>(seen: ReadonlySet<number> | null, things: readonly { cell: number; kind: K }[], rises: ReadonlySet<K>): number[] {
+export function risingCells<K extends string>(seen: ReadonlySet<string> | null, things: readonly { cell: number; square: string; kind: K }[], rises: ReadonlySet<K>): number[] {
   if (!seen) return [];
-  return things.filter(t => !seen.has(t.cell) && rises.has(t.kind)).map(t => t.cell);
+  return things.filter(t => !seen.has(t.square) && rises.has(t.kind)).map(t => t.cell);
 }
