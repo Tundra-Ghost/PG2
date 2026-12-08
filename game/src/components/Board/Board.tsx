@@ -1015,6 +1015,7 @@ export default function Board({
             className={styles.board}
             data-board-grid
             data-board3d={use3d || undefined}
+            data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
           >
@@ -1097,6 +1098,7 @@ export default function Board({
                 {t === 0 ? 'Flat' : `${t}°`}
               </button>
             ))}
+            <span className={styles.view3dHint}>Drag around the board to turn it</span>
           </div>
         )}
         {state.streak && (

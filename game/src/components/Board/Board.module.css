@@ -676,6 +676,11 @@
   background: none;
 }
 
+.board[data-board3d-tilted] {
+  /* A tilted board is wider than tall: a shorter frame gives the page back the empty rows. */
+  height: calc(var(--board-size) * 0.8);
+}
+
 .board[data-board3d] > [data-square] {
   opacity: 0;
   pointer-events: none;
@@ -683,6 +688,8 @@
 
 .view3dBar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 6px 4px 4px;
@@ -704,4 +711,11 @@
 .view3dBar button[aria-pressed='true'] {
   background: var(--board-label, #c4defb);
   color: var(--board-frame, #102542);
+}
+
+.view3dHint {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--board-label, #c4defb);
 }

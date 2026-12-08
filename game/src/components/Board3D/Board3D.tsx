@@ -34,7 +34,8 @@ interface Board3DProps {
 }
 
 const NO_LOOKS: CardLooks = {};
-const FOV = 24;
+/** A narrow lens: less perspective, so the far ranks shrink less. */
+const FOV = 14;
 /** Piece base sits this far up the picture (its feet, under the transparent edge). */
 const FOOT = 0.12;
 /** A lifted piece floats this high. */
@@ -234,10 +235,10 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let dragView: View3D | null = null;
     let size = { w: 1, h: 1 };
     const fitPoints = [
-      new THREE.Vector3(-files / 2 - 0.75, 0, -ranks / 2 - 0.75),
-      new THREE.Vector3(files / 2 + 0.75, 0, -ranks / 2 - 0.75),
-      new THREE.Vector3(-files / 2 - 0.75, 0, ranks / 2 + 0.75),
-      new THREE.Vector3(files / 2 + 0.75, 0, ranks / 2 + 0.75),
+      new THREE.Vector3(-files / 2 - 0.6, 0, -ranks / 2 - 0.6),
+      new THREE.Vector3(files / 2 + 0.6, 0, -ranks / 2 - 0.6),
+      new THREE.Vector3(-files / 2 - 0.6, 0, ranks / 2 + 0.6),
+      new THREE.Vector3(files / 2 + 0.6, 0, ranks / 2 + 0.6),
       // Far pieces' heads.
       new THREE.Vector3(-files / 2, 0.8, -ranks / 2),
       new THREE.Vector3(files / 2, 0.8, -ranks / 2),
@@ -278,8 +279,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
       camera.lookAt(target);
       camera.updateMatrixWorld();
-      // Labels stay upright to the reader.
-      for (const m of labelMeshes) m.rotation.y = (v.azimuth * Math.PI) / 180;
+      // Labels stay upright to the reader. On a tilted board the far side's labels
+      // would sit among the back rank's pieces, so only the near and side labels show.
+      for (const m of labelMeshes) {
+        m.rotation.y = (v.azimuth * Math.PI) / 180;
+        m.visible = v.tilt < 5 || m.position.x * up.x + m.position.z * up.z < Math.max(files, ranks) / 2;
+      }
     };
 
     const resize = () => {
@@ -479,7 +484,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
   useEffect(() => {
     sceneRef.current?.setBoard(views, files);
-    dirtyUntil.current = performance.now() + 600;
+    // The flat board redraws at once; a few frames cover it.
+    dirtyUntil.current = performance.now() + 150;
   }, [views, files]);
   useEffect(() => {
     sceneRef.current?.setSkins(skins);

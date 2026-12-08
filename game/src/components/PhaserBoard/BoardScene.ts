@@ -559,9 +559,17 @@ export class BoardScene extends Phaser.Scene {
     return [...this.pieceSprites.values(), ...this.geraldSprites.values()];
   }
 
-  /** 3D view: is anything on the flat board moving? The warning pulse always runs, so it counts only when something pulses. */
+  /**
+   * 3D view: is anything in the flat picture moving? Tweens that only move
+   * standing sprites do not count (the 3D view draws those itself), and the
+   * warning pulse always runs, so it counts only when something pulses.
+   */
   isAnimating(): boolean {
-    return this.tweens.getTweens().some(t => t !== this.pulseTween || this.pulseLayer.commandBuffer.length > 0);
+    const standing = new Set<unknown>(this.standingSprites());
+    return this.tweens.getTweens().some(t => {
+      if (t === this.pulseTween) return this.pulseLayer.commandBuffer.length > 0;
+      return !t.targets.every(target => standing.has(target));
+    });
   }
 
   setBoard(views: SquareView[], columns = 8) {
