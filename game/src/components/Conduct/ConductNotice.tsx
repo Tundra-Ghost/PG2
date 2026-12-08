@@ -1,3 +1,4 @@
+import { useModalSheet } from '../../a11y/useModalSheet';
 import { useEffect, useRef, useState } from 'react';
 import { playClick } from '../../sound';
 import { fetchConductStatus, markNoticeSeen, type ConductStatus } from '../../online/conduct';
@@ -22,19 +23,25 @@ export default function ConductNotice({ accountId }: { accountId: string | null 
     };
   }, [accountId]);
 
+  const close = () => {
+    if (!status) return;
+    playClick();
+    for (const warning of status.warnings) void markNoticeSeen(warning.id);
+    setStatus(null);
+  };
+  // Keyboard (#893): Tab stays in the notice. No Escape: OK is the only answer, and one Escape
+  // must not also close what sits underneath. Declared before the focus effect below, so focus
+  // goes back to what had it before the notice, not to OK.
+  const card = useModalSheet(status !== null, close, { focus: false, escape: false });
+
   useEffect(() => {
     if (status) button.current?.focus();
   }, [status]);
 
   if (!status) return null;
-  const close = () => {
-    playClick();
-    for (const warning of status.warnings) void markNoticeSeen(warning.id);
-    setStatus(null);
-  };
   return (
     <div className={styles.backdrop}>
-      <div className={styles.card} role="alertdialog" aria-modal="true" aria-labelledby="conduct-title">
+      <div ref={card} className={styles.card} role="alertdialog" aria-modal="true" aria-labelledby="conduct-title">
         <h2 id="conduct-title" className={styles.heading}>A note from the moderators</h2>
         {status.warnings.map(w => (
           <p key={w.id} className={styles.text}>{w.reason}</p>

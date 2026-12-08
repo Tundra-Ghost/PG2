@@ -1,3 +1,4 @@
+import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef } from 'react';
 import styles from './LeaveMatchDialog.module.css';
 
@@ -20,12 +21,15 @@ export default function LeaveMatchDialog({
   stayLabel = 'Keep playing',
 }: LeaveMatchDialogProps) {
   const stayRef = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Staying is the safe choice, so it gets focus and Escape.
     stayRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onStay();
+      // Tab stays inside the dialog (#893).
+      else if (card.current) trapTab(event, card.current);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -34,6 +38,7 @@ export default function LeaveMatchDialog({
   return (
     <div className={styles.backdrop} onClick={onStay}>
       <div
+        ref={card}
         className={styles.card}
         role="alertdialog"
         aria-modal="true"

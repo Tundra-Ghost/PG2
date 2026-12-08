@@ -1567,7 +1567,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     typeLine: 'Asymmetric · New Piece Type · Rook Replacement',
     cost: 1,
     curseLevel: 0,
-    tier: 'A',
+    tier: 'B',
     scope: 'owned',
     description:
       'One of your rooks becomes a Cannon. It moves like a rook, but captures only by jumping over exactly one piece on its line to take the next one. That side loses castling on the Cannon side.',

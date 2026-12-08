@@ -18,6 +18,7 @@ import {
 import { towerPool } from './pools';
 import { longFloor } from './towers';
 import { cardRewardOffer, curseOptions } from './roost';
+import { cardTier } from './tiers';
 import { rewardCount, STUDY_FLAG } from './relics';
 
 /**
@@ -98,7 +99,7 @@ function randomCardOptions(run: RunState, cost: number, implemented: ReadonlySet
 function tierCardOptions(run: RunState, tiers: readonly ModifierTier[], implemented: ReadonlySet<string>): string[] {
   const pool = towerPool(run.tower);
   return pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
-    && !pool.eventsOnly.includes(id) && tiers.includes(CARDS.get(id)?.tier as ModifierTier));
+    && !pool.eventsOnly.includes(id) && tiers.includes(cardTier(id) as ModifierTier));
 }
 
 /** Relics a "random relic" may give: the Tower's Roost and Tough Match relics not held. */

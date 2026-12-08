@@ -1,3 +1,4 @@
+import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef } from 'react';
 import dialog from '../LeaveMatchDialog/LeaveMatchDialog.module.css';
 import styles from './OnlineMatch.module.css';
@@ -9,12 +10,15 @@ import styles from './OnlineMatch.module.css';
  */
 export default function TurnAlertsAsk({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
   const noRef = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const answer = useRef(onAnswer);
   answer.current = onAnswer;
   useEffect(() => {
     noRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') answer.current(false);
+      // Tab stays inside the question (#893).
+      else if (card.current) trapTab(event, card.current);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -22,6 +26,7 @@ export default function TurnAlertsAsk({ onAnswer }: { onAnswer: (yes: boolean) =
   return (
     <div className={dialog.backdrop} onClick={() => onAnswer(false)}>
       <div
+        ref={card}
         className={dialog.card}
         role="alertdialog"
         aria-modal="true"
