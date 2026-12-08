@@ -3,7 +3,8 @@
   position: fixed;
   left: 50%;
   bottom: 12rem;
-  z-index: 61;
+  /* Under the draft's card sheet (z-index 60), so reading a card is never blocked. */
+  z-index: 59;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -42,4 +43,17 @@
 .leave:focus-visible {
   outline: 3px solid var(--ui-ink);
   outline-offset: 2px;
+}
+
+/* The empty status region that waits for the text (read by screen readers, never seen). */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

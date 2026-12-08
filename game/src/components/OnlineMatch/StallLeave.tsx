@@ -28,22 +28,27 @@ export default function StallLeave({ stall, myColor, receivedAt, opponentName, w
     const timer = window.setTimeout(() => setNow(Date.now()), leftMs + 50);
     return () => window.clearTimeout(timer);
   }, [leftMs]);
-  if (leftMs !== 0) return null;
+  const text = `${opponentName} has not made a ${what} for 90 seconds. Wait, or leave: the game ends and nobody's rating changes.`;
+  if (leftMs === null) return null;
+  const due = leftMs === 0;
+  // One status element stays mounted for the whole wait, so screen readers announce the text when it appears.
   return (
-    <div className={styles.bar} role="status">
-      <p className={styles.text}>
-        {opponentName} has not made a {what} for 90 seconds. Wait, or leave: the game ends and nobody's rating changes.
+    <div className={due ? styles.bar : styles.srOnly}>
+      <p className={styles.text} role="status">
+        {due ? text : ''}
       </p>
-      <button
-        type="button"
-        className={styles.leave}
-        onClick={() => {
-          playClick();
-          onLeave();
-        }}
-      >
-        Leave unrated
-      </button>
+      {due && (
+        <button
+          type="button"
+          className={styles.leave}
+          onClick={() => {
+            playClick();
+            onLeave();
+          }}
+        >
+          Leave unrated
+        </button>
+      )}
     </div>
   );
 }

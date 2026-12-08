@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RoomManager, STALL_LEAVE_MS } from './rooms';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { FileStore } from './store';
 
 const ALICE = { id: 'u-alice', username: 'alice' };
 const BOB = { id: 'u-bob', username: 'bob' };
@@ -82,6 +86,26 @@ describe('leave unrated when the other player stalls before the first move', () 
     expect(recorded).toEqual([]);
   });
 
+  it('server downtime is nobody\'s fault: after a restart the wait starts again', () => {
+    let time = 1_000_000;
+    const dir = mkdtempSync(join(tmpdir(), 'stall-'));
+    const store = new FileStore(dir);
+    const before = new RoomManager(store, () => time);
+    const created = before.create(ALICE, { draft: true, casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    before.join(created.roomId, undefined, BOB);
+    const turn = before.snapshot(created.roomId, 'white')!.draft!.turn!;
+    const waiting = turn === 'white' ? 'black' : 'white';
+    // The server is down for five minutes.
+    time += STALL_LEAVE_MS * 3;
+    const after = new RoomManager(new FileStore(dir), () => time);
+    expect(after.snapshot(created.roomId, waiting)!.stall).toEqual({ stalling: [turn], waitedMs: 0 });
+    expect(after.leaveUnrated(created.roomId, waiting)).toEqual({ ok: false, reason: 'Wait a little longer.' });
+    time += STALL_LEAVE_MS;
+    expect(after.leaveUnrated(created.roomId, waiting).ok).toBe(true);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it('never once the board is up, or in a game with no draft', () => {
     const { rooms, id, wait } = stalledRoom();
     for (let i = 0; i < 8; i += 1) {
@@ -117,12 +141,19 @@ describe('leave unrated over the socket', () => {
     };
     const a = await tab();
     const b = await tab();
+    const sockets = [a, b];
     try {
-      const created = await new Promise<{ ok: boolean; roomId?: string }>(resolve => a.emit('room:create', { draft: true }, resolve as never));
+      const created = await new Promise<{ ok: boolean; roomId?: string; token?: string }>(resolve => a.emit('room:create', { draft: true }, resolve as never));
       const roomId = created.roomId!;
-      await new Promise(resolve => b.emit('room:join', { roomId }, resolve as never));
+      const joined = await new Promise<{ token?: string }>(resolve => b.emit('room:join', { roomId }, resolve as never));
       const turn = server.rooms.snapshot(roomId)!.draft!.turn!;
       const [waiting, staller] = turn === 'white' ? [b, a] : [a, b];
+      // The waiting player has a second tab on the same seat.
+      const second = await tab();
+      sockets.push(second);
+      const seatToken = waiting === a ? created.token : joined.token;
+      await new Promise(resolve => second.emit('room:join', { roomId, token: seatToken }, resolve as never));
+      const secondTold = new Promise<string>(resolve => second.once('room:closed', resolve));
       // Too early: refused, and the room stays.
       expect(await new Promise(resolve => waiting.emit('room:leave_unrated', resolve))).toEqual({ ok: false, reason: 'Wait a little longer.' });
       // Ninety seconds pass on the server's own timer.
@@ -130,10 +161,10 @@ describe('leave unrated over the socket', () => {
       const told = new Promise<string>(resolve => staller.once('room:closed', resolve));
       expect(await new Promise(resolve => waiting.emit('room:leave_unrated', resolve))).toEqual({ ok: true });
       expect(await told).toBe('Your opponent left after waiting 90 seconds for you. The game was ended and not rated.');
+      expect(await secondTold).toBe('You left while waiting. The game was ended and not rated.');
       expect(server.rooms.snapshot(roomId)).toBeNull();
     } finally {
-      a.disconnect();
-      b.disconnect();
+      for (const socket of sockets) socket.disconnect();
       server.io.close();
       await server.app.close();
     }

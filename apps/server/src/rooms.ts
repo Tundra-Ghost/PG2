@@ -164,6 +164,7 @@ export interface Room {
   /**
    * When the game last moved on before the first move: the second seat sat down, a draft
    * pick, or a start choice. A seat waited on for STALL_LEAVE_MS lets the other leave unrated.
+   * Memory only: after a restart the wait starts again, since downtime is nobody's fault.
    */
   pickAt?: number;
 }
@@ -620,7 +621,7 @@ export class RoomManager {
     if (!room) return null;
     const seats = stalling(room);
     if (seats.length === 0) return null;
-    // A room saved before the timer existed starts counting now.
+    // After a restart (pickAt is memory only) the wait starts counting now.
     room.pickAt ??= this.now();
     return { stalling: seats, waitedMs: Math.max(0, this.now() - room.pickAt) };
   }

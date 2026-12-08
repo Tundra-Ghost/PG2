@@ -260,9 +260,9 @@ export interface ClientToServerEvents {
   'draft:finish': (ack: (res: ActionAck) => void) => void;
   /** Let the server make this seat's remaining picks at random. */
   'draft:random': (ack: (res: ActionAck) => void) => void;
-  /** A Quirk's start choice (Tailor's Choice), after the draft and before the board is shown. Checked by the server. */
   /** The waiting seat leaves a draft or start choice the other seat has held up too long. Unrated. */
   'room:leave_unrated': (ack: (res: ActionAck) => void) => void;
+  /** A Quirk's start choice (Tailor's Choice), after the draft and before the board is shown. Checked by the server. */
   'quirk:choose': (req: QuirkChoiceRequest, ack: (res: ActionAck) => void) => void;
   /** Join the ranked queue. The pairing arrives later as match:found. Signed-in players only. */
   'match:find': (req: MatchFindRequest, ack: (res: ActionAck) => void) => void;
