@@ -44,9 +44,10 @@ import type { RulesVersions } from '../src/engine/rulesVersions';
  * card rules (`MOD-E012=1`, engine/rulesVersions.ts), HOUSE_SWAP_CARD swaps one of the
  * opponent's cards for another (`MOD-E012=MOD-C010`) or drops it (`MOD-E011=`), and
  * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning).
- * "House Rule effects" counts uses: a timed rule firing, a Graft hedge or a
- * Perennial sapling growing. A standing rule (Diplomatic Immunity) has none,
- * so read its feed lines instead. Run:
+ * "House Rule effects" counts uses: a timed rule or ability used (an announced
+ * effect that cannot happen counts too), a Graft hedge or Perennial sapling grown.
+ * Standing rules (Diplomatic Immunity, No Tricks) have none, so read their feed
+ * lines instead. Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 

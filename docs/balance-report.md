@@ -1045,14 +1045,14 @@ Rules v2 made Hopscotch a rook that can also hop, so the three Story opponents t
 |---|---|---|---|---|
 | Street Pigeon (T1 Tough) | 47% | 30% | 43% | none to 6% |
 | Hedge Maze gatekeeper, Perennial (T3) | 53% | 29% | 52% (200) | none to 8% |
-| Hedge Maze gatekeeper, no House Rule | 46% | 22% | 52% (200) | 8% |
+| Hedge Maze gatekeeper, no House Rule | 46% | 22% | 52% (200) | none to 8% |
 | Ruy Lopeck (T5 Match) | 58% | 40% | 59% (200) | 5% to 14% |
 
 - **Card swaps do not help.** Leap Of Faith in place of Hopscotch (same cost 3): Street 27%, gatekeeper 26% / 34%, Ruy 47%. The gatekeeper without Lawrence Of Arabia (its 8 Dec loadout): 24% / 22%.
 - **Gatekeeper.** Every new run's House Rule pool includes Perennial, so the live gatekeeper always brings it; that row is the target. The no-rule row only covers runs from before House Rules. The gatekeeper rows are on his 8 Dec loadout (no Lawrence).
 - **Ruy Lopeck.** 10% read 46%, 12% read 53% (200), 15% read 68%; 14% is 59% (200).
 - **Proofs.** Slip changes no Story proof check: matches replay both sides' recorded moves.
-- **Perennial "0 effects".** Earlier House Rule runs showed 0 effects for Perennial and Graft because they never counted a use. Their feed lines show they fire (Perennial in 91 of 100 gatekeeper games on v1). A grown sapling or hedge now counts a use, and the summary also shows feed lines a game. Diplomatic Immunity is a standing rule, so read its feed lines.
+- **Perennial "0 effects".** Earlier House Rule runs showed 0 effects for Perennial and Graft because they never counted a use. Their feed lines show they fire (Perennial in 91 of 100 gatekeeper games on v1). A grown sapling or hedge now counts a use, and the summary also shows feed lines a game. Diplomatic Immunity and No Tricks are standing rules, so read their feed lines.
 
 ## Full 1v1 sweep of every live card (2026-12-08)
 
