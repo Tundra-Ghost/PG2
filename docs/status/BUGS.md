@@ -1,6 +1,6 @@
 # Open bugs
 
-Last updated: 4 Dec 2026.
+Last updated: 8 Dec 2026.
 
 ## Open
 
@@ -10,6 +10,7 @@ Last updated: 4 Dec 2026.
 
 ## Fixed in the latest round
 
+- Dirt Hut: a wall that crumbles a turn late now credits only the player who built it, even when both sides drafted the card.
 - Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like and shows no Hatoful hop ring. It hops again once uncovered.
 - Hatoful Gambit hop ring colour (now yellow, reads for colour-blind players) and Style perch timing (hidden during the hop): PR #681.
 - Playtest round 10 (log #642): all 13 issues #629 to #641 fixed.
@@ -27,7 +28,6 @@ Last updated: 4 Dec 2026.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
 - Replays keep only the newest 40, so two long story runs can push out older games.
-- Dirt Hut: a wall that crumbles a turn late can give Mastery credit to the other player.
 - 2v1: two teammates who drafted the same card share each other's Mastery credit, since card events have no seat.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
 - Abandoned online games get no replay.
