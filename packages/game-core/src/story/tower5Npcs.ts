@@ -136,7 +136,8 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:feral-choir', name: 'The Feral Choir', short: 'Choir', who: 'Six pigeons who sing one note in harmony and move as a section.', bot: 'pigeon', depth: 2, slip: 0.1,
-    cards: [MODIFIER_IDS.twinTelepathy, MODIFIER_IDS.crabRave, MODIFIER_IDS.gottaGoFast], gimmick: 'Two pieces move as one, pawns step sideways, and someone moves twice.',
+    cards: [MODIFIER_IDS.twinTelepathy, MODIFIER_IDS.crabRave, MODIFIER_IDS.runForrestRun], gimmick: 'Two pieces move as one, pawns step sideways, and the King runs.',
+    loadoutV1: { cards: [MODIFIER_IDS.twinTelepathy, MODIFIER_IDS.crabRave, MODIFIER_IDS.gottaGoFast], gimmick: 'Two pieces move as one, pawns step sideways, and someone moves twice.' },
     intro: [
       line('choir.1', null, 'Six pigeons in robes. One note.'),
       coo('choir.2', 'Choir', 'Coooooooo.', 'Coooooooo.'),

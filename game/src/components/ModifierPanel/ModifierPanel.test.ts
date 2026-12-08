@@ -48,3 +48,23 @@ describe('ModifierPanel sides follow the player colour (#858)', () => {
     });
   }
 });
+
+describe('drawer category colours', () => {
+  const lum = (h: string) => {
+    const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  };
+  const ratio = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (x! + 0.05) / (y! + 0.05);
+  };
+
+  it('keeps every icon at 3:1 or more on the drawer, top and bottom', async () => {
+    const { DRAWER_COLORS } = await import('./ModifierPanel');
+    for (const color of Object.values(DRAWER_COLORS)) {
+      // The panel runs from rgb(12, 32, 55) at the top to rgb(31, 77, 135) at the bottom.
+      expect(ratio(color, '#0c2037')).toBeGreaterThanOrEqual(3);
+      expect(ratio(color, '#1f4d87')).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

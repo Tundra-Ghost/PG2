@@ -54,7 +54,7 @@ export const holdMyBreadDef: ModifierDefinition = {
   id: ID,
   name: 'Wonderbread',
   category: 'C',
-  pointCost: 2,
+  pointCost: 3,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

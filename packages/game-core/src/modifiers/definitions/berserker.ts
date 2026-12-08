@@ -119,7 +119,7 @@ export const berserkerDef: ModifierDefinition = {
   id: ID,
   name: 'BOY.',
   category: 'E',
-  pointCost: 4,
+  pointCost: 5,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

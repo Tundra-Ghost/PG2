@@ -174,7 +174,7 @@ export const hatofulGambitDef: ModifierDefinition = {
   id: ID,
   name: 'Hatoful Gambit',
   category: 'E',
-  pointCost: 5,
+  pointCost: 4,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

@@ -13,7 +13,7 @@ import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
 import { completeRules, isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
-import { isOfferRules, newSession, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
+import { isNpcLoadoutRules, isOfferRules, newSession, NPC_QUIRK_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, npcForRun, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
@@ -127,7 +127,7 @@ export type StorySetupRecord = Pick<RunRecord, 'teachingMap' | 'implemented' | '
 
 /** Who Viktor plays at a match node. The first run meets the gentler versions. */
 export function storyOpponent(session: RunSession, node: MapNode, firstRun: boolean): StoryNpc | null {
-  // A run started before the 8 Dec 2026 loadouts keeps the old ones (npcForRun).
+  // A run keeps the opponent loadouts it started with (npcForRun).
   return npcForRun(towerOpponent(session, node, firstRun), session.run);
 }
 
@@ -416,7 +416,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.offerRules !== undefined && !isOfferRules(record.offerRules)) return fail('The run has unknown offer rules.', 0);
   if (record.mapRules !== undefined && record.mapRules !== LONG_MAP_RULES) return fail('The run has unknown map rules.', 0);
   if (record.npcQuirks !== undefined && record.npcQuirks !== NPC_QUIRK_RULES) return fail('The run has unknown opponent Quirk rules.', 0);
-  if (record.npcLoadouts !== undefined && record.npcLoadouts !== NPC_LOADOUT_RULES) return fail('The run has unknown opponent loadouts.', 0);
+  if (record.npcLoadouts !== undefined && !isNpcLoadoutRules(record.npcLoadouts)) return fail('The run has unknown opponent loadouts.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);

@@ -98,7 +98,8 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:blitz-bertrand', name: '"Blitz" Bertrand', short: 'Bertrand', who: 'A park hustler. No clock here. It makes him itch.', bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.gottaGoFast, MODIFIER_IDS.runForrestRun, MODIFIER_IDS.retaliatorySwipe], gimmick: 'Everything moves fast and hits back.',
+    cards: [MODIFIER_IDS.gottaGoFast, MODIFIER_IDS.retaliatorySwipe], gimmick: 'Everything moves fast and hits back.',
+    loadoutV1: { cards: [MODIFIER_IDS.gottaGoFast, MODIFIER_IDS.runForrestRun, MODIFIER_IDS.retaliatorySwipe], gimmick: 'Everything moves fast and hits back.' },
     intro: [
       line('bertrand.1', 'Bertrand', 'No clock? No clock?! How do you know when you\'ve lost?'),
       line('bertrand.2', 'Viktor', 'Checkmate.'),
