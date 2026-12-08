@@ -8,6 +8,7 @@ import {
   runCountsAsFinished,
   SHOP_RUN_VERSION,
   LONG_MAP_RULES,
+  NPC_LOADOUT_RULES,
   NPC_QUIRK_RULES,
   cleanTree,
   treeBlocker,
@@ -136,6 +137,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     mapRules: LONG_MAP_RULES,
     // Named opponents bring their fixed Quirk (modifier-upgrades.md section 4).
     npcQuirks: NPC_QUIRK_RULES,
+    // Named opponents bring the 8 Dec 2026 loadouts (8 points or less).
+    npcLoadouts: NPC_LOADOUT_RULES,
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.
