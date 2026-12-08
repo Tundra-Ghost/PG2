@@ -11,6 +11,7 @@ Last updated: 8 Dec 2026.
 ## Fixed in the latest round
 
 - 2v1: card events carry the seat of the friend whose card made them. Mastery and the Stats screen count them per friend, so two teammates who drafted the same card no longer share each other's credit.
+- Dirt Hut: a wall that crumbles a turn late now credits only the player who built it, even when both sides drafted the card.
 - Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like and shows no Hatoful hop ring. It hops again once uncovered.
 - Hatoful Gambit hop ring colour (now yellow, reads for colour-blind players) and Style perch timing (hidden during the hop): PR #681.
 - Playtest round 10 (log #642): all 13 issues #629 to #641 fixed.
@@ -28,11 +29,9 @@ Last updated: 8 Dec 2026.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
 - Replays keep only the newest 40, so two long story runs can push out older games.
-- Dirt Hut: a wall that crumbles a turn late can give Mastery credit to the other player.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
-- Replays don't keep clock times per move.
 - Abandoned online games get no replay.
+- In a browser without Web Locks, a second tab can still tap "Abandon run" while another tab plays the Story match. (Elsewhere a second tab can no longer change a run another tab has moved on.)
 - Old saved replays of a Wren match where Margaret was taken in phase 1 may replay differently after the phase rule change.
 - On slow phones the bot may search less deeply, which makes Wren easier. Needs a real-phone check.
 - One story loadout (Crab Rave + Hopscotch + Twin Telepathy) loses badly to Wren. It may be the test bot misusing the cards.
-- A second tab can still tap "Abandon run" while another tab plays the story match. Rare.
