@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { it } from 'vitest';
 import '../src/modifiers/index';
 import { modifierRegistry } from '../src/modifiers/registry';
+import { ALL_MODIFIERS } from '../src/modifiers/data';
 import { TWO_VS_ONE_BANNED_FOR, TWO_VS_ONE_READY } from '../src/draft/rules';
 import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, type TwoVsOneCardResult } from '../src/balance/twoVsOne';
 
@@ -24,7 +25,8 @@ import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, 
  * (12-letter start rows for the bot, '.' is empty), BALANCE_BUDGETS
  * (friend:bot draft points; every seat then drafts at random before each
  * game), BALANCE_LABEL (names the option in each row), BALANCE_SPEND=1 (in
- * single-card rows, a curse's granted points buy random legal cards). BALANCE_CARDS=none
+ * single-card rows, a curse's granted points buy random legal cards),
+ * BALANCE_COST (test costs, harness only: comma-separated id:cost, e.g. MOD-C004:3). BALANCE_CARDS=none
  * runs the baseline only. The 2v1 balance holds do not apply here, so a held
  * card can still be measured (the default list is the whole 2v1-ready list).
  */
@@ -42,6 +44,12 @@ it('runs the 2v1 balance harness', () => {
   if (env.BALANCE_BOT_SLIP) options.botSlip = Number(env.BALANCE_BOT_SLIP);
   if (env.BALANCE_FRIEND_SEARCH === '1') options.friendSearch = true;
   if (env.BALANCE_SPEND === '1') options.spendGrantedPoints = true;
+  for (const pair of env.BALANCE_COST ? env.BALANCE_COST.split(',') : []) {
+    const [id, cost] = pair.split(':');
+    const entry = ALL_MODIFIERS.find(m => m.id === id);
+    if (!entry || !Number.isFinite(Number(cost))) throw new Error(`BALANCE_COST: bad entry ${pair}`);
+    entry.cost = Number(cost);
+  }
   const rows: Record<number, string> = {};
   if (env.BALANCE_RANK8) rows[8] = env.BALANCE_RANK8;
   if (env.BALANCE_RANK7) rows[7] = env.BALANCE_RANK7;

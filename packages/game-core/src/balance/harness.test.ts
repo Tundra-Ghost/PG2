@@ -57,8 +57,9 @@ describe('balance harness', () => {
     expect(['a6', 'g6', 'a5'].map(sq => state.pieces.get(sq as never)?.type)).toEqual(['pawn', 'pawn', 'pawn']);
     expect(state.pieces.get('a6' as never)?.color).toBe('black');
     expect(state.pieces.has('h6' as never) || state.pieces.has('b6' as never)).toBe(false);
-    // Only six squares exist, so a bigger count reports the shortfall.
-    expect(addCompensationPawns(chessEngine.getInitialState(), 'white', 7)).toBe(6);
+    // Eight squares, so costs up to the draft budget of 8 fit; a bigger count reports the shortfall.
+    expect(addCompensationPawns(chessEngine.getInitialState(), 'white', 7)).toBe(7);
+    expect(addCompensationPawns(chessEngine.getInitialState(), 'white', 9)).toBe(8);
   });
 
   it('gives shared cards no compensation', () => {
