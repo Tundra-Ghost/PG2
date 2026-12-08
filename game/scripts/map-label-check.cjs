@@ -137,18 +137,31 @@ async function settle(page, jump) {
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
-  // For a page that does not load: what failed on the way (printed with the failure).
-  page.on('requestfailed', request => trouble.push(`request failed: ${request.url().replace(BASE, '/')} (${request.failure()?.errorText})`));
-  page.on('response', response => { if (response.status() >= 400) trouble.push(`HTTP ${response.status()}: ${response.url().replace(BASE, '/')}`); });
-  page.on('console', message => { if (message.type() === 'error') trouble.push(`console error: ${message.text().slice(0, 200)}`); });
+  // One context, so the Story save carries over; one fresh tab per load (see below).
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const problems = [];
-  // A page error is a failure, so no retry or random run can hide a crash.
   let current = '';
-  page.on('pageerror', error => problems.push(`${current}: page error: ${error.message}`));
+  /**
+   * A new tab for each load, with the last one closed first. In the dev server each Story page
+   * also preloads the board (Phaser) and the engine, and one tab kept that memory long after it
+   * moved on: about 50 MB more per load, near 1 GB by the 13th, where a slow CI machine stalled.
+   */
+  const freshPage = async old => {
+    if (old) await old.close();
+    const page = await context.newPage();
+    // For a page that does not load: what failed on the way (printed with the failure).
+    page.on('requestfailed', request => trouble.push(`request failed: ${request.url().replace(BASE, '/')} (${request.failure()?.errorText})`));
+    page.on('response', response => { if (response.status() >= 400) trouble.push(`HTTP ${response.status()}: ${response.url().replace(BASE, '/')}`); });
+    page.on('console', message => { if (message.type() === 'error') trouble.push(`console error: ${message.text().slice(0, 200)}`); });
+    // A page error is a failure, so no retry or random run can hide a crash.
+    page.on('pageerror', error => problems.push(`${current}: page error: ${error.message}`));
+    return page;
+  };
+  let page = null;
   for (const jump of JUMPS) {
     for (let load = 0; load < LOADS; load++) {
       current = jump;
+      page = await freshPage(page);
       await openMap(page, jump);
       await settle(page, jump);
       for (const p of [...new Set(await within(10000, page.evaluate(brokenWords, MIN_CARD_PX), 'Measuring'))]) problems.push(`${jump}: ${p}`);
