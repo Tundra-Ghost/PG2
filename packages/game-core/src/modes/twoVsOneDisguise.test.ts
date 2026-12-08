@@ -168,6 +168,26 @@ describe('2v1 disguises: hidden pieces', () => {
     expect(getHiddenPieceIds(at(11), 'black').has(id)).toBe(false);
   });
 
+  it('Camouflage version 2: each friend who drafted it has their own one hidden piece', () => {
+    let state = start([S.camouflage], [S.camouflage]);
+    const aKnight = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'knight')!;
+    const bKnight = [...state.pieces.values()].find(p => p.seat === 'B' && p.type === 'knight')!;
+    const table = state.modifierState[S.camouflage] as Record<string, { square: string; count: number; hidden?: boolean }>;
+    state = { ...state, modifierState: { ...state.modifierState, [S.camouflage]: {
+      ...table,
+      [aKnight.id]: { square: aKnight.square, count: 7, hidden: true },
+      [bKnight.id]: { square: bKnight.square, count: 7 },
+    } } };
+    expect([...getHiddenPieceIds(state, 'black')]).toEqual([aKnight.id]);
+    // A's move does not count B's pieces, so B's knight still waits.
+    state = chessEngine.applyMove(state, move('a2', 'a3', 'white'));
+    expect([...getHiddenPieceIds(state, 'black')]).toEqual([aKnight.id]);
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    // B's move: A's hidden knight does not use up B's slot.
+    state = chessEngine.applyMove(state, move('l2', 'l3', 'white'));
+    expect([...getHiddenPieceIds(state, 'black')].sort()).toEqual([aKnight.id, bKnight.id].sort());
+  });
+
   it('Camouflage: A\'s pieces count only A\'s own moves; B\'s pieces are not covered', () => {
     let state = start([S.camouflage], []);
     const aKnight = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'knight')!;
@@ -220,7 +240,7 @@ describe('2v1 disguises: a friend who goes out', () => {
   it('Camouflage: a blended piece stays hidden while its friend is out', () => {
     const state = start([S.camouflage], []);
     const knight = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'knight')!;
-    const blended: GameState = { ...state, modifierState: { ...state.modifierState, [S.camouflage]: { [knight.id]: { square: knight.square, count: 4 } } } };
+    const blended: GameState = { ...state, modifierState: { ...state.modifierState, [S.camouflage]: { [knight.id]: { square: knight.square, count: 6, hidden: true } } } };
     expect(getHiddenPieceIds(blended, 'black').has(knight.id)).toBe(true);
     const out: GameState = { ...blended, seats: { ...blended.seats!, out: ['A'], index: 2 } };
     expect(getHiddenPieceIds(out, 'black').has(knight.id)).toBe(true);
