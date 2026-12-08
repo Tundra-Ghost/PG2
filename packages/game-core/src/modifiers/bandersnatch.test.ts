@@ -29,6 +29,57 @@ describe('Bandersnatch Protocol', () => {
     expect(state.pieces.get('e5')?.type).toBe('pawn');
   });
 
+  it('ticks the 50-move clock once for a move and its echo', () => {
+    const state = chessEngine.applyMove(opening(), move('b1', 'c3', 'white'));
+    expect(state.pieces.get('f3')?.type).toBe('knight');
+    expect(state.flags.halfMoveClock).toBe(1);
+  });
+
+  it('resets the clock when only the echo takes a piece', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'e1'),
+      makePiece('rook', 'white', 'a1'),
+      makePiece('rook', 'white', 'h1'),
+      makePiece('knight', 'black', 'h4'),
+      makePiece('king', 'black', 'e8'),
+    ]);
+    state.activeModifiers = [card];
+    state.flags.halfMoveClock = 10;
+    const after = chessEngine.applyMove(state, move('a1', 'a4', 'white'));
+    expect(after.pieces.get('h4')?.type).toBe('rook');
+    expect(after.flags.halfMoveClock).toBe(0);
+  });
+
+  it('keeps the clock at 0 when the move pushes a pawn and the echo does too', () => {
+    const before = opening();
+    before.flags.halfMoveClock = 7;
+    const state = chessEngine.applyMove(before, move('c2', 'c4', 'white'));
+    expect(state.pieces.get('f4')?.type).toBe('pawn');
+    expect(state.flags.halfMoveClock).toBe(0);
+  });
+
+  it('keeps the clock at 0 when the move takes a piece and the echo is quiet', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'e1'),
+      makePiece('rook', 'white', 'a1'),
+      makePiece('rook', 'white', 'h1'),
+      makePiece('knight', 'black', 'a4'),
+      makePiece('king', 'black', 'e8'),
+    ]);
+    state.activeModifiers = [card];
+    state.flags.halfMoveClock = 10;
+    const after = chessEngine.applyMove(state, move('a1', 'a4', 'white'));
+    expect(after.pieces.get('h4')?.type).toBe('rook');
+    expect(after.flags.halfMoveClock).toBe(0);
+  });
+
+  it('keeps the double tick for games played under rules version 1', () => {
+    const old = opening();
+    old.rules = { [MODIFIER_IDS.bandersnatch]: 1 };
+    const state = chessEngine.applyMove(old, move('b1', 'c3', 'white'));
+    expect(state.flags.halfMoveClock).toBe(2);
+  });
+
   it('skips the echo when the twin cannot make the move', () => {
     const state = makeEmptyState([
       makePiece('king', 'white', 'e1'),

@@ -30,8 +30,8 @@ interface ModifierPanelProps {
   mastery?: Partial<Record<Color, Record<string, number>>>;
   /** Each side's Style per card (looks only): tints the card's icon and names the Style. */
   cardStyles?: Partial<Record<Color, Record<string, string>>>;
-  /** The side "Your Draft" lists. White unless you play Black online. */
-  playerColor?: Color;
+  /** The side "Your Draft" lists. Required: Story and online put you on Black too (#858). */
+  playerColor: Color;
 }
 
 interface ModifierDisplay extends ModifierInstance {
@@ -294,7 +294,7 @@ export default function ModifierPanel({
   opponentLabel = 'Opponent Draft',
   mastery,
   cardStyles,
-  playerColor = 'white',
+  playerColor,
 }: ModifierPanelProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 

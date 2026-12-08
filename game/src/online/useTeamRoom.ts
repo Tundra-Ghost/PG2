@@ -1,3 +1,4 @@
+import { deviceId } from './deviceId';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
@@ -106,7 +107,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
   useEffect(() => {
     const socket: GameSocket = io(SERVER_URL, {
       transports: ['websocket'],
-      auth: callback => callback(readToken() ? { token: readToken() } : {}),
+      auth: callback => callback({ ...(readToken() ? { token: readToken() } : {}), ...(deviceId() ? { device: deviceId() } : {}) }),
     });
     socketRef.current = socket;
     socket.on('connect', () => {

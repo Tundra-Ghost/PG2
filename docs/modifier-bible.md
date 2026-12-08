@@ -19,6 +19,9 @@
 - Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). The 1v1 row read 72% at cost 2, so its cost goes 2 to 3 and its tier B to A, like Overseas Hire (59% at cost 3). Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
 - Replays: games played before this change play back under the old rule (rules version 1, `docs/replays.md`).
 
+**Rules fix (2026-12-08)**
+- Bandersnatch Protocol, rules version 2: the mirrored move no longer ticks the 50-move clock a second time. Before, every bot game was drawn by the 50-move rule after about 45 moves in all. It still resets the clock when the echo takes a piece or moves a pawn forward. Older replays keep version 1.
+
 **Balance (2026-12-08)**
 - Imposter Syndrome cost -1 to -2 (curse rating stays 1). The 1v1 balance run with curses spending their points read 36% at -1 and 42% at -2. Tailor's Choice was tested at 7 rounds (58%, was 59%) and stays at 8. Numbers: `docs/balance-report.md`, "Imposter Syndrome cost and Tailor's Choice length".
 
@@ -269,7 +272,7 @@ The board is split by an invisible axis. A move on one half is mirrored on the o
 - Synergy: I'm Literally Right Here. Mirrored decoys add confusion.
 - Balance flag: needs edge case tests with castling.
 - Open question: which piece mirrors? The design text says "for that piece", which is unclear. Define before building.
-- Built: the mirror twin moves. When a piece moves, the own piece on the mirror of its start square (across the d/e line, same rank) makes the mirrored move if it is legal for it, and it can capture. Kings, castling and abilities never mirror, and a mirrored pawn that reaches the last rank becomes a Queen. Two pieces can never land on the same square, so the swap rule is not needed. A cyan line marks the axis.
+- Built: the mirror twin moves. When a piece moves, the own piece on the mirror of its start square (across the d/e line, same rank) makes the mirrored move if it is legal for it, and it can capture. Kings, castling and abilities never mirror, and a mirrored pawn that reaches the last rank becomes a Queen. Two pieces can never land on the same square, so the swap rule is not needed. A cyan line marks the axis. A move and its echo count as one move for the 50-move rule; the clock resets if either takes a piece or moves a pawn forward (rules version 2).
 - Conflict: One Way Street. Mirrored moves along the c- and f-files would go against the arrows; only one may be in a match, whoever drafts it.
 
 ### MOD-A009 · The Birds

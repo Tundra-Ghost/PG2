@@ -40,9 +40,15 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps.',
   },
   {
+    card: MODIFIER_IDS.bandersnatch,
+    version: 2,
+    since: '2026-12-08T06:00:00Z',
+    what: 'A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all.',
+  },
+  {
     card: MODIFIER_IDS.hopscotch,
     version: 2,
-    since: '2026-12-08T22:00:00Z',
+    since: '2026-12-08T06:00:00Z',
     what: 'The Grasshopper keeps its rook moves and can also hop.',
   },
 ];
@@ -99,6 +105,16 @@ export function oldestRules(cards: Iterable<string>): RulesVersions | undefined 
 }
 
 /**
+ * A recorded versions map, filled in for the game's cards. A map lists every card
+ * above version 1 when it was written, so a changed card missing from it was still
+ * on version 1 then. Missing map: undefined (today's rules).
+ */
+export function completeRules(rules: RulesVersions | undefined, cards: Iterable<string>): RulesVersions | undefined {
+  if (!rules) return undefined;
+  return { ...(oldestRules(cards) ?? {}), ...rules };
+}
+
+/**
  * The versions to try for a game that did not record its own, best guess first:
  * the ones in force at each known time (when it finished, when it started), then
  * today's, then the oldest. A game played on an old copy of the game after a
@@ -121,18 +137,6 @@ export function ruleCandidates(cards: Iterable<string>, times: readonly (string 
 export function rulesOlderThanAt(rules: RulesVersions | undefined, at: number): boolean {
   if (!rules) return false;
   return RULE_CHANGES.some(change => rules[change.card] !== undefined && rules[change.card] < change.version && Date.parse(change.since) <= at);
-}
-
-/**
- * A recorded map lists every card in the game that had changed when it was
- * recorded (`currentRules`). So a card in the game but missing from the map was
- * still on version 1 then, even if it has changed since.
- */
-export function completeRules(rules: RulesVersions | undefined, cards: Iterable<string>): RulesVersions | undefined {
-  if (!rules) return undefined;
-  const out: RulesVersions = { ...rules };
-  for (const card of new Set(cards)) if (out[card] === undefined && latestRulesVersion(card) > 1) out[card] = 1;
-  return out;
 }
 
 /** Only the versions older than the current ones: what a replayed state needs to carry. */

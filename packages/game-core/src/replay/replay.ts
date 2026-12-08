@@ -31,6 +31,7 @@ export function startReplayState(
   /** Story match Boons each side brought (engine/boons.ts). */
   boons?: Partial<Record<Color, readonly BoonPick[]>>,
 ): GameState {
+  // A recorded map leaves out cards that were on version 1 when it was written.
   const older = olderRules(completeRules(rules, [...whiteModifierIds, ...blackModifierIds]));
   let state: GameState = withBoons(withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak), boons, { wideBoard: wideBoardReady([...whiteModifierIds, ...blackModifierIds]) });
   if (whiteModifierIds.length > 0 || blackModifierIds.length > 0) {
@@ -152,8 +153,9 @@ export function replayFinalState(
  * when it finished and started, then today's, then the oldest).
  */
 export function recordRuleCandidates(record: Pick<MatchRecord, 'modifiers' | 'rules' | 'finishedAt' | 'startedAt'>): (RulesVersions | undefined)[] {
-  if (record.rules) return [record.rules];
-  return ruleCandidates([...record.modifiers.white, ...record.modifiers.black], [record.finishedAt, record.startedAt]);
+  const cards = [...record.modifiers.white, ...record.modifiers.black];
+  if (record.rules) return [completeRules(record.rules, cards)];
+  return ruleCandidates(cards, [record.finishedAt, record.startedAt]);
 }
 
 /**

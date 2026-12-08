@@ -118,7 +118,7 @@ describe('email linking off', () => {
   beforeEach(() => start(false));
 
   it('says email is not available and sends nothing', async () => {
-    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: false });
+    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: false, discordRole: false });
     const token = await register('nomail');
     const res = await addEmail(token, 'nomail@example.com');
     expect(res.status).toBe(404);
@@ -134,7 +134,7 @@ describe('email linking on', () => {
   beforeEach(() => start(true));
 
   it('never mails on sign-up or sign-in, only to an address the player adds', async () => {
-    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: true });
+    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: true, discordRole: false });
     await register('quiet');
     await call('/api/auth/sign-in/username', { body: { username: 'quiet', password: 'hunter2hunter2' } });
     expect(outbox).toEqual([]);

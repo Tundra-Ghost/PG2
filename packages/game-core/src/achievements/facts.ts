@@ -91,6 +91,13 @@ export interface GameFacts {
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
+  /**
+   * Set by the server for ranked and 2v1 games: false when the other player could be this
+   * player's second account (a new account, the same device in ranked, or a third win
+   * against them today; apps/server farmGuard.ts). Unstoppable and Tag Team skip such a win. Never taken
+   * from a browser.
+   */
+  vetted?: boolean;
 }
 
 function maxTrinketsOnCard(relics: readonly string[]): number {

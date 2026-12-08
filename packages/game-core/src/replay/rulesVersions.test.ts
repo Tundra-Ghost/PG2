@@ -4,6 +4,7 @@ import { getEggBotMove } from '../engine/bot';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import {
   RULE_CHANGES,
+  completeRules,
   currentRules,
   gameRules,
   isRulesVersions,
@@ -16,11 +17,11 @@ import {
   oldestRules,
   ruleCandidates,
   rulesOlderThanAt,
-  completeRules,
 } from '../engine/rulesVersions';
 import { chessEngine } from '../engine/ChessEngine';
 import { REPLAY_VERSION, isMatchRecord, type MatchRecord, type ReplayAction } from './record';
-import { applyReplayAction, replayFrames, replayRecord, startReplayState } from './replay';
+import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, startReplayState } from './replay';
+import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
@@ -149,5 +150,30 @@ describe('card rules versions (docs/replays.md)', () => {
     expect(replayStoryMatch(setup, { cards: [YOU_DIED], actions })).toBeNull();
     // A version the server does not know is refused.
     expect(readProof({ cards: [YOU_DIED], rules: { [YOU_DIED]: 9 }, actions })).toBeNull();
+  });
+});
+
+describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
+  const BANDER = MODIFIER_IDS.bandersnatch;
+  const knightOut: ReplayAction = { t: 'move', move: move('b1', 'c3', 'white') };
+
+  it('a record whose rules map predates the change replays Bandersnatch under version 1', () => {
+    const old = { ...record([], BEFORE, { [YOU_DIED]: 2 }), modifiers: { white: [BANDER, YOU_DIED], black: [] } };
+    expect(recordRuleCandidates(old)).toEqual([{ [BANDER]: 1, [YOU_DIED]: 2 }]);
+    const state = startReplayState('g', 77, [BANDER], [], {}, undefined, { [YOU_DIED]: 2 });
+    expect(rulesVersion(state, BANDER)).toBe(1);
+    expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(2);
+  });
+
+  it('a Story proof that leaves Bandersnatch out of its map counts as older rules in a run started after the change', () => {
+    const afterChange = Date.parse('2026-12-09T00:00:00Z');
+    expect(rulesOlderThanAt(completeRules({ [YOU_DIED]: 2 }, [BANDER, YOU_DIED]), afterChange)).toBe(true);
+    expect(rulesOlderThanAt(completeRules({ [YOU_DIED]: 2, [BANDER]: 2 }, [BANDER, YOU_DIED]), afterChange)).toBe(false);
+  });
+
+  it('a game recorded on today\'s rules ticks once for a move and its echo', () => {
+    const state = startReplayState('g', 77, [BANDER], [], {}, undefined, currentRules([BANDER]));
+    expect(rulesVersion(state, BANDER)).toBe(2);
+    expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(1);
   });
 });

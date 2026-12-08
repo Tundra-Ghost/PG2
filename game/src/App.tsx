@@ -3048,6 +3048,7 @@ export default function App() {
                   collapsed={modifierPanelCollapsed}
                   playerLabel="Your Draft"
                   opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
+                  playerColor={playerSide}
                   mastery={vsBot ? ownMastery : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
                   onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
