@@ -11,6 +11,7 @@ import {
   noteUnlocks,
   readStoryUnlockInputs,
   readUnlockState,
+  reseedUnlocks,
   unlockDots,
   unseenAt,
   writeUnlockState,
@@ -90,7 +91,13 @@ export function useUnlockNotices({ owner, profile, save, owned, settled, screen,
     setState(next);
     writeUnlockState(ownerRef.current, next);
   }, []);
-  // Another player signed in: their own notices, and nothing queued from the last one.
+  /**
+   * After a sign-in, sign-out or account switch, the first settled look only records what is
+   * there. The new player's data arrives in stages, and the last player's can linger a moment
+   * (a sign-out keeps the profile's titles): none of that is news.
+   */
+  const reseed = useRef(false);
+  // Another player: their own notices, and nothing queued from the last one.
   useEffect(() => {
     if (ownerRef.current === owner) return;
     ownerRef.current = owner;
@@ -98,11 +105,18 @@ export function useUnlockNotices({ owner, profile, save, owned, settled, screen,
     stateRef.current = theirs;
     setState(theirs);
     setQueue([]);
+    reseed.current = true;
   }, [owner]);
 
   // Compare once the save has settled, so a sign-in's first load is not taken for new unlocks.
   useEffect(() => {
     if (!settled) return;
+    if (reseed.current) {
+      reseed.current = false;
+      const next = reseedUnlocks(stateRef.current, now);
+      if (next !== stateRef.current) commit(next);
+      return;
+    }
     const { state: next, toasts } = noteUnlocks(stateRef.current, now);
     if (next !== stateRef.current) commit(next);
     if (toasts.length) setQueue(q => [...q, ...toasts.filter(t => !q.some(o => o.key === t.key))]);

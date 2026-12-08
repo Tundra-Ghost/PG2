@@ -7,6 +7,7 @@ import {
   noteUnlocks,
   readStoryUnlockInputs,
   readUnlockState,
+  reseedUnlocks,
   unlockDots,
   unseenAt,
   writeUnlockState,
@@ -103,6 +104,37 @@ describe('noteUnlocks', () => {
 
   it('a dot whose unlock is gone (item taken away) shows nowhere', () => {
     expect(unlockDots({ known: ['item:x'], unseen: ['item:x'] }, new Map()).size).toBe(0);
+  });
+});
+
+describe('after a sign-in, sign-out or account switch', () => {
+  const titles = (ids: string[]) => sources({ titles: ids.map(id => ({ id, name: id, starter: false })) });
+
+  it('the first settled look records what the new player has, silently, and keeps waiting dots', () => {
+    const before = { known: ['item:board:playroom'], unseen: ['item:board:playroom'] };
+    // The account's titles arrive with the sign-in: not news.
+    const now = currentUnlocks(titles(['title_a', 'title_b']));
+    const seeded = reseedUnlocks(before, now);
+    expect(seeded.unseen).toEqual(['item:board:playroom']);
+    expect(noteUnlocks(seeded, now).toasts).toEqual([]);
+    // A real unlock after that still toasts.
+    const later = currentUnlocks(titles(['title_a', 'title_b', 'title_c']));
+    expect(noteUnlocks(seeded, later).toasts.map(t => t.key)).toEqual(['title:title_c']);
+  });
+
+  it('a sign-out that keeps the account titles a moment: nothing toasts for the guest', () => {
+    const guest = noteUnlocks(null, currentUnlocks(sources())).state;
+    const lingering = currentUnlocks(titles(['title_a']));
+    const seeded = reseedUnlocks(guest, lingering);
+    expect(noteUnlocks(seeded, lingering).toasts).toEqual([]);
+    expect(unlockDots(seeded, lingering).size).toBe(0);
+  });
+
+  it('with no stored state it starts one; with nothing new it changes nothing', () => {
+    const now = currentUnlocks(titles(['title_a']));
+    expect(reseedUnlocks(null, now)).toEqual({ known: ['title:title_a'], unseen: [] });
+    const state = { known: ['title:title_a'], unseen: [] };
+    expect(reseedUnlocks(state, now)).toBe(state);
   });
 });
 

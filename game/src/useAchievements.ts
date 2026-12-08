@@ -14,6 +14,8 @@ import type { SyncState } from './online/useAccount';
 import { setProfileAchievements, type LocalProfile } from './profile';
 
 export interface AchievementControls {
+  /** This player's achievements are here: a guest's at once, an account's once the server answered (or could not). */
+  loaded: boolean;
   progress: AchievementProgress;
   /** Achievements unlocked this session and not yet announced, oldest first. */
   announce: string[];
@@ -54,6 +56,8 @@ export function useAchievements(
   const ownerRef = useRef(state.owner);
   const username = account?.username ?? null;
   const signedIn = username !== null && sync === 'synced';
+  /** The account whose sign-in fetch has finished, either way. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const signedInRef = useRef(signedIn);
   signedInRef.current = signedIn;
 
@@ -114,7 +118,10 @@ export function useAchievements(
         if (mine) adoptServer(saved, { quiet: true });
         else commit(normalizeProgress(saved), { quiet: true });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!stale) setLoadedFor(username);
+      });
     return () => {
       stale = true;
     };
@@ -169,6 +176,7 @@ export function useAchievements(
   );
 
   return {
+    loaded: ready && (username === null || loadedFor === username || sync === 'offline'),
     progress: state.progress,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),

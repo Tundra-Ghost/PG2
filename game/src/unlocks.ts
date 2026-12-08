@@ -117,6 +117,18 @@ export function noteUnlocks(state: UnlockState | null, now: Map<string, UnlockNo
   };
 }
 
+/**
+ * Records everything unlocked now as known, with no toasts and no new dots: the first look
+ * after a sign-in, sign-out or account switch, when the player's data is still settling.
+ * Dots already waiting stay.
+ */
+export function reseedUnlocks(state: UnlockState | null, now: Map<string, UnlockNotice>): UnlockState {
+  const known = new Set(state?.known ?? []);
+  const added = [...now.keys()].filter(key => !known.has(key));
+  if (state && added.length === 0) return state;
+  return { known: [...(state?.known ?? []), ...added], unseen: state?.unseen ?? [] };
+}
+
 /** Which places show a dot. Keys that no longer resolve (an item taken away) are ignored. */
 export function unlockDots(state: UnlockState | null, now: Map<string, UnlockNotice>): Set<UnlockPlace> {
   const places = new Set<UnlockPlace>();

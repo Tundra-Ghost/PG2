@@ -400,7 +400,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         type="button"
         className={styles.me}
         onClick={go(props.onProfile, false)}
-        aria-label={`Profile: ${props.profileName}`}
+        aria-label={`Profile: ${props.profileName}${props.newDots?.has('profile') ? ', something new' : ''}`}
         title="Profile"
       >
         {/* The pigeon in its frame. With no frame earned, a plain default one. */}
@@ -430,7 +430,7 @@ export default function ParkMenu(props: ParkMenuProps) {
             className={`${styles.plank} ${styles.iconPlank}`}
             aria-expanded={moreOpen}
             aria-controls="park-more"
-            aria-label={objects.some(o => o.phoneMore && o.dot) ? 'More, something new inside' : 'More'}
+            aria-label={docked && objects.some(o => o.phoneMore && o.dot) ? 'More, something new inside' : 'More'}
             data-park-more-button=""
             onClick={go(() => setMoreOpen(true))}
           >

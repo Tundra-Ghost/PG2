@@ -775,7 +775,8 @@ export default function App() {
     profile,
     save: progression.save,
     owned: progression.owned,
-    settled: account.ready && progression.loaded,
+    // The account check, its save and its achievements have all arrived: owned items and titles depend on all three.
+    settled: account.ready && progression.loaded && achievements.loaded,
     screen: baseScreenNow,
     hold:
       pendingDialogue !== null ||
@@ -2330,6 +2331,8 @@ export default function App() {
   );
   const unlockToast = (
     <UnlockToast
+      // A fresh popup per unlock, so the next one never starts half faded.
+      key={unlockNotices.toast?.key ?? 'none'}
       notice={unlockNotices.toast}
       onDone={unlockNotices.dismiss}
       onOpen={() => {

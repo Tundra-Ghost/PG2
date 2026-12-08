@@ -26,6 +26,9 @@ const OPENS: Record<UnlockNotice['place'], string> = {
   coach: 'Opens the Coach.',
 };
 
+/** Unlocks whose sound has played in this page. */
+const PLAYED = new Set<string>();
+
 interface UnlockToastProps {
   /** The unlock to announce, or null for none. */
   notice: UnlockNotice | null;
@@ -44,8 +47,11 @@ export default function UnlockToast({ notice, onDone, onOpen }: UnlockToastProps
   const [leaving, setLeaving] = useState(false);
   const key = notice?.key ?? null;
 
+  // Once per unlock: a toast held back (an achievement popup, a bot line) and shown again stays quiet.
   useEffect(() => {
-    if (key) playAchievement(false);
+    if (!key || PLAYED.has(key)) return;
+    PLAYED.add(key);
+    playAchievement(false);
   }, [key]);
 
   useEffect(() => {

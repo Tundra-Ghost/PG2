@@ -37,6 +37,8 @@ import { disableTurnAlerts } from './turnAlerts';
 
 /** Read once when the game loads: the page may be a return from Discord or an email link. */
 let accountReturn: AccountReturn = typeof window === 'undefined' ? null : takeAccountReturn();
+/** The longest a found session may keep `ready` back while it is set up. */
+const READY_WAIT_MS = 8000;
 
 export type SyncState = 'syncing' | 'synced' | 'offline';
 
@@ -187,6 +189,19 @@ export function useAccount(
     });
   }, [waking, featuresKnown]);
 
+  /**
+   * Starts a found session, then marks the account check done. Until then `ready` stays false,
+   * so a signed-in reload never passes for a guest while the session is set up. A slow server
+   * still gives `ready` after a few seconds.
+   */
+  const startThenReady = useCallback(
+    async (next: Account) => {
+      await Promise.race([start(next).catch(() => undefined), new Promise(resolve => setTimeout(resolve, READY_WAIT_MS))]);
+      setReady(true);
+    },
+    [start],
+  );
+
   /** Acts on a link back into the game. True when it is a Discord sign-in, which checks the session itself. */
   const handleReturn = useCallback(
     (back: AccountReturn, resume: () => void): boolean => {
@@ -198,8 +213,7 @@ export function useAccount(
       // Back from "Sign in with Discord": swap the one-time code for a session.
       void exchangeDiscordCode(back.code, back.nonce).then(result => {
         if (result.ok) {
-          setReady(true);
-          void start(result.account);
+          void startThenReady(result.account);
           return;
         }
         setNotice({ text: result.reason, error: true });
@@ -208,7 +222,7 @@ export function useAccount(
       });
       return true;
     },
-    [start],
+    [start, startThenReady],
   );
 
   useEffect(() => {
@@ -217,8 +231,9 @@ export function useAccount(
     const resume = () => {
       currentAccount()
         .then(found => {
-          setReady(true);
-          if (found) void start(found);
+          if (!found) return setReady(true);
+          // Ready once the account is set, so nothing takes this moment for a guest (a sign-out).
+          void startThenReady(found);
         })
         .catch(() => {
           setReady(true);
@@ -226,7 +241,7 @@ export function useAccount(
         });
     };
     if (!handleReturn(back, resume)) resume();
-  }, [start, handleReturn]);
+  }, [startThenReady, handleReturn]);
 
   useEffect(() => {
     // A link opened in a tab that already has the game (only the fragment changes, so nothing reloads).
