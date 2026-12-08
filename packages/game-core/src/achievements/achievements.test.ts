@@ -481,3 +481,23 @@ describe('capture streak achievements', () => {
     expect(COLLECTION.filter(item => secret.test(`${item.name} ${item.flavour} ${item.source.hint ?? ''}`)).map(item => item.id)).toEqual([]);
   });
 });
+
+describe('Unstoppable and Tag Team skip wins a second account could farm (vetted: false)', () => {
+  const ranked = (result: GameFacts['result'], vetted?: boolean) => ({ opponent: 'online' as const, matchMode: 'online' as const, ranked: true, bot: null, result, ...(vetted !== undefined ? { vetted } : {}) });
+
+  it('an unvetted ranked win neither adds to the Unstoppable streak nor ends it', () => {
+    const { progress } = play([ranked('win', true), ranked('win', true), ranked('win', false), ranked('win', true)]);
+    expect(progress.counters.ach_unstoppable).toBe(3);
+    const nine = Array.from({ length: 9 }, () => ranked('win', true));
+    expect(play([...nine, ranked('win', false)]).unlocked).not.toContain('ach_unstoppable');
+    expect(play([...nine, ranked('win', false), ranked('win', true)]).unlocked).toContain('ach_unstoppable');
+    // A loss still ends it.
+    expect(play([ranked('win', true), ranked('loss', true)]).progress.counters.ach_unstoppable).toBe(0);
+  });
+
+  it('an unvetted 2v1 win does not count for Tag Team', () => {
+    const team = (vetted: boolean) => ({ opponent: 'online' as const, matchMode: 'online' as const, bot: null, result: 'win' as const, twoVsOne: true, vetted });
+    const { progress } = play([team(true), team(false), team(true)]);
+    expect(progress.counters.ach_tag_team).toBe(2);
+  });
+});

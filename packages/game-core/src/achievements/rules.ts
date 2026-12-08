@@ -173,10 +173,12 @@ export const CHECKS: Record<string, Check> = {
 
   ach_coach_graduate: { type: 'game', test: f => coachGraduationRewards(f).length > 0 },
   ach_honor_roll: { type: 'collect', goal: 2, items: f => (coachGraduationRewards(f).length > 0 && f.coachTrack ? [f.coachTrack] : []) },
-  ach_tag_team: { type: 'tally', goal: 5, counts: f => win(f) && f.twoVsOne === true },
+  // A win with a possible second account never counts (farmGuard.ts); it does not reset either.
+  ach_tag_team: { type: 'tally', goal: 5, counts: f => win(f) && f.twoVsOne === true && f.vetted !== false },
   ach_safe_hands: { type: 'game', test: f => win(f) && f.twoVsOne === true && f.piecesLost === 0 },
   ach_bench_warmer: { type: 'tally', goal: 50, counts: always },
-  ach_unstoppable: { type: 'streak', goal: 10, applies: always },
+  // A win that could be farmed is skipped: it neither adds to the streak nor ends it.
+  ach_unstoppable: { type: 'streak', goal: 10, applies: f => f.vetted !== false },
   ach_bird_of_prey: { type: 'stat', key: 'elo', goal: 2000 },
   ach_birds_of_a_feather: { type: 'game', test: f => win(f) && f.pieceSets?.length === 1 && f.pieceSets[0] === 'pigeon' },
   // One set per win, the main one, so a single mixed game can't do it all.

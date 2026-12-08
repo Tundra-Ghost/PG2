@@ -79,6 +79,7 @@ import {
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
+import type { FarmGuard } from './farmGuard';
 import { MemoryStore, type QuarantinedRoom, type RoomStore } from './store';
 import { GUEST_OWNED } from './guestOwned';
 
@@ -104,6 +105,8 @@ interface Seat {
   upgraded?: boolean;
   /** The pigeon avatar: an account's read once from its progression, a guest's as sent (starter parts only). Memory only. */
   avatar?: Partial<Record<string, string>> | null;
+  /** A one-way hash of the device that last took this seat (farmGuard.ts deviceHash). Memory only, never saved. */
+  deviceHash?: string;
   /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
   mastery?: Record<string, number> | null;
   /** The account's Style per drafted card (looks only), read when the draft ends. Memory only. */
@@ -457,6 +460,15 @@ export class RoomManager {
   playerStats: { record(userId: string, line: GameStatLine): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
+  /** Anti-farming for Unstoppable (farmGuard.ts). Without it, ranked wins count as before. */
+  farmGuard: FarmGuard | null = null;
+
+  /** A socket took this seat: remember a hash of its device (memory only) for farmGuard. */
+  setSeatDevice(roomId: string, color: Color, hash: string | undefined): void {
+    const seat = this.rooms.get(roomId)?.seats[color];
+    if (seat) seat.deviceHash = hash;
+  }
+
   /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
   trinketsFor: ((userId: string, drafted: string[]) => string[]) | null = null;
   /**
@@ -864,6 +876,19 @@ export class RoomManager {
         clock: room.clock,
       });
       if (!facts) continue;
+      // Ranked: a win over a possible second account doesn't count for Unstoppable (farmGuard.ts).
+      if (kindOf(room) === 'ranked' && this.farmGuard) {
+        const other: Color = color === 'white' ? 'black' : 'white';
+        facts.vetted = this.farmGuard.counts({
+          userId: player.id,
+          otherId: room.seats[other]?.player?.id ?? null,
+          myDevice: room.seats[color]?.deviceHash,
+          otherDevice: room.seats[other]?.deviceHash,
+          win: facts.result === 'win',
+          // settle() rates the game before judging it, so the opponent's count includes it.
+          rated: room.ratingChange != null,
+        });
+      }
       try {
         this.achievements.recordGame(player.id, facts);
       } catch (error) {

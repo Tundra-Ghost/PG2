@@ -25,6 +25,8 @@ export interface Ratings {
   record(whiteId: string, blackId: string, winner: Color | 'draw'): RatingChange;
   /** Sets a rating outright, e.g. a moderator's rollback. Doesn't count as a game. */
   set(userId: string, elo: number): void;
+  /** Ranked games the account has played. */
+  games(userId: string): number;
 }
 
 export function createRatings(db: DatabaseSync): Ratings {
@@ -35,6 +37,7 @@ export function createRatings(db: DatabaseSync): Ratings {
     updatedAt INTEGER NOT NULL
   )`);
   const read = db.prepare('SELECT elo FROM rating WHERE userId = ?');
+  const readGames = db.prepare('SELECT games FROM rating WHERE userId = ?');
   const write = db.prepare(`INSERT INTO rating (userId, elo, games, updatedAt) VALUES (?, ?, 1, ?)
     ON CONFLICT(userId) DO UPDATE SET elo = excluded.elo, games = games + 1, updatedAt = excluded.updatedAt`);
 
@@ -45,6 +48,7 @@ export function createRatings(db: DatabaseSync): Ratings {
 
   return {
     get,
+    games: userId => (readGames.get(userId) as { games: number } | undefined)?.games ?? 0,
     set(userId, elo) {
       setElo.run(userId, Math.max(ELO_FLOOR, Math.round(elo)), Date.now());
     },
