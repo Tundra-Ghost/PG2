@@ -1107,8 +1107,8 @@
             }
           ],
           "lines": [
-            "Hopscotch turns one of your rooks into a Grasshopper. Along any queen line, it hops the first piece, either colour.",
-            "It lands right behind it, and takes an enemy there. With nothing to hop, it cannot go that way.",
+            "Hopscotch turns one of your rooks into a Grasshopper. It still moves like a rook.",
+            "It can also hop the first piece on any queen line, either colour. It lands right behind it and takes an enemy there.",
             "Hop over your pawn and take the knight on a4."
           ],
           "goalText": "Hop over the pawn and take the knight.",
@@ -1127,7 +1127,7 @@
           "praise": "Hop and take. You cannot castle on the Grasshopper's side."
         }
       ],
-      "done": "That is Hopscotch. It needs a piece to jump off."
+      "done": "That is Hopscotch. A rook that can jump."
     },
     {
       "card": "MOD-E013",

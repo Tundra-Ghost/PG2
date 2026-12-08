@@ -1,6 +1,6 @@
 import type { Color, GameState, Piece, Square } from './types';
 import { boardShape, fileIndex, rankIndex } from './board';
-import { pieceValue } from './pieceValue';
+import { botPieceValue as pieceValue } from './pieceValue';
 import { EVAL_WEIGHTS } from './evalWeights';
 
 /**

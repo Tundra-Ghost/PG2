@@ -2,6 +2,8 @@ import type { BoardShape, Color, GameState, Piece, Square } from './types';
 import { boardShape, castlingAllowedOn, fileIndex, homeRankIndex, rankIndex, squareAt } from './board';
 import { seededRandom } from './prng';
 import type { BoonTerrain } from './boonTerrain';
+import { rulesVersion } from './rulesVersions';
+import { MODIFIER_IDS } from '../modifiers/ids';
 
 /**
  * Story run Boons that change a match (docs/design/story-run-shop.md section 1.4).
@@ -76,11 +78,17 @@ export type MatchBoons = Partial<Record<Color, BoonSide>>;
 /**
  * Piece families. A card that changes a piece's type when it activates (Knight
  * Rider, Lawrence Of Arabia, Elephant In The Room, Holy Knight, Equivalent
- * Exchange, Overseas Hire) keeps its Boon: the Boon goes with the family.
+ * Exchange, Overseas Hire, and Hopscotch under its rules v2) keeps its Boon:
+ * the Boon goes with the family.
  */
 const KNIGHTS: readonly Piece['type'][] = ['knight', 'nightrider', 'camel'];
 const BISHOPS: readonly Piece['type'][] = ['bishop', 'elephant', 'archbishop'];
 const ROOKS: readonly Piece['type'][] = ['rook', 'chancellor', 'cannon'];
+
+/** Rook family after the cards are set up. Hopscotch's Grasshopper joins it under rules v2, when it moves like a rook. */
+function rookFamily(state: GameState, type: Piece['type']): boolean {
+  return ROOKS.includes(type) || (type === 'grasshopper' && rulesVersion(state, MODIFIER_IDS.hopscotch) >= 2);
+}
 
 /** Piece Boons and the piece types their target must hold. */
 const PIECE_BOON_TYPES: Readonly<Record<string, readonly Piece['type'][]>> = {
@@ -296,7 +304,7 @@ function movingDayCastles(state: GameState, king: Piece, rookId: string): Square
   const home = homeRankIndex(shape, king.color);
   if (!castlingBoard(state) || fileIndex(king.square) !== 4 || rankIndex(king.square) !== home) return [];
   const rook = [...state.pieces.values()].find(p => p.id === rookId);
-  if (!rook || !ROOKS.includes(rook.type) || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
+  if (!rook || !rookFamily(state, rook.type) || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
   const rookFile = fileIndex(rook.square);
   // Only from the rook's own starting corner, even if it left and came back.
   const corner = boonTargetSquare(state, king.color, movingDay);

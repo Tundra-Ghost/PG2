@@ -8,7 +8,11 @@ import type { Color, GameState, Piece, PieceType, Seat } from './types';
 
 export const FRIEND_SEATS: readonly Seat[] = ['A', 'B'];
 
-/** HP per piece type. Kings are 0. Fairy pieces follow the bot's own values, rounded. */
+/**
+ * HP per piece type. Kings are 0. Fairy pieces were set from the bot's values,
+ * rounded, and are now fixed (owner confirmed): the Grasshopper stays 3 though
+ * Hopscotch rules v2 made it move like a rook.
+ */
 export const PIECE_HP: Readonly<Record<PieceType, number>> = {
   king: 0,
   pawn: 1,

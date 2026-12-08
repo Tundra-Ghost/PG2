@@ -97,7 +97,7 @@ function getPieceTooltipLines(
     lines.push('Bodyguard: Steps one square like a King. As its move, it can swap places with its King next to it.');
   }
   if (piece.type === 'grasshopper') {
-    lines.push('Grasshopper: Hops the first piece on any queen line and lands right behind it. Cannot move without something to hop.');
+    lines.push('Grasshopper: Moves like a rook. It can also hop the first piece on any queen line and land right behind it.');
   }
   if (piece.type === 'nightrider') {
     lines.push('Nightrider: Repeats one knight jump in a straight line over empty landing squares.');

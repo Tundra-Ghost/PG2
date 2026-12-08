@@ -1,5 +1,5 @@
 import { withoutStreak } from './streak';
-import { pieceValue } from './pieceValue';
+import { botPieceValue } from './pieceValue';
 import type { Color, GameState, Move, Piece } from './types';
 import { boardShape, fileIndex, rankIndex } from './board';
 import { chessEngine } from './ChessEngine';
@@ -17,12 +17,13 @@ import { MODIFIER_IDS } from '../modifiers/ids';
  * Ties and slips use the game PRNG, so replays get the same bot moves.
  */
 
-export { pieceValue };
+/** The bots' piece values (pieceValue.ts `botPieceValue`). */
+export { botPieceValue as pieceValue };
 
 function materialScore(state: GameState, color: Color): number {
   let score = 0;
   for (const piece of state.pieces.values()) {
-    const val = pieceValue(piece);
+    const val = botPieceValue(piece);
     score += piece.color === color ? val : -val;
   }
   return score;
@@ -243,7 +244,7 @@ function orderMoves(state: GameState, moves: Move[]): Move[] {
   const value = (move: Move) => {
     if (move.ability) return 50;
     const victim = state.pieces.get(move.to);
-    return victim ? pieceValue(victim) : move.promotion ? 800 : 0;
+    return victim ? botPieceValue(victim) : move.promotion ? 800 : 0;
   };
   return [...moves].sort((a, b) => value(b) - value(a));
 }

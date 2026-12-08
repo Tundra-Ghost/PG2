@@ -19,7 +19,7 @@ import { FRIEND_SEATS, isFrozen, isSeatOut, seatHP, seatKings } from '../engine/
 
 const MATE_SCORE = 100_000;
 const PIECE_VALUE: Record<string, number> = {
-  king: 0, queen: 900, chancellor: 800, archbishop: 650, royal_guard: 250, elephant: 200, camel: 270, nightrider: 450, egg: 150, cannon: 450, grasshopper: 250, bodyguard: 300, rook: 500, bishop: 320, knight: 310, pigeon: 300, pawn: 100,
+  king: 0, queen: 900, chancellor: 800, archbishop: 650, royal_guard: 250, elephant: 200, camel: 270, nightrider: 450, egg: 150, cannon: 450, grasshopper: 550, bodyguard: 300, rook: 500, bishop: 320, knight: 310, pigeon: 300, pawn: 100,
 };
 /** A friend's king while they still have two: free to take, and one step closer to check. */
 const SPARE_KING_VALUE = 350;
