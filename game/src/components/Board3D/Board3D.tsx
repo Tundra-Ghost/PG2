@@ -344,9 +344,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       for (let i = cupGhosts.length - 1; i >= 0; i--) {
         const g = cupGhosts[i]!;
         const t = prefersCalm() ? 1 : Math.min(1, (now - g.born) / CUP_LIFT_MS);
-        // Lifts off quickly, then drifts as it fades.
-        g.sprite.position.y = g.y + 0.6 * (1 - (1 - t) ** 2);
-        g.sprite.material.opacity = 1 - t;
+        // Lifts off quickly and stays solid at first, so it reads as the cup coming off; then it fades.
+        g.sprite.position.y = g.y + 1.1 * (1 - (1 - t) ** 2);
+        g.sprite.material.opacity = 1 - t * t;
         if (t >= 1) {
           scene.remove(g.sprite);
           g.sprite.material.map?.dispose();
