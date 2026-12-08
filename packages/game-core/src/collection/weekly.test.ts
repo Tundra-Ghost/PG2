@@ -3,7 +3,8 @@ import type { GameFacts } from '../achievements/facts';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { applyMasteryGame, cardGameXp, emptyMastery, isPassiveCard } from './mastery';
-import { modifierOfTheWeek, weekBounds, weeklyRotation, weekNumber, WEEKLY_MASTERY_BONUS } from './weekly';
+import { modifierOfTheWeek, NOT_FEATURED, weekBounds, weeklyRotation, weekNumber, WEEKLY_MASTERY_BONUS } from './weekly';
+import { STREAK_ONLY } from '../draft/rules';
 
 describe('Modifier of the Week', () => {
   it('weeks run Monday 00:00 UTC to the next Monday', () => {
@@ -22,16 +23,27 @@ describe('Modifier of the Week', () => {
     expect(modifierOfTheWeek(Date.parse('2026-12-10T05:00:00.000Z'))).toBe(card);
   });
 
-  it('features every card once before any repeats, never Whack-A-Mole', () => {
+  it('features every card once before any repeats, never a capture-streak card', () => {
     const rotation = weeklyRotation();
     expect(new Set(rotation).size).toBe(rotation.length);
-    expect(rotation).not.toContain(MODIFIER_IDS.whackAMole);
-    expect(rotation.length).toBe(ALL_MODIFIERS.length - 1);
+    for (const id of STREAK_ONLY) expect(NOT_FEATURED, id).toContain(id);
+    for (const id of NOT_FEATURED) expect(rotation).not.toContain(id);
     const start = weekNumber('2026-12-07T12:00:00.000Z');
     const seen = new Set<string>();
     for (let w = 0; w < rotation.length; w++) seen.add(modifierOfTheWeek(weekBounds(start + w).start));
     expect(seen.size).toBe(rotation.length);
-    expect(weeklyRotation()).toEqual(rotation);
+  });
+
+  it('every card is in the schedule: a new card must be appended to data/weekly-rotation.json', () => {
+    const rotation = weeklyRotation();
+    const missing = ALL_MODIFIERS.map(card => card.id).filter(id => !NOT_FEATURED.includes(id) && !rotation.includes(id));
+    expect(missing).toEqual([]);
+  });
+
+  it('the schedule is pinned: these weeks never change when cards are added', () => {
+    expect(modifierOfTheWeek('2026-12-08T12:00:00.000Z')).toBe('MOD-A006');
+    expect(modifierOfTheWeek('2026-12-15T12:00:00.000Z')).toBe(weeklyRotation()[1]);
+    expect(modifierOfTheWeek('2026-12-22T12:00:00.000Z')).toBe(weeklyRotation()[2]);
   });
 });
 
@@ -56,9 +68,10 @@ describe('Modifier of the Week Mastery bonus', () => {
   it('a loss earns no bonus, and next week the card is plain again', () => {
     const lost = applyMasteryGame(emptyMastery(), facts({ result: 'loss' }), now);
     expect(lost.gained[featured]).toBe(cardGameXp(undefined, false, isPassiveCard(featured)));
-    const later = applyMasteryGame(emptyMastery(), facts({}), weekBounds(weekNumber(now) + 1).start);
-    if (modifierOfTheWeek(weekBounds(weekNumber(now) + 1).start) !== featured) {
-      expect(later.gained[featured]).toBe(cardGameXp(undefined, true, isPassiveCard(featured)));
-    }
+    // Two weeks in a row never feature the same card (the schedule has no repeats).
+    const nextWeek = weekBounds(weekNumber(now) + 1).start;
+    expect(modifierOfTheWeek(nextWeek)).not.toBe(featured);
+    const later = applyMasteryGame(emptyMastery(), facts({}), nextWeek);
+    expect(later.gained[featured]).toBe(cardGameXp(undefined, true, isPassiveCard(featured)));
   });
 });

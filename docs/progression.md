@@ -385,7 +385,7 @@ Built in `packages/game-core/src/collection/mastery.ts`, following owner decisio
 | ...three or more times | +1 |
 | You used its ability (per use, up to 2) | +1 |
 | One of those uses captured | +2 |
-| Most per card per game | 8 |
+| Most per card per game | 8 (10 for a win with the Modifier of the Week: 8 x 1.25) |
 
 Levels at 0, 15, 45, 90 and 160 XP. Typical use (in play, fires, wins half) is about 4 XP a game, so about 40 games to level 5. Good use (ability captures, wins) hits the 8 cap, about 20 games.
 

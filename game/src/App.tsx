@@ -37,7 +37,7 @@ import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
 import { resolveBotColor } from './botColor';
 import { longThinkDelay } from './longThink';
-import { fetchWeeklyCard, localWeeklyCard, type WeeklyCard } from './online/weeklyCard';
+import { fetchWeeklyCard, localWeeklyCard, serverNowMs, type WeeklyCard } from './online/weeklyCard';
 import { SettingsCorner } from './components/SettingsGear/SettingsGear';
 import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
@@ -453,15 +453,35 @@ export default function App() {
   const [coachStart, setCoachStart] = useState<string | null>(null);
   /** Modifier of the Week: this device's guess at once, then the server's answer (the same for everyone). */
   const [weeklyCard, setWeeklyCard] = useState<WeeklyCard | null>(() => localWeeklyCard());
+  // Asked again when the week ends and when the app comes back into view, so an app left open
+  // over Monday 00:00 UTC moves on to the new card.
   useEffect(() => {
     let live = true;
-    void fetchWeeklyCard().then(card => {
-      if (live && card) setWeeklyCard(card);
-    });
+    const refresh = () => {
+      void fetchWeeklyCard().then(card => {
+        if (live) setWeeklyCard(card ?? localWeeklyCard());
+      });
+    };
+    refresh();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       live = false;
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
+  useEffect(() => {
+    const ends = weeklyCard?.ends ? Date.parse(weeklyCard.ends) : NaN;
+    if (Number.isNaN(ends)) return;
+    // A few seconds past the end, so the server is surely in the new week. Long waits are capped (setTimeout's limit).
+    const wait = Math.min(Math.max(0, ends - serverNowMs()) + 5000, 2 ** 31 - 1);
+    const timer = setTimeout(() => {
+      void fetchWeeklyCard().then(card => setWeeklyCard(card ?? localWeeklyCard()));
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [weeklyCard?.ends]);
   /** The draft or match a nudge's Show me left, so its lesson can send the player back (#567). */
   const [nudgeReturn, setNudgeReturn] = useState<{ saveId: string; screen: 'draft' | 'game' } | null>(null);
   const [cameoDone, setCameoDone] = useState(cameoSeen);
