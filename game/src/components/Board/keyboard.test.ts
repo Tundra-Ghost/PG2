@@ -52,9 +52,15 @@ describe('squareLabel', () => {
     expect(squareLabel({ ...base, square: 'e5', piece: undefined })).toBe('e5, empty');
   });
 
-  it('never gives a disguise away', () => {
-    expect(squareLabel({ ...base, square: 'e4', piece: piece('queen', 'black'), cup: 'enemy' })).toBe('e4, a cup');
-    expect(squareLabel({ ...base, square: 'e4', piece: piece('queen', 'black'), masked: true })).toBe('e4, a masked piece');
+  it('never gives a disguise away, but keeps whose it is (the board shows the colour)', () => {
+    expect(squareLabel({ ...base, square: 'e4', piece: piece('queen', 'black'), cup: 'enemy' })).toBe('e4, black cup');
+    expect(squareLabel({ ...base, square: 'e4', piece: piece('queen', 'black'), masked: true })).toBe('e4, black masked piece');
+    expect(squareLabel({ ...base, square: 'd4', piece: piece('rook', 'white'), masked: true })).toBe('d4, white masked piece');
+  });
+
+  it('a target on your own piece (a swap) is a target, not a capture', () => {
+    expect(squareLabel({ ...base, square: 'b1', piece: piece('knight'), isLegalTarget: true }, 'white')).toBe('b1, white knight, a target');
+    expect(squareLabel({ ...base, square: 'd5', piece: piece('pawn', 'black'), isLegalTarget: true }, 'white')).toBe('d5, black pawn, you can capture here');
   });
 
   it('says when a piece is picked up, in check, or a square can be moved to', () => {

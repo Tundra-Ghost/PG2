@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type TouchEvent } from 'react';
 import { squareLabel } from '../Board/keyboard';
-import type { Piece as PieceType, Square as SquareType, TileEffectType } from '@pigeon-chess/game-core';
+import type { Color, Piece as PieceType, Square as SquareType, TileEffectType } from '@pigeon-chess/game-core';
 import { HOUSE_RULE_INFO, MODIFIER_IDS, type HouseRuleId } from '@pigeon-chess/game-core';
 import type { SquareView } from '../Board/boardView';
 import styles from './Square.module.css';
@@ -29,6 +29,8 @@ interface SquareProps extends SquareView {
   grab?: boolean;
   /** Keyboard play: the board's one tab stop (Board/keyboard.ts). */
   tabStop?: boolean;
+  /** The side this player plays, so a target on their own piece is not read as a capture. */
+  me?: Color;
 }
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -230,6 +232,7 @@ export default function Square({
   readOnly = false,
   grab = false,
   tabStop = false,
+  me,
 }: SquareProps) {
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -388,7 +391,7 @@ export default function Square({
       data-legal={isLegalTarget || undefined}
       role={readOnly ? undefined : 'button'}
       // What is here as this player sees it, then the square's notes.
-      aria-label={[squareLabel({ square, piece, masked, cup, isSelected, isLegalTarget, isInCheck }), ...tooltipLines].join('. ')}
+      aria-label={`${squareLabel({ square, piece, masked, cup, isSelected, isLegalTarget, isInCheck }, me)}${tooltipLines.length ? `. ${tooltipLines.join(' ')}` : ''}`}
       // One square is the board's tab stop; arrow keys move it (Board/keyboard.ts).
       tabIndex={readOnly ? -1 : tabStop ? 0 : -1}
     >

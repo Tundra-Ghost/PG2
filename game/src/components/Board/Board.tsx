@@ -416,8 +416,15 @@ export default function Board({
   const confirmRef = useRef<HTMLButtonElement>(null);
   const confirmOpen = pendingQuirk !== null;
   const choosing = confirmOpen || boardWideMode !== null;
+  const wasConfirmOpen = useRef(false);
   useEffect(() => {
     if (confirmOpen) confirmRef.current?.focus({ preventScroll: true });
+    // Confirmed, cancelled or Escaped: the bar is gone, so focus goes back to the board
+    // (not lost to the page), unless the player has already put it somewhere else.
+    else if (wasConfirmOpen.current && (document.activeElement === document.body || !document.activeElement)) {
+      boardRef.current?.querySelector<HTMLElement>('[data-square][tabindex="0"]')?.focus({ preventScroll: true });
+    }
+    wasConfirmOpen.current = confirmOpen;
   }, [confirmOpen]);
   useEffect(() => {
     if (!choosing) return;
@@ -836,14 +843,19 @@ export default function Board({
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
-      // The same as a tap: pick up, move, capture, or use an armed ability.
       event.preventDefault();
+      // A held key repeats: one press is one tap. Otherwise the repeats would land on the
+      // Confirm button or promotion choice the tap just opened, and choose for the player.
+      if (event.repeat) return;
+      // The same as a tap: pick up, move, capture, or use an armed ability.
       handleSquareClick(from);
       return;
     }
     if (event.key === 'Escape' && !choosing && (selected || legalMoves.length > 0)) {
-      // A Quirk choice has its own Escape (cancelQuirk); this drops a picked-up piece.
+      // A Quirk choice has its own Escape (cancelQuirk); this drops a picked-up piece,
+      // and nothing else (an open match drawer stays open).
       event.preventDefault();
+      event.stopPropagation();
       setSelected(null);
       setLegalMoves([]);
       setFakeMoves([]);
@@ -1036,12 +1048,16 @@ export default function Board({
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
             onKeyDown={handleBoardKeyDown}
-            // A tap focuses its square too: the arrows then go on from there.
+            // Keyboard focus landing on a square (Tab, or back from a dialog) becomes the tab stop.
+            // A tap focuses its square too, but changes nothing here: the arrows start from the
+            // focused square anyway, and a re-render of the whole board on every tap is wasted.
             onFocus={event => {
-              const square = (event.target as HTMLElement).dataset?.square as Square | undefined;
-              if (square && square !== focusSquare) setFocusSquare(square);
+              const target = event.target as HTMLElement;
+              const square = target.dataset?.square as Square | undefined;
+              if (square && square !== focusSquare && target.matches(':focus-visible')) setFocusSquare(square);
             }}
-            role={readOnly ? undefined : 'group'}
+            // An application: screen readers (NVDA, JAWS) hand the arrow keys to the board.
+            role={readOnly ? undefined : 'application'}
             aria-label={readOnly ? undefined : 'Board. Arrow keys move between squares, Enter or Space picks up or moves, Escape puts back.'}
           >
             {notice && (
@@ -1071,6 +1087,7 @@ export default function Board({
                 readOnly={readOnly}
                 grab={canDragFrom(view.square)}
                 tabStop={view.square === tabStop}
+                me={controlColor ?? state.turn}
                 onClick={handleSquareClick}
               />
             ))}

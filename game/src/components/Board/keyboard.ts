@@ -36,20 +36,22 @@ export function nextFocus(from: Square, key: string, fileOrder: readonly string[
   return `${fileOrder[clamp(c, last.col)]}${rankOrder[clamp(r, last.row)]}` as Square;
 }
 
-const NAMES: Record<string, string> = { mask: 'a masked piece', cup: 'a cup' };
+/** A disguise keeps its side (the board shows each side's colour) and hides only the type. */
+const NAMES: Record<string, string> = { mask: 'masked piece', cup: 'cup' };
 
 /**
  * What a screen reader says for a square: the square, what is on it as this player
  * sees it (a disguise stays a disguise, a hidden piece is not there), and whether it
  * is picked or a place to move. The square's own notes follow it.
  */
-export function squareLabel(view: Pick<SquareView, 'square' | 'piece' | 'masked' | 'cup' | 'isSelected' | 'isLegalTarget' | 'isInCheck'>): string {
+export function squareLabel(view: Pick<SquareView, 'square' | 'piece' | 'masked' | 'cup' | 'isSelected' | 'isLegalTarget' | 'isInCheck'>, me?: Color): string {
   const look = shownLook(view);
-  const what = !look || !view.piece ? 'empty' : NAMES[look] ?? `${view.piece.color} ${look.replace(/_/g, ' ')}`;
+  const what = !look || !view.piece ? 'empty' : `${view.piece.color} ${NAMES[look] ?? look.replace(/_/g, ' ')}`;
   const parts = [view.square, what];
   if (view.isSelected) parts.push('picked up');
   if (view.isInCheck) parts.push('in check');
-  if (view.isLegalTarget) parts.push(look ? 'you can capture here' : 'you can move here');
+  // A target on your own piece (a swap, a flip) is a target, not a capture.
+  if (view.isLegalTarget) parts.push(!look ? 'you can move here' : view.piece?.color === me ? 'a target' : 'you can capture here');
   return parts.join(', ');
 }
 
