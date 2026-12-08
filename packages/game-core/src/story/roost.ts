@@ -189,7 +189,9 @@ export function cardPrice(run: RunState, cardId: string): number {
 export function rollRoostStock(run: RunState, implemented: ReadonlySet<string>): [RoostStock, RunState] {
   const pool = towerPool(run.tower);
   const cards = pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !pool.eventsOnly.includes(id));
-  const [ids, s1] = drawPoolCards(run, cards, 3);
+  // Offer rules 3 (#812): unseen cards first, like rewards, and the shelf counts as offered.
+  const [ids, drawn] = run.freshRoost ? drawFresh(run, cards, 3) : drawPoolCards(run, cards, 3);
+  const s1 = run.freshRoost ? remember(drawn, ids) : drawn;
   const relics = pool.roostRelics.filter(id => !run.relics.includes(id));
   const [relic, s2] = drawDistinct(s1, relics, 1);
   const prices = roostPrices(run.tower);
@@ -206,7 +208,8 @@ export function rerollRoostCards(run: RunState, stock: RoostStock, implemented: 
   const shown = new Set(stock.cards.map(c => c.id));
   const cards = pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !pool.eventsOnly.includes(id) && !shown.has(id) && id !== stock.packet?.id);
   // As many as were left: a reroll never refills slots already bought.
-  const [ids, next] = drawPoolCards(run, cards, stock.cards.length);
+  const [ids, drawn] = run.freshRoost ? drawFresh(run, cards, stock.cards.length) : drawPoolCards(run, cards, stock.cards.length);
+  const next = run.freshRoost ? remember(drawn, ids) : drawn;
   return [{ ...stock, cards: ids.map(id => ({ id, price: cardPrice(run, id) })) }, next];
 }
 

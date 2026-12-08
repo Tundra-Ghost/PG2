@@ -31,7 +31,10 @@ import {
   TOWER_5_TEXT,
   TOWER_5_SUBS,
   TOWER_5_TIPS,
-  TOWER_5_FLOOR_ASIDES,
+  tower5FloorAside,
+  runFloors,
+  longFloor,
+  addedFloors,
   tower5Npc,
   storyLineText,
   MAGNUS_ID,
@@ -207,31 +210,31 @@ const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id) ??
 /** What each open Tower says on the start screen. */
 const TOWER_INTRO: Record<1 | 2 | 3 | 4 | 5, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
   1: {
-    lede: "Climb Tower 1, The Beginner's Gauntlet. Eight floors of the Saturday Juniors chess club. Wren, the Prodigy, waits at the top.",
+    lede: "Climb Tower 1, The Beginner's Gauntlet. A bell tower full of the Saturday Juniors chess club. Wren, the Prodigy, waits at the top.",
     arrival: TOWER_1_ARRIVAL,
     runEnd: TOWER_1_RUN_END,
     shop: { name: 'The Roost', scene: 'A pigeon in a paper hat runs the tuck shop. It does not speak. It points.', composure: 'Juice box: recover 1 Composure' },
   },
   2: {
-    lede: 'Climb Tower 2, The Clocktower. Twelve floors of the Municipal Chess Archive. You play both colours here. The Archivist waits at midnight.',
+    lede: 'Climb Tower 2, The Clocktower. Fifteen floors of the Municipal Chess Archive. You play both colours here. The Archivist waits at midnight.',
     arrival: TOWER_2_ARRIVAL,
     runEnd: TOWER_2_RUN_END,
     shop: { name: 'The Clock Shop', scene: 'A pigeon in a jeweller\'s loupe runs a shop full of clocks. Every clock shows a different time. It points at prices with a tiny screwdriver.', composure: 'Tea at four o\'clock: recover 1 Composure' },
   },
   3: {
-    lede: 'Climb Tower 3, The Fungal Board. Thirteen floors of the Old Palm House, badly overgrown. The board itself grows here. The Groundskeeper waits in the top bed.',
+    lede: 'Climb Tower 3, The Fungal Board. Sixteen floors of the Old Palm House, badly overgrown. The board itself grows here. The Groundskeeper waits in the top bed.',
     arrival: TOWER_3_ARRIVAL,
     runEnd: TOWER_3_RUN_END,
     shop: { name: 'The Potting Shed', scene: 'A pigeon in a straw hat sells things out of seed trays. Everything smells of tomato leaves.', composure: 'Cup of tea on an upturned bucket: recover 1 Composure' },
   },
   4: {
-    lede: 'Climb Tower 4, The Mirror Palace. Fourteen floors of mirrored halls. Fog arrives here: nobody sees the whole board. The Diplomat waits in the treaty chamber.',
+    lede: 'Climb Tower 4, The Mirror Palace. Seventeen floors of mirrored halls. Fog arrives here: nobody sees the whole board. The Diplomat waits in the treaty chamber.',
     arrival: TOWER_4_ARRIVAL,
     runEnd: TOWER_4_RUN_END,
     shop: { name: 'The Cloakroom', scene: 'A pigeon in white gloves stands behind the cloakroom counter. Everything for sale is on a hanger.', composure: 'A glass of something fizzy: recover 1 Composure' },
   },
   5: {
-    lede: 'Climb Tower 5, The Pigeon Sanctum. Fifteen floors of the old cathedral, where pigeons run everything. Every card is in play. The Flock waits at the top, voting.',
+    lede: 'Climb Tower 5, The Pigeon Sanctum. Eighteen floors of the old cathedral, where pigeons run everything. Every card is in play. The Flock waits at the top, voting.',
     arrival: TOWER_5_ARRIVAL,
     runEnd: TOWER_5_RUN_END,
     shop: { name: "Mrs. Dumpling's Bread Stall", scene: 'A round pigeon in a floral pinafore runs the stall. The old woman from the door works the till for her and calls her "Mrs. D".', composure: 'A warm roll: recover 1 Composure' },
@@ -540,7 +543,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         Madness <strong>{mad}</strong> ({madnessState(mad)})
       </span>
       <span>
-        Floor <strong>{Math.min(run.floor, towerSettings(run.tower).floors)}/{towerSettings(run.tower).floors}</strong>
+        Floor <strong>{Math.min(run.floor, runFloors(run))}/{runFloors(run)}</strong>
       </span>
     </div>
   );
@@ -694,8 +697,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             {firstT3 && session.map.floors.flat().some(n => n.overgrown && n.floor === run.floor) && <p className={styles.tip}>{TOWER_3_TIPS.overgrown}</p>}
             {firstT4 && session.map.floors.flat().some(n => n.masked && n.floor === run.floor) && <p className={styles.tip}>{TOWER_4_TIPS.masked}</p>}
             {firstT4 && run.floor === 8 && <p className={styles.tip}>{TOWER_4_TIPS.reflection}</p>}
-            {firstT5 && run.floor === 12 && <p className={styles.tip}>{TOWER_5_TIPS.oldFriends}</p>}
-            {tower === 5 && visibleLines(TOWER_5_FLOOR_ASIDES[run.floor], mad).slice(-1).map(l => (
+            {firstT5 && run.floor === (run.longMap ? longFloor(5, 12) : 12) && <p className={styles.tip}>{TOWER_5_TIPS.oldFriends}</p>}
+            {tower === 5 && visibleLines(tower5FloorAside(run.floor, run.longMap === true), mad).slice(-1).map(l => (
               <p key={l.id} className={styles.direction}>Viktor, to himself: “{l.text}”</p>
             ))}
             {tower === 5 && madness(run.loadout) >= 100 && <p className={styles.tip}>{TOWER_5_TIPS.fullFlock}</p>}
@@ -1153,7 +1156,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           scout: tower === 5 ? 'Scout: take a programme for the Sitting (the Flock, the blocs and their Motions)' : tower === 4 ? "Scout: read up on the Diplomat's cards and Treaties" : tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         const twoPicks = run.relics.includes('grandfathers-key');
-        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4 || tower === 5) && run.floor === 7);
+        // The Landing Perch, and on the longer map the second one the added floors bring (towers.ts addedFloors).
+        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4 || tower === 5) && run.floor === 7) || (run.longMap === true && tower !== 1 && run.floor === addedFloors(tower)[1]);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>{landing ? 'The Landing' : 'The Perch'}</h2>

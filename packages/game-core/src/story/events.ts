@@ -16,6 +16,7 @@ import {
   type RunState,
 } from './run';
 import { towerPool } from './pools';
+import { longFloor } from './towers';
 import { cardRewardOffer, curseOptions } from './roost';
 import { rewardCount, STUDY_FLAG } from './relics';
 
@@ -272,7 +273,10 @@ export function applyChoice(
  */
 export function drawEvent(run: RunState, events: readonly StoryEvent[], seen: readonly string[], floor = run.floor): [StoryEvent | null, RunState] {
   if (run.status !== 'active') return [null, run];
-  const here = events.filter(e => (!e.floors || (floor >= e.floors[0] && floor <= e.floors[1])) && !(e.unless && run.flags.includes(e.unless)));
+  // On the longer map an event's floors move up with the floors around them (towers.ts longFloor).
+  const span = (e: StoryEvent): readonly [number, number] | undefined =>
+    e.floors && run.longMap ? [longFloor(run.tower, e.floors[0]), longFloor(run.tower, e.floors[1])] : e.floors;
+  const here = events.filter(e => { const f = span(e); return (!f || (floor >= f[0] && floor <= f[1])) && !(e.unless && run.flags.includes(e.unless)); });
   // An event with a floor range is a one-off: never drawn twice in a run.
   const allowed = here.filter(e => !(e.floors && seen.includes(e.id)));
   const fresh = allowed.filter(e => !seen.includes(e.id));

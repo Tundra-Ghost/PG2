@@ -125,7 +125,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
 
       <div className={styles.title} aria-hidden="true">
         <span className={styles.titleName}>The Old Palm House</span>
-        <span className={styles.titleSub}>Thirteen beds under glass. The Groundskeeper waits at the top.</span>
+        <span className={styles.titleSub}>{session.map.long ? 'Sixteen' : 'Thirteen'} beds under glass. The Groundskeeper waits at the top.</span>
       </div>
 
       <ol className={styles.floors} aria-label="Tower floors, top first">

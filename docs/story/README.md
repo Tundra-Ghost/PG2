@@ -34,7 +34,7 @@ Tone rule (GDD 2): Viktor takes chess desperately seriously. Everyone else treat
 
 ## 1. Run structure
 
-A run is one climb of one Tower. Tower 1 takes 30 to 45 minutes; later Towers are longer, up to about 100 minutes for Tower 5 (owner decision: longer sessions). A run saves after every node.
+A run is one climb of one Tower. Tower 1 takes 40 to 55 minutes; later Towers are longer, up to about 110 minutes for Tower 5 (owner decision: longer sessions; [longer Towers](../design/story-longer-towers-and-upgrades.md)). A run saves after every node.
 
 1. **Pick a Tower.** Tower 1 is open from the start. Beating a Tower's boss once opens the next.
 2. **Run start.** Viktor has 3 Composure, 10 Feathers, no relics and an empty loadout. He picks 1 free card from 3 offered.
@@ -70,11 +70,12 @@ The map is a short climb: one column of floors, two or three nodes per floor, pa
 
 ### Map rules
 
-- A Tower has a fixed number of floors. Tower 1 has 8 (7 plus the boss). Towers 2 to 5 have 12 to 15, so later runs are longer (section 13).
+- A Tower has a fixed number of floors. Tower 1 has 10 (9 plus the boss). Towers 2 to 5 have 15 to 18, so later runs are longer (section 13).
+- **Longer maps (Dec 2026).** Runs started since then add floors in the top half: Tower 1 adds floors 5 and 6, Towers 2 to 5 add three floors after the gatekeeper. The middle added floor is a second Landing Perch (Tower 1: floor 5 open, floor 6 a Perch); every fixed floor above moves up. Older runs (`RunRecord` without `mapRules: 2`) and Tower 1's teaching map keep the old counts: 8, 12, 13, 14 and 15. Details: [docs/design/story-longer-towers-and-upgrades.md](../design/story-longer-towers-and-upgrades.md).
 - The first floor is always a Match. The floor before the boss is always a Perch. The top floor is the boss.
 - Each floor has 2 or 3 nodes, except Perch floors (the Landing and the floor before the boss) and the boss floor. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
 - At most one Roost per map, except where a Tower fixes a second one. No Roost or Perch on two floors in a row.
-- Tough Matches start on the middle floor or later.
+- Tough Matches start on the middle floor or later, unless the Tower's spec sets its own floors (all five do).
 - Weights for the open floors: Match 50, Flock Event 25, Tough Match 15, Roost 10.
 - The map comes from the **run seed** and the Tower's map rules. The same seed always gives the same map.
 
@@ -104,6 +105,7 @@ The loadout is the set of cards Viktor owns in this run. It has no size limit. H
 
 - **Gaining cards:** the free starting pick, match rewards (pick 1 of 3), events and the Roost.
 - **Fresh offers (2026-12-06):** card offers (rewards, card events, rerolls) show cards not offered yet this run first, the starting pick included. Only when the pool runs out do seen cards come back, the ones shown longest ago first. Seeded from the run, so a save and the server rebuild the same offers. Runs started before this keep the old offers (`RunRecord.offerRules`).
+- **Fresh Roost shelf (2026-12-07, #812):** the Roost's card shelf, and a Scribble reroll of it, draw the same way: unseen cards first. Shelf cards count as offered, so the next reward does not show them straight back. The hidden Seed Packet card does not count, since it is never shown. New runs use `RunRecord.offerRules` 3; runs on 2 keep the old shelf.
 - **Losing cards:** selling at the Roost, some event choices.
 - **Curses** in the loadout are **always** brought to every match. They cannot be left out. They still add their points to the budget, as in the normal draft. They do not use a card slot or a category slot, so a cursed run can still bring its full count. This is the cursed bargain: points now, a drawback every match until removed.
 
@@ -194,7 +196,7 @@ Prestige Tokens are the meta currency. They are never lost and cannot be bought 
 | Beating the boss | 5 |
 | First clear of a Tower | 5 extra |
 
-A Tower 1 run pays 0 to 20 tokens (8 floors, 2 Tough Matches, the boss and a first clear).
+A Tower 1 run pays 0 to 23 tokens (10 floors, up to 3 Tough Matches, the boss and a first clear; 8 floors and 20 tokens on the teaching map and older runs).
 
 Tokens buy nodes on the **Redemption Tree** (GDD 5). The first version of the tree is small, two nodes per branch, so it ships with Tower 1:
 
@@ -280,7 +282,7 @@ The Tower 2 to 5 boss achievements are in each Tower's section 15. "Hear every c
 - Every Story match saves a replay like a bot match does. The record adds the run id, the floor and the opponent id, so the Replays list can group a run's matches.
 - Boss mechanics, Pretend Rules and match relics live in game-core and use the seed, so replays rebuild them. Boss effects need no new replay action: they are rebuilt from the seed and the moves.
 - A **run record** keeps the run seed and every run choice: path, card picks, event choices, purchases. Replaying a run record rebuilds the run's state exactly. This is what a "run summary" screen reads.
-- **Checked runs.** A match choice in a run record can keep the match's proof: the cards Viktor brought, his Trinkets and every action (`StoryMatchProof`). `verifyStoryRun` (`story/verify.ts`) plays the whole run again: each choice through the run rules, and each match through the engine from the seed the run gave it. Moves are rebuilt from the board, so castling and en passant always come from the position. A run fails if its opening (id, seed, map, rules version, bonuses, built cards) is not the one the server started, a choice does not apply, a match has no proof, brings cards the loadout could not, brings Trinkets the checker does not allow, does not replay, or replays to a different result. A bot never resigns, offers a draw or runs out of time, so a match that ends that way fails too. Runs are capped (300 choices, 24 matches, 12,000 match actions), and runs from all five Towers can be checked. Old records without proofs still rebuild locally. The checker cannot confirm that the opponent's moves were the bot's own choices, only that every move was legal.
+- **Checked runs.** A match choice in a run record can keep the match's proof: the cards Viktor brought, his Trinkets and every action (`StoryMatchProof`). `verifyStoryRun` (`story/verify.ts`) plays the whole run again: each choice through the run rules, and each match through the engine from the seed the run gave it. Moves are rebuilt from the board, so castling and en passant always come from the position. A run fails if its opening (id, seed, map, rules version, bonuses, built cards) is not the one the server started, a choice does not apply, a match has no proof, brings cards the loadout could not, brings Trinkets the checker does not allow, does not replay, or replays to a different result. A bot never resigns, offers a draw or runs out of time, so a match that ends that way fails too. Runs are capped (380 choices, 30 matches, 15,000 match actions), and runs from all five Towers can be checked. Old records without proofs still rebuild locally. The checker cannot confirm that the opponent's moves were the bot's own choices, only that every move was legal.
 - **What a checked run pays** (`storyRunRewards`): a Trinket drop for each match won (`storyDrop`, by the run seed and match number), and at the run's end its Prestige, the Tower's clear items on a first clear, and Viktor's Monocle when the boss was beaten with every boss match played at Madness 100 (`monocleEarned`).
 - **Server-checked runs** for signed-in players (start, sync, what they pay): see docs/progression.md section 10, "Server-checked Story runs".
 - **Leaving a match.** A Story match left after a move counts as a loss, like resigning. One left before any move starts again from the run.
@@ -321,8 +323,8 @@ Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tow
 | Boss | Wren (the Prodigy) and Margaret | The Archivist (Ignatius Ledger) and Folio | The Groundskeeper (Hazel Moss) and Basil | The Diplomat and Envoy | The Flock (twelve pigeons, Gerald abstains) |
 | Boss mechanic | Pretend Rules | **It Is Written:** he shows his next 3 moves and a Footnote; break the Script to strike the Footnote | **Pruning Season:** seedlings grow into hedges; land on a seedling to trample it | **Terms:** Treaties with a shown Accept and Refuse outcome; Viktor picks one | **The Vote:** the bloc with most pigeons left leads, sets the lean and the Motions |
 | What drives the phases | Capturing Margaret | Breaking Scripts | Trampling seedlings | Refusing Treaties | Wiping out a bloc |
-| Floors | 8 | 12 | 13 | 14 | 15 |
-| Run length | 30 to 45 min | 50 to 70 min | 55 to 80 min | 60 to 90 min | 70 to 100 min |
+| Floors | 10 | 15 | 16 | 17 | 18 |
+| Run length | 40 to 55 min | About 75 min | About 85 min | About 95 min | About 110 min |
 | Draft | 8 pts, 3 cards | 9 pts, 4 cards | 10 pts, 4 cards | 11 pts, 5 cards | 12 pts, 5 cards |
 | New on the map | Every node type | Mid-tower Perch, gatekeeper, second Roost, both colours | Overgrown nodes | Masked nodes, fog cards | Old Friends, every card |
 | Regular bots | Egg, Chick, Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2, Magnus gatekeeper (d4, 28% slips) |
@@ -400,7 +402,7 @@ Tower 1's questions are all answered (issue #298). See Owner decisions at the to
 
 Open questions for Towers 2 to 5. Each spec ends with its own list; these cover all of them.
 
-1. **Run length.** Towers grow to 12, 13, 14 and 15 floors (about 50 to 100 minutes), with a mid-tower Perch and a second Roost. Is that the right amount longer?
+1. **Run length.** Towers grow to 12, 13, 14 and 15 floors (about 50 to 100 minutes), with a mid-tower Perch and a second Roost. Is that the right amount longer? *(Answered: the owner asked for longer still. Since Dec 2026 new runs have 15 to 18 floors, about 75 to 110 minutes; see section 2.)*
 2. **Difficulty curve.** Boss first-try targets for a decent player fall from 50 to 60% (Tower 2) to 35 to 45% (Tower 5). Is Tower 5 hard enough, or too hard?
 3. **Boss names.** Ignatius Ledger (the Archivist, he), Hazel Moss (the Groundskeeper, she), the Diplomat (nameless, they). Keep?
 4. **Story arc.** Each boss holds one piece of the World Championship, and the Flock is the flock that landed. Margaret casts the deciding vote at the end. Keep?

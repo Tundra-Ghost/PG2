@@ -162,7 +162,7 @@ export const TOWER_3_RUN_END: readonly StoryLine[] = [
 
 /** Lines when Viktor reaches Tower 3. */
 export const TOWER_3_ARRIVAL: readonly StoryLine[] = [
-  line('t3.arrive.1', null, 'A glasshouse, thirteen floors high. Every pane is fogged. A sign: THE OLD PALM HOUSE. PLEASE DO NOT TOUCH THE FUNGUS. THE FUNGUS WILL TOUCH YOU.'),
+  line('t3.arrive.1', null, 'A glasshouse, sixteen floors high. Every pane is fogged. A sign: THE OLD PALM HOUSE. PLEASE DO NOT TOUCH THE FUNGUS. THE FUNGUS WILL TOUCH YOU.'),
   line('t3.arrive.2', 'Viktor', 'This is a greenhouse.'),
   line('t3.arrive.3', 'Rowan', "(watering a chessboard) \"It's a chess club. The greenhouse is just where it grew.\""),
   line('t3.arrive.4', 'Viktor', 'Why are you watering the board?'),

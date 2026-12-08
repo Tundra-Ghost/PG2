@@ -2,7 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperti
 import type { MapNode } from '@pigeon-chess/game-core';
 import { FlockBird, PigeonNode, SittingBird, Spire, TwelvePerches } from './MurmurationArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
-import { flockDrift, sanctumFloor, wobbleSeed, wobblyPath, type Point } from './towerMapTheme';
+import { flockDrift, sanctumFloor, sanctumShortFloor, wobbleSeed, wobblyPath, type Point } from './towerMapTheme';
 import { captionName, maskCaption, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './MurmurationMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -32,11 +32,14 @@ const CLOUD: readonly [number, number][] = [
 ];
 
 /** A node's name on this map: the Sanctum's own places where the spec names them. */
-function nodeName(node: MapNode, hidden: boolean): string {
+function nodeName(node: MapNode, hidden: boolean, long: boolean): string {
   if (node.type === 'boss') return BOSS_NAME;
   if (hidden) return 'Masked';
   if (node.type === 'roost') return 'The Bread Stall';
-  if (node.type === 'perch') return node.floor === 7 ? 'The Nave' : node.floor === 14 ? 'The Gallery Steps' : NODE_LABEL.perch;
+  if (node.type === 'perch') {
+    const short = sanctumShortFloor(node.floor, long);
+    return short === 7 ? 'The Nave' : short === 14 ? 'The Gallery Steps' : short === null ? sanctumFloor(node.floor, long).name : NODE_LABEL.perch;
+  }
   return NODE_LABEL[node.type];
 }
 
@@ -159,7 +162,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
           <Spire />
         </span>
         <span className={styles.titleName}>The Pigeon Sanctum</span>
-        <span className={styles.titleSub}>Fifteen floors. The Flock sits at the top.</span>
+        <span className={styles.titleSub}>{session.map.floors.length === 15 ? 'Fifteen' : 'Eighteen'} floors. The Flock sits at the top.</span>
       </div>
 
       <ol className={styles.floors} aria-label="Tower floors, top first">
@@ -178,7 +181,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                   // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
                   const hidden = isMaskHidden(node, session.at, visited, maskedShown);
                   const npc = hidden ? null : opponentOf(node);
-                  const name = hidden ? nodeName(node, hidden) : eliteName(node, nodeName(node, hidden));
+                  const name = hidden ? nodeName(node, hidden, session.map.long === true) : eliteName(node, nodeName(node, hidden, session.map.long === true));
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
@@ -259,7 +262,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
         <ol className={styles.dirList}>
           {floors.map(floor => {
             const no = floor[0].floor;
-            const entry = sanctumFloor(no);
+            const entry = sanctumFloor(no, session.map.long === true);
             const here = no === hereFloor;
             return (
               <li key={no} className={cx(styles.dirRow, here && styles.dirHere)} aria-current={here ? 'location' : undefined}>
