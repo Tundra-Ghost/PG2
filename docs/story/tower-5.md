@@ -111,7 +111,7 @@ Every opponent in Tower 5 is a pigeon. Each has one signature weirdness, one che
 
 Loadout checks against `draft/rules.ts`: no own or match conflict in any loadout. Crystal Ball has its partner (The Storm Closes In is a timed event card). Dr. Plume's two curses pay for a strong Queen card and her curses do not conflict with Slay Queen. Ruy Lopeck's Poker Face hides which piece he moved in Viktor's log, which is the joke: the pigeon who only speaks notation keeps his own notation secret. Margaret keeps her loadout from the approved plan.
 
-*Changed 8 Dec 2026:* the Pigeon Who Was There brings Everyone Has A Price instead of Moneyball (Slay Queen went from 5 to 6 and Moneyball is going from 4 to 6, which would put it at 9; fixed loadouts fit 8, Magnus excepted as the gatekeeper). Runs started before then keep the old loadout for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts`, `StoryNpc.before`).
+*Changed 8 Dec 2026:* the Pigeon Who Was There brings Everyone Has A Price instead of Moneyball (Slay Queen went from 5 to 6. Moneyball is still 4 on main, but the manager approved Moneyball at 6 in the Phase 1 balance change, still pending, which would put the old loadout at 9. It was swapped now so the Pigeon stays at 8 either way. Fixed loadouts fit 8, Magnus excepted as the gatekeeper). Runs started before then keep the old loadout for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts`, `StoryNpc.before`).
 
 ### Old Friends (floor 12)
 

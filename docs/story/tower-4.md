@@ -103,7 +103,7 @@ A typical run is 8 or 9 matches, 4 events, 2 Roosts, 2 Perches and the boss.
 
 **The Reflection** is the Tower's twist on a gatekeeper: Viktor's own draft, used against him. Owner cards Viktor brings are copied to the Reflection's side; curses come too (they are part of Viktor). Own-conflict rules still apply per side. If Viktor brings nothing, neither does the Reflection.
 
-*Changed 8 Dec 2026:* Madame Vex brings Sus instead of Shell Game (Shell Game went from 3 to 5 points, which put her at 9; fixed loadouts fit 8). Her lines are card tricks now, not cups. Runs started before then keep the old loadout for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts`, `StoryNpc.before`).
+*Changed 8 Dec 2026:* Madame Vex brings Sus instead of Shell Game (Shell Game went from 3 to 5 points, which put her at 9; fixed loadouts fit 8). Her lines are card tricks now, not cups. Runs started before then keep the old loadout for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts`, `StoryNpc.before`). Those runs keep her Shell Game but hear her new lines (accepted: lines never change a replay).
 
 *Changed from design:* Lady Lorgnette brings Poker Face, not Tells: Tells needs an ability card on Viktor's side, and he may bring none. *Build note:* a copied card that would break the rules on the Reflection's side (its own conflicts, or sharing squares with Viktor's cards) is left out (`reflectionCards` in `tower4Npcs.ts`); the server rebuilds the copy from Viktor's picks.
 
