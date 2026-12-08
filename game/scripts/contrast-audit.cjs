@@ -333,7 +333,8 @@ let skipped = 0;
         await click(p.getByRole('tab', { name: /Modifiers/ }));
       }
       // A square's info box.
-      const sq = p.locator('[data-square][aria-label*=","]').first();
+      // A square with notes: its label is what is there, then the notes after a full stop (Board/keyboard.ts).
+      const sq = p.locator('[data-square][aria-label*=". "]').first();
       if (n === 'd' && (await sq.count())) { await sq.hover(); await audit(p, `${n} tooltip`); }
     });
     // The match above is saved, so it shows in Ongoing games.
