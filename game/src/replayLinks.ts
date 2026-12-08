@@ -50,6 +50,13 @@ export function knownLinkId(record: MatchRecord, store: Store | null = storage()
   return entry && now - entry.at < LINK_ID_TTL_MS ? entry.id : null;
 }
 
+/** The record id this browser shared under a link id, so the sharer opening their own link keeps their seat. */
+export function recordIdForLink(linkId: string, store: Store | null = storage()): string | null {
+  for (const [recordId, entry] of Object.entries(readIds(store))) if (entry.id === linkId) return recordId;
+  for (const [recordId, id] of madeHere) if (id === linkId) return recordId;
+  return null;
+}
+
 export function rememberLinkId(recordId: string, linkId: string, store: Store | null = storage(), now: number = Date.now()): void {
   const ids = readIds(store);
   delete ids[recordId];

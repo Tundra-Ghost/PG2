@@ -172,7 +172,9 @@ describe('shareToDiscord', () => {
     upload.fail = true;
     stub({ phone: false });
     const game = record({ kind: 'bot', seat: 'white', id: 'bot-game-down' });
-    expect(await shareToDiscord(game)).toBe('again');
+    // It waited and got no link: it says so, rather than "the link is ready".
+    expect(await shareToDiscord(game)).toBe('nolink-again');
+    expect(discordShareNote('nolink-again')).toContain('without one');
     const result = await shareToDiscord(game);
     expect(result).toBe('nolink-copied');
     expect(discordShareNote(result)).toContain('without a replay link');

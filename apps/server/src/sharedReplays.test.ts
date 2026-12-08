@@ -72,6 +72,10 @@ describe('shared bot, local and Story replays', () => {
     expect(sharing.share(record({ prngSeed: seed++ }), '2001:db8:1:2:ffff::9').ok).toBe(false);
     expect(shareLimitKey('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64');
     expect(shareLimitKey('::ffff:1.2.3.4')).toBe('1.2.3.4');
+    // Every way of writing one /64 is one key; a different /64 is another.
+    expect(shareLimitKey('2001:db8:0:0::1')).toBe(shareLimitKey('2001:db8::1'));
+    expect(shareLimitKey('2001:0db8:0000:0000:0:0:0:1')).toBe(shareLimitKey('2001:db8::1'));
+    expect(shareLimitKey('2001:db8::3:4:5:6:7')).not.toBe(shareLimitKey('2001:db8::1'));
   });
 
   it('refuses a made-up result: the game must play back to the end the record claims', () => {
@@ -80,6 +84,14 @@ describe('shared bot, local and Story replays', () => {
     expect(sharing.share(record({ status: 'resigned' }), 'ip').ok).toBe(false);
     // Unfinished: one move, claimed as a checkmate.
     expect(sharing.share(record({ actions: record().actions.slice(0, 1) }), 'ip').ok).toBe(false);
+  });
+
+  it('a refused game uses one share the first time, then is refused again for free', () => {
+    let now = 0;
+    const sharing = createReplaySharing(new MemoryReplays(), () => now);
+    for (let i = 0; i < SHARES_PER_HOUR + 3; i += 1) expect(sharing.share(record({ winner: 'white' }), 'ip').ok).toBe(false);
+    for (let i = 0; i < SHARES_PER_HOUR - 1; i += 1) expect(sharing.share(record({ prngSeed: 500 + i }), 'ip').ok).toBe(true);
+    expect(sharing.share(record({ prngSeed: 999 }), 'ip').ok).toBe(false);
   });
 
   it('cuts long names and refuses very long games', () => {

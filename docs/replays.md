@@ -11,7 +11,7 @@ Every finished game can be shared as a link, `/play/replay?id=...`, that opens i
 - Shared games live in their own folder (`shared-replays`) with a 40 MB budget. Over it, the oldest shared games go. They never make room by removing online replays.
 - Limits: 10 new shares per player per hour and 40 per day (an IPv6 /64 counts as one player), 300 per hour for the whole server, 64 KB and 1,500 actions per game, names cut to 32 characters.
 - A shared copy opened from a link does not count toward "replays watched".
-- When the share waits on the server, the phone or browser may refuse the share sheet or new tab. The player is asked to tap once more, and that tap is instant. Offline, or right after a failed try, Share to Discord goes out at once without a replay link, and says so.
+- When the share waits on the server (up to 6 s), the phone or browser may refuse the share sheet or new tab. The player is asked to tap once more, and that tap is instant. If no link could be made, the note says so and the next tap shares without one. Offline, Share to Discord goes out at once without a replay link.
 - A screen address that lost its `/play/` part (for example `/replay?id=...`) is moved back into the game folder by the 404 page, keeping the id. Any other missing page goes to the site root, as before.
 
 ## Rules versions

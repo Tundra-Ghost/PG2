@@ -56,8 +56,11 @@ export function discordMessage(record: MatchRecord, final?: FinalPosition | null
   return lines.join('\n');
 }
 
-/** `nolink` and `nolink-copied`: sent without a replay link, as the server could not keep the game. `again`: see shareReplay. */
-export type DiscordShareResult = 'shared' | 'copied' | 'failed' | 'again' | 'nolink' | 'nolink-copied';
+/**
+ * `nolink`, `nolink-copied`: sent without a replay link (offline, or the server would not keep the game).
+ * `again`: the link is ready, tap again. `nolink-again`: no link could be made, tap again to share without one.
+ */
+export type DiscordShareResult = 'shared' | 'copied' | 'failed' | 'again' | 'nolink' | 'nolink-copied' | 'nolink-again';
 
 /**
  * Shares a finished game to Discord. Phones get the share sheet (pick Discord there).
@@ -78,7 +81,7 @@ export async function shareToDiscord(record: MatchRecord, final?: FinalPosition 
       // Closing the share sheet is not a failure.
       if ((error as Error)?.name === 'AbortError') return sent('shared');
       // The wait for the server used up the tap. The answer is kept, so the next tap is instant.
-      if ((error as Error)?.name === 'NotAllowedError' && link.waited) return 'again';
+      if ((error as Error)?.name === 'NotAllowedError' && link.waited) return link.id !== null ? 'again' : 'nolink-again';
       // The tap no longer counts after the wait, so no new tab here: only try to copy.
       return copy().then(
         () => sent('copied'),
@@ -88,7 +91,7 @@ export async function shareToDiscord(record: MatchRecord, final?: FinalPosition 
   }
   // After a wait on the server the tap is too old for a new tab (and, in some browsers, the
   // copy). The answer is kept, so the next tap copies and opens Discord at once.
-  if (link.waited) return 'again';
+  if (link.waited) return link.id !== null ? 'again' : 'nolink-again';
   // The copy starts while this page still has focus. The tab opens while the tap still
   // counts, so pop-up blockers allow it. Then the copy is awaited.
   const copied = copy();
@@ -106,7 +109,8 @@ export function discordShareNote(result: DiscordShareResult): string {
   if (result === 'copied') return 'Message copied. Paste it in our Discord.';
   if (result === 'failed') return 'Could not copy the message on this device.';
   if (result === 'again') return 'The replay link is ready. Tap Share to Discord again.';
-  if (result === 'nolink') return 'Shared without a replay link: the game server could not be reached.';
-  if (result === 'nolink-copied') return 'Message copied without a replay link (the game server could not be reached). Paste it in our Discord.';
+  if (result === 'nolink-again') return 'No replay link could be made. Tap Share to Discord again to share without one.';
+  if (result === 'nolink') return 'Shared without a replay link.';
+  if (result === 'nolink-copied') return 'Message copied without a replay link. Paste it in our Discord.';
   return '';
 }

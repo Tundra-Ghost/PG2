@@ -42,7 +42,7 @@ export function uploadSharedReplay(record: MatchRecord): Promise<string> {
       socket.disconnect();
       fn();
     };
-    const timer = setTimeout(() => done(() => reject(new Error('The game server did not answer. Try again later.'))), TIMEOUT_MS);
+    const timer = setTimeout(() => done(() => reject(new Error('The game server did not answer. Try again later.'))), UPLOAD_TIMEOUT_MS);
     socket.on('connect', () => {
       socket.emit('replay:share', record, res => {
         if (res.ok) done(() => resolve(res.id));

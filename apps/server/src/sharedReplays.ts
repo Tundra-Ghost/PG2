@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMatchRecord, matchWinner, replayRecord, type MatchRecord, type ShareAck } from '@pigeon-chess/game-core';
 import type { ReplayBook } from './rooms';
@@ -59,9 +59,12 @@ export function sharedReplayIdFor(record: MatchRecord): string {
 export function shareLimitKey(address: string): string {
   const ip = address.startsWith('::ffff:') ? address.slice(7) : address;
   if (!ip.includes(':')) return ip;
-  const [head] = ip.split('::');
-  const groups = ip.includes('::') ? head.split(':').filter(Boolean) : ip.split(':');
-  return `${groups.slice(0, 4).join(':')}::/64`;
+  // Expand to eight groups, so every way of writing the same /64 gives the same key.
+  const [head, tail] = ip.includes('::') ? ip.split('::') : [ip, null];
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === null ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map(g => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
 }
 
 /** True when the game plays back to the very end the record claims: no made-up results. */
@@ -79,10 +82,15 @@ function playsToItsResult(record: MatchRecord): boolean {
  * Keeps bot, local and Story games a player shares, so their link opens the replay for
  * anyone. Online games are kept by the server already and have their own id.
  */
-export function createReplaySharing(replays: ReplayBook, now: () => number = Date.now) {
+/** Where shared games are kept. `touch` marks one as just used, so it is removed last. */
+export type SharedReplayBook = ReplayBook & { touch?(id: string): void };
+
+export function createReplaySharing(replays: SharedReplayBook, now: () => number = Date.now) {
   const perHour = createRateLimiter(SHARES_PER_HOUR, 60 * 60 * 1000);
   const perDay = createRateLimiter(SHARES_PER_DAY, 24 * 60 * 60 * 1000);
   const total = createRateLimiter(SHARES_PER_HOUR_TOTAL, 60 * 60 * 1000);
+  /** Records the server refused to play back: refused again at once, without using a share. */
+  const refused = new Set<string>();
   return {
     get: (id: string) => replays.get(id),
     share(raw: unknown, address: string): ShareAck {
@@ -98,14 +106,22 @@ export function createReplaySharing(replays: ReplayBook, now: () => number = Dat
       }
       if (size > MAX_SHARED_BYTES) return { ok: false, reason: 'That replay is too long to share.' };
       record.id = sharedReplayIdFor(raw);
-      // Already shared: the same link, with no new file and no count against the limit.
-      if (replays.get(record.id)) return { ok: true, id: record.id };
+      // Already shared: the same link, with no new file and no count against the limit. It stays kept longer.
+      if (replays.get(record.id)) {
+        replays.touch?.(record.id);
+        return { ok: true, id: record.id };
+      }
+      if (refused.has(record.id)) return { ok: false, reason: 'That replay could not be played back.' };
       const at = now();
       const who = shareLimitKey(address);
       if (!perHour.allow(who, at) || !perDay.allow(who, at) || !total.allow('all', at)) {
         return { ok: false, reason: 'Too many shares. Try again later.' };
       }
-      if (!playsToItsResult(record)) return { ok: false, reason: 'That replay could not be played back.' };
+      if (!playsToItsResult(record)) {
+        if (refused.size >= 10_000) refused.clear();
+        refused.add(record.id);
+        return { ok: false, reason: 'That replay could not be played back.' };
+      }
       try {
         replays.save(record);
       } catch {
@@ -137,6 +153,17 @@ export class SharedReplayFiles implements ReplayBook {
 
   get(id: string): MatchRecord | null {
     return this.files.get(id);
+  }
+
+  /** Shared again: kept as if new, so the budget and the 180-day prune take it last. */
+  touch(id: string): void {
+    const file = join(this.dir, `${id.replace(/[^A-Za-z0-9_-]/g, '')}.json`);
+    try {
+      const at = new Date();
+      utimesSync(file, at, at);
+    } catch {
+      // Gone already.
+    }
   }
 
   prune(): void {
