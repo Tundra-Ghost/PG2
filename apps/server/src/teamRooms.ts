@@ -63,8 +63,6 @@ interface TeamSeatHolder {
   player?: Player;
   /** The skin packs this friend sent (#245). Looks only, never rules. */
   skins?: SkinChoice;
-  /** A one-way hash of the connection that last took this seat (farmGuard.ts ipHash). Memory only, never saved. */
-  connHash?: string;
 }
 
 export interface TeamRoom {
@@ -96,12 +94,6 @@ export class TeamRoomManager {
 
   /** Anti-farming for Tag Team (farmGuard.ts). Without it, 2v1 wins count as before. */
   farmGuard: FarmGuard | null = null;
-
-  /** A socket took this seat: remember a hash of its connection (memory only) for farmGuard. */
-  setSeatConnection(roomId: string, seat: TeamSeat, hash: string): void {
-    const holder = this.rooms.get(roomId)?.seats[seat];
-    if (holder) holder.connHash = hash;
-  }
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
@@ -243,13 +235,12 @@ export class TeamRoomManager {
       });
       if (!facts) continue;
       // Tag Team: a win with a possible second account as partner doesn't count (farmGuard.ts).
+      // No device check: friends often play from one house.
       if (this.farmGuard && this.achievements) {
         const partner: TeamSeat = seat === 'A' ? 'B' : 'A';
         facts.vetted = this.farmGuard.counts({
           userId: player.id,
           otherId: room.seats[partner]?.player?.id ?? null,
-          myHash: room.seats[seat]?.connHash,
-          otherHash: room.seats[partner]?.connHash,
           win: facts.result === 'win',
         });
       }

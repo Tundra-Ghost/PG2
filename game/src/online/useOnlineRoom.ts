@@ -1,3 +1,4 @@
+import { deviceId } from './deviceId';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
@@ -245,7 +246,7 @@ export function useOnlineRoom(
     const socket: GameSocket = io(SERVER_URL, {
       transports: ['websocket'],
       // Read on every (re)connect, so a fresh sign-in is picked up.
-      auth: callback => callback(readToken() ? { token: readToken() } : {}),
+      auth: callback => callback({ ...(readToken() ? { token: readToken() } : {}), ...(deviceId() ? { device: deviceId() } : {}) }),
     });
     socketRef.current = socket;
 

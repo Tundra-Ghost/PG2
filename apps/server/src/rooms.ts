@@ -105,8 +105,8 @@ interface Seat {
   upgraded?: boolean;
   /** The pigeon avatar: an account's read once from its progression, a guest's as sent (starter parts only). Memory only. */
   avatar?: Partial<Record<string, string>> | null;
-  /** A one-way hash of the connection that last took this seat (farmGuard.ts ipHash). Memory only, never saved. */
-  connHash?: string;
+  /** A one-way hash of the device that last took this seat (farmGuard.ts deviceHash). Memory only, never saved. */
+  deviceHash?: string;
   /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
   mastery?: Record<string, number> | null;
   /** The account's Style per drafted card (looks only), read when the draft ends. Memory only. */
@@ -463,10 +463,10 @@ export class RoomManager {
   /** Anti-farming for Unstoppable (farmGuard.ts). Without it, ranked wins count as before. */
   farmGuard: FarmGuard | null = null;
 
-  /** A socket took this seat: remember a hash of its connection (memory only) for farmGuard. */
-  setSeatConnection(roomId: string, color: Color, hash: string): void {
+  /** A socket took this seat: remember a hash of its device (memory only) for farmGuard. */
+  setSeatDevice(roomId: string, color: Color, hash: string | undefined): void {
     const seat = this.rooms.get(roomId)?.seats[color];
-    if (seat) seat.connHash = hash;
+    if (seat) seat.deviceHash = hash;
   }
 
   /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
@@ -861,8 +861,8 @@ export class RoomManager {
         facts.vetted = this.farmGuard.counts({
           userId: player.id,
           otherId: room.seats[other]?.player?.id ?? null,
-          myHash: room.seats[color]?.connHash,
-          otherHash: room.seats[other]?.connHash,
+          myDevice: room.seats[color]?.deviceHash,
+          otherDevice: room.seats[other]?.deviceHash,
           win: facts.result === 'win',
           // settle() rates the game before judging it, so the opponent's count includes it.
           rated: room.ratingChange != null,

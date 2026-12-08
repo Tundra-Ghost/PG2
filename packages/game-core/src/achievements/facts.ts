@@ -93,8 +93,8 @@ export interface GameFacts {
   partnerRevived?: boolean;
   /**
    * Set by the server for ranked and 2v1 games: false when the other player could be this
-   * player's second account (same connection, a new account, or a third win against them
-   * today; apps/server farmGuard.ts). Unstoppable and Tag Team skip such a win. Never taken
+   * player's second account (a new account, the same device in ranked, or a third win
+   * against them today; apps/server farmGuard.ts). Unstoppable and Tag Team skip such a win. Never taken
    * from a browser.
    */
   vetted?: boolean;

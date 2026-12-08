@@ -3,9 +3,10 @@ import type { DatabaseSync } from 'node:sqlite';
 
 /**
  * Guards for achievements a player could farm with a second account (BUGS.md known limits):
- * Unstoppable (10 ranked wins in a row) and Tag Team (5 2v1 wins with a friend). A game
- * counts for them only when the other player is someone else: a different connection,
- * an established account, and not the same opponent more than twice a day.
+ * Unstoppable (10 ranked wins in a row) and Tag Team (5 2v1 wins with a friend). A win counts
+ * only against (or with) an established account, at most twice a day per opponent or partner.
+ * Unstoppable also skips an opponent on the same device (a random per-browser id, hashed).
+ * Addresses are never used: friends share a house and strangers share a mobile carrier.
  */
 
 /** Ranked games the other player must have played. */
@@ -14,23 +15,31 @@ export const FARM_MIN_RATED_GAMES = 5;
 export const FARM_WINS_PER_DAY = 2;
 
 /**
- * Key for connection hashes. Random per process and never saved, so a hash only compares two
- * connections seen by this server run. Raw addresses are never stored anywhere.
+ * Key for device hashes. Random per process and never saved, so a hash only compares two
+ * devices seen by this server run. The device id itself is never stored.
  */
 const HASH_KEY = randomBytes(32);
 
-/** A one-way hash of a connection's address, for "same device or network" checks. Never stored. */
-export function ipHash(ip: string): string {
-  return createHmac('sha256', HASH_KEY).update(ip).digest('hex').slice(0, 32);
+/** A device id sent by the browser (online/deviceId.ts): a random UUID-like string, or nothing. */
+export function validDeviceId(raw: unknown): string | undefined {
+  return typeof raw === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(raw) ? raw : undefined;
+}
+
+/** A one-way hash of a device id, for the same-device check. Held in memory only. */
+export function deviceHash(id: string): string {
+  return createHmac('sha256', HASH_KEY).update(id).digest('hex').slice(0, 32);
 }
 
 export interface FarmCheck {
   userId: string;
   /** The opponent (ranked) or partner (2v1). Null: a guest, never established. */
   otherId: string | null;
-  /** Connection hashes of the two players, when known. Missing or equal: not counted. */
-  myHash?: string;
-  otherHash?: string;
+  /**
+   * Device hashes of the two players (Unstoppable only). Equal: the same device, not counted.
+   * Missing (an older app, blocked storage): not checked.
+   */
+  myDevice?: string;
+  otherDevice?: string;
   /** Only a win can farm: a loss or draw always counts (it ends a streak). */
   win: boolean;
   /** The other player's ranked-game count already includes this game (a ranked room rates before it judges). */
@@ -57,10 +66,10 @@ export function createFarmGuard(db: DatabaseSync, ratedGames: (userId: string) =
   const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   let pruned = '';
   return {
-    counts({ userId, otherId, myHash, otherHash, win, rated }) {
+    counts({ userId, otherId, myDevice, otherDevice, win, rated }) {
       if (!win) return true;
       if (!otherId || otherId === userId) return false;
-      if (!myHash || !otherHash || myHash === otherHash) return false;
+      if (myDevice && otherDevice && myDevice === otherDevice) return false;
       // Games before this one: a ranked room has already counted this game for both players.
       if (ratedGames(otherId) - (rated ? 1 : 0) < FARM_MIN_RATED_GAMES) return false;
       const day = dayOf(now());
