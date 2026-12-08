@@ -7,7 +7,7 @@ A replay is a game's seed, its cards and every action, played again through the 
 Every card starts on rules version 1. A change that alters play gets a new version in `RULE_CHANGES` (`packages/game-core/src/engine/rulesVersions.ts`), with the time it went live and a one-line note.
 
 - **Records keep their versions.** A finished game's record (`MatchRecord.rules`), a saved bot game (`SavedMatch.rules`) and a Story match proof (`StoryMatchProof.rules`) keep the version of each changed card in the game. Live games carry nothing: they always play today's rules.
-- **Replays use them.** `replayRecord` passes the versions to `startReplayState`, which puts any older one on `state.rules`. The card reads `rulesVersion(state, card)` and plays its old rule.
+- **Replays use them.** `replayRecord` passes the versions to `startReplayState`, which puts any older one on `state.rules`. A record's map lists every card above version 1 when it was written, so a changed card missing from it is read as version 1 (`completeRules`). The card reads `rulesVersion(state, card)` and plays its old rule.
 - **Old records and saves.** A record, saved game or Story proof from before versions has no `rules`. `ruleCandidates` tries, in order: the versions in force when the game finished and when it started, today's, then every changed card on its first rules (a game played on an old copy of the game after a change). The first that plays is used. The stats backfill replays online games the same way.
 - **What players see.** A replay under older rules plays as it was played, with a line: "Played under older rules for YOU DIED." A record this build cannot play (a card removed, or a version from a newer build) says: "This game was played under older rules, and this version of the game cannot play it back."
 - **Story runs.** The server replays every match of a run on each sync. A proof names its versions, so a run that spans a change still checks out. The server accepts only versions it knows, and none older than the ones in force when it started the run (`VerifyOptions.startedAt`). A proof with no versions tries `ruleCandidates` from the run's start.
@@ -24,3 +24,5 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Card | Version | Since | What changed |
 |---|---|---|---|
 | YOU DIED (MOD-B001) | 2 | 4 Dec 2026 | The random move comes every 12th move (was every 7th) and never leaves a piece to be taken for free when it can avoid it. |
+| Vent Tiles (MOD-A003) | 2 | 6 Dec 2026 | A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps. |
+| Bandersnatch Protocol (MOD-A008) | 2 | 8 Dec 2026 | A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all. |

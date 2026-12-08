@@ -39,6 +39,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-06T23:00:00Z',
     what: 'A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps.',
   },
+  {
+    card: MODIFIER_IDS.bandersnatch,
+    version: 2,
+    since: '2026-12-08T06:00:00Z',
+    what: 'A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */
@@ -90,6 +96,16 @@ export function oldestRules(cards: Iterable<string>): RulesVersions | undefined 
   const out: RulesVersions = {};
   for (const card of new Set(cards)) if (latestRulesVersion(card) > 1) out[card] = 1;
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * A recorded versions map, filled in for the game's cards. A map lists every card
+ * above version 1 when it was written, so a changed card missing from it was still
+ * on version 1 then. Missing map: undefined (today's rules).
+ */
+export function completeRules(rules: RulesVersions | undefined, cards: Iterable<string>): RulesVersions | undefined {
+  if (!rules) return undefined;
+  return { ...(oldestRules(cards) ?? {}), ...rules };
 }
 
 /**
