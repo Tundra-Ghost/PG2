@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Color } from '@pigeon-chess/game-core';
 import type { SquareView } from '../Board/boardView';
 import { passedThreshold } from '../Board/drag';
-import { BoardScene, CELL, LIFT_KEY } from '../PhaserBoard/BoardScene';
+import { BoardScene, CELL, LIFT_KEY, type Fx3D } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
@@ -109,6 +109,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene: flatScene,
     });
     sceneRef.current = flatScene;
+    flatScene.threeD = true;
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -242,6 +243,68 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       return print;
     };
 
+    // Card event bits that fly up off the table (mine debris, lava embers). The flat
+    // board still draws the flash lying on the table; these are the part that stands up.
+    type Bit = { sprite: THREE.Sprite; vx: number; vy: number; vz: number; spin: number; born: number; life: number; falls: boolean };
+    const bits: Bit[] = [];
+    const bitMats = new Map<number, THREE.SpriteMaterial>();
+    const bitMat = (color: number) => {
+      let m = bitMats.get(color);
+      if (!m) {
+        m = new THREE.SpriteMaterial({ color, transparent: true, depthWrite: false });
+        bitMats.set(color, m);
+      }
+      return m;
+    };
+    const GRAVITY = 9;
+    flatScene.onFx3d = (fx: Fx3D) => {
+      const at = sceneToGround(fx.x, fx.y, files, ranks, CELL);
+      const now = performance.now();
+      const debris = fx.kind === 'debris';
+      const count = debris ? 9 : 8;
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const out = debris ? 1 + Math.random() * 0.6 : 0.2 + Math.random() * 0.25;
+        // Each bit fades on its own, so it gets its own copy of its colour's material.
+        const sprite = new THREE.Sprite(bitMat(fx.colors[i % fx.colors.length]).clone());
+        const size = debris ? 0.11 + Math.random() * 0.05 : 0.08 + Math.random() * 0.04;
+        sprite.scale.set(size, size, 1);
+        sprite.position.set(at.x, 0.05, at.z);
+        scene.add(sprite);
+        bits.push({
+          sprite,
+          vx: Math.cos(a) * out,
+          vz: Math.sin(a) * out,
+          // Debris bursts up and falls back; embers float up and fade.
+          vy: debris ? 3 + Math.random() * 0.8 : 1.3 + Math.random() * 0.6,
+          spin: (Math.random() - 0.5) * 12,
+          born: now,
+          life: debris ? 460 : 520,
+          falls: debris,
+        });
+      }
+    };
+    const stepBits = (now: number, dt: number) => {
+      const s = Math.min(dt, 50) / 1000;
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i];
+        const t = (now - b.born) / b.life;
+        const mat = b.sprite.material;
+        if (t >= 1) {
+          scene.remove(b.sprite);
+          mat.dispose();
+          bits.splice(i, 1);
+          continue;
+        }
+        if (b.falls) b.vy -= GRAVITY * s;
+        b.sprite.position.x += b.vx * s;
+        b.sprite.position.z += b.vz * s;
+        b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * s);
+        mat.rotation += b.spin * s;
+        mat.opacity = 1 - t * t;
+      }
+    };
+
     // Camera: glides to the resting view, or follows a drag.
     const cur: View3D = { ...latest.current.view };
     let dragView: View3D | null = null;
@@ -345,7 +408,10 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       const viewKey = `${cur.azimuth},${cur.tilt}`;
       const busy = flatScene.isAnimating() || now < dirtyUntil.current;
       const flatChanged = busy || print !== lastPrint;
-      if (!flatChanged && viewKey === lastView) return;
+      // Flying bits need a fresh frame, but not a fresh table top.
+      const flying = bits.length > 0;
+      if (flying) stepBits(now, dt);
+      if (!flatChanged && !flying && viewKey === lastView) return;
       lastPrint = print;
       lastView = viewKey;
       place(cur);
@@ -470,9 +536,14 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       view: () => ({ ...cur }),
       renders: () => renders,
       animating: () => flatScene.isAnimating(),
+      scene: () => flatScene,
     };
 
     return () => {
+      flatScene.onFx3d = null;
+      for (const b of bits) b.sprite.material.dispose();
+      bits.length = 0;
+      for (const m of bitMats.values()) m.dispose();
       game.events.off(Phaser.Core.Events.POST_RENDER, frame);
       frameEl.removeEventListener('pointerdown', onDown);
       frameEl.style.touchAction = oldTouchAction;

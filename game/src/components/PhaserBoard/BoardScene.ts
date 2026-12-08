@@ -60,6 +60,17 @@ const PROMOTE_MS = 300;
 export const LIFT_KEY = 'lift3d';
 /** 3D board: a Knight jumps in a low arc (the flat board just slides it), as high as this share of a square. */
 const KNIGHT_ARC = 0.3;
+/** 3D board: a YEETed piece flies in a high arc for this long (the flat board slides it in MOVE_MS). */
+const THROW_MS = 280;
+
+/** 3D board: a card event's bits that fly up off the table (the flat board draws them lying down). */
+export interface Fx3D {
+  kind: 'debris' | 'embers';
+  /** Board pixels, the square's centre. */
+  x: number;
+  y: number;
+  colors: number[];
+}
 
 interface Theme {
   frame: number;
@@ -217,6 +228,10 @@ export class BoardScene extends Phaser.Scene {
   /** Pigeon Set: 2v1 frozen pigeons hold their still pose. */
   private stillSprites = new Set<Phaser.GameObjects.Image>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
+  /** Set by the 3D board: allows 3D-only timing (a YEET throw arcs for longer than it slides). */
+  threeD = false;
+  /** Set by the 3D board: card event bits to stand up (never called with Reduce Motion: bursts do not play). */
+  onFx3d: ((fx: Fx3D) => void) | null = null;
   private get calm(): boolean {
     return prefersCalm() || this.snapping;
   }
@@ -578,7 +593,9 @@ export class BoardScene extends Phaser.Scene {
     const standing = new Set<unknown>(this.standingSprites());
     return this.tweens.getTweens().some(t => {
       if (t === this.pulseTween) return this.pulseLayer.commandBuffer.length > 0;
-      return !t.targets.every(target => standing.has(target));
+      // A tween chain (card bursts) has no targets of its own: it counts as moving.
+      const targets = t.targets as unknown[] | undefined;
+      return !targets || !targets.every(target => standing.has(target));
     });
   }
 
@@ -883,7 +900,7 @@ export class BoardScene extends Phaser.Scene {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
           this.noteSquare(sprite, index);
-          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, movesWithHop(view), shown === 'knight');
+          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, movesWithHop(view), shown === 'knight', view.burst?.kind === 'yeet' && !!view.burst.from);
         }
         // A hopping Pigeon's perch waits for it to land (hopSprite shows it). Reduce Motion never hops, so it shows at once.
         if (perch && this.hops.has(sprite)) {
@@ -947,8 +964,23 @@ export class BoardScene extends Phaser.Scene {
           if (this.calm) {
             bird.setPosition(x + CELL * 0.19, y + CELL * 0.16);
           } else {
-            bird.setPosition(x + CELL * 0.19, y + CELL * 0.02).setAlpha(0);
-            this.tweens.add({ targets: bird, y: y + CELL * 0.16, alpha: 1, duration: 280, ease: 'Cubic.easeOut' });
+            // He drops from a little above his seat (kept as lift, so on the 3D board he falls, not slides).
+            const seatY = y + CELL * 0.16;
+            const drop = CELL * 0.14;
+            bird.setPosition(x + CELL * 0.19, seatY - drop).setAlpha(0).setData(LIFT_KEY, drop);
+            // Tweens his alpha (so killing his tweens stops it) and follows it down.
+            const landing = bird;
+            this.tweens.add({
+              targets: landing,
+              alpha: 1,
+              duration: 280,
+              ease: 'Cubic.easeOut',
+              onUpdate: () => {
+                const k = 1 - landing.alpha;
+                landing.setData(LIFT_KEY, drop * k).setY(seatY - drop * k);
+              },
+              onComplete: () => landing.setData(LIFT_KEY, 0).setY(seatY),
+            });
           }
         } else {
           // He rides along with his piece instead of jumping ahead of it.
@@ -1111,12 +1143,18 @@ export class BoardScene extends Phaser.Scene {
       bird.destroy();
       return;
     }
+    // He rises (kept as lift, so on the 3D board he flies up, not away across the board).
+    const seatY = bird.y;
+    const rise = CELL * 0.14;
     this.tweens.add({
       targets: bird,
-      y: bird.y - CELL * 0.14,
       alpha: 0,
       duration: 200,
       ease: 'Cubic.easeIn',
+      onUpdate: () => {
+        const k = 1 - bird.alpha;
+        bird.setData(LIFT_KEY, rise * k).setY(seatY - rise * k);
+      },
       onComplete: () => bird.destroy(),
     });
   }
@@ -1342,7 +1380,7 @@ export class BoardScene extends Phaser.Scene {
    * promoting) shows when the piece lands, not before it sets off.
    */
   /** `fromSquare` is false after a drag: the sprite already sits where it was dropped, not where it took off. */
-  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, side: SideSkin, fromSquare = true, hop = false, arc = false) {
+  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, side: SideSkin, fromSquare = true, hop = false, arc = false, thrown = false) {
     // A redraw while a Pigeon is mid-hop to this same square lets the hop finish: restarting it would jump twice.
     const flying = this.hops.get(sprite);
     if (flying && flying.x === x && flying.y === y && flying.texture === texture && !this.calm) return;
@@ -1382,14 +1420,17 @@ export class BoardScene extends Phaser.Scene {
       });
       return;
     }
-    // 3D board only: a Knight's glide rises and falls. The flat board never reads the lift.
-    const arcHeight = arc && fromSquare ? CELL * KNIGHT_ARC : 0;
+    // 3D board only: a Knight's glide rises and falls, and a YEETed piece flies high.
+    // The flat board never reads the lift.
+    const throwing = thrown && fromSquare && this.threeD;
+    const reach = Math.hypot(x - sprite.x, y - sprite.y);
+    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : arc && fromSquare ? CELL * KNIGHT_ARC : 0;
     this.tweens.add({
       targets: sprite,
       x,
       y,
-      duration: MOVE_MS,
-      ease: 'Quad.easeOut',
+      duration: throwing ? THROW_MS : MOVE_MS,
+      ease: throwing ? 'Sine.easeInOut' : 'Quad.easeOut',
       onUpdate: arcHeight ? tween => sprite.setData(LIFT_KEY, Math.sin(Math.PI * tween.progress) * arcHeight) : undefined,
       onComplete: () => {
         sprite.setData(LIFT_KEY, 0);
@@ -1950,6 +1991,7 @@ export class BoardScene extends Phaser.Scene {
       glow(g, 0, 0, half * 1.1, hex(outer), 0.6);
       glow(g, 0, 0, half * 0.8, hex(mid), 0.85);
       glow(g, 0, 0, half * 0.4, hex(core), 0.95);
+      this.onFx3d?.({ kind: 'embers', x: cx, y: cy, colors: [hex(outer), hex(mid), hex(core)] });
     } else if (burst.kind === 'berserker') {
       glow(g, 0, 0, half * 1.1, 0xc8141e, 0.5);
       glow(g, 0, 0, half * 0.6, 0xff7878, 0.55);
@@ -2080,6 +2122,7 @@ export class BoardScene extends Phaser.Scene {
       onComplete: () => core.destroy(),
     });
     const ring = this.add.circle(cx, cy, CELL * 0.3).setStrokeStyle(5, hex(look.blast[0]), 1).setDepth(DEPTH.bursts);
+    this.onFx3d?.({ kind: 'debris', x: cx, y: cy, colors: [hex(look.bit), hex(look.blast[0]), hex(look.blast[1])] });
     this.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
     for (let i = 0; i < 7; i++) {
       const a = (Math.PI * 2 * i) / 7 + 0.3;
