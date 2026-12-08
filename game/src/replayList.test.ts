@@ -42,6 +42,13 @@ describe('replayRow', () => {
     expect(local).toMatchObject({ title: 'Ada vs Bo', result: 'Bo won', shareable: false });
     expect(replayRow(record({ modifiers: { white: [], black: [] } }), NOW).modifiers).toBeNull();
   });
+
+  it('marks a game left until it expired as Abandoned', () => {
+    const left = { status: 'abandoned' as const, actions: record().actions.slice(0, 2) };
+    expect(replayRow(record({ ...left, winner: 'black' }), NOW)).toMatchObject({ result: 'Won · Abandoned', tone: 'won' });
+    expect(replayRow(record({ ...left, winner: 'white' }), NOW).result).toBe('Lost · Abandoned');
+    expect(replayRow(record({ ...left, kind: 'local', seat: null }), NOW).result).toBe('Bo won · Abandoned');
+  });
 });
 
 describe('share links', () => {

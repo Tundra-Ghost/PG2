@@ -31,6 +31,8 @@ describe('buildReplayView', () => {
     expect(view.steps[3].label).toMatch(/Qh4/);
     expect(resultLine(record(), view.frames[4])).toBe('Bo won by checkmate');
     expect(resultLine(record({ players: { white: 'Guest', black: 'Guest' } }), view.frames[4])).toBe('Guest (Black) won by checkmate');
+    // A game left until it expired ends at the last move, marked as abandoned.
+    expect(resultLine(record({ status: 'abandoned', winner: 'black' }), view.frames[2])).toBe('Abandoned: Bo won when the game was left');
   });
 
   it('names the cards an old game plays under older rules; a game under today\'s rules has none', () => {
