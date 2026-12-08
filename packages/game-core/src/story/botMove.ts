@@ -3,7 +3,7 @@ import { isSeatToMovePiece } from '../engine/seats';
 import type { Color, GameState, Move } from '../engine/types';
 import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, STORY_NODE_BUDGET, STORY_SAFETY_MS, type PigeonBotOptions } from '../engine/bot';
 import { bossScriptedMove } from '../engine/bossChoice';
-import { getMagnusBotMove } from '../engine/magnus';
+import { getMagnusBotMove, MAGNUS_STORY_NODE_BUDGET, MAGNUS_STORY_SAFETY_MS } from '../engine/magnus';
 import { getArchivistState } from './boss/archivist';
 import { flockLean } from './boss/flock';
 import { FLOCK_TUNING } from './boss/flockData';
@@ -57,6 +57,7 @@ export function storyBotMove(state: GameState, color: Color, settings: StoryBotS
   if (settings.bot === 'magnus') {
     return getMagnusBotMove(state, color, {
       ...(settings.depth ? { depth: settings.depth } : {}),
+      ...(settings.story && settings.timeBudgetMs === undefined ? { nodeBudget: MAGNUS_STORY_NODE_BUDGET, timeBudgetMs: MAGNUS_STORY_SAFETY_MS } : {}),
       ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
     });
   }

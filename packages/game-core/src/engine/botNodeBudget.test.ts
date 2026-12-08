@@ -79,3 +79,18 @@ describe('Story opponents search the same on every device', () => {
     expect(chessEngine.validateMove(state, move!).valid).toBe(true);
   });
 });
+
+describe('Magnus in Story', () => {
+  it('stops at the same depth on a slow device as on a fast one', async () => {
+    const { magnusStats } = await import('./magnus');
+    const pos = midgame();
+    const fast = storyBotMove(pos, 'white', { bot: 'magnus', depth: 3, story: true });
+    const depth = magnusStats.depth;
+    // 30 ms per clock read (one read per 16 positions): his old 2.5 s limit stopped after about
+    // 1,300 positions, short of the ~2,600 this search needs.
+    slowClock(30);
+    const slow = storyBotMove(pos, 'white', { bot: 'magnus', depth: 3, story: true });
+    expect(magnusStats.depth).toBe(depth);
+    expect(slow).toEqual(fast);
+  });
+});
