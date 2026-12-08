@@ -114,6 +114,7 @@ import {
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
 import { applyRunAction, buyLocalTree, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
 import RedemptionTree from './RedemptionTree';
+import { storyMatchElsewhere } from '../../story/storyTabLock';
 import { Picker } from '../ParkUI/Picker';
 import type { QuirkMenu } from '../../quirkBadge';
 import { onStoryPaid } from '../../progression';
@@ -260,6 +261,20 @@ export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4 | 5)[] {
   }
   return open;
 }
+
+/** Shown when another tab moved the run on since this tab read it: nothing was changed here. */
+export const RUN_CHANGED = 'This run moved on in another tab. Here it is now. Nothing you tapped was changed.';
+
+/** True when `latest` (just read from storage) is not the run this tab is showing. */
+export function runChanged(shown: Pick<StorySave, 'record'>, latest: Pick<StorySave, 'record'>): boolean {
+  const a = shown.record;
+  const b = latest.record;
+  if (!a || !b) return a !== b;
+  return a.id !== b.id || a.actions.length !== b.actions.length;
+}
+
+/** Shown when "Abandon run" is tapped while another tab plays this run's match. */
+export const ABANDON_ELSEWHERE = "This run's match is being played in another tab. Finish or leave it there, then you can abandon the run.";
 
 /** No Quirk picked yet: the Picker shows its placeholder. */
 const NO_QUIRK = '__none';
@@ -413,6 +428,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
+  /** The save this tab wrote last, so its own quick second tap is never taken for another tab's change. */
+  const lastWrite = useRef<StorySave | null>(null);
+  /** Why "Abandon run" did nothing (another tab is playing the match). Shown by the button. */
+  const [abandonNote, setAbandonNote] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   // The credits: after the epilogue (first Flock win), or on request once seen.
   const [showCredits, setShowCredits] = useState(false);
@@ -548,6 +567,19 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   }, [matchKey]);
 
   function act(action: RunAction, after?: StoryLine[]) {
+    // Another tab may have moved this run on (a match played, a reward picked) since this tab read it.
+    // Never write over that: show the run as it is now instead (BUGS.md, known limits).
+    const latest = readStorySave();
+    // A second tap before the screen caught up: this tab's own last write, not another tab's. Ignore it.
+    if (runChanged(save, latest) && lastWrite.current && !runChanged(lastWrite.current, latest)) return;
+    if (runChanged(save, latest)) {
+      setSave(latest);
+      // The screen jumps to the run's current step, so the note goes at the top with it.
+      setAbandonNote(null);
+      setNotice(RUN_CHANGED);
+      return;
+    }
+    setAbandonNote(null);
     const result = applyRunAction(save, action);
     if (result.error) {
       setError(result.error);
@@ -560,6 +592,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     setSellPick(null);
     setPerchFirst(null);
     setPerchSecond(null);
+    lastWrite.current = result.save;
     setSave(result.save);
     // The starting pack opens right after the free card (story-run-shop.md section 3.2).
     if (action.t === 'start' && result.save.record) {
@@ -591,6 +624,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     // A signed-in player's local fallback run gets no upgrades: theirs live on the account.
     const fresh = newRun(readStorySave(), pick, issued, signedIn && !issued);
     setShowTree(false);
+    // Kept at once, so the run's first choice finds it in storage (act() re-reads it).
+    writeStorySave(fresh);
+    lastWrite.current = fresh;
     setSave(fresh);
     const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4 | 5] ?? TOWER_INTRO[1]).arrival;
     setScene(fresh.record!.teachingMap && pick === 1 ? [...TOWER_1_PROLOGUE, ...arrival] : [...arrival]);
@@ -1430,12 +1466,29 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           </p>
         )}
         {body()}
+        {abandonNote && run && pending && pending.t !== 'over' && !scene && (
+          <p className={styles.error} role="alert">
+            {abandonNote}
+          </p>
+        )}
         {run && pending && pending.t !== 'over' && !scene && (
           <button
             type="button"
             className={styles.abandon}
-            onClick={() => {
-              if (window.confirm('Abandon this run? You keep Prestige for the floors cleared.')) act({ t: 'abandon' });
+            onClick={async () => {
+              // Another tab playing this run's match would lose it: say so here, by the button (BUGS.md, known limits).
+              setAbandonNote(null);
+              if (await storyMatchElsewhere()) {
+                setAbandonNote(ABANDON_ELSEWHERE);
+                return;
+              }
+              if (!window.confirm('Abandon this run? You keep Prestige for the floors cleared.')) return;
+              // The other tab may have started the match while the question was open.
+              if (await storyMatchElsewhere()) {
+                setAbandonNote(ABANDON_ELSEWHERE);
+                return;
+              }
+              act({ t: 'abandon' });
             }}
           >
             Abandon run

@@ -12,6 +12,8 @@ let claiming: Promise<boolean> | null = null;
 
 interface LockManagerLike {
   request(name: string, options: { ifAvailable: boolean }, callback: (lock: unknown) => Promise<void> | void): Promise<unknown>;
+  /** Lists held and waiting locks without taking any. */
+  query?(): Promise<{ held?: { name?: string }[] }>;
 }
 
 function lockManager(): LockManagerLike | null {
@@ -56,4 +58,32 @@ export function claimStoryMatch(): Promise<boolean> {
 /** Lets another tab play the Story match. */
 export function releaseStoryMatch(): void {
   release?.();
+}
+
+/**
+ * True when another tab is playing the Story match right now. Looks with
+ * `locks.query()` (which takes nothing); a browser without it takes the lock for a
+ * moment and lets go at once. False where the browser has no locks.
+ * Used before "Abandon run", so a second tab cannot end the run under a match in play.
+ */
+export function storyMatchElsewhere(): Promise<boolean> {
+  if (release) return Promise.resolve(false);
+  // This tab is taking the match right now: elsewhere only if it is refused.
+  if (claiming) return claiming.then(mine => !mine);
+  const locks = lockManager();
+  if (!locks) return Promise.resolve(false);
+  // Prefer a query, which never takes the lock, so a tab starting its match is never refused by a look.
+  if (typeof locks.query === 'function') {
+    return locks
+      .query()
+      .then(state => (state.held ?? []).some(lock => lock.name === LOCK_NAME))
+      .catch(() => false);
+  }
+  return new Promise<boolean>(resolve => {
+    locks
+      .request(LOCK_NAME, { ifAvailable: true }, lock => {
+        resolve(!lock);
+      })
+      .catch(() => resolve(false));
+  });
 }
