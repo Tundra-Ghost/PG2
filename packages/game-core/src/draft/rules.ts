@@ -46,7 +46,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
  * The Small Council fills the third rank, so Hatchery has no nest and Three Of Them no square for its Guard.
  * Run, Forrest, Run would let a Heavy Is The Crown King skip its order.
  * Peer Pressure and Main Character Syndrome demand different pieces on the
- * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them has no Queen, so Main Character Syndrome would be free.
+ * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them had no Queen in its rules version 1, so Main Character Syndrome would have been free (kept until reviewed).
  * Overseas Hire, Hopscotch and The Chancellor could each pick the same rook.
  * The Bodyguard replaces the g-pawn, which The Small Council moves, and its
  * swap would let a Heavy Is The Crown King skip its order.
@@ -55,7 +55,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
  * Leap Of Faith needs a bishop: The Small Council has none, and Elephant In The Room turns them into Elephants.
  * MINE! and Death And Taxes are priced for 8 pawns; The Small Council's 12 would make them cheap curses.
  * Invisibility Cloak and Camouflage both hide your pieces, so one player may not draft both.
- * Shell Game disguises your Queen: Sus could disguise the same piece, Yeah, There Are Three Of Them has no Queen, and
+ * Shell Game disguises your Queen: Sus could disguise the same piece, Yeah, There Are Three Of Them had no Queen in its rules version 1 (kept until reviewed), and
  * Main Character Syndrome, Imposter Syndrome and Berserker mark the Queen in plain sight.
  */
 const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [

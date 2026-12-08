@@ -96,7 +96,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-D019': 'Both players must reveal which piece they will move next.',
   'MOD-D020': 'For 6 rounds every piece but the Kings looks the same to both players.',
   'MOD-E009': 'Your Queen can also jump like a knight, to empty squares only.',
-  'MOD-E010': 'One bishop becomes an Archbishop: a bishop or a knight each move.',
+  'MOD-E010': 'A bishop becomes an Archbishop: a bishop, or a knight jump to an empty square.',
   'MOD-E011': 'Your knights become Camels that leap 3 squares one way and 1 the other.',
   'MOD-E012': 'One rook becomes a Grasshopper that hops over a piece to move.',
   'MOD-E013': 'One rook becomes a Cannon that captures by jumping over a piece.',

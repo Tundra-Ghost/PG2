@@ -435,7 +435,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-E007 | Reject Queen, Embrace Knight | 2 | 1 | owned | validate, capture, promotion | [reject-queen.ts](../../packages/game-core/src/modifiers/definitions/reject-queen.ts) | [E007](../modifier-bible.md#mod-e007--reject-queen-embrace-knight) |
 | MOD-E008 | Moneyball | 4 | 0 | owned | validate, capture, ability | [moneyball.ts](../../packages/game-core/src/modifiers/definitions/moneyball.ts) | [E008](../modifier-bible.md#mod-e008--moneyball) |
 | MOD-E009 | Slay Queen | 6 | 0 | owned | activate | [slay-queen.ts](../../packages/game-core/src/modifiers/definitions/slay-queen.ts) | [E009](../modifier-bible.md#mod-e009--slay-queen) |
-| MOD-E010 | Holy Knight | 7 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
+| MOD-E010 | Holy Knight | 5 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
 | MOD-E011 | Lawrence Of Arabia | 1 | 0 | owned | activate | [lawrence-of-arabia.ts](../../packages/game-core/src/modifiers/definitions/lawrence-of-arabia.ts) | [E011](../modifier-bible.md#mod-e011--lawrence-of-arabia) |
 | MOD-E012 | Hopscotch | 2 | 0 | owned | activate | [hopscotch.ts](../../packages/game-core/src/modifiers/definitions/hopscotch.ts) | [E012](../modifier-bible.md#mod-e012--hopscotch) |
 | MOD-E013 | Overseas Hire | 3 | 0 | owned | activate | [overseas-hire.ts](../../packages/game-core/src/modifiers/definitions/overseas-hire.ts) | [E013](../modifier-bible.md#mod-e013--overseas-hire) |

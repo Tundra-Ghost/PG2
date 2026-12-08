@@ -1018,7 +1018,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'An enemy pawn next to your Queen accepts a bribe and joins your side. It must be on its own half of the board. Uses your move.',
     flavor: '"Viktor offered bread. The pawn accepted bread. Loyalty is a matter of bread."',
     prototypeRules:
-      'Select your Queen and press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It must be on its own half and not one step from promoting for you (ranks 3 to 4 for a white pawn, 5 to 6 for a black one; only rank 4 or 5 if you have Zerg Rush). It joins your side where it stands and moves as your pawn from then on. The bribe may not put either King in check. It uses your move. Then the Queen waits 12 of your turns. A Sus piece shown as a pawn refuses: its disguise drops and the move is spent. A Sus pawn shown as another type or a cup (Shell Game) cannot be bribed, and neither can a pawn you cannot see. One side cannot draft it with Yeah, There Are Three Of Them, which has no Queen.',
+      'Select your Queen and press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It must be on its own half and not one step from promoting for you (ranks 3 to 4 for a white pawn, 5 to 6 for a black one; only rank 4 or 5 if you have Zerg Rush). It joins your side where it stands and moves as your pawn from then on. The bribe may not put either King in check. It uses your move. Then the Queen waits 12 of your turns. A Sus piece shown as a pawn refuses: its disguise drops and the move is spent. A Sus pawn shown as another type or a cup (Shell Game) cannot be bribed, and neither can a pawn you cannot see. One side cannot draft it with Yeah, There Are Three Of Them.',
   },
   {
     id: 'MOD-C020',
@@ -1516,15 +1516,15 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Bishop Replacement',
-    cost: 7,
+    cost: 5,
     curseLevel: 0,
     tier: 'A',
     scope: 'owned',
     description:
-      'One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.',
+      'One of your bishops becomes an Archbishop. Each move, it moves like a bishop or jumps like a knight to an empty square.',
     flavor: '"The bishop prayed for more options. The prayer was answered. The answer had a horse in it."',
     prototypeRules:
-      'One of your bishops, picked at random, becomes an Archbishop. It moves like a bishop or a knight. Cannot be drafted with The Small Council.',
+      'One of your bishops, picked at random, becomes an Archbishop. It moves like a bishop, or jumps like a knight but only to an empty square: the jump never captures and never gives check. Its bishop moves capture as usual. Under fog it jumps only to squares it can see. Cannot be drafted with The Small Council.',
   },
   {
     id: 'MOD-E011',

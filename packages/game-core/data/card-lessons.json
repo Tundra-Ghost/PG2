@@ -1032,7 +1032,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/8/8/8/3r4/7P/2B4K w - -",
+          "fen": "7k/8/8/8/8/8/1P1P3P/2B4K w - -",
           "cards": [
             {
               "id": "MOD-E010",
@@ -1040,26 +1040,27 @@
             }
           ],
           "lines": [
-            "Holy Knight turns one of your bishops into an Archbishop. It moves like a bishop or like a knight.",
-            "The rook on d3 is a knight's jump from your bishop. Take it."
+            "Holy Knight turns one of your bishops into an Archbishop. It moves like a bishop, or jumps like a knight.",
+            "The jump only lands on an empty square: it never captures. Jump over your pawns to the star."
           ],
-          "goalText": "Take the rook with a knight jump.",
+          "goalText": "Jump the Archbishop to e2.",
           "goals": [
             {
-              "type": "capture",
-              "square": "d3"
+              "type": "reach",
+              "square": "e2",
+              "piece": "archbishop"
             }
           ],
           "solution": [
-            "c1d3"
+            "c1e2"
           ],
           "maxMoves": 1,
-          "wrongLine": "Jump like a knight, from c1 to d3.",
+          "wrongLine": "Jump like a knight, from c1 to e2.",
           "hint": "c1",
           "praise": "A bishop that jumps. Holy."
         }
       ],
-      "done": "That is Holy Knight. Diagonals and jumps in one piece."
+      "done": "That is Holy Knight. Diagonals, and jumps to empty squares."
     },
     {
       "card": "MOD-E011",

@@ -64,6 +64,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'The Amazon\'s knight jump can no longer capture (or give check), and under fog she jumps only to squares she can see. Her queen moves capture as before.',
   },
   {
+    card: MODIFIER_IDS.holyKnight,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The Archbishop\'s knight move lands only on an empty square: it never captures or gives check, and under fog it jumps only to squares it can see. Its bishop moves capture as before.',
+  },
+  {
     card: MODIFIER_IDS.berserker,
     version: 2,
     since: '2026-12-08T18:00:00Z',

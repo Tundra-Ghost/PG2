@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 7 pts (Holy Knight; a card never costs more than the 8-point draft budget).
+102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 6 pts (Slay Queen; a card never costs more than the 8-point draft budget).
 
 | Code | Category | What it does |
 |---|---|---|
@@ -20,9 +20,9 @@
 - Yeah, There Are Three Of Them (E003), rules version 2: the owner keeps their Queen and gets one Royal Guard on their third rank (e3/e6, or the nearest free square to the centre). Before, the Queen became a Guard and a second Guard was added. Win rate was 5%. New conflict (same player): The Small Council, which fills the third rank.
 - The Small Council (E002), rules version 2: the owner keeps their bishops; only the knights go. 10 pawns: 8 on the third rank and 2 behind them on b and g. Before, knights and bishops went, for 12 pawns. Win rate was 14%.
 - Slay Queen (E009), rules version 2: the Amazon's knight jump only lands on an empty square. It never captures and never gives check. Cost 5 to 6. Win rate was 79%.
-- Holy Knight (E010): cost 4 to 7. No rule change. Win rate was 76%.
+- Holy Knight (E010), rules version 2: the Archbishop's knight move only lands on an empty square. It never captures and never gives check, like Slay Queen. Cost 4 to 5. Win rate was 76% (72% at cost 7 with the old rule, so cost alone could not fix it).
 - Older replays, saves and Story proofs keep version 1 of each changed card (`docs/replays.md`). Story runs keep the costs they started with; runs recorded before costs were kept play Slay Queen at 5 and Holy Knight at 4.
-- Rechecks (160 games each): Three Of Them 53%, The Small Council 44%, Slay Queen 45% at cost 6, all in band. Holy Knight reads 72% at cost 7, still above the band: cost cannot fix it inside the budget, so a rule change is suggested in the report.
+- Rechecks (160 games each): Three Of Them 53%, The Small Council 44%, Slay Queen 45% at cost 6, Holy Knight 53% at cost 5 with its new rule, all in band. Holy Knight first read 72% at cost 7 with no rule change, so the manager approved the Slay Queen rule for it and cost 5.
 - Fix: a Berserker (BOY.) chain could take the enemy King when its first capture gave check. A chain never takes a King the rules protect now (rules version 2 of BOY.; in 2v1 a friend's spare King can still be taken, as before). Older replays keep version 1.
 
 **Rules fix (2026-12-08)**
@@ -1409,9 +1409,9 @@ Your Queen can also jump like a knight, but only to an empty square.
 - Balance: the strongest piece in fairy chess. Full cost, no discount.
 
 ### MOD-E010 · Holy Knight
-**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 7 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; not in 2v1 for now (balance hold) · **Built**
+**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; not in 2v1 for now (balance hold) · **Built**
 
-One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.
+One of your bishops becomes an Archbishop. Each move, it moves like a bishop or jumps like a knight to an empty square.
 
 *The bishop prayed for more options. The prayer was answered. The answer had a horse in it.*
 
@@ -1422,7 +1422,7 @@ One of your bishops becomes an Archbishop. Each move, it moves like a bishop or 
 - Interaction: This Is My Swamp. In the Swamp it moves one square, with no knight jump. It is not stuck the way a knight is.
 - Conflict: The Small Council. One side cannot draft both. Kept from rules version 1, when the card took the bishops; they now stay, so this can be reviewed.
 - Pair: the bishop-side twin of Equivalent Exchange.
-- Changed (2026-12-08): cost 4 to 7. No rule change (76% win rate at 4). With the 8-point budget it leaves room for one 1-point card or curses.
+- Changed (2026-12-08, rules version 2): the knight move lands only on an empty square. It never captures, never gives check and threatens no square; its bishop moves capture as usual. Under fog it jumps only to squares it can see. Cost 4 to 5. Before, it read 76% at cost 4 and still 72% at cost 7. Games played before keep the old rule in replays.
 - Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
 
 ### MOD-E011 · Lawrence Of Arabia
@@ -1723,7 +1723,7 @@ Values the game uses today. "Built" cards match the build.
 | D019 | Spoiler Alert | D | A | 3 | 1 | Shared | Built |
 | D020 | Masquerade | D | S | 4 | 2 | Shared | Built |
 | E009 | Slay Queen | E | S | 6 | 0 | Owner | Built |
-| E010 | Holy Knight | E | A | 7 | 0 | Owner | Built |
+| E010 | Holy Knight | E | A | 5 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
 | E012 | Hopscotch | E | B | 2 | 0 | Owner | Built |
 | E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |

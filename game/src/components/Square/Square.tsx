@@ -76,7 +76,7 @@ function getPieceTooltipLines(
     lines.push('Wonderbread: This piece is guarded. It cannot be captured this move.');
   }
   if (piece.type === 'archbishop') {
-    lines.push('Archbishop: Moves like a bishop or a knight.');
+    lines.push('Archbishop: Moves like a bishop, or jumps like a knight to empty squares only.');
   }
   if (piece.type === 'elephant') {
     lines.push('Elephant: Moves 1 or 2 squares diagonally, jumping on 2.');
