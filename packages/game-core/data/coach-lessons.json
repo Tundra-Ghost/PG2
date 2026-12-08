@@ -206,7 +206,7 @@
           "lines": [
             "Some cards are yours. Shared cards are for both players.",
             "The Floor Is Lava. A piece that ends on lava burns. Kings do not.",
-            "Every few moves, the lava moves. The dotted squares show where it goes next."
+            "Every few moves, the lava moves. The dashed squares show where it goes next."
           ],
           "goalText": "Bring the knight to d6. Stay off the lava.",
           "goals": [
