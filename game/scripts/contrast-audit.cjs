@@ -259,16 +259,19 @@ let skipped = 0;
       await click(skip);
       await audit(p, `${n} story/start-pick`);
       await click(p.locator('li button').first());
-      // A run opens with its starting Napkins ("Your Napkins") before the map.
+      // A run opens with its starting Napkins ("Your Napkins") before the map, while the run shop is on.
       const keepGoing = p.getByRole('button', { name: 'Keep going' });
-      await keepGoing.waitFor();
-      await audit(p, `${n} story/starting-napkins`);
-      await click(keepGoing);
+      const mapMatch = p.locator('button:not([disabled])', { hasText: 'Match' }).first();
+      await keepGoing.or(mapMatch).first().waitFor();
+      if (await keepGoing.isVisible()) {
+        await audit(p, `${n} story/starting-napkins`);
+        await click(keepGoing);
+      }
       await audit(p, `${n} story/map`);
       await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
       await audit(p, `${n} story/loadout`);
     });
-    // Story shop (story-run-shop.md section 6): the dev jumps turn the shop on while SHOP_LIVE is off.
+    // Story shop (story-run-shop.md section 6): the dev jumps stand a run in the Roost or at the Bread Cart.
     await step('story-shop-roost', async () => {
       await go('?story=1:roost'); await audit(p, `${n} story/roost`);
       await go('?story=1:cart'); await audit(p, `${n} story/cart`);
