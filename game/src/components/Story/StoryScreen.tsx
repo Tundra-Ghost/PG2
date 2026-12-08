@@ -114,6 +114,7 @@ import {
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
 import { applyRunAction, buyLocalTree, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
 import RedemptionTree from './RedemptionTree';
+import { storyMatchElsewhere } from '../../story/storyTabLock';
 import { Picker } from '../ParkUI/Picker';
 import type { QuirkMenu } from '../../quirkBadge';
 import { onStoryPaid } from '../../progression';
@@ -260,6 +261,9 @@ export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4 | 5)[] {
   }
   return open;
 }
+
+/** Shown when "Abandon run" is tapped while another tab plays this run's match. */
+export const ABANDON_ELSEWHERE = "This run's match is being played in another tab. Finish or leave it there, then you can abandon the run.";
 
 /** No Quirk picked yet: the Picker shows its placeholder. */
 const NO_QUIRK = '__none';
@@ -413,6 +417,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
+  /** Why "Abandon run" did nothing (another tab is playing the match). Shown by the button. */
+  const [abandonNote, setAbandonNote] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   // The credits: after the epilogue (first Flock win), or on request once seen.
   const [showCredits, setShowCredits] = useState(false);
@@ -1430,12 +1436,29 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           </p>
         )}
         {body()}
+        {abandonNote && run && pending && pending.t !== 'over' && !scene && (
+          <p className={styles.error} role="alert">
+            {abandonNote}
+          </p>
+        )}
         {run && pending && pending.t !== 'over' && !scene && (
           <button
             type="button"
             className={styles.abandon}
-            onClick={() => {
-              if (window.confirm('Abandon this run? You keep Prestige for the floors cleared.')) act({ t: 'abandon' });
+            onClick={async () => {
+              // Another tab playing this run's match would lose it: say so here, by the button (BUGS.md, known limits).
+              setAbandonNote(null);
+              if (await storyMatchElsewhere()) {
+                setAbandonNote(ABANDON_ELSEWHERE);
+                return;
+              }
+              if (!window.confirm('Abandon this run? You keep Prestige for the floors cleared.')) return;
+              // The other tab may have started the match while the question was open.
+              if (await storyMatchElsewhere()) {
+                setAbandonNote(ABANDON_ELSEWHERE);
+                return;
+              }
+              act({ t: 'abandon' });
             }}
           >
             Abandon run

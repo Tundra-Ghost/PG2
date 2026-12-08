@@ -57,3 +57,21 @@ export function claimStoryMatch(): Promise<boolean> {
 export function releaseStoryMatch(): void {
   release?.();
 }
+
+/**
+ * True when another tab is playing the Story match right now. Takes the lock for
+ * a moment only to look, and lets go at once. False where the browser has no locks.
+ * Used before "Abandon run", so a second tab cannot end the run under a match in play.
+ */
+export function storyMatchElsewhere(): Promise<boolean> {
+  if (release) return Promise.resolve(false);
+  const locks = lockManager();
+  if (!locks) return Promise.resolve(false);
+  return new Promise<boolean>(resolve => {
+    locks
+      .request(LOCK_NAME, { ifAvailable: true }, lock => {
+        resolve(!lock);
+      })
+      .catch(() => resolve(false));
+  });
+}
