@@ -6,6 +6,7 @@ import {
   olderRuleChanges,
   redactForViewer,
   replayRecord,
+  TIME_CONTROLS,
   type Color,
   type GameState,
   type MatchRecord,
@@ -170,7 +171,11 @@ export const REPLAY_SPEEDS = [
  * action. Null at the start, before the clock ran, and for replays without clocks
  * (older records, untimed games), which play back as before.
  */
-export function clockAt(record: Pick<MatchRecord, 'clocks'>, frame: number): Record<Color, number> | null {
-  if (!record.clocks || frame <= 0) return null;
-  return record.clocks[frame - 1] ?? null;
+export function clockAt(record: Pick<MatchRecord, 'clocks' | 'timeControl'>, frame: number): Record<Color, number> | null {
+  if (!record.clocks) return null;
+  // The start position shows the full time, so the clocks never pop in after the first move.
+  const full = TIME_CONTROLS[record.timeControl]?.initialMs ?? 0;
+  const start = full > 0 ? { white: full, black: full } : null;
+  if (frame <= 0) return start;
+  return record.clocks[frame - 1] ?? start;
 }

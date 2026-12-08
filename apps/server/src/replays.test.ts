@@ -93,6 +93,41 @@ describe('online replays (#274)', () => {
     expect(afterWhite!.black).toBe(afterBlack!.black);
   });
 
+  it('adds the increment after a move, and a flag entry shows the flagged side at 0', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const blitz = new RoomManager(new MemoryStore(), () => Date.now());
+    blitz.replays = new MemoryReplays();
+    const created = blitz.create(undefined, { casual: true, timeControl: 'blitz' });
+    if (!created.ok) throw new Error(created.reason);
+    blitz.join(created.roomId);
+    const id = created.roomId;
+    blitz.move(id, 'white', { from: 'e2', to: 'e4' });
+    vi.setSystemTime(10_000);
+    blitz.move(id, 'black', { from: 'e7', to: 'e5' });
+    // Black used 10 s and got 2 s back (3+2).
+    vi.setSystemTime(10_000 + 200_000);
+    expect(blitz.move(id, 'white', { from: 'g1', to: 'f3' })).toMatchObject({ ok: false });
+    const record = recordOf(blitz, id);
+    expect(record.clocks![1]!.black).toBe(180_000 - 10_000 + 2_000);
+    expect(record.actions.at(-1)).toEqual({ t: 'flag', color: 'white' });
+    expect(record.clocks!.at(-1)!.white).toBe(0);
+  });
+
+  it('a drafted timed game keeps one clock entry per action', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const { rooms, id } = room({ timeControl: 'bullet', draft: true }, new RoomManager(new MemoryStore(), () => Date.now()));
+    rooms.draftRandom(id, 'white');
+    rooms.draftRandom(id, 'black');
+    rooms.draftFinish(id, 'white');
+    rooms.draftFinish(id, 'black');
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    rooms.resign(id, 'black');
+    const record = recordOf(rooms, id);
+    expect(record.clocks).toHaveLength(record.actions.length);
+  });
+
   it('keeps no clocks for an untimed game', () => {
     const { rooms, id } = room();
     rooms.move(id, 'white', { from: 'e2', to: 'e4' });

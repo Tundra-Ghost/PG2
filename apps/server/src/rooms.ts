@@ -1185,8 +1185,11 @@ export class RoomManager {
     this.seatMastery(room, 'black');
     this.seatStyles(room, 'white');
     this.seatStyles(room, 'black');
-    if (room.log) room.log = [];
-    if (room.clockLog) room.clockLog = [];
+    // Both lists start together, so a room drafted before clock logs existed still gets them.
+    if (room.log) {
+      room.log = [];
+      room.clockLog = [];
+    }
     // The draft is over and the board is up: White's first move is a turn too.
     if (room.state.status === 'active') this.onTurn?.(room.id, room.state.turn, room.state.moveHistory.length);
   }

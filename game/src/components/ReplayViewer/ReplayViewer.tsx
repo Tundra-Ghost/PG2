@@ -157,7 +157,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
         <section className={styles.boardSide} aria-label="Board">
           <p className={styles.playerTop}>
             {record.players[top]}
-            {clocks && <span className={styles.clock} aria-label={`${record.players[top]}'s clock`}>{formatClock(clocks[top])}</span>}
+            {clocks && <span className={styles.clock}><span className={styles.srOnly}>, clock </span>{formatClock(clocks[top])}</span>}
           </p>
           <div className={styles.boardBox}>
             <Board
@@ -174,7 +174,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
           </div>
           <p className={styles.playerBottom}>
             {record.players[orientation]}
-            {clocks && <span className={styles.clock} aria-label={`${record.players[orientation]}'s clock`}>{formatClock(clocks[orientation])}</span>}
+            {clocks && <span className={styles.clock}><span className={styles.srOnly}>, clock </span>{formatClock(clocks[orientation])}</span>}
           </p>
 
           <div className={styles.caption} aria-live="polite">

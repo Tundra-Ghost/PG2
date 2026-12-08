@@ -180,7 +180,8 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (record.story !== undefined && !isStoryTag(record.story)) return false;
   if (record.streak !== undefined && record.streak !== 'show' && record.streak !== 'on') return false;
   if (record.rules !== undefined && !isRulesVersions(record.rules)) return false;
-  if (record.clocks !== undefined && !isClockLog(record.clocks, record.actions.length)) return false;
+  // A damaged clock list is dropped, never the game: the replay still plays without clocks.
+  if (record.clocks !== undefined && !isClockLog(record.clocks, record.actions.length)) delete (record as { clocks?: unknown }).clocks;
   if (!STATUSES.includes(record.status)) return false;
   if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
   return typeof record.timeControl === 'string';

@@ -71,11 +71,16 @@ describe('isMatchRecord', () => {
     expect(isMatchRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
   });
 
-  it('accepts a clock per action, and drops a clock list of the wrong length or with bad times', () => {
+  it('accepts a clock per action, and drops only a clock list of the wrong length or with bad times', () => {
     const clocks = FOOLS_MATE.map((_, i) => (i === 0 ? null : { white: 60_000 - i, black: 59_000 }));
     expect(isMatchRecord({ ...record, timeControl: 'bullet', clocks })).toBe(true);
-    expect(isMatchRecord({ ...record, clocks: clocks.slice(1) })).toBe(false);
-    expect(isMatchRecord({ ...record, clocks: clocks.map(() => ({ white: -1, black: 0 })) })).toBe(false);
+    // A damaged clock list is dropped; the game itself is kept.
+    const short = { ...record, clocks: clocks.slice(1) };
+    expect(isMatchRecord(short)).toBe(true);
+    expect(short.clocks).toBeUndefined();
+    const negative = { ...record, clocks: clocks.map(() => ({ white: -1, black: 0 })) };
+    expect(isMatchRecord(negative)).toBe(true);
+    expect(negative.clocks).toBeUndefined();
   });
 
   it('drops other versions and broken fields', () => {
