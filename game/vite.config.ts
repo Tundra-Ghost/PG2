@@ -1,4 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { buildInfo } from '../scripts/build-info.mjs';
 
@@ -13,8 +16,44 @@ const versionFile: Plugin = {
   },
 };
 
+/** Files the service worker leaves to the network: the page itself, the update check, music (fetched when played). */
+const NOT_PRECACHED = /^(sw\.js|version\.json|index\.html|404\.html)$|\.map$|^sounds\/bgm-/;
+
+/** The build files, relative to the output folder, for the service worker to keep (public/sw.js). */
+export function precacheList(outDir: string): string[] {
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else files.push(path.relative(outDir, full).split(path.sep).join('/'));
+    }
+  };
+  walk(outDir);
+  return files.filter(file => !NOT_PRECACHED.test(file)).sort();
+}
+
+/** Fills public/sw.js's file list once the build is written, so it can work offline. */
+const offlineList: Plugin = {
+  name: 'pigeon-offline-list',
+  apply: 'build',
+  closeBundle() {
+    const outDir = path.resolve(__dirname, 'dist');
+    const swPath = path.join(outDir, 'sw.js');
+    if (!fs.existsSync(swPath)) return;
+    const list = precacheList(outDir);
+    const build = `${BUILD.version}-${BUILD.commit}-${createHash('sha256').update(list.join('\n')).digest('hex').slice(0, 12)}`;
+    const sw = fs.readFileSync(swPath, 'utf8');
+    const filled = sw
+      .replace('const PRECACHE = []; /* __PRECACHE__ */', `const PRECACHE = ${JSON.stringify(list)};`)
+      .replace("const BUILD = 'dev'; /* __BUILD__ */", `const BUILD = ${JSON.stringify(build)};`);
+    if (filled === sw) throw new Error('sw.js: the PRECACHE or BUILD placeholder is missing');
+    fs.writeFileSync(swPath, filled);
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), versionFile],
+  plugins: [react(), versionFile, offlineList],
   base: './', // Relative, so the build works at any address (pigeonchess.app/play, github.io)
   define: { __BUILD_INFO__: JSON.stringify(BUILD) },
   build: {
