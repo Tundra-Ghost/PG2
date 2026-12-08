@@ -22,6 +22,7 @@
 - Slay Queen (E009), rules version 2: the Amazon's knight jump only lands on an empty square. It never captures and never gives check. Cost 5 to 6. Win rate was 79%.
 - Holy Knight (E010): cost 4 to 7. No rule change. Win rate was 76%.
 - Older replays, saves and Story proofs keep version 1 of each changed card (`docs/replays.md`). Story runs keep the costs they started with; runs recorded before costs were kept play Slay Queen at 5 and Holy Knight at 4.
+- Rechecks (160 games each): Three Of Them 53%, The Small Council 44%, Slay Queen 45% at cost 6, all in band. Holy Knight reads 72% at cost 7, still above the band: cost cannot fix it inside the budget, so a rule change is suggested in the report.
 - Fix: a Berserker (BOY.) chain could take the enemy King when its first capture gave check. A chain never takes a King now.
 
 **Rules fix (2026-12-08)**
