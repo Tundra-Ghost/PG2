@@ -38,7 +38,7 @@ import type { TowerId } from '../src/story/towers';
  *
  * Settings (environment): HOUSE_TOWER (1 to 5), HOUSE_GAMES (per row), HOUSE_SEED,
  * HOUSE_PLIES (cap, counted a draw), HOUSE_ROWS (comma list of row names to run),
- * HOUSE_NPC (comma list of npc:<id>:<match|tough>, extra named-opponent rows; even games Viktor is White),
+ * HOUSE_NPC (comma list of npc:<id>:<match|tough>, extra named-opponent rows; from Tower 2, even games Viktor is White),
  * HOUSE_OUT (JSON lines). Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
@@ -82,8 +82,11 @@ function rows(tower: TowerId): Row[] {
   }
   // HOUSE_NPC=npc:reflet-twins:match,...: any named opponent, without Quirk or House Rule (colour alternates by game).
   for (const entry of (process.env.HOUSE_NPC ?? '').split(',').filter(Boolean)) {
-    const [, short, type = 'match'] = entry.split(':');
-    out.push({ name: `npc-${short}-base`, kind: 'npc', rule: null, npc: { id: `npc:${short}`, type: type as 'match' | 'tough', quirk: false } });
+    const [prefix, short, type = 'match'] = entry.split(':');
+    if (prefix !== 'npc' || !short || (type !== 'match' && type !== 'tough')) throw new Error(`HOUSE_NPC entry "${entry}": write npc:<id>:<match|tough>`);
+    const name = `npc-${short}-base`;
+    if (out.some(row => row.name === name)) continue;
+    out.push({ name, kind: 'npc', rule: null, npc: { id: `npc:${short}`, type, quirk: false } });
   }
   out.push({ name: 'boss-none', kind: 'boss', rule: null });
   out.push({ name: 'boss-house', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+') });
