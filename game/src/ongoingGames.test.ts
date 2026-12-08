@@ -20,6 +20,18 @@ function save(extra: Partial<SavedBotGame>): SavedBotGame {
 }
 
 describe('ongoing games rows', () => {
+  it('says you play Black, and whose move it is, for a game as Black', () => {
+    const row = describeSave(
+      save({ color: 'black', match: { prngSeed: 1, playerModifierIds: [], botModifierIds: [], actions: [] }, summary: { turn: 'black', moves: 3 } }),
+      NOW,
+    );
+    expect(row.side).toBe('You play Black');
+    expect(row.status).toBe('Your move');
+    expect(row.yourMove).toBe(true);
+    const drafting = describeSave(save({ color: 'black', draft: { playerIds: [], botIds: [], turn: 'player', randomLocked: false, seed: 1, draws: 0 } }), NOW);
+    expect(drafting.side).toBe('You play Black');
+  });
+
   it('describes a match: opponent, side, whose move and modifiers', () => {
     const row = describeSave(
       save({

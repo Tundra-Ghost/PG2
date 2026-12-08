@@ -1,6 +1,7 @@
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { parseTimeControl } from './gameCoreLite';
 import { setSoundOptions } from './sound';
+import { parseBotColor, type BotColorChoice } from './botColor';
 
 export interface AppSettings {
   // Audio
@@ -28,6 +29,8 @@ export interface AppSettings {
   postGameSurveys: boolean;
   /** Chess clock for bot and local games. Untimed means no clock. */
   gameClock: TimeControlId;
+  /** Your side in bot games: White (default), Black or Random. Story picks its own. */
+  botColor: BotColorChoice;
   /** Bring your socketed Trinkets to bot games, and to casual online games when both players have it on (docs/progression.md 1.4). Never ranked. */
   upgradedCards: boolean;
   /** The Coach may offer a lesson once, at the right moment, in offline bot games (tutorial-coach.md 4.4). */
@@ -54,6 +57,7 @@ const DEFAULTS: AppSettings = {
   listMenu: false,
   postGameSurveys: true,
   gameClock: 'untimed',
+  botColor: 'white',
   upgradedCards: false,
   coachNudges: true,
   turnAlerts: false,
@@ -68,7 +72,7 @@ export function loadSettings(): AppSettings {
     if (raw) {
       const { parkMenu: _preview, ...stored } = JSON.parse(raw) as Partial<AppSettings> & { parkMenu?: unknown };
       const saved = { ...DEFAULTS, ...stored } as AppSettings;
-      return { ...saved, gameClock: parseTimeControl(saved.gameClock) };
+      return { ...saved, gameClock: parseTimeControl(saved.gameClock), botColor: parseBotColor(saved.botColor) };
     }
   } catch {
     // ignore

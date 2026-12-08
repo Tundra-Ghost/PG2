@@ -92,7 +92,7 @@ export function describeSave(save: SavedBotGame, now: number = Date.now()): Ongo
       updatedMs: Date.parse(save.updatedAt) || 0,
       opponent,
       portrait: bot?.sprite ?? null,
-      side: 'You play White',
+      side: `You play ${save.color === 'black' ? 'Black' : 'White'}`,
       status: 'Drafting',
       yourMove: save.draft?.turn === 'player',
       modifiers: picks.length > 0 ? `Picked so far: ${names(picks)}` : 'Modifier draft, nothing picked yet',
@@ -101,6 +101,7 @@ export function describeSave(save: SavedBotGame, now: number = Date.now()): Ongo
     };
   }
   const { playerModifierIds, botModifierIds } = save.match;
+  const you = save.color ?? 'white';
   const turn = save.summary?.turn ?? 'white';
   return {
     id: save.id,
@@ -108,9 +109,9 @@ export function describeSave(save: SavedBotGame, now: number = Date.now()): Ongo
     updatedMs: Date.parse(save.updatedAt) || 0,
     opponent,
     portrait: bot?.sprite ?? null,
-    side: 'You play White',
-    status: turn === 'white' ? 'Your move' : `${opponent}'s move`,
-    yourMove: turn === 'white',
+    side: `You play ${you === 'black' ? 'Black' : 'White'}`,
+    status: turn === you ? 'Your move' : `${opponent}'s move`,
+    yourMove: turn === you,
     modifiers: modifierLine(playerModifierIds, botModifierIds, opponent),
     lastPlayed,
     abandonIsLoss: movesPlayed(save) > 0,
