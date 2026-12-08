@@ -131,7 +131,7 @@ Modifiers are the heart of Pigeon Chess. Each has a category, a tier, a point co
 | B | Cursed | Distracted Piece: Gerald sits on one of your pieces so it cannot move. |
 | C | Active Abilities | FOR THE EMPEROR: your rook fires a cannonball down its line. |
 | D | Fog of War | It's Dark And I'm Scared: you only see near your own pieces. |
-| E | Asymmetric Armies | The Small Council: trade knights and bishops for 12 pawns. |
+| E | Asymmetric Armies | The Small Council: trade your knights for 10 pawns, one rank forward. |
 
 All 40 cards, their rules, costs and build status are in the **[Modifier Bible](modifier-bible.md)**. This document does not repeat card rules, so the two cannot disagree.
 

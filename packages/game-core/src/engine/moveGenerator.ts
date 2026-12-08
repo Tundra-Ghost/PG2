@@ -225,11 +225,36 @@ export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] 
   // Story Piece Boons (engine/boons.ts) and Napkins (engine/napkins.ts, Pep Talk) add quiet moves. They never capture, so attacks leave them out.
   const extra = [...(state.boons ? boonMoves(state, piece) : []), ...(state.napkins ? napkinMoves(state, piece) : [])];
   const moves = extra.length ? [...new Set([...boardMoves(state, piece), ...extra])] : boardMoves(state, piece);
+  // MOD-E009/E010 rules version 2: the Amazon's and the Archbishop's knight jump lands
+  // only on an empty square, so a jump into fog would show whether something stands
+  // there. Under fog they jump only to squares they can see (online, the server and
+  // the redacted view agree).
+  if (hasQuietJump(state, piece)) {
+    const visible = getVisibleSquares(state, piece.color);
+    return visible ? moves.filter(to => visible.has(to) || !isKnightJump(piece.square, to)) : moves;
+  }
   // MOD-E012/E013: under fog, a hop needs its whole path in view, like
   // Leap Of Faith, so a move never gives a hidden piece away (#157).
   if (piece.type !== 'grasshopper' && piece.type !== 'cannon') return moves;
   const visible = getVisibleSquares(state, piece.color);
   return visible ? moves.filter(to => !isHopHidden(state, piece.square, to, visible)) : moves;
+}
+
+/**
+ * MOD-E009 Amazon and MOD-E010 Archbishop, rules version 2: their knight jump
+ * lands only on an empty square. It never captures, gives check or threatens.
+ */
+export function hasQuietJump(state: GameState, piece: Piece): boolean {
+  if (piece.type === 'queen' && piece.isAmazon) return rulesVersion(state, MODIFIER_IDS.slayQueen) >= 2;
+  if (piece.type === 'archbishop') return rulesVersion(state, MODIFIER_IDS.holyKnight) >= 2;
+  return false;
+}
+
+/** True when `to` is a knight's jump from `from`. */
+function isKnightJump(from: Square, to: Square): boolean {
+  const df = Math.abs(fileIndex(to) - fileIndex(from));
+  const dr = Math.abs(rankIndex(to) - rankIndex(from));
+  return (df === 1 && dr === 2) || (df === 2 && dr === 1);
 }
 
 /** Moves on the real board, fog ignored. Threats and check use these. */
@@ -247,8 +272,11 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
         [1, 0], [-1, 0], [0, 1], [0, -1],
         [1, 1], [1, -1], [-1, 1], [-1, -1],
       ]);
-      // MOD-E009: the Amazon also jumps like a knight
-      return piece.isAmazon ? [...queenMoves, ...knightMoves(state, piece)] : queenMoves;
+      // MOD-E009: the Amazon also jumps like a knight. Since rules version 2
+      // the jump only lands on an empty square: it never captures or gives check.
+      if (!piece.isAmazon) return queenMoves;
+      const jumps = knightMoves(state, piece);
+      return [...queenMoves, ...(hasQuietJump(state, piece) ? jumps.filter(sq => !state.pieces.has(sq)) : jumps)];
     }
     case 'rook':
       return slidingMoves(state, piece, [[1, 0], [-1, 0], [0, 1], [0, -1]]);
@@ -278,9 +306,10 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
       ];
     case 'archbishop':
       // MOD-E010: bishop or knight movement
+      // Since Holy Knight rules version 2 the knight move only lands on an empty square.
       return [
         ...slidingMoves(state, piece, [[1, 1], [1, -1], [-1, 1], [-1, -1]]),
-        ...knightMoves(state, piece),
+        ...(hasQuietJump(state, piece) ? knightMoves(state, piece).filter(sq => !state.pieces.has(sq)) : knightMoves(state, piece)),
       ];
     case 'cannon':
       // MOD-E013: slides like a rook, captures only over exactly one screen
@@ -336,6 +365,8 @@ export function pieceAttackSquares(state: GameState, piece: Piece): Square[] {
   }
   // MOD-E013: a Cannon's quiet slides threaten nothing; only squares past a screen do.
   if (piece.type === 'cannon') return [...cannonAttacks(state, piece)];
+  // MOD-E009/E010 rules version 2: a knight jump that never captures threatens nothing.
+  if (hasQuietJump(state, piece)) return boardMoves(state, piece).filter(sq => !isKnightJump(piece.square, sq));
   // For king/queen/rook/bishop/knight — use their move squares as attacks
   // (excluding castling moves from attack coverage)
   return getLegalMovesForPieceNocastle(state, piece);

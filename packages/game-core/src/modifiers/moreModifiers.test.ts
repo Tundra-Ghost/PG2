@@ -5,6 +5,7 @@ import './index';
 import { MODIFIER_IDS } from './ids';
 import { REGINALD_GENERAL_REVIEWS } from './definitions/reginald-beak';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { startReplayState } from '../replay/replay';
 
 const SWAMP = MODIFIER_IDS.thisIsMySwamp;
 const REGINALD = MODIFIER_IDS.reginaldBeak;
@@ -103,7 +104,7 @@ describe('MOD-B008 7/10 — Too Many Pieces', () => {
 });
 
 describe('MOD-E002 The Small Council', () => {
-  it('replaces the owner knights and bishops with 12 pawns one rank forward', () => {
+  it('replaces the owner knights with 10 pawns one rank forward, and keeps the bishops', () => {
     const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: COUNCIL, sourceColor: 'black' },
     ]);
@@ -111,9 +112,9 @@ describe('MOD-E002 The Small Council', () => {
     const all = Array.from(pieces);
 
     expect(piecesOf(all, 'black', 'knight')).toEqual([]);
-    expect(piecesOf(all, 'black', 'bishop')).toEqual([]);
+    expect(piecesOf(all, 'black', 'bishop')).toEqual(['c8', 'f8']);
     expect(piecesOf(all, 'black', 'pawn')).toEqual(
-      ['a6', 'b6', 'b7', 'c6', 'c7', 'd6', 'e6', 'f6', 'f7', 'g6', 'g7', 'h6'],
+      ['a6', 'b6', 'b7', 'c6', 'd6', 'e6', 'f6', 'g6', 'g7', 'h6'],
     );
     expect(piecesOf(all, 'black', 'rook')).toEqual(['a8', 'h8']);
     expect(piecesOf(all, 'black', 'queen')).toEqual(['d8']);
@@ -136,8 +137,45 @@ describe('MOD-E002 The Small Council', () => {
       { id: COUNCIL, sourceColor: 'white' },
     ]);
     expect(chessEngine.getLegalMoves(state, 'e3')).toEqual(['e4']);
-    expect(chessEngine.getLegalMoves(state, 'c2')).toEqual([]);
+    expect(chessEngine.getLegalMoves(state, 'b2')).toEqual([]);
     expect(chessEngine.hasAnyValidMove(state)).toBe(true);
+    // The bishops are free to step out behind the pawn line.
+    expect(chessEngine.getLegalMoves(state, 'c1')).toEqual(['d2']);
+    expect(chessEngine.getLegalMoves(state, 'f1').sort()).toEqual(['e2']);
+  });
+
+  it('only moves that answer a check are legal', () => {
+    const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
+      { id: COUNCIL, sourceColor: 'white' },
+    ]);
+    // The e3 pawn is gone and a black rook checks down the open e-file (e2 is empty in this setup).
+    state.pieces.delete('e3');
+    state.pieces.set('e6', makePiece('rook', 'black', 'e6'));
+    expect(chessEngine.validateMove(state, move('a3', 'a4', 'white')).valid).toBe(false);
+    expect(chessEngine.validateMove(state, move('f1', 'e2', 'white')).valid).toBe(true);
+    expect(chessEngine.validateMove(state, move('d1', 'e2', 'white')).valid).toBe(true);
+  });
+
+  it('rules version 1 games keep the old setup: no bishops and 12 pawns', () => {
+    const state = startReplayState('g', 1, [COUNCIL], [], {}, undefined, { [COUNCIL]: 1 });
+    const all = Array.from(state.pieces.values());
+    expect(piecesOf(all, 'white', 'bishop')).toEqual([]);
+    expect(piecesOf(all, 'white', 'pawn')).toEqual(
+      ['a3', 'b2', 'b3', 'c2', 'c3', 'd3', 'e3', 'f2', 'f3', 'g2', 'g3', 'h3'],
+    );
+    expect(piecesOf(Array.from(startReplayState('g', 1, [COUNCIL], []).pieces.values()), 'white', 'bishop')).toEqual(['c1', 'f1']);
+  });
+
+  it('with Twin Telepathy, a bishop twin stays put when a council pawn blocks it', () => {
+    const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
+      { id: COUNCIL, sourceColor: 'white' },
+      { id: MODIFIER_IDS.twinTelepathy, sourceColor: null },
+    ]);
+    // c1-d2 goes up and right; the f1 twin would go to g2, where a council pawn stands.
+    const next = chessEngine.applyMove(state, move('c1', 'd2', 'white'));
+    expect(next.pieces.get('d2')?.type).toBe('bishop');
+    expect(next.pieces.get('f1')?.type).toBe('bishop');
+    expect(next.pieces.get('g2')?.type).toBe('pawn');
   });
 });
 
@@ -180,8 +218,8 @@ describe('owned modifiers drafted by both sides', () => {
       { id: COUNCIL, sourceColor: 'black' },
     ]);
     const all = Array.from(state.pieces.values());
-    expect(piecesOf(all, 'white', 'pawn')).toHaveLength(12);
-    expect(piecesOf(all, 'black', 'pawn')).toHaveLength(12);
+    expect(piecesOf(all, 'white', 'pawn')).toHaveLength(10);
+    expect(piecesOf(all, 'black', 'pawn')).toHaveLength(10);
   });
 });
 

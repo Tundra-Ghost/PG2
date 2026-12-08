@@ -64,11 +64,15 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(verifyStoryRun(bad).ok).toBe(false);
   });
 
-  it('a record from before costs were kept: today\'s costs, with Freaky Friday at its old 2', () => {
+  it('a record from before costs were kept: today\'s costs, with Freaky Friday, Slay Queen and Holy Knight at their old ones', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
-    const OLD: Record<string, number> = { [FF]: 2, 'MOD-E008': 4 };
-    for (const id of built) if (!(id in OLD)) expect(legacy[id]).toBe(cardCost(id));
+    // Made dearer on 2026-12-08: a loadout brought before still fits its budget.
+    const lowered: Record<string, number> = { [FF]: 2, 'MOD-E009': 5, 'MOD-E010': 4, 'MOD-E008': 4 };
+    expect(legacy['MOD-E009']).toBe(5);
+    expect(legacy['MOD-E010']).toBe(4);
+    expect(legacy['MOD-E008']).toBe(4);
+    for (const id of built) if (!(id in lowered)) expect(legacy[id]).toBe(cardCost(id));
     const record: RunRecord = { version: 2, id: 'old', tower: 1, seed: 3, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
     expect(recordContext(record).costs).toEqual(legacy);
     // A run of its own keeps exactly its own.
