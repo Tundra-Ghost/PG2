@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, getChickBotMove, replayFrames, type GameState } from '@pigeon-chess/game-core';
-import { MAX_PINS, MAX_REPLAYS, MAX_STORY_REPLAYS, findReplay, pinReplay, readPins, markReplayFetched, needsReplay, readReplays, recordFinishedGame, removeReplay, saveReplay, type FinishedLocalGame } from './replays';
+import { MAX_PINS, MAX_REPLAYS, MAX_STORY_REPLAYS, findReplay, keptWithoutPin, pinReplay, readPins, markReplayFetched, needsReplay, readReplays, recordFinishedGame, removeReplay, saveReplay, type FinishedLocalGame } from './replays';
 import type { SavedAction } from './savedBotGames';
 import { applyAction, startMatchState } from './savedBotReplay';
 
@@ -145,6 +145,52 @@ describe('replay store', () => {
     expect(pinReplay('g45', true, store)).toBeNull();
     removeReplay('g45', store);
     expect(readPins(store)).not.toContain('g45');
+  });
+
+  it('pins for replays that are gone never fill the cap', () => {
+    const store = memoryStore();
+    const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString();
+    for (let i = 0; i < MAX_PINS; i += 1) {
+      saveReplay({ ...record, id: `p${i}`, finishedAt: at(i) }, store);
+      expect(pinReplay(`p${i}`, true, store)).toBeNull();
+    }
+    // Match history reset (or a full store) clears the replays but not the pins key.
+    store.data.set('pigeon-chess-replays', '[]');
+    saveReplay({ ...record, id: 'new', finishedAt: at(99) }, store);
+    expect(pinReplay('new', true, store)).toBeNull();
+    expect(readPins(store)).toEqual(['new']);
+  });
+
+  it('knows when an unpinned replay would be pruned (for the notice)', () => {
+    const store = memoryStore();
+    const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString();
+    saveReplay({ ...record, id: 'old', finishedAt: at(0) }, store);
+    pinReplay('old', true, store);
+    expect(keptWithoutPin('old', store)).toBe(true);
+    for (let i = 1; i <= MAX_REPLAYS; i += 1) saveReplay({ ...record, id: `g${i}`, finishedAt: at(i) }, store);
+    expect(keptWithoutPin('old', store)).toBe(false);
+  });
+
+  it('a Story run is pruned whole, never cut part-way', () => {
+    const store = memoryStore();
+    const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString();
+    // Two runs of 40 matches: only the newer one fits in MAX_STORY_REPLAYS (60).
+    for (let run = 0; run < 2; run += 1) {
+      for (let i = 0; i < 40; i += 1) saveReplay({ ...record, id: `r${run}m${i}`, finishedAt: at(run * 100 + i), story: { runId: `run-${run}`, tower: 5, floor: i + 1 } }, store);
+    }
+    const kept = readReplays(store);
+    expect(kept.filter(r => r.story?.runId === 'run-1')).toHaveLength(40);
+    expect(kept.filter(r => r.story?.runId === 'run-0')).toHaveLength(0);
+  });
+
+  it('a full store keeps pinned replays and drops the oldest unpinned', () => {
+    const size = JSON.stringify([record]).length;
+    const store = memoryStore(size * 2 + 10);
+    saveReplay({ ...record, id: 'old', finishedAt: '2026-01-01T00:00:00.000Z' }, store);
+    pinReplay('old', true, store);
+    saveReplay({ ...record, id: 'b', finishedAt: '2026-01-02T00:00:00.000Z' }, store);
+    saveReplay({ ...record, id: 'c', finishedAt: '2026-01-03T00:00:00.000Z' }, store);
+    expect(readReplays(store).map(r => r.id).sort()).toEqual(['c', 'old']);
   });
 
   it('drops the oldest when storage is full instead of failing', () => {

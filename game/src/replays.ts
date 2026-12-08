@@ -58,7 +58,9 @@ function writePins(ids: string[], store: KeyValueStore | null): void {
 
 /** Pins or unpins a replay. Returns the reason when it cannot be pinned, else null. */
 export function pinReplay(id: string, pinned: boolean, store: KeyValueStore | null = storage()): string | null {
-  const pins = readPins(store).filter(pin => pin !== id);
+  // Pins whose replay is gone (a reset, a full store, an old version) never count against the cap.
+  const kept = new Set(readReplays(store).map(r => r.id));
+  const pins = readPins(store).filter(pin => pin !== id && kept.has(pin));
   if (pinned) {
     if (pins.length >= MAX_PINS) return `You can pin up to ${MAX_PINS} replays. Unpin one first.`;
     pins.push(id);
@@ -74,10 +76,27 @@ export function pinReplay(id: string, pinned: boolean, store: KeyValueStore | nu
 export function pruneReplays(records: MatchRecord[], pins: readonly string[]): MatchRecord[] {
   const newest = [...records].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
   const pinned = new Set(pins);
-  const story = newest.filter(r => !pinned.has(r.id) && r.story).slice(0, MAX_STORY_REPLAYS);
   const other = newest.filter(r => !pinned.has(r.id) && !r.story).slice(0, MAX_REPLAYS);
+  // Story matches go whole runs at a time, newest run first, so a run is never cut part-way.
+  const story: MatchRecord[] = [];
+  const runs = new Map<string, MatchRecord[]>();
+  for (const r of newest) if (!pinned.has(r.id) && r.story) runs.set(r.story.runId, [...(runs.get(r.story.runId) ?? []), r]);
+  for (const run of runs.values()) {
+    if (story.length + run.length > MAX_STORY_REPLAYS) {
+      // The newest run alone is longer than the bucket: keep its newest matches.
+      if (story.length === 0) story.push(...run.slice(0, MAX_STORY_REPLAYS));
+      break;
+    }
+    story.push(...run);
+  }
   const keep = new Set([...story, ...other].map(r => r.id));
   return newest.filter(r => pinned.has(r.id) || keep.has(r.id));
+}
+
+/** Whether a replay would stay once unpinned (it is inside its bucket's newest). */
+export function keptWithoutPin(id: string, store: KeyValueStore | null = storage()): boolean {
+  const pins = readPins(store).filter(pin => pin !== id);
+  return pruneReplays(readReplays(store), pins).some(r => r.id === id);
 }
 
 function write(records: MatchRecord[], store: KeyValueStore | null): void {

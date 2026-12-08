@@ -155,7 +155,6 @@
 
 /* A pinned replay: a small outlined tag after the result, so it reads in words, not colour. */
 .pinned {
-  margin-left: 0.4rem;
   padding: 0 0.35rem;
   font-family: var(--font-mono);
   font-size: 0.66rem;
@@ -164,4 +163,23 @@
   color: var(--ui-parchment);
   border: 1px solid rgb(var(--gold-rgb) / 0.6);
   border-radius: 4px;
+}
+
+/* Phones: the actions go in a row under the game, so three buttons never make a row tall. */
+@media (max-width: 480px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    flex-direction: row;
+    flex-basis: 100%;
+    border-left: none;
+    border-top: 1px solid rgb(var(--gold-rgb) / 0.25);
+  }
+
+  .action + .action {
+    border-top: none;
+    border-left: 1px solid rgb(var(--gold-rgb) / 0.25);
+  }
 }
