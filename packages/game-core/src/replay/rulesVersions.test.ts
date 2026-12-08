@@ -23,6 +23,8 @@ import { REPLAY_VERSION, isMatchRecord, type MatchRecord, type ReplayAction } fr
 import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, startReplayState } from './replay';
 import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
+import { getHiddenPieceIds } from '../engine/visibility';
+import type { GameState } from '../engine/types';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
 const BEFORE = '2026-12-01T10:00:00.000Z';
@@ -175,5 +177,53 @@ describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
     const state = startReplayState('g', 77, [BANDER], [], {}, undefined, currentRules([BANDER]));
     expect(rulesVersion(state, BANDER)).toBe(2);
     expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(1);
+  });
+});
+
+describe('Camouflage rules version 2 (one hidden piece, attacks show it)', () => {
+  const CAMO = MODIFIER_IDS.camouflage;
+
+  /** A game with Camouflage on White under the given rules: bot moves, kept as actions. */
+  function camoGame(rules: Record<string, number> | undefined, plies = 40): ReplayAction[] {
+    let state = startReplayState('g', 77, [CAMO], [], {}, undefined, rules);
+    const actions: ReplayAction[] = [];
+    while (state.status === 'active' && actions.length < plies) {
+      const action: ReplayAction = { t: 'move', move: getEggBotMove(state, state.turn)! };
+      state = applyReplayAction(state, action)!;
+      actions.push(action);
+    }
+    return actions;
+  }
+
+  it('lists the change at version 2', () => {
+    expect(latestRulesVersion(CAMO)).toBe(2);
+    expect(rulesAt([CAMO], '2026-12-08T12:00:00Z')).toEqual({ [CAMO]: 1 });
+    expect(rulesAt([CAMO], '2026-12-08T19:00:00Z')).toEqual({ [CAMO]: 2 });
+  });
+
+  it('a game from before the change replays under version 1, where several still pieces hide at once', () => {
+    const actions = camoGame({ [CAMO]: 1 });
+    const old = { ...record(actions, BEFORE, { [CAMO]: 1 }), modifiers: { white: [CAMO], black: [] } };
+    const replayed = replayRecord(old);
+    expect(replayed?.frames).toHaveLength(actions.length + 1);
+    expect(replayed?.older).toEqual({ [CAMO]: 1 });
+    let v1 = startReplayState('g', 77, [CAMO], [], {}, undefined, { [CAMO]: 1 });
+    for (const action of actions.slice(0, 12)) v1 = applyReplayAction(v1, action)!;
+    expect(getHiddenPieceIds(v1, 'black').size).toBeGreaterThan(1);
+    // Under today's rules the same actions do not play the same game: it fails, or hides fewer pieces along the way.
+    const today = replayFrames('g', 77, { white: [CAMO], black: [] }, actions, {}, undefined, currentRules([CAMO]));
+    const then = replayFrames('g', 77, { white: [CAMO], black: [] }, actions, {}, undefined, { [CAMO]: 1 })!;
+    const hiddenCounts = (frames: GameState[]) => frames.map(f => getHiddenPieceIds(f, 'black').size);
+    expect(today === null || JSON.stringify(hiddenCounts(today)) !== JSON.stringify(hiddenCounts(then))).toBe(true);
+    if (today) expect(Math.max(...hiddenCounts(today))).toBeLessThanOrEqual(1);
+  });
+
+  it('a game on today\'s rules never hides more than one White piece', () => {
+    const actions = camoGame(currentRules([CAMO]));
+    let state = startReplayState('g', 77, [CAMO], [], {}, undefined, currentRules([CAMO]));
+    for (const action of actions) {
+      state = applyReplayAction(state, action)!;
+      expect(getHiddenPieceIds(state, 'black').size).toBeLessThanOrEqual(1);
+    }
   });
 });

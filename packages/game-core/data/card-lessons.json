@@ -3417,7 +3417,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/8/3n4/8/8/7P/3R3K w - -",
+          "fen": "7k/8/8/3n4/3P4/8/7P/7K w - -",
           "cards": [
             {
               "id": "MOD-D015",
@@ -3425,8 +3425,8 @@
             }
           ],
           "lines": [
-            "Camouflage: a piece that stays still for 4 of its owner's moves turns invisible to the other player. Never the King.",
-            "It shows when it moves, gives check, or a move runs into it. Chick has a hidden piece. Slide your rook up the d-file."
+            "Camouflage: one piece at a time that stays still for 6 of its owner's moves turns invisible to the other player. Never the King.",
+            "It shows when it moves, gives check, is attacked, or a move runs into it. Chick has a hidden piece. Push your d-pawn."
           ],
           "goalText": "Find the hidden piece with a bump.",
           "goals": [
@@ -3435,10 +3435,10 @@
             }
           ],
           "solution": [
-            "d1d8"
+            "d4d5"
           ],
-          "hint": "d1",
-          "wrongLine": "Slide the rook all the way up the d-file.",
+          "hint": "d4",
+          "wrongLine": "Push the d-pawn one square.",
           "praise": "Bump. A knight was hiding on d5. Your move again.",
           "maxMoves": 3,
           "replies": [
@@ -3451,12 +3451,13 @@
               "state": {
                 "@d5": {
                   "square": "d5",
-                  "count": 4
+                  "count": 6,
+                  "hidden": true
                 }
               }
             }
           },
-          "round": 5
+          "round": 7
         }
       ],
       "done": "That is Camouflage. Pieces that sit still can vanish."

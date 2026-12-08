@@ -81,7 +81,9 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
     // Made dearer on 2026-12-08: a loadout brought before still fits its budget.
-    const lowered: Record<string, number> = { [FF]: 2, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2 };
+    const lowered: Record<string, number> = { [FF]: 2, [MODIFIER_IDS.shellGame]: 3, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2 };
+    expect(legacy[MODIFIER_IDS.shellGame]).toBe(3);
+    expect(cardCost(MODIFIER_IDS.shellGame)).toBe(5);
     expect(legacy['MOD-E009']).toBe(5);
     expect(legacy['MOD-E010']).toBe(4);
     for (const id of built) if (!(id in lowered)) expect(legacy[id]).toBe(cardCost(id));

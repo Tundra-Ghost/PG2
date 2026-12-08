@@ -79,7 +79,7 @@ One move runs these steps, in this order (`gameLoop.ts` `applyMove` then `applyM
 
 | Step | What | Hook |
 |---|---|---|
-| 1 | Turn starts for the side to move. At the end of `beginTurn`, hidden pieces are revealed if they give check, hide a check, or leave the side with no move (`revealIfStuck`). | `onTurnStart` (in `beginTurn`) |
+| 1 | Turn starts for the side to move. At the end of `beginTurn`, hidden pieces are revealed if they give check, hide a check, or leave the side with no move (`revealIfStuck`). Camouflage rules version 2 also reveals its hidden piece here (and after every move) when an enemy piece its owner can see attacks it. | `onTurnStart` (in `beginTurn`) |
 | 2 | If the side still has no valid move: mate (in check) or skip the turn. Two skips in a row is a stalemate draw. | `resolveBlockedTurn` |
 | 3 | Turn ready for input. A card may save the game here (C015). Must be safe to run twice. | `onTurnReady` |
 | 4 | A card may play the turn instead of the player (B001 YOU DIED) | `takeOverTurn` (in `playTakenOverTurns`) |
@@ -253,7 +253,7 @@ UI helpers: `getAbilityOptions(state, square)`, `getAbilityChoices`, `abilityCoo
 ## 2.9 Hidden information
 
 - **Fog.** `engine/visibility.ts` `getVisibleSquares(state, viewer)` combines every fog card's `getVisibleSquares`, then adds `getRevealedSquares`.
-- **Hidden pieces.** `getHiddenPieceIds(state, viewer)`. Kings are never hidden. A hidden piece is revealed when it gives check, uses an ability, is bumped into, or when the side to move would otherwise have no move or see a false check (`revealIfStuck`).
+- **Hidden pieces.** `getHiddenPieceIds(state, viewer)`. Kings are never hidden. A hidden piece is revealed when it gives check, uses an ability, is bumped into, or when the side to move would otherwise have no move or see a false check (`revealIfStuck`). Camouflage rules version 2: an attack by an enemy piece the owner can see also reveals, checked after every move and at turn start; the owner has one hidden piece at most (one per seat in 2v1), picked at the end of the owner's move once it has stood still for 6 of the owner's moves (4 on version 1; longest still, not attacked, not shielding its King; seeded tie break).
 - **Disguises.** Sus, Shell Game and Masquerade show a different piece type to the enemy.
 - **Redaction.** `net/redact.ts` `redactForViewer(state, viewer)` builds what one side may know. The server sends only that. Offline, the Godot client must also draw only the redacted view of the human's side, and bots must think on their own view (`engine/bot.ts` `botView`). Full redaction rules are in [01-architecture.md](01-architecture.md#18-online-protocol).
 
@@ -414,8 +414,8 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-D011 | Footprints | 1 | 0 | owned | postMove | [footprints.ts](../../packages/game-core/src/modifiers/definitions/footprints.ts) | [D011](../modifier-bible.md#mod-d011--footprints) |
 | MOD-D012 | Flashlight | 2 | 0 | owned | revealed, ability | [flashlight.ts](../../packages/game-core/src/modifiers/definitions/flashlight.ts) | [D012](../modifier-bible.md#mod-d012--flashlight) |
 | MOD-D013 | Poker Face | 1 | 0 | owned | none (helpers read by engine or UI) | [poker-face.ts](../../packages/game-core/src/modifiers/definitions/poker-face.ts) | [D013](../modifier-bible.md#mod-d013--poker-face) |
-| MOD-D014 | Shell Game | 3 | 0 | owned | activate, turnStart, postMove, redact | [shell-game.ts](../../packages/game-core/src/modifiers/definitions/shell-game.ts) | [D014](../modifier-bible.md#mod-d014--shell-game) |
-| MOD-D015 | Camouflage | 3 | 0 | owned | activate, postMove, hidden, reveal, redact | [camouflage.ts](../../packages/game-core/src/modifiers/definitions/camouflage.ts) | [D015](../modifier-bible.md#mod-d015--camouflage) |
+| MOD-D014 | Shell Game | 5 | 0 | owned | activate, turnStart, postMove, redact | [shell-game.ts](../../packages/game-core/src/modifiers/definitions/shell-game.ts) | [D014](../modifier-bible.md#mod-d014--shell-game) |
+| MOD-D015 | Camouflage | 3 | 0 | owned | activate, turnStart, postMove, hidden, reveal, redact | [camouflage.ts](../../packages/game-core/src/modifiers/definitions/camouflage.ts) | [D015](../modifier-bible.md#mod-d015--camouflage) |
 | MOD-D016 | Jump Scare | 2 | 1 | shared | turnStart, hidden, reveal | [jump-scare.ts](../../packages/game-core/src/modifiers/definitions/jump-scare.ts) | [D016](../modifier-bible.md#mod-d016--jump-scare) |
 | MOD-D017 | Crystal Ball | 1 | 0 | owned | redact | [crystal-ball.ts](../../packages/game-core/src/modifiers/definitions/crystal-ball.ts) | [D017](../modifier-bible.md#mod-d017--crystal-ball) |
 | MOD-D018 | Tells | 1 | 0 | owned | none (helpers read by engine or UI) | [tells.ts](../../packages/game-core/src/modifiers/definitions/tells.ts) | [D018](../modifier-bible.md#mod-d018--tells) |
