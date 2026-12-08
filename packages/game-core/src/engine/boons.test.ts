@@ -236,6 +236,14 @@ describe('P5 Moving Day', () => {
     expect(legal(offHome, 'd1')).not.toContain('f1');
   });
 
+  it('castles with a rook Hopscotch turned into a Grasshopper under its rules v2, not v1', () => {
+    const state = setup();
+    const rook = state.pieces.get('h1')!;
+    state.pieces.set('h1', { ...rook, type: 'grasshopper' });
+    expect(legal(state, 'e1')).toContain('g1');
+    expect(legal({ ...state, rules: { [MODIFIER_IDS.hopscotch]: 1 } }, 'e1')).not.toContain('g1');
+  });
+
   it('a normal castle with rights intact does not use it', () => {
     let state = setup();
     state.flags.castlingRights.white = { kingSide: true, queenSide: true };

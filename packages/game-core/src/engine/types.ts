@@ -18,7 +18,7 @@ export type PieceType =
   | 'nightrider'   // MOD-E019 Knight Rider
   | 'egg'          // MOD-E016 Hatchery: cannot move, hatches into a pigeon
   | 'cannon'       // MOD-E013 Overseas Hire: rook moves, captures over one screen
-  | 'grasshopper'  // MOD-E012 Hopscotch: hops one piece along queen lines
+  | 'grasshopper'  // MOD-E012 Hopscotch: hops one piece along queen lines; v2 also slides like a rook
   | 'bodyguard'    // MOD-E017 The Bodyguard: steps like a King, swaps with it
   | 'royal_guard'; // future: MOD-E003 Royal Guard
 

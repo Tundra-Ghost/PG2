@@ -19,6 +19,9 @@
 - Camouflage, rules version 2: only one of your pieces is hidden at a time, a piece must stand still for 6 of your moves (was 4), and a hidden piece also shows when an enemy piece you can see attacks it. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King) blends in; a tie is a seeded random pick. Cost stays 3. The full 1v1 sweep read 99%. Older replays keep version 1.
 - Shell Game cost 3 to 5. No rule change. The full 1v1 sweep read 72%.
 - Rechecks (160 games): Camouflage 78% as shipped (6 still moves; 73% with 4; was 99%), Shell Game 72% at cost 5 (was 72% at 3). Both still above 60% against a bot that never looks for hidden pieces; the manager ships both and watches them with real-player data. Numbers: `docs/balance-report.md`, "Phase 1 rechecks".
+**Hopscotch keeps the rook (2026-12-08)**
+- Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). The 1v1 row read 72% at cost 2, so its cost goes 2 to 3 and its tier B to A, like Overseas Hire (59% at cost 3). Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
+- Replays: games played before this change play back under the old rule (rules version 1, `docs/replays.md`).
 
 **Rules fix (2026-12-08)**
 - Bandersnatch Protocol, rules version 2: the mirrored move no longer ticks the 50-move clock a second time. Before, every bot game was drawn by the 50-move rule after about 45 moves in all. It still resets the clock when the echo takes a piece or moves a pawn forward. Older replays keep version 1.
@@ -179,7 +182,7 @@ Every 5 rounds, one random empty tile becomes Infected. A piece standing on an I
 
 - Synergy: It's Dark And I'm Scared. Hidden infected tiles are catastrophic.
 - Conflict: The Floor Is Lava. Infection cannot spread onto Lava.
-- Ruling: rooks, bishops, queens, chancellors and cannons lose reach. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels), Nightriders and Grasshoppers are not slowed. Moving the piece resets its count. The slowed piece shows its reach on its square.
+- Ruling: rooks, bishops, queens, chancellors and cannons lose reach. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels) and Nightriders are not slowed. A Grasshopper is slowed like a Cannon (Hopscotch rules v2; under v1 it was not slowed). Moving the piece resets its count. The slowed piece shows its reach on its square.
 - Ruling: lava burns infection away.
 
 ### MOD-A002 · The Floor Is Lava
@@ -239,7 +242,7 @@ Promotion: once the square ahead of a pawn is storm, that pawn promotes on the l
 ### MOD-A006 · This Is My Swamp
 *Ref: Shrek* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
-The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper) that lands in the Swamp is stuck for 2 of its owner's moves, then leaps out normally (a Nightrider with a single jump). Swamp pieces still give check at full range (Core rule 3).
+The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper) that lands in the Swamp is stuck for 2 of its owner's moves, then leaps out normally (a Nightrider with a single jump). A Grasshopper counts as a leaper only when it hops (Hopscotch rules v2): its rook moves follow the 1-square rule and do not trap it. Swamp pieces still give check at full range (Core rule 3).
 
 *The Swamp is contested. The Swamp is disgusting. The Swamp is strategically essential.*
 
@@ -390,7 +393,7 @@ A statue of Gerald stands on e4. Nothing can land on it or pass through it. A pi
 *They built him a statue. Gerald has been sitting on it since the ribbon was cut.*
 
 - Ruling: the statue cannot be captured. Like any piece, it blocks lines, including lines of check.
-- Ruling: a piece pushes only along a line it moves on: King, Queen and Royal Guard any way, Rook, Chancellor and Cannon straight, Bishop and Archbishop diagonally, a pawn only straight ahead. Knights, Grasshoppers and other leapers cannot push it.
+- Ruling: a piece pushes only along a line it moves on: King, Queen and Royal Guard any way, Rook, Chancellor, Cannon and Grasshopper straight, Bishop and Archbishop diagonally, a pawn only straight ahead. Knights and other leapers cannot push it. (A Grasshopper under Hopscotch rules v1 could not push it.)
 - Ruling: if e4 is taken at the start, the statue stands on d4, e5 or d5 instead.
 - Ruling: the pushing piece stays where it is. The statue cannot be pushed onto a piece, Lava, the storm or off the board.
 - Ruling: a push may not leave your King in check. A piece Gerald (Distracted Piece) is holding, or a frozen or stuck piece, cannot push.
@@ -1434,17 +1437,18 @@ Your knights become Camels. A Camel leaps three squares one way and one square t
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E012 · Hopscotch
-*Ref: Fairy chess Grasshopper* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Fairy chess Grasshopper* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
-One of your rooks becomes a Grasshopper. It moves along any queen line but must hop over exactly one piece and land on the square right behind it, capturing an enemy there. That side loses castling on the Grasshopper side.
+One of your rooks becomes a Grasshopper. It still moves like a rook. It can also hop along any queen line: over exactly one piece, landing on the square right behind it and capturing an enemy there. That side loses castling on the Grasshopper side.
 
-*It needs something to jump over. It is always looking for something to jump over. It is exhausting.*
+*It can walk. It just does not want to. It is always looking for something to jump over.*
 
-- Ruling: with nothing to hop over, a Grasshopper cannot move. It still gives check by hopping.
+- Ruling: it gives check both ways, by a rook line or by a hop.
+- Changed (2026-12-08, manager decision): it keeps its rook moves, and costs 3 (was 2, Tier B). Before, it could only hop and could not move with nothing to hop over. Rules version 2; games played before replay with the hop-only Grasshopper.
 - Built: one random rook becomes the Grasshopper (seeded). That side loses castling on the Grasshopper side. Ghost rooks are never picked.
-- Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm) and cannot push the Statue.
+- Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm). Under rules v1 it could not push the Statue; under v2 it pushes it straight like a rook.
 - Built: a hop that leaves your King in check is illegal (Core rule 2).
-- Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Check and threats still use the real board.
+- Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Its rook moves follow fog like any rook's. Check and threats still use the real board.
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E013 · Overseas Hire
@@ -1714,7 +1718,7 @@ Values the game uses today. "Built" cards match the build.
 | E009 | Slay Queen | E | S | 5 | 0 | Owner | Built |
 | E010 | Holy Knight | E | A | 4 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
-| E012 | Hopscotch | E | B | 2 | 0 | Owner | Built |
+| E012 | Hopscotch | E | A | 3 | 0 | Owner | Built |
 | E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |
 | E014 | Crab Rave | E | A | 3 | 0 | Owner | Built |
 | E015 | Stonks | E | B | 3 | 0 | Owner | Built |
