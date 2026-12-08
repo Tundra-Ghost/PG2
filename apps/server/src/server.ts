@@ -19,6 +19,7 @@ import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createPushStore, PUSH_RECHECK_MS, registerPushRoutes, TurnNotifier, webPushSender, type PushSender, type VapidKeys } from './push';
 import { createAchievementFeed, registerAchievementFeedRoutes, type FeedPoster } from './achievementFeed';
 import { createSkinStore, registerSkinRoutes } from './skins';
+import { modifierOfTheWeek, weekBounds, weekNumber } from '@pigeon-chess/game-core';
 import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchQuirks, matchStyles, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { createStoryRunStore, registerStoryRunRoutes, type StoryProgress, towersMadnessFloor } from './storyRuns';
@@ -343,6 +344,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   if (!options.accounts) registerPushRoutes(app, null, null, null);
   const build = options.build ?? readBuildInfo();
   app.get('/api/version', async () => versionInfo(build));
+  // Modifier of the Week: the server's clock decides the week, so every player sees the same card.
+  app.get('/api/modifier-of-the-week', async (_request, reply) => {
+    const now = Date.now();
+    const week = weekNumber(now);
+    // No cache: the reply carries the server's time, which clients use to agree on the week.
+    reply.header('Cache-Control', 'no-store');
+    return { week, card: modifierOfTheWeek(now), ends: weekBounds(week).end, now: new Date(now).toISOString() };
+  });
   // Dev server only (devTools.ts): end an abandoned online game now, e.g. /api/dev/expire-room?code=ABCDE.
   // The route does not exist at all on the live server.
   if (options.devTools === true) {

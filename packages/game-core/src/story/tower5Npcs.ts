@@ -112,7 +112,7 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:geraldine', name: 'Geraldine', who: "Gerald's mother. Same expression. Has opinions about Viktor's posture.", bot: 'pigeon', depth: 2, slip: 0.1,
-    cards: [MODIFIER_IDS.hatofulGambit, MODIFIER_IDS.gerald, MODIFIER_IDS.monumentToGerald], gimmick: 'A pigeon hops onto your pieces, another sits on one, and a statue of Gerald stands in the way.',
+    cards: [MODIFIER_IDS.hatofulGambit, MODIFIER_IDS.gerald, MODIFIER_IDS.monumentToGerald], quirk: 'quirk:hatoful_lone_bird', quirkRules: 2, gimmick: 'A pigeon hops onto your pieces, another sits on one, and a statue of Gerald stands in the way.',
     intro: [
       line('geraldine.1', null, "A large pigeon with Gerald's exact expression. She looks at Viktor's posture."),
       coo('geraldine.2', 'Geraldine', 'Coo.', 'Shoulders back, dear.'),

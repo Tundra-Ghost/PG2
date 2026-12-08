@@ -1,4 +1,5 @@
 import type { GameFacts } from '../achievements/facts';
+import { modifierOfTheWeek, WEEKLY_MASTERY_BONUS } from './weekly';
 
 /**
  * Mastery (docs/progression.md section 1.1, owner decision 2): a level per card,
@@ -154,10 +155,14 @@ export function applyMasteryGame(save: MasterySave, facts: GameFacts, now = new 
   const cards = { ...save.cards };
   const gained: Record<string, number> = {};
   const levelUps: Record<string, number> = {};
+  // Modifier of the Week: a win with the featured card earns it 25% more (rounded), within the day's cap.
+  const featured = facts.result === 'win' ? modifierOfTheWeek(now) : null;
   for (const id of new Set(facts.drafted)) {
     const entry = cards[id] ?? { xp: 0, day, dayXp: 0 };
     const dayXp = entry.day === day ? entry.dayXp : 0;
-    const xp = Math.min(cardGameXp(facts.cardUse?.[id], facts.result === 'win', isPassiveCard(id)), MASTERY_XP.perDay - dayXp);
+    const base = cardGameXp(facts.cardUse?.[id], facts.result === 'win', isPassiveCard(id));
+    const earned = id === featured ? Math.round(base * WEEKLY_MASTERY_BONUS) : base;
+    const xp = Math.min(earned, MASTERY_XP.perDay - dayXp);
     if (xp <= 0) continue;
     cards[id] = { xp: entry.xp + xp, day, dayXp: dayXp + xp };
     gained[id] = xp;

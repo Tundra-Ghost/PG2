@@ -13,7 +13,7 @@ import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
 import { completeRules, isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
-import { isNpcLoadoutRules, isOfferRules, newSession, NPC_QUIRK_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
+import { isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, npcForRun, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
@@ -187,7 +187,7 @@ export function storyMatchSetup(session: RunSession, record: StorySetupRecord): 
     ...(run.napkins ? { napkins: true } : {}),
     // A named opponent's fixed Quirk, only on runs started with npcQuirks (older runs replay as played).
     // Not at an Elite: its House Rule is the one extra the enemy brings there.
-    ...(npc.quirk && record.npcQuirks === NPC_QUIRK_RULES && !p.node.elite ? { opponentRelics: [npc.quirk] } : {}),
+    ...(npc.quirk && record.npcQuirks !== undefined && record.npcQuirks >= (npc.quirkRules ?? 1) && !p.node.elite ? { opponentRelics: [npc.quirk] } : {}),
     houseRules,
     boons: matchBoons(run, boss),
     input: {
@@ -415,7 +415,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (!poolsFit(record)) return fail('The run has a bad shop list.', 0);
   if (record.offerRules !== undefined && !isOfferRules(record.offerRules)) return fail('The run has unknown offer rules.', 0);
   if (record.mapRules !== undefined && record.mapRules !== LONG_MAP_RULES) return fail('The run has unknown map rules.', 0);
-  if (record.npcQuirks !== undefined && record.npcQuirks !== NPC_QUIRK_RULES) return fail('The run has unknown opponent Quirk rules.', 0);
+  if (record.npcQuirks !== undefined && !isNpcQuirkRules(record.npcQuirks)) return fail('The run has unknown opponent Quirk rules.', 0);
   if (record.npcLoadouts !== undefined && !isNpcLoadoutRules(record.npcLoadouts)) return fail('The run has unknown opponent loadouts.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);

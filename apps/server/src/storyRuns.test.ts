@@ -177,6 +177,15 @@ describe('server-checked Story runs', () => {
     expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
     const old = await startRun(token, false);
     expect(old.npcQuirks).toBeUndefined();
+    // Today's client asks for 2 (Mortimer and Geraldine too) and gets 2; an unknown value gets none.
+    const today = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcQuirks: 2 } })).body.record as RunRecord;
+    expect(today.npcQuirks).toBe(2);
+    const todayRun = simulateStoryRun(today);
+    expect((await sync(token, today.id, todayRun.record.actions)).body.ok).toBe(true);
+    for (const bad of [3, '2', true]) {
+      const odd = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcQuirks: bad } })).body.record as RunRecord;
+      expect(odd.npcQuirks, String(bad)).toBeUndefined();
+    }
   }, 120_000);
 
   it('named opponents bring the 8 Dec 2026 loadouts only on runs a client asked for (npcLoadouts 1)', async () => {
