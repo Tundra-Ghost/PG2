@@ -24,7 +24,12 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * -2, Rubber Banding -2 to -3) are not listed: today's lower cost already fits
  * every old loadout, and curses never appear in cost-matched offers or at a
  * Roost price below 1. The Phase 2 cards made cheaper (Overseas Hire 3 to 1,
- * Hatoful Gambit 5 to 4) are not listed for the same reason.
+ * Hatoful Gambit 5 to 4) are not listed either: a record without costs plays
+ * them at today's lower cost, so no old loadout breaks its budget. Unlike
+ * curses they do appear in Roost prices and cost-matched offers (Trade-In,
+ * Seed Swap), so this is a known risk, like Freaky Friday's: an old run that
+ * bought, was offered or traded either card before the change can replay with
+ * a different price or offer. Budgets never break.
  */
 const LEGACY_COSTS: Readonly<Record<string, number>> = {
   'MOD-C012': 2, // Freaky Friday 2 to 3

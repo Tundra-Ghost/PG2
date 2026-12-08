@@ -109,6 +109,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T08:35:00Z',
     what: 'The rook move lands only on an empty square: it can no longer capture.',
   },
+  {
+    card: MODIFIER_IDS.chancellor,
+    version: 2,
+    since: '2026-12-08T10:43:00Z',
+    what: 'The Chancellor\'s knight move lands only on an empty square: it never captures or gives check, and under fog it jumps only to squares it can see. Its rook moves capture as before.',
+  },
+  {
+    card: MODIFIER_IDS.bulletTime,
+    version: 2,
+    since: '2026-12-08T10:43:00Z',
+    what: '1 use a game (was 2). The Slow Motion Trinket still adds one.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

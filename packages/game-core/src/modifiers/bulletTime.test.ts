@@ -11,6 +11,7 @@ import { getValidOptions } from '../draft/rules';
 import { modifierRegistry } from './registry';
 import { clearDoubleJump, grantDoubleJump } from '../story/boss/oneShot';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { startReplayState } from '../replay/replay';
 
 const ID = MODIFIER_IDS.bulletTime;
 
@@ -34,30 +35,62 @@ describe('MOD-C016 Bullet Time', () => {
     expect(bulletTimeUsesLeft(state, 'white')).toBe(BULLET_TIME_USES - 1);
   });
 
-  it('each side has 2 uses a game, shared by its knights', () => {
-    expect(BULLET_TIME_USES).toBe(2);
+  it('each side has 1 use a game, shared by its knights (rules version 2)', () => {
+    expect(BULLET_TIME_USES).toBe(1);
     let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('knight', 'white', 'g1'),
       makePiece('knight', 'black', 'b8')], [{ id: ID, sourceColor: 'black' }]);
     const opt = (s: GameState, sq: string) => getAbilityOptions(s, sq as never).find(o => o.modifierId === ID);
-    expect(opt(state, 'b1')?.status).toBe('2 left');
+    expect(opt(state, 'b1')?.status).toBe('1 left');
     state = chessEngine.applyMove(state, bt('b1', 'e4'));
-    // Black's use does not spend White's.
-    state = chessEngine.applyMove(state, move('b8', 'e5', 'black', { ability: ID }));
+    // White's use does not spend Black's.
     expect(bulletTimeUsesLeft(state, 'black')).toBe(1);
-    expect(bulletTimeUsesLeft(state, 'white')).toBe(1);
-    // The same knight may go again right away: there is no cooldown.
-    expect(opt(state, 'e4')?.status).toBe('1 left');
-    expect(targets(state, 'e4').length).toBeGreaterThan(0);
-    // The other knight spends the last use.
-    state = chessEngine.applyMove(state, bt('g1', 'f5'));
-    state = chessEngine.applyMove(state, move('h8', 'h7', 'black'));
+    state = chessEngine.applyMove(state, move('b8', 'e5', 'black', { ability: ID }));
+    expect(bulletTimeUsesLeft(state, 'black')).toBe(0);
     expect(bulletTimeUsesLeft(state, 'white')).toBe(0);
+    // The use is shared: neither knight has a second one.
     expect(opt(state, 'e4')?.status).toBe('used up');
     expect(targets(state, 'e4')).toEqual([]);
-    expect(targets(state, 'f5')).toEqual([]);
-    expect(chessEngine.validateMove(state, bt('e4', 'g3')).valid).toBe(false);
+    expect(targets(state, 'g1')).toEqual([]);
+    expect(chessEngine.validateMove(state, bt('g1', 'g5')).valid).toBe(false);
     // Plain knight moves still work.
     expect(chessEngine.validateMove(state, move('e4', 'g3', 'white')).valid).toBe(true);
+  });
+
+  it('rules version 1 games keep 2 uses a game', () => {
+    let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('knight', 'white', 'g1')]);
+    state.rules = { [ID]: 1 };
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(2);
+    state = chessEngine.applyMove(state, bt('b1', 'e4'));
+    state = chessEngine.applyMove(state, move('h8', 'h7', 'black'));
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(1);
+    expect(chessEngine.validateMove(state, bt('g1', 'g5')).valid).toBe(true);
+    state = chessEngine.applyMove(state, bt('g1', 'g5'));
+    state = chessEngine.applyMove(state, move('h7', 'h8', 'black'));
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(0);
+  });
+
+  it('a replay recorded under rules version 1 plays a second use; today\'s rules refuse it', () => {
+    const old = startReplayState('g', 1, [ID], [], {}, undefined, { [ID]: 1 });
+    const now = startReplayState('g', 1, [ID], [], {});
+    const play = (state: GameState) => {
+      for (const m of [bt('b1', 'e4'), move('a7', 'a6', 'black'), bt('g1', 'g5'), move('a6', 'a5', 'black')]) {
+        if (!chessEngine.validateMove(state, m).valid) return false;
+        state = chessEngine.applyMove(state, m);
+      }
+      return true;
+    };
+    expect(play(old)).toBe(true);
+    expect(play(now)).toBe(false);
+  });
+
+  it('King safety: with its one use spent, a side in check still has its plain moves', () => {
+    let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'black', 'g7')]);
+    state = chessEngine.applyMove(state, bt('b1', 'e4'));
+    state = chessEngine.applyMove(state, move('g7', 'a7', 'black'));
+    expect(chessEngine.isInCheck(state, 'white')).toBe(true);
+    expect(targets(state, 'e4')).toEqual([]);
+    expect(chessEngine.validateMove(state, move('a1', 'b2', 'white')).valid).toBe(true);
+    expect(state.status).toBe('active');
   });
 
   it('the second jump can capture; the first cannot', () => {
@@ -110,7 +143,7 @@ describe('MOD-C016 Bullet Time', () => {
     expect(getAbilityOptions(state, 'g4').find(o => o.modifierId === ID)?.cooldownLeft).toBeGreaterThan(0);
     expect(bulletTimeUsesLeft(state, 'black')).toBe(Infinity);
     state = clearDoubleJump(state);
-    // The grant spent nothing, and the drafted card's 2 uses are untouched.
+    // The grant spent nothing, and the drafted card's use is untouched.
     expect(bulletTimeUsesLeft(state, 'black')).toBe(BULLET_TIME_USES);
     expect(bulletTimeUsesLeft(state, 'white')).toBe(BULLET_TIME_USES);
   });

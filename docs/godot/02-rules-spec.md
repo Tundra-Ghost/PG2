@@ -38,6 +38,10 @@ This doc tells you how to rebuild the rules in GDScript. It covers plain chess, 
 
 Piece types: the six standard ones plus `pigeon` (E001), `chancellor` (E004), `archbishop` (E010), `elephant` (E020), `camel` (E011), `nightrider` (E019), `egg` (E016), `cannon` (E013), `grasshopper` (E012), `bodyguard` (E017), `royal_guard` (E003). Move patterns are in `engine/moveGenerator.ts`.
 
+Quiet knight jumps (`hasQuietJump`): the Amazon (E009), the Archbishop (E010) and the Chancellor (E004), each from its card's rules version 2, jump like a knight only to an empty square. The jump never captures, never gives check and attacks nothing (so it does not stop castling through that square), and under fog it lands only on a square the mover can see. Their other moves capture as usual. Rules version 1 games keep the capturing jump.
+
+Bullet Time (C016) counts uses per side: 1 a game from rules version 2 (2 on version 1), plus the Slow Motion Trinket's one. A Story boss grant (Second Hand) has no limit.
+
 `Move` has `from`, `to`, `playerColor`, and optional `promotion`, `isCastle`, `isEnPassant`, `ability` (card id), `extraTurn` (C007), `dropType` (E008), `timedOut` (B009), `revive` (2v1), `spoiler` (D019).
 
 **Piece ids are random UUIDs** (`ChessEngine.ts` `makePiece`). Do not compare ids across engines. Vectors compare by square, type and colour.
@@ -437,7 +441,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-E009 | Slay Queen | 6 | 0 | owned | activate | [slay-queen.ts](../../packages/game-core/src/modifiers/definitions/slay-queen.ts) | [E009](../modifier-bible.md#mod-e009--slay-queen) |
 | MOD-E010 | Holy Knight | 5 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
 | MOD-E011 | Lawrence Of Arabia | 1 | 0 | owned | activate | [lawrence-of-arabia.ts](../../packages/game-core/src/modifiers/definitions/lawrence-of-arabia.ts) | [E011](../modifier-bible.md#mod-e011--lawrence-of-arabia) |
-| MOD-E012 | Hopscotch | 2 | 0 | owned | activate | [hopscotch.ts](../../packages/game-core/src/modifiers/definitions/hopscotch.ts) | [E012](../modifier-bible.md#mod-e012--hopscotch) |
+| MOD-E012 | Hopscotch | 3 | 0 | owned | activate | [hopscotch.ts](../../packages/game-core/src/modifiers/definitions/hopscotch.ts) | [E012](../modifier-bible.md#mod-e012--hopscotch) |
 | MOD-E013 | Overseas Hire | 1 | 0 | owned | activate | [overseas-hire.ts](../../packages/game-core/src/modifiers/definitions/overseas-hire.ts) | [E013](../modifier-bible.md#mod-e013--overseas-hire) |
 | MOD-E014 | Crab Rave | 3 | 0 | owned | none (helpers read by engine or UI) | [crab-rave.ts](../../packages/game-core/src/modifiers/definitions/crab-rave.ts) | [E014](../modifier-bible.md#mod-e014--crab-rave) |
 | MOD-E015 | Stonks | 3 | 0 | owned | activate | [stonks.ts](../../packages/game-core/src/modifiers/definitions/stonks.ts) | [E015](../modifier-bible.md#mod-e015--stonks) |

@@ -44,7 +44,7 @@ Only these cards are offered in Tower 1 (plus Madness 51+ extras, see README sec
 |---|---|
 | A Board | Monument To Gerald (1), The Birds (2), Vent Tiles (2), Winter Is Coming (2), This Is My Swamp (2) |
 | B Cursed | Bless You (-1, curse 1), Conscientious Objector (-1, curse 1), Distracted Piece (-2, curse 2, events only) |
-| C Abilities | Retaliatory Swipe (3), I've Been Waiting For This (2), Wonderbread (3), Freaky Friday (2), Did I Do That? (3) |
+| C Abilities | Retaliatory Swipe (3), I've Been Waiting For This (2), Wonderbread (3), Freaky Friday (3), Did I Do That? (3) |
 | E Armies | Lawrence Of Arabia (1), Twin Telepathy (2), Hopscotch (3), Crab Rave (3), Hatchery (4, Roost and events only) |
 | D Fog | None |
 
