@@ -1,3 +1,4 @@
+import { dev2v1Outcome } from './online/dev2v1';
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -145,6 +146,8 @@ const BASE = appBase(window.location.pathname);
 const OPENED_ON = screenFromPath(window.location.pathname, BASE);
 /** The 2v1 room a shared link opens (#256), e.g. /play/two-v-one?team=ABCDE */
 const OPENED_TEAM_ROOM = OPENED_ON === 'team' ? new URLSearchParams(window.location.search).get('team') : null;
+/** Dev builds only: ?dev2v1=win or lose ends the 2v1 game once it runs (online/dev2v1.ts). Always null in production. */
+const OPENED_DEV_2V1 = dev2v1Outcome(window.location.search, import.meta.env.DEV);
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
 /** The online game a turn alert opens, e.g. /play/online?room=ABCDE */
 const OPENED_ROOM = OPENED_ON === 'online' ? roomFromAlertUrl(`online${window.location.search}`) : null;
@@ -2626,6 +2629,7 @@ export default function App() {
           <TeamMatch
             settings={settings}
             joinRoomId={pendingTeamRoom}
+            devOutcome={OPENED_DEV_2V1}
             onJoined={clearPendingTeamRoom}
             onBack={() => setScreen('online')}
             onSettings={goToSettings}

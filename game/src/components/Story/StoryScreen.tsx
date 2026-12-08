@@ -1,3 +1,4 @@
+import { opponentCardsLine } from './opponentCardsLine';
 import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
 import { isDirection, replyLines } from '../../story/replyLines';
@@ -860,7 +861,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               </p>
             )}
             <p className={styles.meta}>
-              {npc.short ?? npc.name} brings: {setup.mirror ? `a copy of your owner cards (${visibleCards.map(cardName).join(', ') || 'none yet'})` : visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
+              {setup.mirror
+                ? `${npc.short ?? npc.name} ${npc.plural ? 'bring' : 'brings'}: a copy of your owner cards (${visibleCards.map(cardName).join(', ') || 'none yet'}).`
+                : opponentCardsLine(npc.short ?? npc.name, npc.plural === true, visibleCards, cardName)}{' '}{npc.gimmick}
             </p>
             {setup.houseRules.length > 0 && (
               <div className={styles.houseRules} aria-label="Enemy House Rules">

@@ -506,13 +506,24 @@
     max-width: calc(var(--land-board, calc(100dvh - 60px)) - var(--land-extra));
   }
 
-  /* The 2v1 board (12 files) keeps its own width and shape; its screen scrolls. */
+  /* Wide boards (2v1's 12 files, Story's 9 and 10) keep their own shape. The squares get a
+     set width (#828): the frame sizes to them, so "100% of the frame" would collapse.
+     The squares' height is the same budget as a square frame (--land-board, less the rows
+     under the board) less the frame's edges: two 18px label rows and two 3px borders. */
   .wide.frame {
     width: auto;
     max-width: none;
   }
 
-  .withLegend { --land-legend: 1.9rem; }
+  .wide .board {
+    width: min(
+      calc(100vw - 72px),
+      calc((var(--land-board, calc(100dvh - 60px)) - var(--land-extra) - 42px) * var(--board-files) / var(--board-ranks))
+    );
+  }
+
+  /* One row. The 2v1 screen wraps its legend and passes the real height (#828). */
+  .withLegend { --land-legend: var(--legend-height, 1.9rem); }
   .withAbilities { --land-abilities: 2.4rem; }
 
   /* One line each, scrolling sideways, so their height is known. */

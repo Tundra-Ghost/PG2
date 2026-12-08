@@ -7,7 +7,7 @@ import MirrorMap from './MirrorMap';
 import MurmurationMap from './MurmurationMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
-import { captionName, maskCaption, overgrownCaption } from './mapCaption';
+import { captionName, maskCaption, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './TowerMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -142,7 +142,7 @@ function ClassicMap({ session, showCards, scoutedFloor, opponentOf, cardName, on
                     node.masked ? 'Masked: pays 15 more Feathers' : null,
                     node.overgrown ? `Overgrown: + ${overgrownCardOf?.(node) ? cardName(overgrownCardOf(node)!) : '1 board card'}` : null,
                     here ? 'You are here' : null,
-                    npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' ? `Cards: ${npc.cards.map(cardName).join(', ')}` : null,
+                    npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' ? `Cards: ${npcCardNames(npc.cards, cardName)}` : null,
                   ].filter(Boolean).join('. ')}
                   onClick={() => onGo(node.id)}
                 >
@@ -166,7 +166,7 @@ function ClassicMap({ session, showCards, scoutedFloor, opponentOf, cardName, on
                       <span aria-hidden="true">❦</span> Overgrown {overgrownCaption(overgrownCardOf?.(node) ? cardName(overgrownCardOf(node)!) : null)}
                     </span>
                   )}
-                  {npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
+                  {npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' && <span className={styles.nodeSub}>{npcCardNames(npc.cards, cardName)}</span>}
                   {(showCards || Boolean(scoutedFloor?.(node.floor))) && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS[session.run.tower] ?? ''}</span>}
                 </button>
               );
@@ -338,7 +338,7 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
                   const npc = opponentOf(node);
                   const name = nodeName(node, opponentOf(node));
                   const who = npc && node.type !== 'boss' ? npc.name : null;
-                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (node.type === 'boss' ? BOSS_CARDS[session.run.tower] ?? '' : npc ? npc.cards.map(cardName).join(', ') : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (node.type === 'boss' ? BOSS_CARDS[session.run.tower] ?? '' : npc ? npcCardNames(npc.cards, cardName) : null) : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${node.floor}`, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');

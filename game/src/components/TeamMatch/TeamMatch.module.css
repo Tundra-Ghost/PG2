@@ -101,6 +101,25 @@
   max-width: 900px;
 }
 
+/* Landscape phones (#828): the whole board is narrower than the screen, so center it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .boardWrap:not(.zoomed) {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* The match screen keeps the legend on one scrolling line so its height is known.
+     This screen scrolls, so the legend wraps inside the frame instead and stays readable. */
+  .boardWrap :global([data-board-legend]) {
+    height: auto;
+    min-height: calc(1.2rem + 0.7rem);
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+    white-space: normal;
+  }
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -271,6 +290,12 @@
 .zoomed .zoomInner :global(.pc-board) {
   width: 100%;
   max-width: none;
+}
+
+/* ...and its squares fill the frame, also where landscape phones give them a set width (#828). */
+.zoomed .zoomInner :global(.pc-board [data-board-grid]) {
+  flex: 1 1 0;
+  width: auto;
 }
 
 /* Your half: the right third of the wide board (50% of the screen). */

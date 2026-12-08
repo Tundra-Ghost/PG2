@@ -5,7 +5,7 @@
   "description": "Fastify + Socket.IO game server. All move validation runs here (TDD P0-03).",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsx watch src/main.ts --dev-tools",
     "start": "tsx src/main.ts",
     "feedback": "tsx src/feedback-cli.ts",
     "typecheck": "tsc --noEmit",

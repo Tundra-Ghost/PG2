@@ -3,7 +3,7 @@ import type { MapNode } from '@pigeon-chess/game-core';
 import { FlockBird, PigeonNode, SittingBird, Spire, TwelvePerches } from './MurmurationArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { flockDrift, sanctumFloor, sanctumShortFloor, wobbleSeed, wobblyPath, type Point } from './towerMapTheme';
-import { captionName, maskCaption, overgrownCaption } from './mapCaption';
+import { captionName, maskCaption, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './MurmurationMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -189,7 +189,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                   const overgrownShort = node.overgrown ? overgrownCaption(extra ? cardName(extra) : null) : null;
                   const maskShort = node.masked ? maskCaption(hidden) : null;
                   const overgrown = overgrownGain ? `Overgrown: ${overgrownGain}` : null;
-                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc && !boss ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc && !boss ? npcCardNames(npc.cards, cardName) : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, overgrown, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)

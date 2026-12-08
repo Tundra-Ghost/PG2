@@ -81,6 +81,8 @@ export interface ServerOptions {
   pushSender?: PushSender;
   /** How long to wait before checking again on a player who was still connected. Tests shorten it. */
   pushRecheckMs?: number;
+  /** Dev-only tools (devTools.ts), e.g. ending a 2v1 game to check the win splash. Off unless set. */
+  devTools?: boolean;
 }
 
 export interface GameServer {
@@ -117,6 +119,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const rooms = new RoomManager(options.store);
   /** 2v1 rooms (#256): two friends against the server's bot. */
   const teamRooms = new TeamRoomManager(options.teamStore);
+  teamRooms.devTools = options.devTools === true;
   teamRooms.onChange = roomId => broadcastTeam(roomId);
   // 1v1 and 2v1 codes never clash, so the Online code box can tell them apart.
   rooms.codeTaken = id => teamRooms.get(id) !== undefined;
@@ -518,6 +521,15 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const ack = safeAck<ActionAck>(rawAck);
       if (!teamSeat) return ack({ ok: false, reason: 'Join a 2v1 room first.' });
       const res = teamRooms.resign(teamSeat.roomId, teamSeat.seat);
+      ack(res);
+      if (res.ok) broadcastTeam(teamSeat.roomId);
+    });
+
+    // Dev only (devTools.ts): end this 2v1 game as a friends win or a bot win. Refused unless dev tools are on.
+    socket.on('team:dev_end', (req, rawAck) => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!teamSeat) return ack({ ok: false, reason: 'Join a 2v1 room first.' });
+      const res = teamRooms.devEnd(teamSeat.roomId, req?.outcome);
       ack(res);
       if (res.ok) broadcastTeam(teamSeat.roomId);
     });

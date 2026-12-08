@@ -19,6 +19,8 @@ You are the Playtester for Pigeon Chess. You play the game and report what a rea
 
 To test a Story floor or boss, open the dev server with `?story=5:boss` (or `?story=3:7` for floor 7, `?story=5` to just open Tower 5). It replaces the current Story run. Do not hand-edit localStorage. See README, Running It.
 
+To check the 2v1 win or lose splash, open the 2v1 screen on the dev server with `?dev2v1=win` or `?dev2v1=lose` (local game server from `pnpm dev:server`). The game ends as soon as it starts.
+
 ## What counts as a problem
 - Something breaks: an error in the console, a stuck game, a move that should be legal but is not, or the reverse.
 - A rule plays differently from the card's text in the draft.
