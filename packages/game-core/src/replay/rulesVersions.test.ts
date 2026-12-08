@@ -18,7 +18,8 @@ import {
   rulesOlderThanAt,
 } from '../engine/rulesVersions';
 import { REPLAY_VERSION, isMatchRecord, type MatchRecord, type ReplayAction } from './record';
-import { applyReplayAction, replayFrames, replayRecord, startReplayState } from './replay';
+import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, startReplayState } from './replay';
+import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
@@ -126,5 +127,24 @@ describe('card rules versions (docs/replays.md)', () => {
     expect(replayStoryMatch(setup, { cards: [YOU_DIED], actions })).toBeNull();
     // A version the server does not know is refused.
     expect(readProof({ cards: [YOU_DIED], rules: { [YOU_DIED]: 9 }, actions })).toBeNull();
+  });
+});
+
+describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
+  const BANDER = MODIFIER_IDS.bandersnatch;
+  const knightOut: ReplayAction = { t: 'move', move: move('b1', 'c3', 'white') };
+
+  it('a record whose rules map predates the change replays Bandersnatch under version 1', () => {
+    const old = { ...record([], BEFORE, { [YOU_DIED]: 2 }), modifiers: { white: [BANDER, YOU_DIED], black: [] } };
+    expect(recordRuleCandidates(old)).toEqual([{ [BANDER]: 1, [YOU_DIED]: 2 }]);
+    const state = startReplayState('g', 77, [BANDER], [], {}, undefined, { [YOU_DIED]: 2 });
+    expect(rulesVersion(state, BANDER)).toBe(1);
+    expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(2);
+  });
+
+  it('a game recorded on today\'s rules ticks once for a move and its echo', () => {
+    const state = startReplayState('g', 77, [BANDER], [], {}, undefined, currentRules([BANDER]));
+    expect(rulesVersion(state, BANDER)).toBe(2);
+    expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(1);
   });
 });
