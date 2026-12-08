@@ -18,7 +18,20 @@ export type YeetLook = 'windup' | 'barge';
 export type CloakLook = 'shimmer' | 'smoke';
 export type PigeonLook = 'rock' | 'wood';
 
+/** Mastery 5 gold variants (modifier-upgrades.md section 1): which Styles get the gold accent. */
+export interface GoldLooks {
+  lava?: true;
+  mines?: true;
+  /** By the side that owns YEET. */
+  yeet?: Partial<Record<Color, true>>;
+  cloak?: true;
+  /** By the side that owns Hatoful Gambit. */
+  pigeons?: Partial<Record<Color, true>>;
+}
+
 export interface CardLooks {
+  /** Mastery 5: the gold accent on top of a Style. Only ever set where that Style is set. */
+  gold?: GoldLooks;
   lava?: LavaLook;
   mines?: MinesLook;
   /** By the side that owns YEET. */
@@ -31,6 +44,12 @@ export interface CardLooks {
 
 /** Each side's Style per card, as the match panel gets them. */
 export type CardStyles = Partial<Record<Color, Record<string, string>>>;
+
+/** Each side's Mastery level per card, as the match panel gets them. */
+export type CardMastery = Partial<Record<Color, Record<string, number>>>;
+
+/** The Mastery level where a card's Style turns gold (with the gold frame and title). */
+export const GOLD_MASTERY = 5;
 
 const LOOK_OF: Record<string, string> = {
   'style:lava_magma': 'magma',
@@ -52,14 +71,17 @@ function lookFor<T extends string>(styles: CardStyles, color: Color, cardId: str
   return id ? (LOOK_OF[id] as T | undefined) : undefined;
 }
 
+function isGold(mastery: CardMastery | undefined, color: Color, cardId: string): boolean {
+  return (mastery?.[color]?.[cardId] ?? 0) >= GOLD_MASTERY;
+}
+
 /** The drafter of a card in play: its source side, or the first side with a Style for it when the card has no single owner. */
-function drafterLook<T extends string>(state: GameState, styles: CardStyles, cardId: string): T | undefined {
+function drafterLook<T extends string>(state: GameState, styles: CardStyles, cardId: string): { look: T; color: Color } | undefined {
   const mod = state.activeModifiers.find(m => m.id === cardId);
   if (!mod) return undefined;
-  if (mod.sourceColor) return lookFor<T>(styles, mod.sourceColor, cardId);
-  for (const color of COLORS) {
+  for (const color of mod.sourceColor ? [mod.sourceColor] : COLORS) {
     const look = lookFor<T>(styles, color, cardId);
-    if (look) return look;
+    if (look) return { look, color };
   }
   return undefined;
 }
@@ -76,25 +98,51 @@ function ownerLooks<T extends string>(state: GameState, styles: CardStyles, card
   return Object.keys(out).length ? out : undefined;
 }
 
+/** The sides among `looks` whose card is at Mastery 5. */
+function goldSides(looks: Partial<Record<Color, string>>, mastery: CardMastery | undefined, cardId: string): Partial<Record<Color, true>> | undefined {
+  const out: Partial<Record<Color, true>> = {};
+  for (const color of COLORS) if (looks[color] && isGold(mastery, color, cardId)) out[color] = true;
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
  * The Styles to draw on this board. `viewer` is the side looking at it; with
  * no viewer (a shared screen) no cloak Style is drawn, as no cloak is shown.
  */
-export function cardLooks(state: GameState, styles: CardStyles | undefined, viewer: Color | null): CardLooks {
+export function cardLooks(state: GameState, styles: CardStyles | undefined, viewer: Color | null, mastery?: CardMastery): CardLooks {
   if (!styles) return {};
   const looks: CardLooks = {};
+  const gold: GoldLooks = {};
   const lava = drafterLook<LavaLook>(state, styles, MODIFIER_IDS.floorIsLava);
-  if (lava) looks.lava = lava;
+  if (lava) {
+    looks.lava = lava.look;
+    if (isGold(mastery, lava.color, MODIFIER_IDS.floorIsLava)) gold.lava = true;
+  }
   const mines = drafterLook<MinesLook>(state, styles, MODIFIER_IDS.minesweeper);
-  if (mines) looks.mines = mines;
+  if (mines) {
+    looks.mines = mines.look;
+    if (isGold(mastery, mines.color, MODIFIER_IDS.minesweeper)) gold.mines = true;
+  }
   const yeet = ownerLooks<YeetLook>(state, styles, MODIFIER_IDS.yeet);
-  if (yeet) looks.yeet = yeet;
+  if (yeet) {
+    looks.yeet = yeet;
+    const sides = goldSides(yeet, mastery, MODIFIER_IDS.yeet);
+    if (sides) gold.yeet = sides;
+  }
   const pigeons = ownerLooks<PigeonLook>(state, styles, MODIFIER_IDS.hatofulGambit);
-  if (pigeons) looks.pigeons = pigeons;
+  if (pigeons) {
+    looks.pigeons = pigeons;
+    const sides = goldSides(pigeons, mastery, MODIFIER_IDS.hatofulGambit);
+    if (sides) gold.pigeons = sides;
+  }
   if (viewer && state.activeModifiers.some(m => m.id === MODIFIER_IDS.invisibilityCloak && (m.sourceColor == null || m.sourceColor === viewer))) {
     const cloak = lookFor<CloakLook>(styles, viewer, MODIFIER_IDS.invisibilityCloak);
-    if (cloak) looks.cloak = cloak;
+    if (cloak) {
+      looks.cloak = cloak;
+      if (isGold(mastery, viewer, MODIFIER_IDS.invisibilityCloak)) gold.cloak = true;
+    }
   }
+  if (Object.keys(gold).length) looks.gold = gold;
   return looks;
 }
 
@@ -153,3 +201,11 @@ export const PIGEON_LOOKS: Record<PigeonLook, { ring: string; edge: string }> = 
   rock: { ring: '#cbd5e1', edge: '#1e293b' },
   wood: { ring: '#f9a8d4', edge: '#500724' },
 };
+
+/**
+ * Mastery 5 gold: an accent added on top of a Style (a rim, a star, a perch, a tag),
+ * never a change to the Style's own colours, glyph or shape. Gold alone is only about
+ * 1.4:1 on light squares, so it always sits on the dark edge: edge on squares is 5:1
+ * or more, gold on the edge 8.6:1. Not plain yellow rings: that is the no-Style hop ring.
+ */
+export const GOLD_LOOK = { gold: '#f2c230', edge: '#3b2604' } as const;
