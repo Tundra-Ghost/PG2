@@ -1008,7 +1008,20 @@ Run with `HOUSE_TOWER=<n> HOUSE_ROWS=npc-<id>-base,npc-<id>-quirk HOUSE_GAMES=10
 | Mortimer Mole (T3 Tough, Minesweeper) | Late Bloom | 48 / 35 / 17 | 33 / 44 / 23 | **-15** ± 10 | **-11** ± 10 | Dropped (stopped at 48 paired games) |
 
 - The manager's rule: flag any Quirk that moves its node more than 5 points. Three did, all against Viktor, so only Sid keeps his Quirk (manager's call, 8 Dec).
-- **Idea for later:** retry the three with easier Quirks. For example, Big Board for Mortimer, whose clues help both sides. For "Nobody" and Geraldine there is no other choice-free Quirk that is clearly milder today (Tailor's Choice and Carrier Pigeon need a choice), so they wait for new Quirk data. Listed in the TODO "Modifiers" line.
+- **Update:** retried the same day; see "Story opponent Quirks, second try". Mortimer and Geraldine kept milder Quirks. **Idea for later (done):** retry the three with easier Quirks. For example, Big Board for Mortimer, whose clues help both sides. For "Nobody" and Geraldine there is no other choice-free Quirk that is clearly milder today (Tailor's Choice and Carrier Pigeon need a choice), so they wait for new Quirk data. Listed in the TODO "Modifiers" line.
+
+## Story opponent Quirks, second try (2026-12-08)
+
+The three opponents dropped above were retried with milder Quirks. Same harness and preset, plus `HOUSE_NPC_QUIRK` (off by default) to swap in any Quirk. Seeds 0 to 199 (200 games a row; seeds 0 to 99 match the first run).
+
+| Opponent | Quirk | Without (W / L / D) | With (W / L / D) | Win change | Paired score change | Verdict |
+|---|---|---|---|---|---|---|
+| Mortimer Mole (T3 Tough, Minesweeper) | Big Board | 43 / 44 / 12 | 40 / 44 / 15 | -3 | -2 ± 9 | **Kept** |
+| Geraldine (T5 Match, Hatoful Gambit) | Lone Bird | 48 / 35 / 16 | 50 / 34 / 15 | +2 | +2 ± 8 | **Kept** |
+| "Nobody" (T4 Tough, Invisibility Cloak) | Tailor's Choice (100 games) | 31 / 50 / 19 | 32 / 50 / 18 | +1 | 0 ± 4 | Not used |
+
+- Both new Quirks change almost every game but lean neither way. They ship behind `RunRecord.npcQuirks` 2, so runs at 1 (Sid only) and older runs replay as played.
+- Tailor's Choice needs a start pick. The harness picks as the bot does (`tailorsChoicePick`), but Story has no opponent start picks. It changed only 6 games in 100, so the manager chose not to add verify code for it: "Nobody" stays without a Quirk.
 
 ## Hopscotch keeps the rook (2026-12-08)
 
