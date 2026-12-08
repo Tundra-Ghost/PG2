@@ -1046,6 +1046,7 @@ export default function Board({
                   looks={looks}
                   view={view3d}
                   onViewChange={setView3d}
+                  orientation={orientation}
                   picker={picker3d}
                   onTap={cell => {
                     const sq = dragCtx.current.squareViews[cell]?.square;

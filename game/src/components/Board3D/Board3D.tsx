@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import type { Color } from '@pigeon-chess/game-core';
 import type { SquareView } from '../Board/boardView';
 import { passedThreshold } from '../Board/drag';
 import { BoardScene, CELL, LIFT_KEY } from '../PhaserBoard/BoardScene';
@@ -31,6 +32,8 @@ interface Board3DProps {
   picker: MutableRefObject<Picker3D | null>;
   /** A tap (no drag) on a cell. */
   onTap: (cell: number) => void;
+  /** The side at the bottom. When it changes the camera turns round to it (snaps with Reduce Motion). */
+  orientation?: Color;
 }
 
 const NO_LOOKS: CardLooks = {};
@@ -75,12 +78,15 @@ function labelTexture(text: string, color: string): THREE.CanvasTexture {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, orientation = 'white' }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
+  /** Degrees the camera still owes a board that just turned round; the frame loop takes it and glides back. */
+  const turnKick = useRef(0);
+  const shownOrientation = useRef(orientation);
   const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap });
   latest.current = { views, skins, looks, onScene, view, onViewChange, onTap };
 
@@ -318,6 +324,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         cur.tilt = dragView.tilt;
       } else {
         const goal = latest.current.view;
+        // The board just turned round: the table top flipped at once, so the camera
+        // jumps the same half turn (nothing seems to move) and glides back to its rest.
+        if (turnKick.current) {
+          cur.azimuth += turnKick.current;
+          turnKick.current = 0;
+        }
         if (prefersCalm()) {
           cur.azimuth = goal.azimuth;
           cur.tilt = goal.tilt;
@@ -489,9 +501,15 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setBoard(views, files);
+    // The board turned round (a new game as Black, a replay seat): the pieces are
+    // placed at once and the camera turns, instead of every piece crossing the board.
+    const turned = orientation !== shownOrientation.current;
+    shownOrientation.current = orientation;
+    if (turned && !prefersCalm()) turnKick.current += 180;
+    sceneRef.current?.setBoard(views, files, turned);
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [views, files]);
   useEffect(() => {
     sceneRef.current?.setSkins(skins);

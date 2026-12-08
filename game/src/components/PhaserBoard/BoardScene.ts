@@ -218,8 +218,10 @@ export class BoardScene extends Phaser.Scene {
   private stillSprites = new Set<Phaser.GameObjects.Image>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
   private get calm(): boolean {
-    return prefersCalm();
+    return prefersCalm() || this.snapping;
   }
+  /** True during a redraw that places everything at once (the 3D board turns the camera instead). */
+  private snapping = false;
   private pulseTween: Phaser.Tweens.Tween | null = null;
   /** A piece the player is dragging, or one just dropped that waits for the move to land. */
   private held: { pieceId: string; square: string; x: number; y: number; until?: number } | null = null;
@@ -580,10 +582,21 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
-  setBoard(views: SquareView[], columns = 8) {
+  /**
+   * `snap`: place every piece at once, with no glide or effects. The 3D board
+   * uses it when the board turns round: the camera turns instead, so pieces
+   * gliding across to their new squares would cross the board twice.
+   */
+  setBoard(views: SquareView[], columns = 8, snap = false) {
     this.views = views;
     this.columns = columns;
-    if (this.ready) this.redraw();
+    if (!this.ready) return;
+    this.snapping = snap;
+    try {
+      this.redraw();
+    } finally {
+      this.snapping = false;
+    }
   }
 
   /**
