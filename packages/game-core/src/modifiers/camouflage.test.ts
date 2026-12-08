@@ -292,6 +292,32 @@ describe('Camouflage', () => {
     expect((next.modifierState[card.id] as Record<string, { hidden?: boolean }>)['white-knight-e2'].hidden).toBeUndefined();
   });
 
+  it('a hidden piece that comes to shield its King gives up the slot: another still piece blends in', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'e1'),
+      makePiece('knight', 'white', 'e2'),
+      makePiece('rook', 'white', 'a1'),
+      makePiece('pawn', 'white', 'h2'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'e8'),
+      makePiece('bishop', 'black', 'e5'),
+    ]);
+    state.activeModifiers = [card, { id: MODIFIER_IDS.invisibilityCloak, name: 'Invisibility Cloak', activeFor: 'both' as const, sourceColor: 'black' as const }];
+    state.turn = 'black';
+    state.modifierState = {
+      [card.id]: { 'white-knight-e2': { square: 'e2', count: N + 1, hidden: true }, 'white-rook-a1': { square: 'a1', count: N } },
+      [MODIFIER_IDS.invisibilityCloak]: { black: { pieceId: 'black-rook-e8', until: 99 } },
+    };
+    expect(getHiddenPieceIds(state, 'black').has('white-knight-e2')).toBe(true);
+    // Black's bishop steps off the e-file: the cloaked rook now pins the knight, so the engine shows it.
+    let next = chessEngine.applyMove(state, move('e5', 'd6', 'black'));
+    expect(getHiddenPieceIds(next, 'black').has('white-knight-e2')).toBe(false);
+    next = chessEngine.applyMove(next, move('h2', 'h3', 'white'));
+    expect([...getHiddenPieceIds(next, 'black')]).toEqual(['white-rook-a1']);
+    const table = next.modifierState[card.id] as Record<string, { count: number; hidden?: boolean }>;
+    expect(table['white-knight-e2']).toEqual({ square: 'e2', count: 0 });
+  });
+
   it('rules version 1 (old replays): every piece still for 4 moves hides and attacks do not show it', () => {
     let s = ripe(v1(setup()), CAMO_MOVES_V1);
     expect([...getHiddenPieceIds(s, 'black')].sort()).toEqual(['white-pawn-a4', 'white-rook-a1']);

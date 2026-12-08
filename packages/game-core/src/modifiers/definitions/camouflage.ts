@@ -99,7 +99,10 @@ function revealAttacked(state: GameState): GameState {
  */
 function blendOne(state: GameState, color: Color, mine: Piece[]): GameState {
   const table = camo(state);
-  if (mine.some(p => table[p.id]?.hidden)) return state;
+  // A hidden piece that now shields its King (an enemy opened a line) is shown by the
+  // engine, so it does not hold the slot. If another piece blends in, it loses its flag.
+  const held = mine.filter(p => table[p.id]?.hidden && table[p.id].square === p.square);
+  if (held.some(p => !shieldsOwnKing(state, p))) return state;
   const still = mine.filter(p => {
     const entry = table[p.id];
     return entry && entry.square === p.square && entry.count >= CAMO_MOVES;
@@ -118,7 +121,10 @@ function blendOne(state: GameState, color: Color, mine: Piece[]): GameState {
     next.prngState = prng;
     pick = tied[idx];
   }
-  next.modifierState = { ...next.modifierState, [ID]: { ...table, [pick.id]: { ...table[pick.id], hidden: true } } };
+  const updated: CamoState = { ...table, [pick.id]: { ...table[pick.id], hidden: true } };
+  // The shown shielding piece counts as revealed: its still-time starts again.
+  for (const p of held) updated[p.id] = { square: p.square, count: 0 };
+  next.modifierState = { ...next.modifierState, [ID]: updated };
   return next;
 }
 
