@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { board3dRequested, cameraDirection, cellCenter, isFreshStart, isCupTexture, clampTilt, edgeLabels, groundToCell, groundToScene, risingCells, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { board3dRequested, cameraDirection, cellCenter, isCupReveal, isFreshStart, isCupTexture, clampTilt, edgeLabels, groundToCell, groundToScene, risingCells, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -113,5 +113,18 @@ describe('isFreshStart', () => {
   it('is true for a new game, a puzzle or a step back', () => {
     expect(isFreshStart({ gameId: 'a', ply: 9 }, { gameId: 'b', ply: 9 })).toBe(true);
     expect(isFreshStart({ gameId: 'a', ply: 9 }, { gameId: 'a', ply: 7 })).toBe(true);
+  });
+});
+
+describe('isCupReveal', () => {
+  const piece = { type: 'queen' };
+  it('is a reveal when the square now shows the real piece', () => {
+    expect(isCupReveal({ piece })).toBe(true);
+  });
+  it('is not a reveal for the own cups of the side to move (pass and play) or a mask', () => {
+    expect(isCupReveal({ piece, cup: 'own' })).toBe(false);
+    expect(isCupReveal({ piece, masked: true })).toBe(false);
+    expect(isCupReveal({ piece, cup: 'enemy' })).toBe(true);
+    expect(isCupReveal(undefined)).toBe(false);
   });
 });

@@ -587,6 +587,11 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
+  /** The square drawn at this cell (screen order), as last set. */
+  viewAt(cell: number): SquareView | undefined {
+    return this.views[cell];
+  }
+
   setBoard(views: SquareView[], columns = 8) {
     this.views = views;
     this.columns = columns;

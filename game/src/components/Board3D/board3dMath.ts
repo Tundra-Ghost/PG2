@@ -139,3 +139,12 @@ export function isFreshStart(before: ShownGame | null, now: ShownGame): boolean 
   if (before.gameId !== now.gameId) return true;
   return before.ply !== undefined && now.ply !== undefined && now.ply < before.ply;
 }
+
+/**
+ * Shell Game: does a cup that just turned into a piece mean a real reveal? Not when the
+ * square now shows the viewer's own cup (pass and play turns the board to each side, and
+ * own cups show their piece), and not when the cup became a mask.
+ */
+export function isCupReveal(view: { piece?: unknown; cup?: 'enemy' | 'own'; masked?: unknown } | undefined): boolean {
+  return Boolean(view?.piece) && view?.cup !== 'own' && !view?.masked;
+}
