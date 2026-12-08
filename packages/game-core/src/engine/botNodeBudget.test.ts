@@ -93,4 +93,14 @@ describe('Magnus in Story', () => {
     expect(magnusStats.depth).toBe(depth);
     expect(slow).toEqual(fast);
   });
+
+  it('stops at its position budget at his Story depth, the same way every time', async () => {
+    const { getMagnusBotMove, magnusStats } = await import('./magnus');
+    const a = getMagnusBotMove(midgame(), 'white', { depth: 4, nodeBudget: 500, timeBudgetMs: Infinity, random: fixed });
+    expect(magnusStats.depth).toBeLessThan(4);
+    const reached = magnusStats.depth;
+    const b = getMagnusBotMove(midgame(), 'white', { depth: 4, nodeBudget: 500, timeBudgetMs: Infinity, random: fixed });
+    expect(magnusStats.depth).toBe(reached);
+    expect(b).toEqual(a);
+  });
 });

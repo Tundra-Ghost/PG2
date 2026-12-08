@@ -802,7 +802,8 @@ export default function App() {
         const after = rt.applyAction(gameState, { t: 'move', move });
         if (!after || after.status !== 'active' || after.turn === playerSide) continue;
         // The same depth and seeded slip as the bot's real move, so the arrow is the reply it will make.
-        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth, storyMatch.slip, true);
+        // Magnus keeps his quick time limit here: one full search per arrow would take far too long on a phone.
+        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth, storyMatch.slip, selectedBot !== 'magnus');
         if (cancelled) return;
         if (!reply) continue;
         const key = `${reply.from}-${reply.to}`;
