@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS, latestRulesVersion, rulesVersion } from '@pigeon-chess/game-core';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
 
@@ -27,7 +27,16 @@ export interface MarkerLegendContext {
   touchScreen?: boolean;
   /** Cards that apply to the viewer's side. Owner-only rows need the card here. */
   viewerModifierIds?: readonly string[];
+  /** Cards this game plays on rules version 1 (an old replay), from `oldRuleCards`. */
+  oldRules?: readonly string[];
 }
+
+/** Of these cards, the ones this game plays under an older rules version (old replays). */
+export function oldRuleCards(state: Pick<GameState, 'rules'>, ids: readonly string[]): string[] {
+  return ids.filter(id => rulesVersion(state, id) < latestRulesVersion(id));
+}
+
+const onOldRules = (ctx: MarkerLegendContext, id: string) => ctx.oldRules?.includes(id) === true;
 
 type LegendRow = {
   modifierId: string;
@@ -50,8 +59,10 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.berserker, mark: 'B', label: 'Berserker' },
   { modifierId: MODIFIER_IDS.traitor, mark: '!', label: 'Traitor' },
   { modifierId: MODIFIER_IDS.rejectQueen, mark: '»', label: 'Chain ready' },
-  { modifierId: MODIFIER_IDS.chancellor, mark: 'C', label: 'Chancellor in the move list (a rook, or a knight jump to an empty square)' },
-  { modifierId: MODIFIER_IDS.holyKnight, mark: 'A', label: 'Archbishop in the move list (a bishop, or a knight jump to an empty square)' },
+  { modifierId: MODIFIER_IDS.chancellor, mark: 'C', label: 'Chancellor in the move list (a rook, or a knight jump to an empty square)',
+    labelFor: ctx => onOldRules(ctx, MODIFIER_IDS.chancellor) ? 'Chancellor in the move list (rook + knight)' : 'Chancellor in the move list (a rook, or a knight jump to an empty square)' },
+  { modifierId: MODIFIER_IDS.holyKnight, mark: 'A', label: 'Archbishop in the move list (a bishop, or a knight jump to an empty square)',
+    labelFor: ctx => onOldRules(ctx, MODIFIER_IDS.holyKnight) ? 'Archbishop in the move list (bishop + knight)' : 'Archbishop in the move list (a bishop, or a knight jump to an empty square)' },
   { modifierId: MODIFIER_IDS.elephantInTheRoom, mark: 'E', label: 'Elephant in the move list (moves 1 or 2 diagonally)' },
   { modifierId: MODIFIER_IDS.lawrenceOfArabia, mark: 'L', label: 'Camel in the move list (leaps 3 and 1)' },
   { modifierId: MODIFIER_IDS.knightRider, mark: 'NN', label: 'Nightrider in the move list (knight jumps in a line)' },
@@ -67,7 +78,8 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.commitmentIssues, mark: 'T', label: 'Touched: this piece must move' },
   { modifierId: MODIFIER_IDS.holdMyBread, mark: '◇', label: 'Guarded: cannot be captured this move' },
   { modifierId: MODIFIER_IDS.imposterSyndrome, mark: '…', label: 'Doubting: her next move is only one square' },
-  { modifierId: MODIFIER_IDS.slayQueen, mark: '♞', label: 'Amazon: this Queen also jumps like a knight, to empty squares only' },
+  { modifierId: MODIFIER_IDS.slayQueen, mark: '♞', label: 'Amazon: this Queen also jumps like a knight, to empty squares only',
+    labelFor: ctx => onOldRules(ctx, MODIFIER_IDS.slayQueen) ? 'Amazon: this Queen also moves like a knight' : 'Amazon: this Queen also jumps like a knight, to empty squares only' },
   { modifierId: MODIFIER_IDS.threeKings, mark: '⛨', label: 'Royal Guard' },
   { modifierId: MODIFIER_IDS.ventTiles, mark: '⊜', label: 'Open vent: a piece but a King that lands here jumps to the opposite square' },
   { modifierId: MODIFIER_IDS.heavyIsTheCrown, mark: '♔', label: 'King order' },
