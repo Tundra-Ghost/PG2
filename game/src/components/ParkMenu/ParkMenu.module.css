@@ -423,7 +423,9 @@ a.plank { text-decoration: none; }
 
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
 @media (max-aspect-ratio: 4/5) {
-  .root { --s: calc(0.44vw); }
+  /* Art follows the width, but rows are a share of the height: on wider, shorter screens the art
+     also follows the height, so the rows keep room between them. Tall phones are unchanged. */
+  .root { --s: min(0.44vw, 0.24vh); }
   .root { --back-b: 50%; --seam: 52%; --path-gap: calc(10 * var(--s)); }
   .skyline { bottom: 60%; }
   .ground { height: calc(52% + 40px); object-position: 50% 0; }
@@ -477,7 +479,8 @@ a.plank { text-decoration: none; }
   :global(body.reduce-motion) .root .walker { bottom: 27%; transform: translateX(8vw); }
   .pecker { left: 27%; bottom: 12%; width: 40px; }
 
-  .sign { font-size: 14px; padding: 5px 8px; }
+  /* Signs grow with the art on bigger screens, never under 14px. */
+  .sign { font-size: clamp(14px, calc(var(--s) * 8), 18px); padding: 5px 8px; }
   /* Play, Story and Online live in the dock; their objects are scenery here (see the end of this file). */
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
