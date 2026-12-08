@@ -168,6 +168,8 @@ export class BoardScene extends Phaser.Scene {
   private ready = false;
   /** 3D view: leave tall things out of the flat picture (setStandUp). */
   private standUp = false;
+  /** 3D view: this flat board is the 3D board's table top (setThreeD). Motion and looks may differ for 3D. */
+  private threeDView = false;
   private squareLayer!: Phaser.GameObjects.Graphics;
   private tileLayer!: Phaser.GameObjects.Graphics;
   private pulseLayer!: Phaser.GameObjects.Graphics;
@@ -578,6 +580,18 @@ export class BoardScene extends Phaser.Scene {
    * flat picture leaves them out: walls, hedges, the open vent, the statue's
    * plinth and the square counters. The statue's Gerald still stands up as a sprite.
    */
+  /**
+   * 3D view: this flat board draws the 3D board's table top, and its sprites
+   * stand up there. Use this, not setStandUp, for "3D is on" (motion, looks).
+   */
+  setThreeD(on: boolean) {
+    this.threeDView = on;
+  }
+
+  get threeD(): boolean {
+    return this.threeDView;
+  }
+
   setStandUp(on: boolean) {
     if (this.standUp === on) return;
     this.standUp = on;
