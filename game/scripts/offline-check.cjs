@@ -116,14 +116,14 @@ async function storyMatch(page) {
     await context.setOffline(true);
     await page.reload();
     await skipOnboarding(page);
-    check(await page.getByRole('button', { name: 'Play', exact: true }).first().isVisible({ timeout: 15000 }).catch(() => false), 'offline: menu opens');
+    check(await page.getByRole('button', { name: 'Play', exact: true }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false), 'offline: menu opens');
     await botMatch(page).then(() => check(true, 'offline: bot match plays (move and reply)'), async e => { await page.screenshot({ path: process.env.OFFLINE_SHOT || 'offline-bot.png' }); check(false, `offline: bot match plays (${e.message.split('\n')[0]})`); });
 
     await page.goto(BASE);
     await storyMatch(page).then(() => check(true, 'offline: Story match opens'), e => check(false, `offline: Story match opens (${e.message.split('\n')[0]})`));
 
     await page.goto(`${BASE}story`);
-    check(await page.getByRole('button', { name: /menu/i }).first().isVisible({ timeout: 15000 }).catch(() => false), 'offline: play/story opens from its own address');
+    check(await page.getByRole('button', { name: /menu/i }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false), 'offline: play/story opens from its own address');
 
     await context.setOffline(false);
     newBuild = true;
