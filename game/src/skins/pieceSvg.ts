@@ -52,7 +52,9 @@ export function pieceSvgMarkup(setId: string, type: string, color: Color, size: 
   const svg = pieceSvg(setId, type);
   if (!svg) return null;
   const c = piecePalette(setId, color);
-  return svg
+  // A side's bolder board outline (the set's own width otherwise; see PiecePalette.boardStrokeWidth).
+  const outlined = c.boardStrokeWidth ? svg.replace(/stroke-width="[\d.]+"/, `stroke-width="${c.boardStrokeWidth}"`) : svg;
+  return outlined
     // Before currentColor: an accent that falls back to the stroke (Gerald's neck line on Gerald's Crown).
     .split('var(--pc-accent,currentColor)').join(c.accent ?? c.stroke)
     .split('currentColor').join(c.stroke)
