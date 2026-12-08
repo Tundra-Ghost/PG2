@@ -95,6 +95,21 @@ describe('saved bot games', () => {
     expect(snapshot(rebuilt!)).toEqual(snapshot(state));
   });
 
+  it('rebuilds a game played as Black, with your cards on Black', () => {
+    const playerMods = [MODIFIER_IDS.crabRave];
+    const botMods = [MODIFIER_IDS.berserker];
+    const start = startMatchState('black-1', 777, playerMods, botMods, [], 'black');
+    expect(start.activeModifiers.find(m => m.id === MODIFIER_IDS.crabRave)?.sourceColor).toBe('black');
+    const { state, actions } = playLogged(start, 30);
+    const match = { prngSeed: 777, playerModifierIds: playerMods, botModifierIds: botMods, actions };
+    const rebuilt = rebuildMatch('black-1', match, undefined, 'black');
+    expect(rebuilt).not.toBeNull();
+    expect(snapshot(rebuilt!)).toEqual(snapshot(state));
+    // An old save with no colour is White's game: the cards would sit on the wrong side.
+    const asWhite = rebuildMatch('black-1', match);
+    expect(asWhite === null || snapshot(asWhite).modifiers.join() !== snapshot(state).modifiers.join()).toBe(true);
+  });
+
   it('rebuilds a save with no rules versions under the rules in force when it started', () => {
     // A Three Of Them game saved before 8 Dec 2026: the Queen was a Royal Guard then (rules version 1).
     const match = {

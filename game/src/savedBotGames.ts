@@ -51,7 +51,7 @@ export interface SavedMatch {
   actions: SavedAction[];
   /** The chess clock when last saved (#312). Missing: the game plays untimed. */
   clock?: SavedClock;
-  /** Relics and Trinkets the player (White) brought. Missing: none. */
+  /** Relics and Trinkets the player brought. Missing: none. */
   relics?: string[];
   /** The capture streak rules the game started with. Missing: off. */
   streak?: 'show' | 'on';
@@ -92,6 +92,8 @@ export interface SavedBotGame {
   draft?: DraftSnapshot;
   /** Set once the match has started. */
   match?: SavedMatch;
+  /** Your side, chosen when the bot was picked. Missing: White (every save before the colour choice). */
+  color?: 'black';
   /** For the Ongoing games list only. The replay never reads it. */
   summary?: SavedSummary;
 }
