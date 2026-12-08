@@ -74,6 +74,67 @@ describe('online replays (#274)', () => {
     expectSameEnd(record, fromWire(rooms.snapshot(id)!.state));
   });
 
+  it('keeps each side\'s clock after every action of a timed game', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const { rooms, id } = room({ timeControl: 'bullet' }, new RoomManager(new MemoryStore(), () => Date.now()));
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    vi.setSystemTime(5_000);
+    rooms.move(id, 'black', { from: 'e7', to: 'e5' });
+    vi.setSystemTime(8_000);
+    rooms.move(id, 'white', { from: 'g1', to: 'f3' });
+    rooms.resign(id, 'black');
+    const record = recordOf(rooms, id);
+    expect(record.clocks).toHaveLength(record.actions.length);
+    // Black thought 5 s and White 3 s; each entry is the time left right after that action.
+    const [, afterBlack, afterWhite] = record.clocks!;
+    expect(afterBlack!.black).toBe(60_000 - 5_000);
+    expect(afterWhite!.white).toBe(afterBlack!.white - 3_000);
+    expect(afterWhite!.black).toBe(afterBlack!.black);
+  });
+
+  it('adds the increment after a move, and a flag entry shows the flagged side at 0', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const blitz = new RoomManager(new MemoryStore(), () => Date.now());
+    blitz.replays = new MemoryReplays();
+    const created = blitz.create(undefined, { casual: true, timeControl: 'blitz' });
+    if (!created.ok) throw new Error(created.reason);
+    blitz.join(created.roomId);
+    const id = created.roomId;
+    blitz.move(id, 'white', { from: 'e2', to: 'e4' });
+    vi.setSystemTime(10_000);
+    blitz.move(id, 'black', { from: 'e7', to: 'e5' });
+    // Black used 10 s and got 2 s back (3+2).
+    vi.setSystemTime(10_000 + 200_000);
+    expect(blitz.move(id, 'white', { from: 'g1', to: 'f3' })).toMatchObject({ ok: false });
+    const record = recordOf(blitz, id);
+    expect(record.clocks![1]!.black).toBe(180_000 - 10_000 + 2_000);
+    expect(record.actions.at(-1)).toEqual({ t: 'flag', color: 'white' });
+    expect(record.clocks!.at(-1)!.white).toBe(0);
+  });
+
+  it('a drafted timed game keeps one clock entry per action', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const { rooms, id } = room({ timeControl: 'bullet', draft: true }, new RoomManager(new MemoryStore(), () => Date.now()));
+    rooms.draftRandom(id, 'white');
+    rooms.draftRandom(id, 'black');
+    rooms.draftFinish(id, 'white');
+    rooms.draftFinish(id, 'black');
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    rooms.resign(id, 'black');
+    const record = recordOf(rooms, id);
+    expect(record.clocks).toHaveLength(record.actions.length);
+  });
+
+  it('keeps no clocks for an untimed game', () => {
+    const { rooms, id } = room();
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    rooms.resign(id, 'black');
+    expect(recordOf(rooms, id).clocks).toBeUndefined();
+  });
+
   it('logs a fallen flag in place of the late move', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
