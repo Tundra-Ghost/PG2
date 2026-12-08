@@ -35,4 +35,11 @@ describe('the Redemption Tree screen', () => {
     expect(out).toContain('Tactician');
     expect(out).toContain('Flock Whisperer');
   });
+
+  it("a failed account read says so and offers no Buy, instead of showing nothing owned", () => {
+    const out = renderToStaticMarkup(createElement(RedemptionTree, { prestige: 0, owned: [], onBuy: async () => null, onBack: () => {}, source: '', error: "Couldn't reach the server" }));
+    expect(out).toContain("Couldn&#x27;t reach the server");
+    expect(out).not.toContain('Buy (');
+    expect(out).not.toContain('Needs 10 Prestige');
+  });
 });

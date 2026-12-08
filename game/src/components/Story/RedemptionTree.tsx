@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-
-/** A blocker as a label: "Needs Thick Skin." reads "Needs Thick Skin". */
-const label = (why: string | null) => (why ?? '').replace(/\.$/, '');
 import { TREE_BRANCHES, TREE_NODES, treeBlocker, type TreeNode } from '@pigeon-chess/game-core';
 import styles from './RedemptionTree.module.css';
 import story from './StoryScreen.module.css';
@@ -22,7 +19,12 @@ export interface RedemptionTreeProps {
   source: string;
   /** True while the account's tree is still loading. */
   loading?: boolean;
+  /** The account's tree could not be read: say so instead of showing nothing owned. */
+  error?: string | null;
 }
+
+/** A blocker as a label: "Needs Thick Skin." reads "Needs Thick Skin". */
+const label = (why: string | null) => (why ?? '').replace(/\.$/, '');
 
 type NodeState = 'owned' | 'buy' | 'locked';
 
@@ -33,7 +35,7 @@ function stateOf(node: TreeNode, owned: readonly string[], prestige: number): { 
   return { state: 'buy', why: blocker };
 }
 
-export default function RedemptionTree({ prestige, owned, onBuy, onBack, source, loading = false }: RedemptionTreeProps) {
+export default function RedemptionTree({ prestige, owned, onBuy, onBack, source, loading = false, error = null }: RedemptionTreeProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [asking, setAsking] = useState<TreeNode | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,13 +51,33 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
     if (asking) spendButton.current?.focus();
   }, [asking]);
 
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  const buyButtons = useRef(new Map<string, HTMLButtonElement>());
+  /** After the confirm closes, where focus goes: the note, or the node's Buy button again. */
+  const [refocus, setRefocus] = useState<{ to: 'note' } | { to: 'buy'; id: string } | null>(null);
+
+  useEffect(() => {
+    if (!refocus) return;
+    if (refocus.to === 'note') noteRef.current?.focus();
+    else buyButtons.current.get(refocus.id)?.focus();
+    setRefocus(null);
+  }, [refocus]);
+
   async function confirm(node: TreeNode) {
     setBusy(true);
-    const error = await onBuy(node.id);
+    const failed = await onBuy(node.id);
     setBusy(false);
     setAsking(null);
-    setNote(error ?? `${node.name} bought. It applies from your next run.`);
+    setNote(failed ?? `${node.name} bought. It applies from your next run.`);
+    setRefocus(failed ? { to: 'buy', id: node.id } : { to: 'note' });
   }
+
+  function cancel(node: TreeNode) {
+    setAsking(null);
+    setRefocus({ to: 'buy', id: node.id });
+  }
+
+  const frozen = loading || Boolean(error);
 
   return (
     <div className={story.section}>
@@ -63,14 +85,18 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
         Redemption Tree
       </h2>
       <p className={styles.balance}>
-        <TokenIcon /> <strong>{loading ? '…' : prestige}</strong> Prestige Tokens
+        <TokenIcon /> <strong>{loading || error ? '…' : prestige}</strong> Prestige Tokens
       </p>
       <p className={story.meta}>{source} Upgrades apply to runs you start after buying them.</p>
-      {note && (
-        <p className={story.tip} role="status">
-          {note}
+      {error && (
+        <p className={story.tip} role="alert">
+          {error}
         </p>
       )}
+      {/* Always mounted, so a screen reader announces the text when it changes. */}
+      <p ref={noteRef} tabIndex={-1} className={note ? story.tip : styles.hidden} role="status">
+        {note ?? ''}
+      </p>
 
       <div className={styles.branches}>
         {TREE_BRANCHES.map(branch => (
@@ -90,22 +116,37 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
                       </span>
                     </div>
                     <p className={styles.effect}>{node.effect}</p>
-                    {state === 'owned' && (
+                    {!frozen && state === 'owned' && (
                       <p className={styles.stateLine}>
                         <CheckIcon /> Owned
                       </p>
                     )}
-                    {state === 'locked' && (
+                    {!frozen && state === 'locked' && (
                       <p className={styles.stateLine}>
                         <LockIcon /> Locked: {label(why)}
                       </p>
                     )}
-                    {state === 'buy' && asking?.id !== node.id && (
-                      <button type="button" className={story.primary} disabled={loading || busy || why !== null} onClick={() => { setNote(null); setAsking(node); }}>
-                        {why ? label(why) : `Buy (${node.cost})`}
+                    {!frozen && state === 'buy' && why !== null && (
+                      // Not enough Prestige: said as plain text, not a faded button.
+                      <p className={styles.stateLine}>
+                        <TokenIcon /> {label(why)}
+                      </p>
+                    )}
+                    {!frozen && state === 'buy' && why === null && asking?.id !== node.id && (
+                      <button
+                        ref={el => {
+                          if (el) buyButtons.current.set(node.id, el);
+                          else buyButtons.current.delete(node.id);
+                        }}
+                        type="button"
+                        className={story.primary}
+                        disabled={frozen || busy}
+                        onClick={() => { setNote(null); setAsking(node); }}
+                      >
+                        {`Buy (${node.cost})`}
                       </button>
                     )}
-                    {state === 'buy' && asking?.id === node.id && (
+                    {!frozen && state === 'buy' && why === null && asking?.id === node.id && (
                       // The confirm sits in the tapped node, where the player is looking.
                       <div className={styles.confirm} role="group" aria-labelledby={`confirm-${node.id}`}>
                         <p id={`confirm-${node.id}`} className={styles.confirmText}>
@@ -115,7 +156,7 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
                           <button ref={spendButton} type="button" className={story.primary} disabled={busy} onClick={() => void confirm(node)}>
                             Spend {node.cost}
                           </button>
-                          <button type="button" className={story.ghost} disabled={busy} onClick={() => setAsking(null)}>
+                          <button type="button" className={story.ghost} disabled={busy} onClick={() => cancel(node)}>
                             Not now
                           </button>
                         </div>

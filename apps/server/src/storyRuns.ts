@@ -528,10 +528,15 @@ export function createStoryRunStore(
       granted.items = items.added;
       save = items.save;
 
-      db.exec('BEGIN');
+      db.exec('BEGIN IMMEDIATE');
       try {
         progression.save(userId, save);
-        if (rewards.end) writeProgress.run(userId, JSON.stringify(next), Date.now());
+        if (rewards.end) {
+          // Re-read inside the write lock: a tree purchase since `current` keeps its spend and its node.
+          const latest = progress(userId);
+          next = { ...next, prestige: next.prestige + latest.prestige - current.prestige, tree: latest.tree ?? [] };
+          writeProgress.run(userId, JSON.stringify(next), Date.now());
+        }
         writeRun.run(JSON.stringify(actions), verified.matches.length, rewards.end ? 'done' : 'open', Date.now(), row.id);
         db.exec('COMMIT');
       } catch (error) {

@@ -116,7 +116,7 @@ export function isFirstRun(save: StorySave, tower: TowerId): boolean {
 }
 
 /** A new run. `issued` is a run the server started for a signed-in player; without it the run is local. */
-export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | null = null): StorySave {
+export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | null = null, noUpgrades = false): StorySave {
   if (issued) return { ...save, record: { ...issued, actions: [] }, checked: { runId: issued.id, through: 0, note: null } };
   const record: RunRecord = {
     version: SHOP_RUN_VERSION,
@@ -125,7 +125,7 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     seed: (Math.random() * 0x7fffffff) | 0,
     teachingMap: isFirstRun(save, tower),
     // The Redemption Tree upgrades owned now, frozen into the run.
-    bonuses: treeBonuses(tower, cleanTree(save.tree)),
+    bonuses: noUpgrades ? {} : treeBonuses(tower, cleanTree(save.tree)),
     implemented: builtIds(),
     // The shop content when the run started, so new Boons or Napkins never change it.
     ...snapshotRunPools(rareNapkinUnlocks(save)),

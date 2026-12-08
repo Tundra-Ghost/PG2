@@ -395,12 +395,21 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   /** The Redemption Tree screen is open. Signed in: the account's tree (null while it loads). */
   const [showTree, setShowTree] = useState(false);
   const [accountTree, setAccountTree] = useState<{ prestige: number; tree: string[] } | null>(null);
+  const [treeError, setTreeError] = useState<string | null>(null);
 
   function openTree() {
     setShowTree(true);
     if (!signedIn) return;
     setAccountTree(null);
-    void fetchStoryTree().catch(() => null).then(t => setAccountTree(t ?? { prestige: 0, tree: [] }));
+    setTreeError(null);
+    // Let a finished run's check pay first, so the Prestige shown includes it.
+    void checkStoryRun()
+      .catch(() => undefined)
+      .then(() => fetchStoryTree().catch(() => null))
+      .then(t => {
+        if (t) setAccountTree(t);
+        else setTreeError("Couldn't reach the server, so your account's upgrades can't be shown. Try again later.");
+      });
   }
 
   async function buyTree(id: string): Promise<string | null> {
@@ -534,7 +543,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         setStartNote(NO_SERVER);
       }
     }
-    const fresh = newRun(readStorySave(), pick, issued);
+    // A signed-in player's local fallback run gets no upgrades: theirs live on the account.
+    const fresh = newRun(readStorySave(), pick, issued, signedIn && !issued);
     setShowTree(false);
     setSave(fresh);
     const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4 | 5] ?? TOWER_INTRO[1]).arrival;
@@ -591,7 +601,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         <RedemptionTree
           prestige={signedIn ? accountTree?.prestige ?? 0 : save.prestige}
           owned={signedIn ? accountTree?.tree ?? [] : save.tree ?? []}
-          loading={signedIn && !accountTree}
+          loading={signedIn && !accountTree && !treeError}
+          error={signedIn ? treeError : null}
           source={signedIn ? "Your account's Prestige, from checked runs." : "This device's Prestige."}
           onBuy={buyTree}
           onBack={() => setShowTree(false)}
@@ -1263,7 +1274,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               {run.endReason === 'composure' && <li>Why it ended: no Composure left.</li>}
               {run.endReason === 'bossLost' && <li>Why it ended: {wren.short ?? wren.name} won the fight. A boss loss ends the run.</li>}
               <li>Composure left: {run.composure}</li>
-              <li>Prestige Tokens earned: {tokens} (total {save.prestige})</li>
+              <li>Prestige Tokens earned: {tokens}{signedIn ? '' : ` (total ${save.prestige})`}</li>
             </ul>
             <div className={styles.row}>
               <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
