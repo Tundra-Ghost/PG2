@@ -374,6 +374,37 @@ a.plank { text-decoration: none; }
 .dock { display: none; }
 .name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
 .resume { min-height: 40px; font-size: 14px; }
+/* Modifier of the Week: a small paper pennant under the sign post. Wins with the card earn more Mastery this week. */
+.weekly {
+  display: inline-flex; align-items: center; gap: 8px;
+  /* Keeps at least 8px clear of the control board above (gear-overlap-check). */
+  margin-top: 4px;
+  min-height: 44px; max-width: min(92vw, 320px);
+  padding: 4px 12px 4px 6px;
+  border: 2px solid #2a1608; border-radius: 6px;
+  background: #fbf1dc;
+  color: #2a1608;
+  box-shadow: 0 2px 0 #2a1608;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.weekly:hover .weeklyName { text-decoration: underline; text-underline-offset: 3px; }
+.weekly:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
+.weekly:active { transform: translateY(2px); box-shadow: none; }
+.weeklyIcon { flex: none; color: #6e4220; }
+.weeklyText { display: flex; flex-direction: column; min-width: 0; }
+.weeklyKicker {
+  font: 700 10px/1.2 var(--font-mono);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: #6e4220;
+}
+.kickerShort { display: none; }
+.weeklyName {
+  font: 700 15px/1.2 var(--font-body);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .srOnly {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -461,6 +492,14 @@ a.plank { text-decoration: none; }
   }
   .cluster .plank { min-height: 44px; }
   .name { max-width: 9ch; }
+  /* A phone on its side: the top is one row, so the week's card hangs just under it on the right,
+     in open sky, as its icon and name. */
+  .weekly {
+    position: absolute; top: calc(100% + 14px); right: calc(12px + env(safe-area-inset-right));
+    margin-top: 0; max-width: 220px; padding: 4px 10px 4px 6px;
+  }
+  .kickerLong { display: none; }
+  .kickerShort { display: inline; }
   .o_chess { --b: 12%; }
   /* Each sign hangs in open lawn under its own picture, clear of its neighbours (#633). */
   .o_notice { --l: 2%; --b: 24%; }

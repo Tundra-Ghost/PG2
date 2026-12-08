@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameFacts } from '../achievements/facts';
+import { modifierOfTheWeek } from './weekly';
 import '../modifiers/index';
 import { modifierRegistry } from '../modifiers/registry';
 import {
@@ -31,6 +32,12 @@ function facts(over: Partial<GameFacts> = {}): GameFacts {
 }
 
 const day = (d: number) => `2026-12-${String(d).padStart(2, '0')}T12:00:00.000Z`;
+
+describe('Mastery test dates', () => {
+  it('no test date features LAVA or YEET as Modifier of the Week (its bonus would change these numbers)', () => {
+    for (let d = 1; d <= 31; d++) expect([LAVA, YEET]).not.toContain(modifierOfTheWeek(day(d)));
+  });
+});
 
 describe('Mastery levels', () => {
   it('levels at the thresholds', () => {

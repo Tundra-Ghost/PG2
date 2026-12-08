@@ -10,6 +10,7 @@ import { parkTimeFor } from './parkTime';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
 import PigeonAvatar, { pigeonLayers } from '../PigeonAvatar/PigeonAvatar';
+import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
 export interface ParkMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -47,6 +48,9 @@ export interface ParkMenuProps {
   pigeon: Partial<Record<string, string>>;
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
+  /** The Modifier of the Week: a small banner under the title. Tapping opens the card's Coach lesson. */
+  weeklyCard?: { id: string; name: string } | null;
+  onWeeklyCard?: (id: string) => void;
 }
 
 type Layer = 'far' | 'back' | 'mid' | 'front';
@@ -424,6 +428,25 @@ export default function ParkMenu(props: ParkMenuProps) {
         {props.ongoingCount > 0 && (
           <button type="button" className={`${styles.plank} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
             Resume ({props.ongoingCount})
+          </button>
+        )}
+        {props.weeklyCard && props.onWeeklyCard && (
+          <button
+            type="button"
+            className={styles.weekly}
+            onClick={go(() => props.onWeeklyCard!(props.weeklyCard!.id))}
+            aria-label={`Modifier of the Week: ${props.weeklyCard.name}. Wins with it earn 25% more Mastery this week. Open its lesson`}
+            title="Wins with it earn 25% more Mastery this week"
+            data-park-weekly=""
+          >
+            <ModifierIcon id={props.weeklyCard.id} size={30} className={styles.weeklyIcon} />
+            <span className={styles.weeklyText}>
+              <span className={styles.weeklyKicker}>
+                <span className={styles.kickerLong}>Modifier of the Week · +25% Mastery</span>
+                <span className={styles.kickerShort}>Week's card · +25%</span>
+              </span>
+              <span className={styles.weeklyName}>{props.weeklyCard.name}</span>
+            </span>
           </button>
         )}
       </header>

@@ -59,6 +59,7 @@ About 20 to 30 games with a card reach level 5. With 100 cards, maxing everythin
 
 - A game gives no XP if either side made fewer than 10 moves, or it ended by resign or abandon before move 10.
 - Each card earns at most 24 XP per day (section 10).
+- Modifier of the Week: one card is featured each week (Monday 00:00 UTC, the same for every player; the server's clock decides). A win with it that week earns it 25% more XP (rounded), still within the day's cap. The rotation features every card once before any repeats; Whack-A-Mole is left out while the capture streak is unannounced. Code: `collection/weekly.ts`.
 - Practice mode and puzzles give no XP. Story, bot games, casual and ranked all give XP.
 - Friend challenges against the same friend give XP for the first 3 games per day only.
 
@@ -384,7 +385,7 @@ Built in `packages/game-core/src/collection/mastery.ts`, following owner decisio
 | ...three or more times | +1 |
 | You used its ability (per use, up to 2) | +1 |
 | One of those uses captured | +2 |
-| Most per card per game | 8 |
+| Most per card per game | 8 (10 for a win with the Modifier of the Week: 8 x 1.25) |
 
 Levels at 0, 15, 45, 90 and 160 XP. Typical use (in play, fires, wins half) is about 4 XP a game, so about 40 games to level 5. Good use (ability captures, wins) hits the 8 cap, about 20 games.
 

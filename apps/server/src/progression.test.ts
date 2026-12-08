@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { modifierOfTheWeek, WEEKLY_MASTERY_BONUS } from '@pigeon-chess/game-core';
 import { createAccounts, placeholderEmail } from './accounts';
 import { createGameServer, type GameServer } from './server';
 
@@ -73,10 +74,12 @@ describe('progression routes', () => {
       myMoves: 20, theirMoves: 20, piecesLeft: 10, modifiers: ['MOD-A002'], drafted: ['MOD-A002'], draftCost: 2,
       cardUse: { 'MOD-A002': { events: 2, abilityUses: 0, abilityCaptures: 0 } }, timeControl: 'untimed',
     };
+    // 5 XP, or 25% more in a week Lava is the Modifier of the Week (the server's real clock decides).
+    const xp = modifierOfTheWeek(Date.now()) === 'MOD-A002' ? Math.round(5 * WEEKLY_MASTERY_BONUS) : 5;
     expect((await call('/api/achievements/game', { token, body: { facts } })).status).toBe(200);
-    expect((await call('/api/progression', { token })).body!.save.mastery.cards['MOD-A002'].xp).toBe(5);
+    expect((await call('/api/progression', { token })).body!.save.mastery.cards['MOD-A002'].xp).toBe(xp);
     const cheat = { mastery: { cards: { 'MOD-A002': { xp: 999999, day: '2026-12-01', dayXp: 0 } } } };
-    expect((await call('/api/progression/merge', { token, body: { save: cheat } })).body!.save.mastery.cards['MOD-A002'].xp).toBe(5);
+    expect((await call('/api/progression/merge', { token, body: { save: cheat } })).body!.save.mastery.cards['MOD-A002'].xp).toBe(xp);
     const forged = { ...facts, gameId: 'bot-2', drafted: ['MOD-A002', 'MOD-NOPE', 'MOD-A002'], cardUse: { 'MOD-NOPE': { events: 9 } } };
     await call('/api/achievements/game', { token, body: { facts: forged } });
     const cards = (await call('/api/progression', { token })).body!.save.mastery.cards;
