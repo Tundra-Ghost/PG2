@@ -94,6 +94,28 @@ describe('MOD-E009 Slay Queen', () => {
     expect(chessEngine.getLegalMoves(state, 'e7')).not.toContain('d7');
   });
 
+  it('under fog she jumps only to squares she can see, so a jump never shows what the fog hides', () => {
+    const blind = { id: MODIFIER_IDS.knownUnknowns, name: 'Known Unknowns', activeFor: 'both' as const, sourceColor: null };
+    // White's Blind Spot covers c5, d5, c6 and d6. c6 is a knight jump from d4; e6 is in view.
+    const empty = withAmazon([makePiece('king', 'white', 'a1'), amazon('d4'), makePiece('king', 'black', 'h8')]);
+    empty.activeModifiers = [blind];
+    empty.modifierState[MODIFIER_IDS.knownUnknowns] = { white: 'c5', black: 'e3' };
+    const occupied = withAmazon([makePiece('king', 'white', 'a1'), amazon('d4'), makePiece('pawn', 'black', 'c6'), makePiece('king', 'black', 'h8')]);
+    occupied.activeModifiers = [blind];
+    occupied.modifierState[MODIFIER_IDS.knownUnknowns] = { white: 'c5', black: 'e3' };
+    for (const state of [empty, occupied]) {
+      const moves = chessEngine.getLegalMoves(state, 'd4');
+      expect(moves).not.toContain('c6');
+      expect(moves).toContain('e6');
+      expect(chessEngine.validateMove(state, move('d4', 'c6', 'white')).valid).toBe(false);
+    }
+    // The same moves whether c6 is empty or not: nothing leaks.
+    expect(chessEngine.getLegalMoves(occupied, 'd4').sort()).toEqual(chessEngine.getLegalMoves(empty, 'd4').sort());
+    // Without fog the jump to an empty c6 is legal.
+    const clear = withAmazon([makePiece('king', 'white', 'a1'), amazon('d4'), makePiece('king', 'black', 'h8')]);
+    expect(chessEngine.getLegalMoves(clear, 'd4')).toContain('c6');
+  });
+
   it('rules version 1 games keep the old rule: the jump captures and gives check', () => {
     const state = withAmazon([
       makePiece('king', 'white', 'a1'),

@@ -61,7 +61,13 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.slayQueen,
     version: 2,
     since: '2026-12-08T18:00:00Z',
-    what: 'The Amazon\'s knight jump can no longer capture (or give check). Her queen moves capture as before.',
+    what: 'The Amazon\'s knight jump can no longer capture (or give check), and under fog she jumps only to squares she can see. Her queen moves capture as before.',
+  },
+  {
+    card: MODIFIER_IDS.berserker,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The extra capture never takes a King the rules protect, even when the first capture gave check. Before, it could take the enemy King.',
   },
 ];
 

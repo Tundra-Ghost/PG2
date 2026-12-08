@@ -17,13 +17,13 @@
 
 **Balance: piece cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`, "Full 1v1 sweep of every live card (2026-12-08)"), manager approved. Rechecks: "Phase 1 rechecks: piece cards".
-- Yeah, There Are Three Of Them (E003), rules version 2: the owner keeps their Queen and gets one Royal Guard on their third rank (e3/e6, or the nearest free square to the centre). Before, the Queen became a Guard and a second Guard was added. Win rate was 5%.
+- Yeah, There Are Three Of Them (E003), rules version 2: the owner keeps their Queen and gets one Royal Guard on their third rank (e3/e6, or the nearest free square to the centre). Before, the Queen became a Guard and a second Guard was added. Win rate was 5%. New conflict (same player): The Small Council, which fills the third rank.
 - The Small Council (E002), rules version 2: the owner keeps their bishops; only the knights go. 10 pawns: 8 on the third rank and 2 behind them on b and g. Before, knights and bishops went, for 12 pawns. Win rate was 14%.
 - Slay Queen (E009), rules version 2: the Amazon's knight jump only lands on an empty square. It never captures and never gives check. Cost 5 to 6. Win rate was 79%.
 - Holy Knight (E010): cost 4 to 7. No rule change. Win rate was 76%.
 - Older replays, saves and Story proofs keep version 1 of each changed card (`docs/replays.md`). Story runs keep the costs they started with; runs recorded before costs were kept play Slay Queen at 5 and Holy Knight at 4.
 - Rechecks (160 games each): Three Of Them 53%, The Small Council 44%, Slay Queen 45% at cost 6, all in band. Holy Knight reads 72% at cost 7, still above the band: cost cannot fix it inside the budget, so a rule change is suggested in the report.
-- Fix: a Berserker (BOY.) chain could take the enemy King when its first capture gave check. A chain never takes a King now.
+- Fix: a Berserker (BOY.) chain could take the enemy King when its first capture gave check. A chain never takes a King the rules protect now (rules version 2 of BOY.; in 2v1 a friend's spare King can still be taken, as before). Older replays keep version 1.
 
 **Rules fix (2026-12-08)**
 - Bandersnatch Protocol, rules version 2: the mirrored move no longer ticks the 50-move clock a second time. Before, every bot game was drawn by the 50-move rule after about 45 moves in all. It still resets the clock when the echo takes a piece or moves a pawn forward. Older replays keep version 1.
@@ -1328,13 +1328,14 @@ The owner has no knights. They keep their bishops, and start with 8 pawns on the
 - Conflict: MINE!. Its 10 pawns would make the curse cheap, so one side cannot draft both.
 - Conflict: Death And Taxes. Its 10 pawns would make the curse cheap, so one side cannot draft both.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
+- Conflict: Yeah, There Are Three Of Them. Its pawns fill your third rank, leaving no square for the Guard, so one side cannot draft both.
 
 ### MOD-E003 · Yeah, There Are Three Of Them
 **Subtitle:** Royal Guard · *Ref: John Wick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 The owner keeps their Queen and gets one Royal Guard on their third rank. The Guard steps one square like a King and never castles. It can be captured like any piece. Only the real King matters for check.
 
-- Built: the Guard starts on e3 (e6 for Black). If that square is taken, it takes the nearest free square to the centre of that rank: d, f, c, g, b, h, then a. If the whole rank is full (The Small Council), there is no Guard. The Guard writes G in the move list.
+- Built: the Guard starts on e3 (e6 for Black). If that square is taken, it takes the nearest free square to the centre of that rank: d, f, c, g, b, h, then a. If the whole rank is full, there is no Guard (the draft keeps The Small Council, which fills it, off the same side). The Guard writes G in the move list.
 - Changed (2026-12-08, rules version 2): the Queen stays and one Guard is added. Before, the Queen became a Guard and a second Guard was added (5% win rate). Games played before keep the old setup in replays.
 - Changed from v0.2: Guards are captured normally instead of being "checkmated".
 - Conflict: Slay Queen. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
@@ -1343,6 +1344,7 @@ The owner keeps their Queen and gets one Royal Guard on their third rank. The Gu
 - Conflict: Everyone Has A Price. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Conflict: Imposter Syndrome. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Conflict: Shell Game. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: The Small Council. It fills your third rank, leaving no square for the Guard, so one side cannot draft both.
 
 ### MOD-E004 · Equivalent Exchange
 **Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
@@ -1368,6 +1370,7 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: The Floor Is Lava. A chain cannot land on Lava.
 - Changed from v0.2: one extra capture, not an endless chain.
 - Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
+- Ruling (rules version 2, 2026-12-08): the extra capture never takes a King the rules protect, even when the first capture gave check. In 2v1 a friend's spare King is an ordinary piece and can be taken; the bot's King and a friend's last King cannot. Older replays keep version 1.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-E007 · Reject Queen, Embrace Knight
@@ -1394,7 +1397,7 @@ Your Queen can also jump like a knight, but only to an empty square.
 
 *She can go anywhere. She has decided to go everywhere.*
 
-- Built: the Amazon wears a ♞ badge (A is taken by the Archbishop in the move list). Her knight jumps leap over pieces but land only on empty squares: a jump never captures, never gives check and threatens no square, so an enemy King may stand on a square she could only jump to. Her queen moves capture and give check as usual.
+- Built: the Amazon wears a ♞ badge (A is taken by the Archbishop in the move list). Her knight jumps leap over pieces but land only on empty squares: a jump never captures, never gives check and threatens no square, so an enemy King may stand on a square she could only jump to. Her queen moves capture and give check as usual. Under fog (Smoke Cloud, Known Unknowns and the like) she jumps only to squares she can see, so a jump never shows whether a hidden square is empty.
 - Changed (2026-12-08, rules version 2): the knight jump cannot capture. Cost 5 to 6. Before, the jump captured and gave check like a knight (79% win rate). Games played before keep the old rule in replays.
 - Ruling: only your starting Queen is the Amazon. A queen you promote or buy back later is a normal queen.
 - Conflict: Yeah, There Are Three Of Them. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.

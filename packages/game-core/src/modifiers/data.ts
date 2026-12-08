@@ -1407,7 +1407,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Keep your Queen and add a Royal Guard, a second King that does not matter for check. It can be captured without ending the game. The real King must still be protected normally.',
     flavor: '"A King, a Queen, and a very large man in a suit. \'Yeah,\' Viktor said, \'there are three of them.\'"',
     prototypeRules:
-      'You keep your queen and get one Royal Guard on your third rank: on e3, or the nearest free square to the centre of that rank (d, f, c, g, b, h, then a). If the whole rank is full, there is no Guard. The Guard steps one square like a king and never castles. It can be captured like any piece. Only the real king matters for check.',
+      'You keep your queen and get one Royal Guard on your third rank: on e3, or the nearest free square to the centre of that rank (d, f, c, g, b, h, then a). If the whole rank is full, there is no Guard. The Guard steps one square like a king and never castles. It can be captured like any piece. Only the real king matters for check. Cannot be drafted with The Small Council.',
   },
   {
     id: 'MOD-E004',
@@ -1455,7 +1455,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'One designated non-King piece is The Berserker. Whenever it captures, it may immediately chain-capture if another legal capture exists — and keep going. If captured, its title passes to a random surviving piece.',
     flavor: '"The rook captured once. Then again. Then a third time. \'BOY.\' said the rook, to nobody in particular."',
     prototypeRules:
-      'The game picks the Berserker (never a king or pawn). After it captures, it automatically takes one more capture if there is one, never more. It skips any capture that would leave its king in check.',
+      'The game picks the Berserker (never a king or pawn). After it captures, it automatically takes one more capture if there is one, never more. It skips any capture that would leave its king in check, and never takes a king.',
   },
   {
     id: 'MOD-E007',
@@ -1507,7 +1507,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Your Queen can also jump like a knight, but only to an empty square.',
     flavor: '"She can go anywhere. She has decided to go everywhere."',
     prototypeRules:
-      'Your starting Queen also jumps like a knight, but only to an empty square: the jump never captures and never gives check. Her queen moves capture as usual. A queen you promote later is a normal queen. Cannot be drafted with Yeah, There Are Three Of Them.',
+      'Your starting Queen also jumps like a knight, but only to an empty square: the jump never captures and never gives check. Her queen moves capture as usual. Under fog she jumps only to squares she can see. A queen you promote later is a normal queen. Cannot be drafted with Yeah, There Are Three Of Them.',
   },
   {
     id: 'MOD-E010',

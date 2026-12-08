@@ -8,6 +8,9 @@ import { isHistoryBlackout } from './definitions/fifty-first-moves';
 import { getNoFlySquares } from './definitions/no-fly-zone';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 import { startReplayState } from '../replay/replay';
+import { getValidOptions, pickBlocker } from '../draft/rules';
+import { ALL_MODIFIERS } from './data';
+import { modifierRegistry } from './registry';
 
 function withCard(pieces: Piece[], id: string, owner: 'white' | 'black' = 'white'): GameState {
   return chessEngine.activateDraftModifiers(
@@ -42,13 +45,23 @@ describe('MOD-E003 Yeah, There Are Three Of Them', () => {
     start.pieces.set('e3', { ...makePiece('knight', 'black', 'e3') });
     const state = chessEngine.activateDraftModifiers(start, [{ id: MODIFIER_IDS.threeKings, sourceColor: 'white' }]);
     expect(state.pieces.get('d3')).toMatchObject({ type: 'royal_guard', color: 'white' });
-    // The Small Council fills the third rank: no Guard, and the Queen stays.
+    // The Small Council fills the third rank: no Guard, and the Queen stays (the draft keeps them apart; the engine still copes).
     const full = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: MODIFIER_IDS.smallCouncil, sourceColor: 'white' },
       { id: MODIFIER_IDS.threeKings, sourceColor: 'white' },
     ]);
     expect(Array.from(full.pieces.values()).some(p => p.type === 'royal_guard')).toBe(false);
     expect(full.pieces.get('d1')?.type).toBe('queen');
+  });
+
+  it('cannot be drafted with The Small Council on the same side, which leaves no square for the Guard', () => {
+    const built = new Set(modifierRegistry.getAll().map(def => def.id));
+    const three = ALL_MODIFIERS.find(c => c.id === MODIFIER_IDS.threeKings)!;
+    expect(getValidOptions([MODIFIER_IDS.smallCouncil], [], built).map(c => c.id)).not.toContain(MODIFIER_IDS.threeKings);
+    expect(getValidOptions([MODIFIER_IDS.threeKings], [], built).map(c => c.id)).not.toContain(MODIFIER_IDS.smallCouncil);
+    expect(pickBlocker(three, [MODIFIER_IDS.smallCouncil], [], built)).toBe('Does not work with The Small Council.');
+    // The other side may still take it.
+    expect(getValidOptions([], [MODIFIER_IDS.smallCouncil], built).map(c => c.id)).toContain(MODIFIER_IDS.threeKings);
   });
 
   it('the guard never leaves its King in check', () => {

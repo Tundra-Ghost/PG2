@@ -654,7 +654,7 @@
           "lines": [
             "Slay Queen lets your starting Queen also jump like a knight, over anything in the way.",
             "The jump only lands on an empty square: it never captures or gives check. Her queen moves capture as usual.",
-            "Your pawns box her in. Jump to the star."
+            "Jump over your pawns to the star."
           ],
           "goalText": "Jump the Queen to e3.",
           "goals": [

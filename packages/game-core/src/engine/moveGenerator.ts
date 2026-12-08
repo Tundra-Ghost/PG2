@@ -225,11 +225,25 @@ export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] 
   // Story Piece Boons (engine/boons.ts) and Napkins (engine/napkins.ts, Pep Talk) add quiet moves. They never capture, so attacks leave them out.
   const extra = [...(state.boons ? boonMoves(state, piece) : []), ...(state.napkins ? napkinMoves(state, piece) : [])];
   const moves = extra.length ? [...new Set([...boardMoves(state, piece), ...extra])] : boardMoves(state, piece);
+  // MOD-E009 rules version 2: the Amazon's jump lands only on an empty square, so a
+  // jump into fog would show whether something stands there. Under fog she jumps
+  // only to squares she can see (online, the server and the redacted view agree).
+  if (piece.type === 'queen' && piece.isAmazon && rulesVersion(state, MODIFIER_IDS.slayQueen) >= 2) {
+    const visible = getVisibleSquares(state, piece.color);
+    return visible ? moves.filter(to => visible.has(to) || !isKnightJump(piece.square, to)) : moves;
+  }
   // MOD-E012/E013: under fog, a hop needs its whole path in view, like
   // Leap Of Faith, so a move never gives a hidden piece away (#157).
   if (piece.type !== 'grasshopper' && piece.type !== 'cannon') return moves;
   const visible = getVisibleSquares(state, piece.color);
   return visible ? moves.filter(to => !isHopHidden(state, piece.square, to, visible)) : moves;
+}
+
+/** True when `to` is a knight's jump from `from`. */
+function isKnightJump(from: Square, to: Square): boolean {
+  const df = Math.abs(fileIndex(to) - fileIndex(from));
+  const dr = Math.abs(rankIndex(to) - rankIndex(from));
+  return (df === 1 && dr === 2) || (df === 2 && dr === 1);
 }
 
 /** Moves on the real board, fog ignored. Threats and check use these. */

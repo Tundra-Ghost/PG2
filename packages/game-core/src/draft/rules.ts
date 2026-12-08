@@ -43,7 +43,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
  * into an Elephant, so Holy Knight and Forgive Me would have no bishop.
  * Lawrence Of Arabia, Knight Rider and Hatoful Gambit all replace the knights.
  * Stonks and The Small Council both rebuild the pawns.
- * The Small Council fills the third rank, so Hatchery has no nest.
+ * The Small Council fills the third rank, so Hatchery has no nest and Three Of Them no square for its Guard.
  * Run, Forrest, Run would let a Heavy Is The Crown King skip its order.
  * Peer Pressure and Main Character Syndrome demand different pieces on the
  * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them has no Queen, so Main Character Syndrome would be free.
@@ -95,6 +95,7 @@ const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
   [MODIFIER_IDS.invisibilityCloak, MODIFIER_IDS.camouflage],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.sus],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.threeKings],
+  [MODIFIER_IDS.threeKings, MODIFIER_IDS.smallCouncil],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.mainCharacterSyndrome],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.imposterSyndrome],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.berserker],
