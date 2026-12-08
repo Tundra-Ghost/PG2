@@ -8,6 +8,9 @@ import { modifierRegistry } from './registry';
 import './index';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { statuePushTarget } from '../engine/statue';
+import { cordycepticSpreadDef, getInfectedReach } from './definitions/cordyceptic-spread';
+import { thisIsMySwampDef } from './definitions/this-is-my-swamp';
 
 /** Chick at full strength: these tests check what it sees, not its random slips. */
 const BEST = { blunderRate: 0 };
@@ -216,5 +219,41 @@ describe('MOD-E012 Hopscotch (The Grasshopper)', () => {
       expect(getValidOptions([other], [], built).map(c => c.id)).not.toContain(HOP);
       expect(getValidOptions([], [other], built).map(c => c.id)).toContain(HOP);
     }
+  });
+  it('rules v2 with other cards: Swamp, Cordyceptic Spread and Monument treat its slides like a rook\'s', () => {
+    // This Is My Swamp: a slide out of the Swamp is 1 square; a hop out is free.
+    const swamp = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('grasshopper', 'white', 'd4'),
+      makePiece('pawn', 'black', 'd6'),
+      makePiece('king', 'black', 'a8'),
+    ]);
+    expect(thisIsMySwampDef.onPreMoveValidate!(swamp, move('d4', 'a4', 'white')).blocked).toBe(true);
+    expect(thisIsMySwampDef.onPreMoveValidate!(swamp, move('d4', 'c4', 'white')).blocked).toBe(false);
+    expect(thisIsMySwampDef.onPreMoveValidate!(swamp, move('d4', 'd7', 'white')).blocked).toBe(false);
+    // Sliding into the Swamp does not trap it; hopping in does.
+    const slideIn = makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('grasshopper', 'white', 'd4'), makePiece('king', 'black', 'a8')]);
+    expect(thisIsMySwampDef.onPostMove!(slideIn, move('d1', 'd4', 'white')).pieces.get('d4')?.cooldowns[MODIFIER_IDS.thisIsMySwamp]).toBeUndefined();
+    const hopIn = makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('pawn', 'white', 'd3'), makePiece('grasshopper', 'white', 'd4'), makePiece('king', 'black', 'a8')]);
+    expect(hopIn.pieces.get('d4')).toBeTruthy();
+    const trapped = thisIsMySwampDef.onPostMove!(hopIn, move('d2', 'd4', 'white'));
+    expect(trapped.pieces.get('d4')?.cooldowns[MODIFIER_IDS.thisIsMySwamp]).toBeGreaterThan(0);
+    // Under v1 every move is a hop, so it is always a leaper.
+    swamp.rules = V1;
+    expect(thisIsMySwampDef.onPreMoveValidate!(swamp, move('d4', 'd7', 'white')).blocked).toBe(false);
+
+    // Cordyceptic Spread: slowed like the Cannon under v2, not under v1.
+    let spread = makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('grasshopper', 'white', 'a1'), makePiece('pawn', 'white', 'b2'), makePiece('king', 'black', 'a8')]);
+    spread.activeModifiers = [{ id: MODIFIER_IDS.cordycepticSpread, name: 'The Cordyceptic Spread', activeFor: 'both', sourceColor: null }];
+    spread.tiles.set('a1', { square: 'a1', effects: [{ type: 'infected', turnsRemaining: -1 }] });
+    spread = cordycepticSpreadDef.onPostMove!(spread, move('b2', 'b3', 'white'));
+    expect(getInfectedReach(spread, 'a1')).toBe(6);
+    expect(getInfectedReach({ ...spread, rules: V1 }, 'a1')).toBeNull();
+
+    // Monument To Gerald: pushes the statue straight like a rook under v2 only.
+    const statue = makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('grasshopper', 'white', 'e3'), makePiece('king', 'black', 'a8')]);
+    statue.tiles.set('e4', { square: 'e4', effects: [], statue: true, isVoid: true });
+    expect(statuePushTarget(statue, 'e3', 'e4')).toBe('e5');
+    expect(statuePushTarget({ ...statue, rules: V1 }, 'e3', 'e4')).toBeNull();
   });
 });

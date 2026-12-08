@@ -4,6 +4,9 @@ import { isSwampSquare, SWAMP_SQUARES } from './swamp';
 import { MODIFIER_IDS } from '../ids';
 import { bootsReady } from '../../engine/relics';
 import { useBoots } from '../boots';
+import { rulesVersion } from '../../engine/rulesVersions';
+import { lineSquares } from '../../engine/hops';
+import type { GameState, Piece, Square } from '../../engine/types';
 
 const ID = MODIFIER_IDS.thisIsMySwamp;
 
@@ -19,6 +22,23 @@ const KNIGHT_TRAP_TICKS = 3;
 const LEAPERS = new Set(['knight', 'pigeon', 'camel', 'grasshopper']);
 /** MOD-E019 Nightriders are trapped like knights, and leave the Swamp with a single jump. */
 const KNIGHT_JUMP_DISTANCE = 2;
+
+/**
+ * True when this piece moves like a leaper on this move. A Grasshopper under
+ * Hopscotch rules v2 also slides like a rook: only its hops (a piece in between)
+ * count as leaps. Its slides follow the 1-square rule and do not trap it.
+ */
+function leaps(state: GameState, piece: Piece, from: Square, to: Square): boolean {
+  if (!LEAPERS.has(piece.type)) return false;
+  if (piece.type !== 'grasshopper' || rulesVersion(state, MODIFIER_IDS.hopscotch) < 2) return true;
+  const df = Math.sign(to.charCodeAt(0) - from.charCodeAt(0));
+  const dr = Math.sign(Number(to[1]) - Number(from[1]));
+  for (const sq of lineSquares(state, from, df, dr)) {
+    if (sq === to) return false;
+    if (state.pieces.has(sq)) return true;
+  }
+  return false;
+}
 
 function distance(from: string, to: string): number {
   const df = Math.abs(from.charCodeAt(0) - to.charCodeAt(0));
@@ -55,7 +75,7 @@ export const thisIsMySwampDef: ModifierDefinition = {
     // Knights cannot make a 1-square move, so once free they leap out normally.
     // Ability moves (a knight moving like a rook) get no such pass.
     const exempt = !move.ability && (
-      LEAPERS.has(piece.type)
+      leaps(state, piece, move.from, move.to)
       || (piece.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE)
     );
     if (!exempt && isSwampSquare(move.from) && distance(move.from, move.to) > 1) {
@@ -70,12 +90,12 @@ export const thisIsMySwampDef: ModifierDefinition = {
   onPostMove(state, move) {
     // A long move out of the Swamp (an ability move too) only happens with the Boots: use them up.
     const mover = move.ability ? undefined : state.pieces.get(move.to);
-    const exempt = !!mover && (LEAPERS.has(mover.type) || (mover.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE));
+    const exempt = !!mover && (leaps(state, mover, move.from, move.to) || (mover.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE));
     if (!exempt && isSwampSquare(move.from) && distance(move.from, move.to) > 1 && bootsReady(state, move.playerColor)) {
       return useBoots(state, move.playerColor, move.from, 'Swamp');
     }
     const piece = state.pieces.get(move.to);
-    if (!piece || (!LEAPERS.has(piece.type) && piece.type !== 'nightrider')) return state;
+    if (!piece || (!leaps(state, piece, move.from, move.to) && piece.type !== 'nightrider')) return state;
     if (!isSwampSquare(move.to) || isSwampSquare(move.from)) return state;
     if (bootsReady(state, piece.color)) return useBoots(state, piece.color, move.to, 'Swamp');
 

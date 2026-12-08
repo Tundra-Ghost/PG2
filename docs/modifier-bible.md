@@ -175,7 +175,7 @@ Every 5 rounds, one random empty tile becomes Infected. A piece standing on an I
 
 - Synergy: It's Dark And I'm Scared. Hidden infected tiles are catastrophic.
 - Conflict: The Floor Is Lava. Infection cannot spread onto Lava.
-- Ruling: rooks, bishops, queens, chancellors and cannons lose reach. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels), Nightriders and Grasshoppers are not slowed. Moving the piece resets its count. The slowed piece shows its reach on its square.
+- Ruling: rooks, bishops, queens, chancellors and cannons lose reach. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels) and Nightriders are not slowed. A Grasshopper is slowed like a Cannon (Hopscotch rules v2; under v1 it was not slowed). Moving the piece resets its count. The slowed piece shows its reach on its square.
 - Ruling: lava burns infection away.
 
 ### MOD-A002 · The Floor Is Lava
@@ -235,7 +235,7 @@ Promotion: once the square ahead of a pawn is storm, that pawn promotes on the l
 ### MOD-A006 · This Is My Swamp
 *Ref: Shrek* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
-The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper) that lands in the Swamp is stuck for 2 of its owner's moves, then leaps out normally (a Nightrider with a single jump). Swamp pieces still give check at full range (Core rule 3).
+The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper) that lands in the Swamp is stuck for 2 of its owner's moves, then leaps out normally (a Nightrider with a single jump). A Grasshopper counts as a leaper only when it hops (Hopscotch rules v2): its rook moves follow the 1-square rule and do not trap it. Swamp pieces still give check at full range (Core rule 3).
 
 *The Swamp is contested. The Swamp is disgusting. The Swamp is strategically essential.*
 
@@ -386,7 +386,7 @@ A statue of Gerald stands on e4. Nothing can land on it or pass through it. A pi
 *They built him a statue. Gerald has been sitting on it since the ribbon was cut.*
 
 - Ruling: the statue cannot be captured. Like any piece, it blocks lines, including lines of check.
-- Ruling: a piece pushes only along a line it moves on: King, Queen and Royal Guard any way, Rook, Chancellor and Cannon straight, Bishop and Archbishop diagonally, a pawn only straight ahead. Knights, Grasshoppers and other leapers cannot push it.
+- Ruling: a piece pushes only along a line it moves on: King, Queen and Royal Guard any way, Rook, Chancellor, Cannon and Grasshopper straight, Bishop and Archbishop diagonally, a pawn only straight ahead. Knights and other leapers cannot push it. (A Grasshopper under Hopscotch rules v1 could not push it.)
 - Ruling: if e4 is taken at the start, the statue stands on d4, e5 or d5 instead.
 - Ruling: the pushing piece stays where it is. The statue cannot be pushed onto a piece, Lava, the storm or off the board.
 - Ruling: a push may not leave your King in check. A piece Gerald (Distracted Piece) is holding, or a frozen or stuck piece, cannot push.
