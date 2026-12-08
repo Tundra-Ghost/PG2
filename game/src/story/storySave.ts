@@ -8,7 +8,7 @@ import {
   runCountsAsFinished,
   SHOP_RUN_VERSION,
   LONG_MAP_RULES,
-  FRESH_OFFER_RULES,
+  OFFER_RULES,
   stepRun,
   storyClearRewards,
   storyDrop,
@@ -122,8 +122,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     implemented: builtIds(),
     // The shop content when the run started, so new Boons or Napkins never change it.
     ...snapshotRunPools(rareNapkinUnlocks(save)),
-    // Rewards skip cards already offered this run.
-    offerRules: FRESH_OFFER_RULES,
+    // Rewards and the Roost skip cards already offered this run.
+    offerRules: OFFER_RULES,
     // The longer maps (docs/design/story-longer-towers-and-upgrades.md).
     mapRules: LONG_MAP_RULES,
     actions: [],

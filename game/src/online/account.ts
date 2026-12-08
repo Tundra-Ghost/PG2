@@ -356,8 +356,10 @@ export async function saveSkins(skins: unknown): Promise<unknown> {
 
 /** A server-checked Story run (docs/progression.md section 10): the server picks the seed. Null when it cannot start one. */
 export async function startStoryRun(tower: number, teachingMap: boolean): Promise<unknown | null> {
-  // offerRules and mapRules: this client's game-core knows fresh card offers and the longer maps (RunRecord).
-  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, mapRules: LONG_MAP_RULES } });
+  // offerRules, freshRoost and mapRules: this client's game-core knows fresh card offers, the fresh
+  // Roost shelf (offer rules 3, #812) and the longer maps (RunRecord). Rules 3 is asked as 2 plus
+  // freshRoost, so a server without it still grants 2.
+  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, freshRoost: true, mapRules: LONG_MAP_RULES } });
   if (!res.ok) return null;
   return ((await res.json()) as { record?: unknown }).record ?? null;
 }
