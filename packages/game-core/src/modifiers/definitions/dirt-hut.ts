@@ -1,5 +1,5 @@
 import type { ModifierDefinition } from '../types';
-import type { Color, GameState, Piece, Square } from '../../engine/types';
+import type { Color, GameState, Piece, Seat, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { canHoldBarrier, cutsOffAKing, getBarriers, liftExpiredBarriers, placeBarriers } from '../../engine/barriers';
 import { ALL_DIRECTIONS, offset } from '../../engine/push';
@@ -59,7 +59,7 @@ export const dirtHutDef: ModifierDefinition = {
     apply(state, move) {
       const rook = state.pieces.get(move.from)!;
       const next = cloneState(state);
-      placeBarriers(next, [move.to], { kind: 'wall', owner: rook.color, until: state.turnNumber + WALL_PLIES });
+      placeBarriers(next, [move.to], { kind: 'wall', owner: rook.color, ...(rook.seat ? { seat: rook.seat } : {}), until: state.turnNumber + WALL_PLIES });
       next.flags.enPassantSquare = null;
       next.flags.halfMoveClock++;
       return {
@@ -83,23 +83,31 @@ export const dirtHutDef: ModifierDefinition = {
   },
 
   onTurnStart(state) {
-    const owners = new Map(getBarriers(state, 'wall').map(({ square, barrier }) => [square, barrier.owner]));
+    const builders = new Map(getBarriers(state, 'wall').map(({ square, barrier }) => [square, barrier]));
     const { state: next, lifted } = liftExpiredBarriers(state, 'wall');
     if (lifted.length === 0) return state;
-    // One event per builder, naming them: a wall that stayed up to shield a King crumbles on the
-    // other side's turn, and must not count as that side's card firing (Mastery credit).
+    // One event per builder (side, and friend in 2v1), naming them: a wall that stayed up to shield
+    // a King crumbles on the other side's turn, and must not count as that side's card firing (Mastery).
+    const groups = new Map<string, { color?: Color; seat?: Seat; squares: Square[] }>();
+    for (const square of lifted) {
+      const wall = builders.get(square);
+      const key = `${wall?.owner ?? ''}:${wall?.seat ?? ''}`;
+      const group = groups.get(key) ?? { ...(wall?.owner ? { color: wall.owner } : {}), ...(wall?.seat ? { seat: wall.seat } : {}), squares: [] };
+      group.squares.push(square);
+      groups.set(key, group);
+    }
     let out = next;
-    for (const owner of ['white', 'black'] as const) {
-      const theirs = lifted.filter(square => owners.get(square) === owner);
-      if (theirs.length === 0) continue;
+    for (const { color, seat, squares } of groups.values()) {
       out = appendGameEvent(out, {
         ply: state.moveHistory.length + 1,
         type: 'modifier',
         modifierId: ID,
         title: 'Dirt Hut',
-        message: `The wall${theirs.length === 1 ? ' on ' : 's on '}${theirs.join(' and ')} crumble${theirs.length === 1 ? 's' : ''}.`,
-        squares: theirs,
-        color: owner,
+        message: `The wall${squares.length === 1 ? ' on ' : 's on '}${squares.join(' and ')} crumble${squares.length === 1 ? 's' : ''}.`,
+        squares,
+        // A wall with no builder on record (never made by the card itself) names no side, as before.
+        ...(color ? { color } : {}),
+        ...(seat ? { seat } : {}),
       });
     }
     return out;
