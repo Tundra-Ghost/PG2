@@ -47,7 +47,7 @@ it('runs the 2v1 balance harness', () => {
   for (const pair of env.BALANCE_COST ? env.BALANCE_COST.split(',') : []) {
     const [id, cost] = pair.split(':');
     const entry = ALL_MODIFIERS.find(m => m.id === id);
-    if (!entry || !Number.isFinite(Number(cost))) throw new Error(`BALANCE_COST: bad entry ${pair}`);
+    if (!entry || !cost?.trim() || !Number.isFinite(Number(cost))) throw new Error(`BALANCE_COST: bad entry ${pair}`);
     entry.cost = Number(cost);
   }
   const rows: Record<number, string> = {};
