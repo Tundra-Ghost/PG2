@@ -33,4 +33,3 @@ Last updated: 8 Dec 2026.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
 - In a browser without Web Locks, a second tab can still tap "Abandon run" while another tab plays the Story match. (Elsewhere a second tab can no longer change a run another tab has moved on.)
 - Old saved replays of a Wren match where Margaret was taken in phase 1 may replay differently after the phase rule change.
-- On slow phones the bot may search less deeply, which makes Wren easier. Needs a real-phone check.

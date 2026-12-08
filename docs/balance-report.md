@@ -30,7 +30,7 @@ Run on 2026-12-02 with `pnpm --filter @pigeon-chess/game-core balance:boss` (set
 **Needs the owner's call**
 1. Wren at depth 2 sits under the 55 to 70% target (about 41 to 50% first try). Data can't close the gap. Option: a builder adds a small slip rate for Wren (code change), for example 10%, then this run is repeated.
 2. Capturing Margaret starts phase 3 at once, in about 70% of games, so phase 2 is nearly skipped. Option: Margaret's capture moves to the next phase rather than straight to phase 3 (code change).
-3. The in-app bot has a 900 ms budget per move. On slow phones Wren's depth 2 can fall back to depth 1, which makes the fight much easier. Worth a check on a real phone.
+3. ~~The in-app bot has a 900 ms budget per move. On slow phones Wren's depth 2 can fall back to depth 1.~~ Fixed 8 Dec: the Pigeon bot now has a fixed budget of 8,000 positions per move instead of 900 ms (6 s is only a safety net), so Wren and every Story opponent reach the same depth on every device. Depth 2 needs at most about 1,300 positions.
 
 ### Rerun with Wren's 10% slip (2026-12-02, after the #347 playtest)
 
@@ -64,7 +64,7 @@ Shorter tries (about 30 games each, no slips): 2-move Scripts with rests 3 and 2
 - **Footnotes.** Mean material swing over the 4 plies after each Footnote: Already Happened -0.87, Closing Time -0.61, Rewind -0.54, Second Hand -0.29, Overdue +0.03, The Pendulum +0.02. None is over 1 point.
 - **Scripts.** 2.2 completed and 0.24 broken a game. The proxy never tries to break a Script, so real players will break more; that is the main way a person beats the bot's rate.
 - Chapter 3 is reached in 98% of games, nearly always by material.
-- Follow-up: the 900 ms phone budget can drop the Archivist to depth 1 on slow phones (as with Wren). Worth a check on a real phone.
+- Follow-up (fixed 8 Dec): the Pigeon bot's budget is now 8,000 positions, not 900 ms, so the Archivist plays at the same depth on every device.
 
 ## The Groundskeeper's boss fight (Tower 3, README item 16)
 
