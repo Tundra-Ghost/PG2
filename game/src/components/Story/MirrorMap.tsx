@@ -124,7 +124,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
           <Chandelier />
         </span>
         <span className={styles.titleName}>The Mirror Palace</span>
-        <span className={styles.titleSub}>Thirteen mirrored halls. The Diplomat waits at the top.</span>
+        <span className={styles.titleSub}>{session.map.long ? 'Sixteen' : 'Thirteen'} mirrored halls. The Diplomat waits at the top.</span>
       </div>
 
       <ol className={styles.floors} aria-label="Tower floors, top first">

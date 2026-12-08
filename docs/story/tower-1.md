@@ -27,7 +27,7 @@ Tower 1 is the first run and the tutorial. It must teach every run system once, 
 
 | Setting | Value |
 |---|---|
-| Floors | 8 (7 plus the boss) |
+| Floors | 10 (9 plus the boss); 8 on the teaching map and on runs started before Dec 2026 |
 | Viktor's colour | Always White |
 | Draft limits | Budget 8, max 3 cards, max 2 per category |
 | Starting Composure | 3 (max 3) |
@@ -49,6 +49,19 @@ Only these cards are offered in Tower 1 (plus Madness 51+ extras, see README sec
 | D Fog | None |
 
 ## 3. Node map
+
+### Longer map (runs from Dec 2026)
+
+New runs (`RunRecord.mapRules: 2`, [design](../design/story-longer-towers-and-upgrades.md)) have 10 floors. The first-run teaching map stays at 8. The floor numbers in this section are the short map's. On the long map:
+
+| Short map | Long map |
+|---|---|
+| Floors 1 to 4 (Tuck Shop on 4) | The same |
+| (added) | Floor 5 open, floor 6 a Perch |
+| Floors 5 and 6 | Floors 7 and 8 |
+| Perch on 7, boss on 8 | Perch on 9, boss on 10 |
+| Tough Matches on 4 to 6, at most 2 | 4 to 8, at most 3 |
+| Margaret Is Watching on 5 or 6 | 7 or 8 |
 
 ### First run ever: the fixed teaching map
 

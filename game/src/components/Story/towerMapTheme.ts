@@ -1,4 +1,4 @@
-import type { RunAction, TowerId } from '@pigeon-chess/game-core';
+import { LONG_MAP_INSERT, shortFloor, type RunAction, type TowerId } from '@pigeon-chess/game-core';
 
 /**
  * How each Tower's run map looks. Tower 1 is Wren's world, so its map is a
@@ -26,8 +26,20 @@ export function mapThemeFor(tower: TowerId): MapTheme {
 
 const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 
-/** A floor's hour on the Clocktower map: floor 1 is I, floor 12 is XII, then it goes round again. */
-export function romanHour(floor: number): string {
+/** The quarter hours of the floors the longer map adds (after floor VII), so the Archivist still waits at XII. */
+const QUARTERS = ['\u00bc', '\u00bd', '\u00be'];
+
+/**
+ * A floor's hour on the Clocktower map: floor 1 is I, floor 12 is XII, then it goes round again.
+ * On the longer map the added floors are quarter hours (VII¼, VII½, VII¾) and the boss is still XII.
+ */
+export function romanHour(floor: number, long = false): string {
+  if (long) {
+    const short = shortFloor(2, floor);
+    const { after } = LONG_MAP_INSERT[2];
+    if (short === null) return romanHour(after) + QUARTERS[floor - after - 1];
+    return romanHour(short);
+  }
   return ROMAN[((Math.floor(floor) % 12) + 12) % 12];
 }
 
@@ -96,9 +108,19 @@ const SANCTUM_FLOORS: Readonly<Record<number, DirectoryEntry>> = {
   15: { name: 'The Sanctum', note: 'The Flock is sitting.' },
 };
 
+/** The Landing Perch the longer map adds (tower 5, floor 10). */
+const CHOIR_LOFT: DirectoryEntry = { name: 'The Choir Loft', note: 'Rest your wings. Quietly.' };
+
+/** The short-map floor a Tower 5 floor stands for: the directory and place names are written for those. */
+export function sanctumShortFloor(floor: number, long: boolean): number | null {
+  return long ? shortFloor(5, floor) : floor;
+}
+
 /** The brass directory's line for a Tower 5 floor. Seeded floors are plain stairwells. */
-export function sanctumFloor(floor: number): DirectoryEntry {
-  return SANCTUM_FLOORS[floor] ?? { name: 'Stairwell' };
+export function sanctumFloor(floor: number, long = false): DirectoryEntry {
+  const short = sanctumShortFloor(floor, long);
+  if (short === null) return floor === LONG_MAP_INSERT[5].after + 2 ? CHOIR_LOFT : { name: 'Stairwell' };
+  return SANCTUM_FLOORS[short] ?? { name: 'Stairwell' };
 }
 
 /** How one pigeon in the murmuration drifts: a small loop, in px, degrees and seconds. */
