@@ -46,7 +46,7 @@ export const TOWER_4_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:reflet-twins', name: 'Monsieur and Monsieur Reflet', short: 'The Reflets', plural: true, who: 'Twins who stand mirror-image. Nobody knows which is which. Neither do they.', bot: 'pigeon', depth: 2, slip: 0.15,
-    cards: [MODIFIER_IDS.bandersnatch, MODIFIER_IDS.twinTelepathy], gimmick: 'A branching board. Two of their pieces move as one.',
+    cards: [MODIFIER_IDS.bandersnatch, MODIFIER_IDS.twinTelepathy], gimmick: 'A branching board. Two pieces move as one.',
     intro: [
       line('reflet.1', 'Reflet', 'We move together.'),
       line('reflet.2', 'Reflet', 'We move together.'),

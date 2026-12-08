@@ -11,8 +11,8 @@ export function opponentCardsLine(name: string, plural: boolean, ids: readonly s
   const shared = ids.filter(id => isSharedDraftModifier(id));
   const own = ids.filter(id => !isSharedDraftModifier(id));
   const list = (cards: readonly string[]) => cards.map(cardName).join(', ');
-  const sharedNote = `${shared.length === 1 ? 'a shared card' : 'shared cards'}: ${shared.length === 1 ? 'it works' : 'they work'} for both sides`;
+  const sharedNote = `shared: ${shared.length === 1 ? 'it works' : 'they work'} for both sides`;
   if (!own.length) return `${name} ${verb}: ${list(shared)} (${sharedNote}).`;
   if (!shared.length) return `${name} ${verb}: ${list(own)}.`;
-  return `${name} ${verb}: ${list(own)}; and ${list(shared)} (${sharedNote}).`;
+  return `${name} ${verb}: ${list(own)}, plus ${list(shared)} (${sharedNote}).`;
 }

@@ -4,7 +4,7 @@ import { BRASS, ClockNodeIcon, Gear, GreatClock, Pendulum } from './ClockArt';
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { romanHour, type Point } from './towerMapTheme';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
-import { captionName } from './mapCaption';
+import { captionName, npcCardNames } from './mapCaption';
 import styles from './ClockMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -144,10 +144,10 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor)))
                     ? node.type === 'boss'
                       ? npc
-                        ? npc.cards.map(cardName).join(', ')
+                        ? npcCardNames(npc.cards, cardName)
                         : BOSS_CARDS
                       : npc
-                        ? npc.cards.map(cardName).join(', ')
+                        ? npcCardNames(npc.cards, cardName)
                         : null
                     : null;
                   const side = node.color && node.type !== 'boss' ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;

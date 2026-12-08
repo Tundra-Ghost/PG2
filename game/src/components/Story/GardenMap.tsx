@@ -4,7 +4,7 @@ import { BossBud, GARDEN, GardenNodeIcon, HangingFern, VinePot } from './GardenA
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
-import { captionName, overgrownCaption } from './mapCaption';
+import { captionName, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './GardenMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -148,7 +148,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                   const who = npc && !boss ? npc.name : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
                   const overgrown = node.overgrown ? `Overgrown: ${extra ? `+ ${cardName(extra)}` : '+ 1 board card'}` : null;
-                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (npc ? npcCardNames(npc.cards, cardName) : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   if (cards && narrow) floorCards.push({ id: node.id, who: npc ? captionName(npc) : name, cards });
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, overgrown, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
