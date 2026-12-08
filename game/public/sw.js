@@ -6,6 +6,8 @@
 
 /** Build files to keep, relative to this file. Replaced at build time. */
 const PRECACHE = []; /* __PRECACHE__ */
+/** Build files kept only once used (the 3D board and three.js), never in the up-front download. Replaced at build time. */
+const ON_DEMAND = []; /* __ON_DEMAND__ */
 /** The build this list belongs to. A new build changes this file, so the browser installs it again. */
 const BUILD = 'dev'; /* __BUILD__ */
 
@@ -75,8 +77,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
       if (OFFLINE) {
-        // Drop hashed files from older builds. Other kept files (sounds, icons) stay.
-        const keep = new Set(PRECACHE.map(path => new URL(path, scope()).href));
+        // Drop hashed files from older builds. Other kept files (sounds, icons) stay, and
+        // so do this build's on-demand files once they were used.
+        const keep = new Set([...PRECACHE, ...ON_DEMAND].map(path => new URL(path, scope()).href));
         const cache = await caches.open(CACHE);
         for (const req of await cache.keys()) {
           if (req.url.includes('/assets/') && !keep.has(req.url)) await cache.delete(req);

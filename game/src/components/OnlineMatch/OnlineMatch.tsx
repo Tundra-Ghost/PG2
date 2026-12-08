@@ -667,6 +667,7 @@ export default function OnlineMatch({
                   showLegalMoves={settings.showLegalMoves}
                   autoQueen={settings.autoQueen}
                   showCoordinates={settings.showCoordinates}
+                  board3d={settings.board3d}
                   skins={boardSkins}
                   cardStyles={roomStyles}
                   cardMastery={roomMastery}

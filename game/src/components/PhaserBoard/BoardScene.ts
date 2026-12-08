@@ -166,6 +166,10 @@ export class BoardScene extends Phaser.Scene {
   /** Squares per row on screen: 8 on a standard board, more on a wide one (2v1). */
   private columns = 8;
   private ready = false;
+  /** 3D view: leave tall things out of the flat picture (setStandUp). */
+  private standUp = false;
+  /** 3D view: this flat board is the 3D board's table top (setThreeD). Motion and looks may differ for 3D. */
+  private threeDView = false;
   private squareLayer!: Phaser.GameObjects.Graphics;
   private tileLayer!: Phaser.GameObjects.Graphics;
   private pulseLayer!: Phaser.GameObjects.Graphics;
@@ -550,6 +554,53 @@ export class BoardScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /**
+   * 3D view (dev prototype): the sprites that stand up on a 3D board. The
+   * 3D renderer hides them from this flat picture and draws them itself, so
+   * every move, hop and fade here still drives them.
+   */
+  standingSprites(): Phaser.GameObjects.Image[] {
+    return [...this.pieceSprites.values(), ...this.geraldSprites.values(), ...(this.statueSprite ? [this.statueSprite] : [])];
+  }
+
+  /**
+   * 3D view: tall things stand up as 3D shapes there (Board3D/look3d.ts), so the
+   * flat picture leaves them out: walls, hedges, the open vent, the statue's
+   * plinth and the square counters. The statue's Gerald still stands up as a sprite.
+   */
+  /**
+   * 3D view: this flat board draws the 3D board's table top, and its sprites
+   * stand up there. Use this, not setStandUp, for "3D is on" (motion, looks).
+   */
+  setThreeD(on: boolean) {
+    this.threeDView = on;
+  }
+
+  get threeD(): boolean {
+    return this.threeDView;
+  }
+
+  setStandUp(on: boolean) {
+    if (this.standUp === on) return;
+    this.standUp = on;
+    if (this.ready) this.redraw();
+  }
+
+  /**
+   * 3D view: is anything in the flat picture moving? Tweens that only move
+   * standing sprites do not count (the 3D view draws those itself), and the
+   * warning pulse always runs, so it counts only when something pulses.
+   */
+  isAnimating(): boolean {
+    const standing = new Set<unknown>(this.standingSprites());
+    return this.tweens.getTweens().some(t => {
+      if (t === this.pulseTween) return this.pulseLayer.commandBuffer.length > 0;
+      // A counter tween has no targets and may drive anything: it counts.
+      const targets = (t.targets ?? []) as unknown[];
+      return targets.length === 0 || !targets.every(target => standing.has(target));
+    });
+  }
+
   setBoard(views: SquareView[], columns = 8) {
     this.views = views;
     this.columns = columns;
@@ -769,8 +820,8 @@ export class BoardScene extends Phaser.Scene {
       if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
       if (view.respawnNext) this.drawRespawnNext(cx, cy);
-      if (view.wall) this.drawWall(x, y);
-      if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
+      if (view.wall && !this.standUp) this.drawWall(x, y);
+      if (view.hedge !== undefined && !this.standUp) this.drawHedge(view.hedge, x, y);
       if (view.houseBarrier === 'crayon') this.drawCrayonWall(x, y);
       if (view.houseBarrier === 'ghost') this.drawGhostPawn(x, y);
       if (view.houseSquare) this.drawHouseSquare(view.houseSquare, x, y, !!view.piece || !!view.houseBarrier);
@@ -1079,9 +1130,11 @@ export class BoardScene extends Phaser.Scene {
   /** MOD-A016: a stone plinth with a grey Gerald on top. */
   private drawStatue(tiles: Phaser.GameObjects.Graphics, x: number, y: number) {
     const cx = x + CELL / 2;
-    tiles.fillStyle(0x6e6a64, 1).fillRect(x + CELL * 0.18, y + CELL * 0.66, CELL * 0.64, CELL * 0.2);
-    tiles.fillStyle(0x8e8a82, 1).fillRect(x + CELL * 0.24, y + CELL * 0.58, CELL * 0.52, CELL * 0.1);
-    tiles.lineStyle(2, 0x2a2622, 0.8).strokeRect(x + CELL * 0.18, y + CELL * 0.66, CELL * 0.64, CELL * 0.2);
+    if (!this.standUp) {
+      tiles.fillStyle(0x6e6a64, 1).fillRect(x + CELL * 0.18, y + CELL * 0.66, CELL * 0.64, CELL * 0.2);
+      tiles.fillStyle(0x8e8a82, 1).fillRect(x + CELL * 0.24, y + CELL * 0.58, CELL * 0.52, CELL * 0.1);
+      tiles.lineStyle(2, 0x2a2622, 0.8).strokeRect(x + CELL * 0.18, y + CELL * 0.66, CELL * 0.64, CELL * 0.2);
+    }
     if (!this.statueSprite) {
       this.statueSprite = this.add.image(0, 0, 'gerald').setDepth(DEPTH.pieces);
       this.statueSprite.setScale((CELL * 0.6) / this.statueSprite.width).setTint(0xb4b0a8);
@@ -1108,7 +1161,7 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, cx, cy, CELL * 0.6, 0x1e1812, 0.9);
       tiles.fillStyle(0x050403, 1).fillCircle(cx, cy, CELL * 0.3);
     }
-    if (view.ventOpen) {
+    if (view.ventOpen && !this.standUp) {
       // An open vent: a dark grate that pieces may cross or land on.
       const r = CELL * 0.3;
       tiles.fillStyle(0x1e1812, 0.55).fillCircle(cx, cy, r);
@@ -2261,6 +2314,7 @@ export class BoardScene extends Phaser.Scene {
    * in the bottom-right corner, so it never sits under a piece badge.
    */
   private keeperCount(n: number, x: number, y: number) {
+    if (this.standUp) return;
     this.labels.push(
       this.add.text(x + CELL - 4, y + CELL - 3, String(n), {
         fontFamily: MONO, fontSize: '13px', fontStyle: 'bold', color: '#fff4dc', backgroundColor: 'rgba(20,33,61,0.92)',

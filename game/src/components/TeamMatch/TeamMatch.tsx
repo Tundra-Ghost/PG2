@@ -603,6 +603,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             showLegalMoves={settings.showLegalMoves}
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
+            board3d={settings.board3d}
             canRevive={(from, to) => mine && canOfferRevive(state, room.seat, from, to)}
             skins={boardSkins}
           />

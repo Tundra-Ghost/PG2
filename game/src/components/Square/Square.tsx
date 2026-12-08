@@ -21,6 +21,8 @@ const NAPKIN_MARK_TEXT: Record<string, string> = {
 
 interface SquareProps extends SquareView {
   onClick: (square: SquareType) => void;
+  /** 3D board: the 3D view says when this square is held or hovered (it gets no pointer events itself). */
+  tooltipOpen?: boolean;
   /** MOD-B015: a hold on this square must never count as a tap, even with nothing to read. */
   holdNeverTaps?: boolean;
   /** Replays: the square only shows, so it is not announced as a button. */
@@ -228,13 +230,15 @@ export default function Square({
   quietZone,
   noFlyZone,
   onClick,
+  tooltipOpen,
   holdNeverTaps = false,
   readOnly = false,
   grab = false,
   tabStop = false,
   me,
 }: SquareProps) {
-  const [showTooltip, setShowTooltip] = useState(false);
+  const [ownTooltip, setShowTooltip] = useState(false);
+  const showTooltip = tooltipOpen ?? ownTooltip;
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const [tooltipShift, setTooltipShift] = useState(0);
 

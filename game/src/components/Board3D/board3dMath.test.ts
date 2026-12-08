@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { labelShows, board3dRequested, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+
+describe('3D board geometry', () => {
+  it('is only asked for with board3d=1', () => {
+    expect(board3dRequested('?board3d=1')).toBe(true);
+    expect(board3dRequested('?board3d=0')).toBe(false);
+    expect(board3dRequested('')).toBe(false);
+    expect(board3dRequested('', '1')).toBe(true);
+    expect(board3dRequested('?board3d=0', '1')).toBe(false);
+  });
+
+  it('finds the cell under a ground point, top-left first', () => {
+    expect(groundToCell(-3.9, -3.9, 8, 8)).toBe(0);
+    expect(groundToCell(3.9, 3.9, 8, 8)).toBe(63);
+    expect(groundToCell(0.1, -0.1, 8, 8)).toBe(3 * 8 + 4);
+    expect(groundToCell(4.01, 0, 8, 8)).toBeNull();
+    expect(groundToCell(0, -4.01, 8, 8)).toBeNull();
+  });
+
+  it('round-trips every cell centre', () => {
+    for (let cell = 0; cell < 64; cell++) {
+      const c = cellCenter(cell, 8, 8);
+      expect(groundToCell(c.x, c.z, 8, 8)).toBe(cell);
+    }
+  });
+
+  it('maps the flat scene to the ground and back, clamped', () => {
+    expect(sceneToGround(40, 40, 8, 8, 80)).toEqual({ x: -3.5, z: -3.5 });
+    expect(groundToScene(-3.5, -3.5, 8, 8, 80)).toEqual({ x: 40, y: 40 });
+    expect(groundToScene(-9, 9, 8, 8, 80)).toEqual({ x: 0, y: 640 });
+  });
+
+  it('looks straight down at tilt 0 and from the near side at the start', () => {
+    const down = cameraDirection({ azimuth: 0, tilt: 0 });
+    expect(down.y).toBeCloseTo(1);
+    const start = cameraDirection({ azimuth: 0, tilt: 35 });
+    expect(start.z).toBeGreaterThan(0);
+    expect(start.x).toBeCloseTo(0);
+    const up = screenUp({ azimuth: 0, tilt: 35 });
+    expect(up.z).toBeCloseTo(-1);
+    const turned = screenUp({ azimuth: 180, tilt: 35 });
+    expect(turned.z).toBeCloseTo(1);
+  });
+
+  it('snaps to quarter turns and tilt presets', () => {
+    expect(snapAzimuth(44)).toBe(0);
+    expect(snapAzimuth(46)).toBe(90);
+    expect(snapAzimuth(-130)).toBe(-90);
+    expect(snapTilt(10)).toBe(0);
+    expect(snapTilt(30)).toBe(35);
+    expect(snapTilt(50)).toBe(55);
+    expect(clampTilt(80)).toBe(55);
+    expect(clampTilt(-5)).toBe(0);
+  });
+
+  it('labels files and ranks on both sides from the squares', () => {
+    const files = 'abcdefgh';
+    const squares: string[] = [];
+    for (let r = 8; r >= 1; r--) for (const f of files) squares.push(`${f}${r}`);
+    const labels = edgeLabels(squares, 8, 8);
+    expect(labels).toHaveLength(32);
+    const a = labels.filter(l => l.text === 'a');
+    expect(a).toHaveLength(2);
+    expect(a[0].x).toBeCloseTo(-3.5);
+    const eight = labels.filter(l => l.text === '8');
+    expect(eight[0].z).toBeCloseTo(-3.5);
+  });
+
+  it('hides only the far side labels, on square and wide boards, turned or not', () => {
+    const files = 'abcdefgh';
+    const squares: string[] = [];
+    for (let r = 8; r >= 1; r--) for (const f of files) squares.push(`${f}${r}`);
+    const shown = (view: { azimuth: number; tilt: number }, c: number, r: number, sq: string[]) =>
+      edgeLabels(sq, c, r).filter(l => labelShows(l.x, l.z, view, c, r));
+    // Start view: the top file row (far, negative z) hides; bottom files and both rank columns show.
+    const start = shown({ azimuth: 0, tilt: 35 }, 8, 8, squares);
+    expect(start).toHaveLength(24);
+    expect(start.every(l => l.z > -4.1)).toBe(true);
+    // Flat too: pieces stand up there as well.
+    expect(shown({ azimuth: 0, tilt: 0 }, 8, 8, squares)).toHaveLength(24);
+    // Turned a quarter: the far side is now a rank column.
+    const turned = shown({ azimuth: 90, tilt: 35 }, 8, 8, squares);
+    expect(turned).toHaveLength(24);
+    expect(turned.filter(l => /^[a-h]$/.test(l.text))).toHaveLength(16);
+    // 2v1's 12 by 8 board: the top row hides too.
+    const wide: string[] = [];
+    for (let r = 8; r >= 1; r--) for (const f of 'abcdefghijkl') wide.push(`${f}${r}`);
+    const twoVsOne = shown({ azimuth: 0, tilt: 35 }, 12, 8, wide);
+    expect(twoVsOne.filter(l => /^[a-l]$/.test(l.text))).toHaveLength(12);
+    expect(twoVsOne.filter(l => /^[a-l]$/.test(l.text)).every(l => l.z > 0)).toBe(true);
+  });
+});

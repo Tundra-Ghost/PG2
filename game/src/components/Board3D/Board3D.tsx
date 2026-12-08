@@ -1,0 +1,728 @@
+import { useEffect, useRef, type MutableRefObject } from 'react';
+import Phaser from 'phaser';
+import * as THREE from 'three';
+import type { SquareView } from '../Board/boardView';
+import type { BoardArrow } from '../Board/Board';
+import { passedThreshold } from '../Board/drag';
+import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
+import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
+import type { CardLooks } from '../../skins/cardLooks';
+import { prefersCalm } from '../../settings';
+import { buildLook, updateTall } from './look3d';
+import { MAX_TILT, labelShows, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import styles from './Board3D.module.css';
+
+/** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
+export interface Picker3D {
+  /** The table only: where a dragged piece is over. */
+  cellAt(clientX: number, clientY: number): number | null;
+  /** Pieces' pictures first, then the table: what a press picks up (same as a tap). */
+  pickAt(clientX: number, clientY: number): number | null;
+  toScene(clientX: number, clientY: number): { x: number; y: number };
+}
+
+export interface Board3DProps {
+  views: SquareView[];
+  files?: number;
+  ranks?: number;
+  onScene?: (scene: BoardScene | null) => void;
+  skins?: BoardSkins;
+  looks?: CardLooks;
+  /** Where the camera rests. Changes glide there (snap with Reduce Motion). */
+  view: View3D;
+  /** A drag off the board turned it; this is where it settled. */
+  onViewChange: (view: View3D) => void;
+  /** Filled with the picker while mounted. */
+  picker: MutableRefObject<Picker3D | null>;
+  /** A tap (no drag) on a cell. */
+  onTap: (cell: number) => void;
+  /** Numbered arrows, drawn on the table (same look as the flat board's). */
+  arrows?: readonly BoardArrow[];
+  /** A cell held (touch, 400 ms) or hovered (mouse), so its tooltip shows; null when let go. */
+  onHold?: (cell: number | null) => void;
+  /** Does a touch hold on this cell read it (and so never tap)? As on the flat board: a square with something to read, or an own piece under touch-move. */
+  holdable?: (cell: number) => boolean;
+  /** No WebGL here (or it failed): the board shows the flat board instead. */
+  onUnavailable?: () => void;
+}
+
+const NO_LOOKS: CardLooks = {};
+/** A narrow lens: less perspective, so the far ranks shrink less. */
+const FOV = 14;
+/** Piece base sits this far up the picture (its feet, under the transparent edge). */
+const FOOT = 0.12;
+/** A lifted piece floats this high. */
+const HELD_Y = 0.35;
+/** Degrees per pixel of drag. */
+const TURN_PER_PX = 0.45;
+const TILT_PER_PX = 0.3;
+/** How quickly the camera glides to its resting view (ms to cover ~63%). */
+const GLIDE_MS = 90;
+/** Phaser's depth for a held piece (BoardScene DEPTH.held). */
+const HELD_DEPTH = 7;
+/** Sprite data key (Phaser data manager) a flat-board tween can set to lift a piece in 3D, in squares. */
+export const LIFT_KEY = 'lift3d';
+/** File and rank labels: this big, in squares. */
+const LABEL = 0.46;
+/** A touch held this long reads the square (its tooltip) and never taps, as on the flat board. */
+const HOLD_MS = 400;
+
+/** The flat board's arrows (Board.module.css .arrow), drawn into a picture that lies on the table. */
+function drawArrows(canvas: HTMLCanvasElement, arrows: readonly BoardArrow[], squares: string[], columns: number) {
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const at = (sq: string) => {
+    const i = squares.indexOf(sq);
+    return i < 0 ? null : { x: ((i % columns) + 0.5) * CELL, y: (Math.floor(i / columns) + 0.5) * CELL };
+  };
+  for (const arrow of arrows) {
+    const a = at(arrow.from);
+    const b = at(arrow.to);
+    if (!a || !b) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // Stop short of the centre so the label sits on the target square.
+    const end = { x: b.x - (dx / len) * 0.25 * CELL, y: b.y - (dy / len) * 0.25 * CELL };
+    const ink = arrow.dashed ? '#4a5868' : '#1d4f91';
+    ctx.save();
+    ctx.globalAlpha = arrow.done ? 0.35 : 1;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.1 * CELL;
+    ctx.lineCap = 'round';
+    ctx.setLineDash(arrow.dashed ? [0.12 * CELL, 0.1 * CELL] : []);
+    ctx.globalAlpha *= 0.85;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+    ctx.globalAlpha = arrow.done ? 0.35 : 1;
+    if (arrow.label) {
+      ctx.setLineDash([]);
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.04 * CELL;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 0.22 * CELL, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.round(0.26 * CELL)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arrow.label, b.x, b.y + 1);
+    }
+    ctx.restore();
+  }
+}
+
+function cssVar(name: string, fallback: string): string {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+function labelTexture(text: string, color: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = color;
+  ctx.font = '700 92px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 64, 68);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * 3D board (beta, Settings > Display): the board on a tilted, turnable 3D table.
+ * The flat Phaser board still draws every square, tile and highlight into
+ * a hidden canvas; that picture is the table top. Pieces stand up as
+ * pictures that face the camera, mirrored from the flat board's sprites, so
+ * their moves and fades come from the same code.
+ */
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable }: Board3DProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const flatRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<BoardScene | null>(null);
+  /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
+  const dirtyUntil = useRef(0);
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable };
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const flat = flatRef.current;
+    if (!wrap || !flat) return;
+
+    // The 3D view. No WebGL (blocked, an old phone, too many contexts): the flat board instead.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+    } catch {
+      latest.current.onUnavailable?.();
+      return;
+    }
+
+    // The flat board, drawn off screen on a plain 2D canvas: three copies it to the GPU
+    // as a picture. (Reading a WebGL canvas from another WebGL context stalls on phones.)
+    const flatScene = new BoardScene();
+    const game = new Phaser.Game({
+      type: Phaser.CANVAS,
+      parent: flat,
+      width: CELL * files,
+      height: CELL * ranks,
+      transparent: true,
+      banner: false,
+      scale: { mode: Phaser.Scale.NONE },
+      scene: flatScene,
+    });
+    sceneRef.current = flatScene;
+    flatScene.setThreeD(true);
+    flatScene.setSkins(latest.current.skins);
+    flatScene.setLooks(latest.current.looks);
+    flatScene.setBoard(latest.current.views, files);
+    latest.current.onScene?.(flatScene);
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.domElement.className = styles.canvas;
+    wrap.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+
+    const top = new THREE.CanvasTexture(game.canvas);
+    top.colorSpace = THREE.SRGBColorSpace;
+    top.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    top.minFilter = THREE.LinearFilter;
+    top.generateMipmaps = false;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(files, ranks), new THREE.MeshBasicMaterial({ map: top }));
+    board.rotation.x = -Math.PI / 2;
+    scene.add(board);
+    // A plain slab under the squares, so the board reads as a thing on a table.
+    const edge = new THREE.Color(cssVar('--board-dark-sq', '#4a6fa5')).multiplyScalar(0.55);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(files + 0.24, 0.22, ranks + 0.24), new THREE.MeshBasicMaterial({ color: edge }));
+    slab.position.y = -0.112;
+    scene.add(slab);
+    // Tall things leave the flat picture only once the look stands them up itself.
+    flatScene.setStandUp(buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } }));
+    updateTall(latest.current.views);
+
+    // Arrows lie on the table, under the standing pieces.
+    const arrowCanvas = document.createElement('canvas');
+    arrowCanvas.width = CELL * files;
+    arrowCanvas.height = CELL * ranks;
+    const arrowTex = new THREE.CanvasTexture(arrowCanvas);
+    arrowTex.colorSpace = THREE.SRGBColorSpace;
+    arrowTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const arrowPlane = new THREE.Mesh(new THREE.PlaneGeometry(files, ranks), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false }));
+    arrowPlane.rotation.x = -Math.PI / 2;
+    arrowPlane.position.y = 0.004;
+    arrowPlane.visible = false;
+    scene.add(arrowPlane);
+    let arrowKey = '';
+    /** True when the arrows changed and were drawn again. */
+    const syncArrows = (): boolean => {
+      const list = latest.current.arrows ?? [];
+      const squares = latest.current.views.map(v => v.square);
+      const key = JSON.stringify(list) + squares.join(',');
+      if (key === arrowKey) return false;
+      arrowKey = key;
+      drawArrows(arrowCanvas, list, squares, files);
+      arrowPlane.visible = list.length > 0;
+      arrowTex.needsUpdate = true;
+      return true;
+    };
+
+    // The board's hit squares sit over their squares on screen, so tooltips (and
+    // tutorial spotlights) line up with the tilted board. They take no pointer events.
+    const boardEl = wrap.parentElement;
+    const layoutSquares = () => {
+      if (!boardEl) return;
+      const els = new Map<string, HTMLElement>();
+      for (const el of boardEl.querySelectorAll<HTMLElement>(':scope > [data-square]')) els.set(el.dataset.square ?? '', el);
+      latest.current.views.forEach((v, cell) => {
+        const el = els.get(v.square);
+        if (!el) return;
+        const cx = (cell % files) - files / 2;
+        const cz = Math.floor(cell / files) - ranks / 2;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const [ox, oz] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+          ndc.set(cx + ox, 0, cz + oz).project(camera);
+          const px = ((ndc.x + 1) / 2) * size.w;
+          const py = ((1 - ndc.y) / 2) * size.h;
+          minX = Math.min(minX, px);
+          maxX = Math.max(maxX, px);
+          minY = Math.min(minY, py);
+          maxY = Math.max(maxY, py);
+        }
+        el.style.setProperty('--sq-x', `${minX.toFixed(1)}px`);
+        el.style.setProperty('--sq-y', `${minY.toFixed(1)}px`);
+        el.style.setProperty('--sq-w', `${(maxX - minX).toFixed(1)}px`);
+        el.style.setProperty('--sq-h', `${(maxY - minY).toFixed(1)}px`);
+      });
+    };
+
+    // File and rank labels sit beside the board and turn with it. Each faces the
+    // camera, so a tilt never squashes it (flat labels washed out at 55°).
+    const labelColor = getComputedStyle(wrap).color || '#1b2a41';
+    const labelMeshes: THREE.Sprite[] = [];
+    let labelKey = '';
+    const syncLabels = () => {
+      const squares = latest.current.views.map(v => v.square);
+      const key = squares.join(',');
+      if (key === labelKey) return;
+      labelKey = key;
+      for (const m of labelMeshes) {
+        scene.remove(m);
+        m.material.map?.dispose();
+        m.material.dispose();
+      }
+      labelMeshes.length = 0;
+      for (const l of edgeLabels(squares, files, ranks)) {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(l.text, labelColor), transparent: true, depthWrite: false, depthTest: false }));
+        sprite.position.set(l.x, 0, l.z);
+        sprite.scale.set(LABEL, LABEL, 1);
+        sprite.renderOrder = 2;
+        scene.add(sprite);
+        labelMeshes.push(sprite);
+      }
+    };
+
+    // Standing pieces, mirrored from the flat board's sprites.
+    type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown };
+    const stands = new Map<Phaser.GameObjects.Image, Stand>();
+    const bases = new WeakMap<object, THREE.Texture>();
+    const baseList: THREE.Texture[] = [];
+    const shadowGeo = new THREE.CircleGeometry(0.27, 24);
+    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+    const baseFor = (image: HTMLImageElement | HTMLCanvasElement): THREE.Texture => {
+      let base = bases.get(image);
+      if (!base) {
+        base = image instanceof HTMLCanvasElement ? new THREE.CanvasTexture(image) : new THREE.Texture(image);
+        base.colorSpace = THREE.SRGBColorSpace;
+        base.needsUpdate = true;
+        bases.set(image, base);
+        baseList.push(base);
+      }
+      return base;
+    };
+    /** Mirrors the sprites and returns a fingerprint of how they look, so a still board is not redrawn. */
+    const syncStands = (): string => {
+      let print = '';
+      const seen = new Set<Phaser.GameObjects.Image>();
+      for (const img of flatScene.standingSprites()) {
+        if (!img.active) continue;
+        seen.add(img);
+        const source = img.texture.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+        let stand = stands.get(img);
+        if (!stand || stand.source !== source) {
+          if (stand) {
+            scene.remove(stand.sprite, stand.shadow);
+            stand.sprite.material.map?.dispose();
+            stand.sprite.material.dispose();
+          }
+          const map = baseFor(source).clone();
+          const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+          sprite.center.set(0.5, FOOT);
+          const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+          shadow.rotation.x = -Math.PI / 2;
+          scene.add(sprite, shadow);
+          stand = { sprite, shadow, source };
+          stands.set(img, stand);
+        }
+        // The flat board hides pieces from its own picture; three draws them.
+        flatScene.cameras.main.ignore(img);
+        const { sprite, shadow } = stand;
+        const frame = img.frame;
+        const map = sprite.material.map!;
+        const w = frame.source.width;
+        const h = frame.source.height;
+        const flipX = img.flipX ? -1 : 1;
+        map.repeat.set((frame.cutWidth / w) * flipX, frame.cutHeight / h);
+        map.offset.set(frame.cutX / w + (img.flipX ? frame.cutWidth / w : 0), 1 - (frame.cutY + frame.cutHeight) / h);
+        const at = sceneToGround(img.x, img.y, files, ranks, CELL);
+        const held = img.depth >= HELD_DEPTH;
+        // Motion hook for the animator: a flat-board tween on the sprite's 'lift3d'
+        // data (in squares) raises the piece off the table, e.g. a hop's arc.
+        const lift = Number(img.getData(LIFT_KEY) ?? 0) || 0;
+        sprite.position.set(at.x, (held ? HELD_Y : 0) + lift, at.z);
+        // Pieces shrink a little as the board tilts (15% at the steepest), so a back
+        // rank piece still shows over the piece in front of it.
+        const shrink = 1 - 0.15 * Math.min(1, Math.max(0, cur.tilt / MAX_TILT));
+        sprite.scale.set((img.displayWidth / CELL) * shrink, (img.displayHeight / CELL) * shrink, 1);
+        sprite.material.rotation = -img.rotation;
+        sprite.material.opacity = img.alpha;
+        sprite.visible = img.visible && img.alpha > 0.01;
+        print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
+        sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
+        shadow.position.set(at.x, 0.003, at.z);
+        shadow.visible = sprite.visible;
+      }
+      for (const [img, stand] of stands) {
+        if (seen.has(img)) continue;
+        scene.remove(stand.sprite, stand.shadow);
+        stand.sprite.material.map?.dispose();
+        stand.sprite.material.dispose();
+        stands.delete(img);
+      }
+      return print;
+    };
+
+    // Camera: glides to the resting view, or follows a drag.
+    const cur: View3D = { ...latest.current.view };
+    let dragView: View3D | null = null;
+    let size = { w: 1, h: 1 };
+    const fitPoints = [
+      new THREE.Vector3(-files / 2 - 0.6, 0, -ranks / 2 - 0.6),
+      new THREE.Vector3(files / 2 + 0.6, 0, -ranks / 2 - 0.6),
+      new THREE.Vector3(-files / 2 - 0.6, 0, ranks / 2 + 0.6),
+      new THREE.Vector3(files / 2 + 0.6, 0, ranks / 2 + 0.6),
+      // Far pieces' heads.
+      new THREE.Vector3(-files / 2, 0.8, -ranks / 2),
+      new THREE.Vector3(files / 2, 0.8, -ranks / 2),
+      new THREE.Vector3(-files / 2, 0.8, ranks / 2),
+      new THREE.Vector3(files / 2, 0.8, ranks / 2),
+    ];
+    const ndc = new THREE.Vector3();
+    const target = new THREE.Vector3();
+    const place = (v: View3D) => {
+      const dir = cameraDirection(v);
+      const up = screenUp(v);
+      camera.up.set(up.x, 0, up.z);
+      camera.aspect = size.w / size.h;
+      let dist = 22;
+      target.set(0, 0, 0);
+      const right = new THREE.Vector3();
+      const camUp = new THREE.Vector3();
+      for (let i = 0; i < 6; i++) {
+        camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of fitPoints) {
+          ndc.copy(p).project(camera);
+          minX = Math.min(minX, ndc.x);
+          maxX = Math.max(maxX, ndc.x);
+          minY = Math.min(minY, ndc.y);
+          maxY = Math.max(maxY, ndc.y);
+        }
+        const halfH = dist * Math.tan((FOV * Math.PI) / 360);
+        const halfW = halfH * camera.aspect;
+        right.setFromMatrixColumn(camera.matrixWorld, 0);
+        camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+        target.addScaledVector(right, ((minX + maxX) / 2) * halfW).addScaledVector(camUp, ((minY + maxY) / 2) * halfH);
+        dist *= Math.max((maxX - minX) / 2, (maxY - minY) / 2) / 0.97;
+      }
+      camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      // The far side's labels would sit among the back rank's pieces: only the near and side labels show.
+      for (const m of labelMeshes) m.visible = labelShows(m.position.x, m.position.z, v, files, ranks);
+    };
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      size = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+      renderer.setSize(size.w, size.h, false);
+      dirtyUntil.current = performance.now() + 300;
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
+
+    let last = performance.now();
+    let renders = 0;
+    let lastPrint = '';
+    let lastView = '';
+    let lastLayout = '';
+    const frame = () => {
+      const now = performance.now();
+      const dt = now - last;
+      last = now;
+      syncLabels();
+      const print = syncStands();
+      const arrowsChanged = syncArrows();
+      if (dragView) {
+        cur.azimuth = dragView.azimuth;
+        cur.tilt = dragView.tilt;
+      } else {
+        const goal = latest.current.view;
+        if (prefersCalm()) {
+          cur.azimuth = goal.azimuth;
+          cur.tilt = goal.tilt;
+        } else {
+          const k = 1 - Math.exp(-dt / GLIDE_MS);
+          cur.azimuth += (goal.azimuth - cur.azimuth) * k;
+          cur.tilt += (goal.tilt - cur.tilt) * k;
+          if (Math.abs(goal.azimuth - cur.azimuth) < 0.05) cur.azimuth = goal.azimuth;
+          if (Math.abs(goal.tilt - cur.tilt) < 0.05) cur.tilt = goal.tilt;
+        }
+      }
+      // Only redraw when something changed: pieces, camera, a running animation, or a fresh position.
+      const viewKey = `${cur.azimuth},${cur.tilt}`;
+      const busy = flatScene.isAnimating() || now < dirtyUntil.current;
+      const flatChanged = busy || print !== lastPrint;
+      if (!flatChanged && !arrowsChanged && viewKey === lastView) return;
+      lastPrint = print;
+      lastView = viewKey;
+      place(cur);
+      // Hit squares follow the camera (and a new board order, when it flips).
+      const layoutKey = `${viewKey},${size.w}x${size.h},${latest.current.views[0]?.square}`;
+      if (layoutKey !== lastLayout) {
+        lastLayout = layoutKey;
+        layoutSquares();
+      }
+      // Turning the camera alone needs no new table top picture.
+      if (flatChanged) top.needsUpdate = true;
+      renderer.render(scene, camera);
+      renders++;
+    };
+    // Draw right after the flat board draws, so the table top is never a frame behind.
+    game.events.on(Phaser.Core.Events.POST_RENDER, frame);
+
+    // Picking: where a tap lands on the table, with pieces' pictures standing up.
+    const raycaster = new THREE.Raycaster();
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3();
+    const groundAt = (clientX: number, clientY: number): THREE.Vector3 | null => {
+      const r = renderer.domElement.getBoundingClientRect();
+      const p = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(p, camera);
+      return raycaster.ray.intersectPlane(ground, hit);
+    };
+    const cellAt = (clientX: number, clientY: number, pieces: boolean): number | null => {
+      const g = groundAt(clientX, clientY);
+      const groundCell = g ? groundToCell(g.x, g.z, files, ranks) : null;
+      if (!pieces) return groundCell;
+      const sprites = [...stands.values()].map(s => s.sprite).filter(s => s.visible);
+      // A square with its own piece wins, even where a piece in front stands over it.
+      if (groundCell !== null && sprites.some(s => s.userData.cell === groundCell)) return groundCell;
+      // Otherwise a piece's picture (its head can stand over an empty square behind it), then the table.
+      const r = renderer.domElement.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera);
+      for (const h of raycaster.intersectObjects(sprites, false)) {
+        // Only the opaque middle of the picture counts, not its empty corners.
+        if (h.uv && Math.abs(h.uv.x - 0.5) < 0.3 && h.uv.y > FOOT && h.uv.y < 0.85 && typeof h.object.userData.cell === 'number') return h.object.userData.cell;
+      }
+      return groundCell;
+    };
+    picker.current = {
+      // During a drag the held piece is under the finger, so only the table counts.
+      cellAt: (x, y) => cellAt(x, y, false),
+      pickAt: (x, y) => cellAt(x, y, true),
+      toScene: (x, y) => {
+        const g = groundAt(x, y);
+        return g ? groundToScene(g.x, g.z, files, ranks, CELL) : { x: 0, y: 0 };
+      },
+    };
+
+    // Press on the board: a tap picks the square, and a drag on a piece you can lift is the
+    // board's own drag code. Press off the board (the space around it) and drag: the board turns.
+    // Only the 3D view blocks page scroll and pinch (touch-action in its CSS); the frame and the
+    // bar under the board still scroll the page.
+    const canvas = renderer.domElement;
+    /** Ends the gesture in progress, if any (also on unmount). */
+    let endGesture: (() => void) | null = null;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      endGesture?.();
+      const start = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType };
+      const cell = cellAt(e.clientX, e.clientY, true);
+      const offBoard = cell === null;
+      let turning = false;
+      /** Travelled past the tap threshold at some point, even if it came back. */
+      let moved = false;
+      // Touch: hold to read the square. A hold never counts as a tap.
+      let held = false;
+      const holdTimer = cell !== null && e.pointerType !== 'mouse' && (latest.current.holdable?.(cell) ?? true)
+        ? window.setTimeout(() => {
+            held = true;
+            latest.current.onHold?.(cell);
+          }, HOLD_MS)
+        : null;
+      const letGo = () => {
+        if (holdTimer !== null) window.clearTimeout(holdTimer);
+        if (held) latest.current.onHold?.(null);
+      };
+      const from = { ...cur };
+      const move = (ev: PointerEvent) => {
+        if (ev.pointerId !== start.id) return;
+        const dx = ev.clientX - start.x;
+        const dy = ev.clientY - start.y;
+        if (passedThreshold(dx, dy, start.type)) moved = true;
+        // A finger that slides is dragging, not holding to read.
+        if (moved && holdTimer !== null) {
+          letGo();
+          held = false;
+        }
+        if (!turning) {
+          if (!offBoard || !passedThreshold(dx, dy, start.type)) return;
+          turning = true;
+          try {
+            canvas.setPointerCapture(start.id);
+          } catch {
+            // Already gone.
+          }
+        }
+        ev.preventDefault();
+        dragView = { azimuth: from.azimuth - dx * TURN_PER_PX, tilt: clampTilt(from.tilt - dy * TILT_PER_PX) };
+      };
+      const stop = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        letGo();
+        held = false;
+        endGesture = null;
+      };
+      const up = (ev: PointerEvent) => {
+        if (ev.pointerId !== start.id) return;
+        const wasHeld = held;
+        stop();
+        if (wasHeld) return;
+        if (turning && dragView) {
+          const settled = { azimuth: snapAzimuth(dragView.azimuth), tilt: snapTilt(dragView.tilt) };
+          cur.azimuth = dragView.azimuth;
+          cur.tilt = dragView.tilt;
+          dragView = null;
+          latest.current.onViewChange(settled);
+          return;
+        }
+        // A drag that came back to where it started is still a drag (the board's drag code handled it).
+        if (moved || passedThreshold(ev.clientX - start.x, ev.clientY - start.y, start.type)) return;
+        if (cell !== null) latest.current.onTap(cell);
+      };
+      const cancel = (ev: PointerEvent) => {
+        if (ev.pointerId !== start.id) return;
+        stop();
+        if (dragView) {
+          cur.azimuth = dragView.azimuth;
+          cur.tilt = dragView.tilt;
+          dragView = null;
+        }
+      };
+      window.addEventListener('pointermove', move, { passive: false });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
+      endGesture = stop;
+    };
+    canvas.addEventListener('pointerdown', onDown);
+    // A long press reads a square: never the phone's own long-press menu.
+    const noMenu = (e: Event) => e.preventDefault();
+    canvas.addEventListener('contextmenu', noMenu);
+    // Mouse: hovering a square reads it, as on the flat board.
+    let hovered: number | null = null;
+    const hover = (cell: number | null) => {
+      if (cell === hovered) return;
+      hovered = cell;
+      latest.current.onHold?.(cell);
+    };
+    const onHover = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      hover(e.buttons === 0 ? cellAt(e.clientX, e.clientY, true) : null);
+    };
+    const onLeave = () => hover(null);
+    renderer.domElement.addEventListener('pointermove', onHover);
+    renderer.domElement.addEventListener('pointerleave', onLeave);
+
+    // Dev builds: hooks for the checks (frame time, tap accuracy, contrast, screenshots).
+    if (import.meta.env.DEV) (window as unknown as { __board3d?: unknown }).__board3d = {
+      project: (cell: number) => {
+        const c = { x: (cell % files) + 0.5 - files / 2, z: Math.floor(cell / files) + 0.5 - ranks / 2 };
+        const r = renderer.domElement.getBoundingClientRect();
+        const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [0, 0]].map(([ox, oz]) => {
+          ndc.set(c.x + ox, 0, c.z + oz).project(camera);
+          return { x: r.left + ((ndc.x + 1) / 2) * r.width, y: r.top + ((1 - ndc.y) / 2) * r.height };
+        });
+        return { center: corners[4], corners: corners.slice(0, 4) };
+      },
+      cellAt: (x: number, y: number) => cellAt(x, y, true),
+      view: () => ({ ...cur }),
+      renders: () => renders,
+      animating: () => flatScene.isAnimating(),
+      /** Each visible label's box on screen, for the contrast check. */
+      labels: () => {
+        const r = renderer.domElement.getBoundingClientRect();
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        const camUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+        // The glyph's box: a bit inside the label's square picture.
+        const half = LABEL * 0.36;
+        return labelMeshes.filter(m => m.visible).map(m => {
+          const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+            const q = m.position.clone().addScaledVector(right, sx * half).addScaledVector(camUp, sy * half).project(camera);
+            return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
+          });
+          const xs = pts.map(p => p.x);
+          const ys = pts.map(p => p.y);
+          return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+        });
+      },
+    };
+
+    return () => {
+      game.events.off(Phaser.Core.Events.POST_RENDER, frame);
+      endGesture?.();
+      latest.current.onHold?.(null);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('contextmenu', noMenu);
+      renderer.domElement.removeEventListener('pointermove', onHover);
+      renderer.domElement.removeEventListener('pointerleave', onLeave);
+      if (boardEl) for (const el of boardEl.querySelectorAll<HTMLElement>(':scope > [data-square]')) for (const k of ['--sq-x', '--sq-y', '--sq-w', '--sq-h']) el.style.removeProperty(k);
+      ro.disconnect();
+      picker.current = null;
+      sceneRef.current = null;
+      latest.current.onScene?.(null);
+      if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
+      for (const stand of stands.values()) {
+        stand.sprite.material.map?.dispose();
+        stand.sprite.material.dispose();
+      }
+      for (const m of labelMeshes) {
+        m.material.map?.dispose();
+        m.material.dispose();
+      }
+      for (const base of baseList) base.dispose();
+      for (const mesh of [board, slab, arrowPlane]) {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }
+      shadowGeo.dispose();
+      shadowMat.dispose();
+      top.dispose();
+      arrowTex.dispose();
+      renderer.dispose();
+      // Free the GPU context now, not at garbage collection: browsers allow only a few.
+      renderer.forceContextLoss();
+      renderer.domElement.remove();
+      game.canvas?.remove();
+      game.destroy(true);
+    };
+    // The board remounts this when its shape changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    sceneRef.current?.setBoard(views, files);
+    updateTall(views);
+    // The flat board redraws at once; a few frames cover it.
+    dirtyUntil.current = performance.now() + 150;
+  }, [views, files]);
+  useEffect(() => {
+    sceneRef.current?.setSkins(skins);
+    dirtyUntil.current = performance.now() + 600;
+  }, [skins]);
+  useEffect(() => {
+    sceneRef.current?.setLooks(looks);
+    dirtyUntil.current = performance.now() + 600;
+  }, [looks]);
+
+  return (
+    <div ref={wrapRef} className={styles.wrap} data-board-renderer="three">
+      <div ref={flatRef} className={styles.flat} aria-hidden="true" />
+    </div>
+  );
+}

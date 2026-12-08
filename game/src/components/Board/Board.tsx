@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
@@ -28,12 +28,27 @@ import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boar
 import { cellAt, passedThreshold, toScene } from './drag';
 import { firstFocus, nextFocus } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
+import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
+import { board3dRequested, storedBoard3d, START_VIEW, TILTS, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
 const SCENE_CELL = 80;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
+// 3D board (beta, Settings > Display): a tilted, turnable board. It and three.js
+// load in their own chunk, only when the 3D board is on.
+// If its code cannot load (offline before first use), the board falls back to the flat one.
+const Board3D = lazy<ComponentType<Board3DProps>>(() =>
+  import('../Board3D/Board3D').catch(() => ({
+    default: function Board3DUnavailable({ onUnavailable }: Board3DProps) {
+      useEffect(() => onUnavailable?.(), [onUnavailable]);
+      return null;
+    },
+  })),
+);
+// Dev builds: ?board3d=1 turns it on for the tab without the setting.
+const BOARD3D_DEV = import.meta.env.DEV && typeof window !== 'undefined' && board3dRequested(window.location.search, storedBoard3d());
 import PromotionModal from '../PromotionModal/PromotionModal';
 import BoardDecor from '../BoardDecor/BoardDecor';
 import ClockFrame from '../ClockFrame/ClockFrame';
@@ -100,6 +115,8 @@ interface BoardProps {
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
+  /** 3D board (beta): draw this board tilted and turnable. */
+  board3d?: boolean;
   /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
   arrows?: readonly BoardArrow[];
   /** Told which square's piece is picked up (or null), with its legal moves. Story's Stage Whisper reads it. */
@@ -230,6 +247,7 @@ export default function Board({
   showLegalMoves = true,
   autoQueen = false,
   showCoordinates = true,
+  board3d = false,
   arrows,
   onPopupChange,
   readOnly = false,
@@ -822,6 +840,20 @@ export default function Board({
   // local, bot and online games all take the same path.
   const boardRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
+  // 3D prototype: the 3D view turns screen points into cells; the flat board uses the rect.
+  // The screen asks for it (the setting); a dev ?board3d=1 turns on every board a player moves on.
+  // Not tied to readOnly, which some screens flip every turn (2v1): the 3D view would rebuild each time.
+  // No WebGL, or the 3D code would not load: the flat board for the rest of this board's life.
+  const [no3d, setNo3d] = useState(false);
+  const use3d = !no3d && (board3d || (BOARD3D_DEV && !readOnly));
+  /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
+  const [held3d, setHeld3d] = useState<number | null>(null);
+  const [view3d, setView3d] = useState<View3D>(START_VIEW);
+  const picker3d = useRef<Picker3D | null>(null);
+  const pickCell = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
+    picker3d.current ? picker3d.current.cellAt(x, y) : cellAt(el.getBoundingClientRect(), x, y, cols, rowCount);
+  const pickScene = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
+    picker3d.current ? picker3d.current.toScene(x, y) : toScene(el.getBoundingClientRect(), x, y, cols * SCENE_CELL, rowCount * SCENE_CELL);
   const handleScene = useCallback((scene: BoardScene | null) => {
     sceneRef.current = scene;
   }, []);
@@ -889,7 +921,8 @@ export default function Board({
     suppressClickUntil.current = 0;
     const el = boardRef.current;
     if (!el) return;
-    const cell = cellAt(el.getBoundingClientRect(), event.clientX, event.clientY, dragCtx.current.columns, dragCtx.current.rows);
+    // 3D: what the press picks up, pieces' pictures first (a tap picks the same); then the table, as the piece moves.
+    const cell = picker3d.current ? picker3d.current.pickAt(event.clientX, event.clientY) : pickCell(el, event.clientX, event.clientY, dragCtx.current.columns, dragCtx.current.rows);
     const from = cell === null ? undefined : dragCtx.current.squareViews[cell]?.square;
     if (!from || !dragCtx.current.canDragFrom(from)) return;
     const drag = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, at: Date.now(), active: false, startCell: cell };
@@ -918,10 +951,9 @@ export default function Board({
         if (dragCtx.current.selected !== from) dragCtx.current.handleSquareClick(from);
       }
       e.preventDefault();
-      const rect = el.getBoundingClientRect();
       const { columns: cols, rows: rowCount } = dragCtx.current;
-      const at = toScene(rect, e.clientX, e.clientY, cols * SCENE_CELL, rowCount * SCENE_CELL);
-      sceneRef.current?.dragPiece(from, at.x, at.y, cellAt(rect, e.clientX, e.clientY, cols, rowCount));
+      const at = pickScene(el, e.clientX, e.clientY, cols, rowCount);
+      sceneRef.current?.dragPiece(from, at.x, at.y, pickCell(el, e.clientX, e.clientY, cols, rowCount));
     };
     // Belt and braces with touch-action: no page scroll or pull-to-refresh mid-drag.
     const onTouchMove = (e: TouchEvent) => {
@@ -932,7 +964,7 @@ export default function Board({
       stop();
       if (!drag.active) return;
       el.classList.remove(styles.dragging);
-      const dropCell = cancelled ? null : cellAt(el.getBoundingClientRect(), e.clientX, e.clientY, dragCtx.current.columns, dragCtx.current.rows);
+      const dropCell = cancelled ? null : pickCell(el, e.clientX, e.clientY, dragCtx.current.columns, dragCtx.current.rows);
       // Let go on the square it started from: the browser sends a click there,
       // which must not deselect the piece. Elsewhere no Square gets a click.
       if (dropCell !== null && dropCell === drag.startCell) suppressClickUntil.current = Date.now() + 350;
@@ -1020,7 +1052,7 @@ export default function Board({
         {(frameLook === 'flock' || frameLook === 'flockBoss') && <FlockFrame look={frameLook} />}
         {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
-        {showCoordinates && (
+        {showCoordinates && !use3d && (
           <div className={styles.coordRowTop}>
             <div className={styles.coordCorner} />
             {fileOrder.map(f => (
@@ -1032,7 +1064,7 @@ export default function Board({
 
         <div className={styles.middleRow}>
           {/* Left rank labels */}
-          {showCoordinates && (
+          {showCoordinates && !use3d && (
             <div className={styles.coordCol}>
               {rankOrder.map(r => (
                 <div key={r} className={styles.coordLabel}>{r}</div>
@@ -1045,6 +1077,8 @@ export default function Board({
             ref={boardRef}
             className={styles.board}
             data-board-grid
+            data-board3d={use3d || undefined}
+            data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
             onKeyDown={handleBoardKeyDown}
@@ -1076,13 +1110,43 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
+              {use3d ? (
+                <Board3D
+                  key={`3d-${columns}x${rows}`}
+                  views={squareViews}
+                  files={columns}
+                  ranks={rows}
+                  onScene={handleScene}
+                  skins={skins}
+                  looks={looks}
+                  view={view3d}
+                  onViewChange={setView3d}
+                  picker={picker3d}
+                  arrows={arrows}
+                  onHold={setHeld3d}
+                  holdable={cell => {
+                    // As on the flat board: a square with something to read (its label lists it), or an own piece under touch-move.
+                    const sq = dragCtx.current.squareViews[cell]?.square;
+                    if (!sq) return false;
+                    const label = boardRef.current?.querySelector(`[data-square="${sq}"]`)?.getAttribute('aria-label') ?? '';
+                    return label.includes(',') || (touchMove && state.pieces.get(sq)?.color === state.turn);
+                  }}
+                  onUnavailable={() => setNo3d(true)}
+                  onTap={cell => {
+                    const sq = dragCtx.current.squareViews[cell]?.square;
+                    if (sq) dragCtx.current.handleSquareClick(sq);
+                  }}
+                />
+              ) : (
+                <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
+              )}
             </Suspense>
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
-            {squareViews.map(view => (
+            {squareViews.map((view, index) => (
               <SquareComponent
                 key={view.square}
                 {...view}
+                tooltipOpen={use3d ? held3d === index : undefined}
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
                 readOnly={readOnly}
                 grab={canDragFrom(view.square)}
@@ -1091,11 +1155,11 @@ export default function Board({
                 onClick={handleSquareClick}
               />
             ))}
-            {arrows && arrows.length > 0 && columns === 8 && rows === 8 && <ArrowLayer arrows={arrows} files={fileOrder} ranks={rankOrder} />}
+            {!use3d && arrows && arrows.length > 0 && columns === 8 && rows === 8 && <ArrowLayer arrows={arrows} files={fileOrder} ranks={rankOrder} />}
           </div>
 
           {/* Right rank labels */}
-          {showCoordinates && (
+          {showCoordinates && !use3d && (
             <div className={styles.coordCol}>
               {rankOrder.map(r => (
                 <div key={r} className={styles.coordLabel}>{r}</div>
@@ -1105,7 +1169,7 @@ export default function Board({
         </div>
 
         {/* Bottom file labels */}
-        {showCoordinates && (
+        {showCoordinates && !use3d && (
           <div className={styles.coordRowBottom}>
             <div className={styles.coordCorner} />
             {fileOrder.map(f => (
@@ -1115,6 +1179,16 @@ export default function Board({
           </div>
         )}
 
+        {use3d && (
+          <div className={styles.view3dBar} role="group" aria-label="3D board view">
+            {TILTS.map(t => (
+              <button key={t} type="button" aria-pressed={view3d.tilt === t} onClick={() => setView3d(v => ({ ...v, tilt: t }))}>
+                {t === 0 ? 'Flat' : `${t}°`}
+              </button>
+            ))}
+            <span className={styles.view3dHint}>Drag around the board to turn it</span>
+          </div>
+        )}
         {state.streak && (
           <StreakHud
             state={state}

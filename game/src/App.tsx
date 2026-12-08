@@ -3211,6 +3211,7 @@ export default function App() {
                   showLegalMoves={settings.showLegalMoves}
                   autoQueen={settings.autoQueen}
                   showCoordinates={settings.showCoordinates}
+                  board3d={settings.board3d}
                 />
               </div>
             </div>
