@@ -10,6 +10,8 @@ export interface BotRequest {
   depth?: number;
   /** Chance of a small seeded mistake per move (Story opponents). */
   slip?: number;
+  /** A Story fight: a fixed search budget, so the opponent is as strong on every device. */
+  story?: boolean;
 }
 
 export interface BotReply {
@@ -34,7 +36,7 @@ export function pickBossChoice(state: GameState): BossChoice | null {
  * Magnus, Pigeon and Egg have their own engines; Chick is the rest. A Story boss's scripted
  * move comes first when it is legal, then a seeded slip (game-core storyBotMove).
  */
-export function pickBotMove(bot: BotId, state: GameState, color: Color, depth?: number, slip?: number): Move | null {
+export function pickBotMove(bot: BotId, state: GameState, color: Color, depth?: number, slip?: number, story = false): Move | null {
   const engine = bot === 'pigeon' || bot === 'egg' || bot === 'magnus' ? bot : 'chick';
-  return storyBotMove(state, color, { bot: engine, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}) });
+  return storyBotMove(state, color, { bot: engine, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}), ...(story ? { story } : {}) });
 }

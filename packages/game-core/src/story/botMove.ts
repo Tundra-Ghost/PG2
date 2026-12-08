@@ -1,9 +1,9 @@
 import { getPayoffBlocker } from '../engine/gameLoop';
 import { isSeatToMovePiece } from '../engine/seats';
 import type { Color, GameState, Move } from '../engine/types';
-import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type PigeonBotOptions } from '../engine/bot';
+import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, STORY_NODE_BUDGET, STORY_SAFETY_MS, type PigeonBotOptions } from '../engine/bot';
 import { bossScriptedMove } from '../engine/bossChoice';
-import { getMagnusBotMove } from '../engine/magnus';
+import { getMagnusBotMove, MAGNUS_STORY_NODE_BUDGET, MAGNUS_STORY_SAFETY_MS } from '../engine/magnus';
 import { getArchivistState } from './boss/archivist';
 import { flockLean } from './boss/flock';
 import { FLOCK_TUNING } from './boss/flockData';
@@ -20,6 +20,12 @@ export interface StoryBotSettings {
   leanMargin?: number;
   /** Search time limit. Story uses the default; tests and the harness pass Infinity. */
   timeBudgetMs?: number;
+  /**
+   * A Story fight in the app: a fixed position budget instead of a time limit, so the
+   * opponent is as strong on a slow phone as on a laptop (time is only a safety net).
+   * Casual bots leave it off and keep their quick time limit.
+   */
+  story?: boolean;
 }
 
 /**
@@ -43,6 +49,7 @@ export function storyBotMove(state: GameState, color: Color, settings: StoryBotS
   if (settings.bot === 'pigeon') {
     return getPigeonBotMove(state, color, {
       ...(settings.depth ? { depth: settings.depth } : {}),
+      ...(settings.story && settings.timeBudgetMs === undefined ? { nodeBudget: STORY_NODE_BUDGET, timeBudgetMs: STORY_SAFETY_MS } : {}),
       ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
       ...(lean ? { lean, leanMargin } : {}),
     });
@@ -50,6 +57,7 @@ export function storyBotMove(state: GameState, color: Color, settings: StoryBotS
   if (settings.bot === 'magnus') {
     return getMagnusBotMove(state, color, {
       ...(settings.depth ? { depth: settings.depth } : {}),
+      ...(settings.story && settings.timeBudgetMs === undefined ? { nodeBudget: MAGNUS_STORY_NODE_BUDGET, timeBudgetMs: MAGNUS_STORY_SAFETY_MS } : {}),
       ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
     });
   }
