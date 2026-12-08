@@ -49,6 +49,9 @@ export function teamLink(roomId: string, href = window.location.href): string {
   return url.toString();
 }
 
+/** Dev only: ?dev2v1 ends one game per page load, not every later 2v1 game in the tab. */
+let devEndUsed = false;
+
 /** Phones (#314): the 12-file board is zoomed so about 8 files fill the screen, and pans between halves. */
 const PHONE_QUERY = '(max-width: 600px)';
 
@@ -274,10 +277,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   }, [joinRoomId, room, onJoined]);
 
   // Dev builds only: ?dev2v1=win or ?dev2v1=lose ends the running game once, to check the splash.
-  const devSent = useRef(false);
+  // Seat A sends it (both tabs may carry the flag), and only for the first 2v1 game this page opens.
   useEffect(() => {
-    if (!devOutcome || devSent.current || room.state?.status !== 'active' || !room.seat) return;
-    devSent.current = true;
+    if (!devOutcome || devEndUsed || room.state?.status !== 'active' || room.seat !== 'A') return;
+    devEndUsed = true;
     room.devEnd(devOutcome);
   }, [devOutcome, room]);
 

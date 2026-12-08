@@ -335,7 +335,7 @@ export class TeamRoomManager {
   }
 
   /**
-   * Dev only: ends the game as a friends win ('win': the bot resigns) or a bot win ('lose').
+   * Dev only: ends the game as a friends win ('win': the bot is mated) or a bot win ('lose').
    * Lets a playtester check the result splash. Never counts for achievements or stats.
    */
   devEnd(roomId: string, outcome: unknown): ActionAck {
