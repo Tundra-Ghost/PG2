@@ -109,9 +109,10 @@ import {
   scoutNoteShows,
 } from '@pigeon-chess/game-core';
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
-import { applyRunAction, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
+import { applyRunAction, buyLocalTree, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
+import RedemptionTree from './RedemptionTree';
 import { onStoryPaid } from '../../progression';
-import { startStoryRun } from '../../online/account';
+import { buyStoryTree, fetchStoryTree, startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
@@ -392,6 +393,39 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const [cursePick, setCursePick] = useState<{ choiceId: string; reply?: string } | 'perch' | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [starting, setStarting] = useState(false);
+  /** The Redemption Tree screen is open. Signed in: the account's tree (null while it loads). */
+  const [showTree, setShowTree] = useState(false);
+  const [accountTree, setAccountTree] = useState<{ prestige: number; tree: string[] } | null>(null);
+  const [treeError, setTreeError] = useState<string | null>(null);
+
+  function openTree() {
+    setShowTree(true);
+    if (!signedIn) return;
+    setAccountTree(null);
+    setTreeError(null);
+    // Let a finished run's check pay first, so the Prestige shown includes it.
+    void checkStoryRun()
+      .catch(() => undefined)
+      .then(() => fetchStoryTree().catch(() => null))
+      .then(t => {
+        if (t) setAccountTree(t);
+        else setTreeError("Couldn't reach the server, so your account's upgrades can't be shown. Try again later.");
+      });
+  }
+
+  async function buyTree(id: string): Promise<string | null> {
+    if (signedIn) {
+      const out = await buyStoryTree(id).catch(() => ({ ok: false as const, note: "Couldn't reach the server. Try again." }));
+      if (!out.ok) return out.note;
+      setAccountTree({ prestige: out.prestige, tree: out.tree });
+      return null;
+    }
+    const next = buyLocalTree(readStorySave(), id);
+    if (typeof next === 'string') return next;
+    writeStorySave(next);
+    setSave(next);
+    return null;
+  }
   const [startNote, setStartNote] = useState<string | null>(null);
   /** The Time Capsule's "Add something": which card to sell. */
   const [sellPick, setSellPick] = useState<string | null>(null);
@@ -510,7 +544,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         setStartNote(NO_SERVER);
       }
     }
-    const fresh = newRun(readStorySave(), pick, issued);
+    // A signed-in player's local fallback run gets no upgrades: theirs live on the account.
+    const fresh = newRun(readStorySave(), pick, issued, signedIn && !issued);
+    setShowTree(false);
     setSave(fresh);
     const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4 | 5] ?? TOWER_INTRO[1]).arrival;
     setScene(fresh.record!.teachingMap && pick === 1 ? [...TOWER_1_PROLOGUE, ...arrival] : [...arrival]);
@@ -561,11 +597,30 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     }
     if (packReveal) return <PackReveal pack={packReveal} onDone={() => { setPackReveal(null); heading.current?.focus(); }} />;
 
+    if ((!session || !run || !pending || pending.t === 'over') && showTree) {
+      return (
+        <RedemptionTree
+          prestige={signedIn ? accountTree?.prestige ?? 0 : save.prestige}
+          owned={signedIn ? accountTree?.tree ?? [] : save.tree ?? []}
+          loading={signedIn && !accountTree && !treeError}
+          error={signedIn ? treeError : null}
+          source={signedIn ? "Your account's Prestige, from checked runs." : "This device's Prestige."}
+          onBuy={buyTree}
+          onBack={() => setShowTree(false)}
+        />
+      );
+    }
+
     if (!session || !run || !pending) {
       return (
         <div className={styles.section}>
           <Tip show={save.runsFinished === 0} id="start" />
-          <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
+          <p className={styles.meta}>{signedIn ? "Prestige Tokens on this device (your account's are on the Upgrades screen)" : 'Prestige Tokens'}: {save.prestige}</p>
+          {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
+            <button type="button" className={styles.ghost} onClick={openTree}>
+              Upgrades: Redemption Tree
+            </button>
+          )}
           {save.epilogueSeen && (
             <button type="button" className={styles.ghost} onClick={openCredits}>
               Watch the credits
@@ -1071,10 +1126,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             ) : null}
             {curses.length > 0 && (
               <>
-                <h3 className={styles.h3}>Remove a curse ({curseRemovalPrice(run)} Feathers)</h3>
+                <h3 className={styles.h3}>Remove a curse ({curseRemovalPrice(run, run.curseDiscount ?? 0)} Feathers)</h3>
                 <div className={styles.row}>
                   {curses.map(id => (
-                    <button key={id} type="button" className={styles.ghost} disabled={run.feathers < curseRemovalPrice(run)} onClick={() => act({ t: 'removeCurse', cardId: id })}>
+                    <button key={id} type="button" className={styles.ghost} disabled={run.feathers < curseRemovalPrice(run, run.curseDiscount ?? 0)} onClick={() => act({ t: 'removeCurse', cardId: id })}>
                       {cardName(id)}
                     </button>
                   ))}
@@ -1220,7 +1275,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               {run.endReason === 'composure' && <li>Why it ended: no Composure left.</li>}
               {run.endReason === 'bossLost' && <li>Why it ended: {wren.short ?? wren.name} won the fight. A boss loss ends the run.</li>}
               <li>Composure left: {run.composure}</li>
-              <li>Prestige Tokens earned: {tokens} (total {save.prestige})</li>
+              <li>Prestige Tokens earned: {tokens}{signedIn ? '' : ` (total ${save.prestige})`}</li>
             </ul>
             <div className={styles.row}>
               <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
@@ -1228,6 +1283,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               </button>
               <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(run.tower)}>
                 New run
+              </button>
+              <button type="button" className={styles.ghost} onClick={openTree}>
+                Upgrades
               </button>
               {run.tower === 1 && won && openTowers(save.cleared).includes(2) && (
                 <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(2)}>

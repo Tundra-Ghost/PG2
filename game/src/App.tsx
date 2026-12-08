@@ -49,7 +49,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import { withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -367,6 +367,18 @@ export default function App() {
     setPendingDialogue(next);
     setDialogueQueue(rest);
   }, [pendingDialogue, dialogueQueue]);
+
+  // A finished match (#817): lines still waiting for the speech box go straight into
+  // Moves & Chat and the box empties, so See board shows the board clean and the
+  // achievement toast that waits on the box is free to show.
+  useEffect(() => {
+    const flushed = flushWaitingLines(chatEntries, pendingDialogue, dialogueQueue, gameState.status);
+    if (!flushed) return;
+    setChatEntries(flushed);
+    setPendingDialogue(null);
+    setDialogueQueue([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chatEntries is read only to add to it.
+  }, [pendingDialogue, dialogueQueue, gameState.status]);
 
   // Stable dismiss — reads entry from ref so it never changes identity across renders
   const handleDialogueDismiss = useCallback(() => {
@@ -3079,7 +3091,7 @@ export default function App() {
 
           <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.setOpen(true)} />
           <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
-          <DialogueStage entry={pendingDialogue} onDismiss={handleDialogueDismiss} raised={drawer.open} />
+          <DialogueStage entry={boardDialogue(pendingDialogue, gameState.status)} onDismiss={handleDialogueDismiss} raised={drawer.open} />
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro
               introKey={gameState.id}

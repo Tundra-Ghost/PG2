@@ -9,6 +9,7 @@ import { iterativeSearch } from '../engine/search';
 import { pieceValue } from '../engine/pieceValue';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
 import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, pickTwoVsOneBotCard, type DraftLimits } from '../draft/rules';
+import { cardCost } from './harness';
 import { createTeamDraft, teamDraftFinish, teamDraftOptions, teamDraftPick, teamDraftSeat } from '../draft/twoVsOne';
 
 /**
@@ -42,6 +43,12 @@ export interface TwoVsOneBalanceOptions {
    * these budgets in draft points. Card counts and category caps stay as they are.
    */
   draftBudgets?: { friend: number; bot: number };
+  /**
+   * Single-card rows (no draftBudgets): a seat whose cards grant points (a
+   * curse) spends them on random legal cards, like a player would. Friends
+   * pick evenly, the bot with its live pick weights.
+   */
+  spendGrantedPoints?: boolean;
 }
 
 export type TwoVsOneOutcome = 'team' | 'bot' | 'draw';
@@ -176,10 +183,35 @@ export function randomTeamDraft(picks: Record<Seat, string[]>, budgets: { friend
   });
 }
 
+/**
+ * Spends the points a seat's curse grants: random legal cards with a cost
+ * above 0 that fit what is left, within the seat's 2v1 draft rules. Shared
+ * cards count like any other here: in 2v1 every card is paid from the same
+ * budget. Returns the picks with the bought cards added.
+ */
+export function spendTwoVsOneGrants(picks: Record<Seat, string[]>, random: () => number): Record<Seat, string[]> {
+  const ready = [...TWO_VS_ONE_READY];
+  const seeded = { A: [...picks.A], B: [...picks.B], bot: [...picks.bot] };
+  const cost = (ids: string[]) => ids.reduce((sum, id) => sum + cardCost(id), 0);
+  for (const seat of ['A', 'B', 'bot'] as Seat[]) {
+    for (let guard = 0; guard < 8 && cost(seeded[seat]) < 0; guard++) {
+      const left = -cost(seeded[seat]);
+      const draft = { ...createTeamDraft(ready), picks: seeded };
+      const options = teamDraftOptions(draft, seat, ready).filter(card => card.cost > 0 && card.cost <= left);
+      const card = seat === 'bot' ? pickTwoVsOneBotCard(options, random) : options[Math.floor(random() * options.length)];
+      if (!card) break;
+      seeded[seat].push(card.id);
+    }
+  }
+  return seeded;
+}
+
 export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, options: TwoVsOneBalanceOptions = {}): TwoVsOneGameResult {
-  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets, botLive = false, botQuiet, botSlip = 0, friendSearch = false } = options;
+  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets, botLive = false, botQuiet, botSlip = 0, friendSearch = false, spendGrantedPoints = false } = options;
   const random = seededRandom(seed * 7919 + 13);
-  const drafted = draftBudgets ? randomTeamDraft(picks, draftBudgets, seededRandom(seed * 104729 + 7)) : picks;
+  const drafted = draftBudgets
+    ? randomTeamDraft(picks, draftBudgets, seededRandom(seed * 104729 + 7))
+    : spendGrantedPoints ? spendTwoVsOneGrants(picks, seededRandom(seed * 104729 + 11)) : picks;
   let state = startTwoVsOneGame({ picks: drafted }, seed, rows);
   let plies = 0;
   while (state.status === 'active' && plies < maxPlies) {

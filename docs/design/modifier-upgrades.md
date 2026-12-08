@@ -159,7 +159,7 @@ Base: 4 hidden mines on ranks 3 to 6. Clues show when a piece stops next to one.
 
 **Balance risk: medium.** Flag It is owner-only on a Shared card. It is a move spent for safety, so it should be close to neutral, but it can save a Queen. Both players learn the answer, so the owner gains no private knowledge. Flag It needs a square picker (6.3). Hidden information: online, the server must never send mine squares. Flag It's answer is sent only after the move resolves. Big Board's pass clues must follow the existing fog and hidden-piece rules.
 
-**Balance notes (4 Dec).** Big Board -1, Late Bloom -1 point. Flag It is not modelled (it needs the picker and a bot that uses it). Big Board's pass clues are not modelled (information only).
+**Balance notes (4 Dec).** Big Board -1, Late Bloom -1 point. Flag It is not modelled (it needs the picker and a bot that uses it). *Rechecked 8 Dec with a bot that chooses: see section 11, Balance.* Big Board's pass clues are not modelled (information only).
 
 ### 5.3 YOU DIED (B001, Curse 3, cost -3)
 
@@ -214,7 +214,7 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 
 **Balance risk: high, and a hidden information risk.** Tailor's Choice is picked at the end of the draft, before the board is shown (section 11, Start choices). The opponent is never sent the pick; bots play base cards. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
 
-**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow, since dropped) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
+**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow, since dropped) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled. *Rechecked 8 Dec with a bot that chooses: see section 11, Balance.*
 
 A "re-cloak after capture" Quirk was considered and dropped: it would hide a piece the opponent has already seen.
 
@@ -235,7 +235,7 @@ Category E has no coloured Trinket slots (only White), so Quirks are its main up
 
 **Balance risk: high.** The old card table had the base card at 85%; the 4 Dec run puts it at 45%, in band. Carrier Pigeon is a chosen quiet move every 5 rounds per Pigeon. It needs a square picker each time a hop is announced (6.3), and the hop must still be shown one move ahead. If it moves the win rate by more than 3 points, it gets "every 6 rounds". Gerald and conflicts (Lawrence Of Arabia, Knight Rider, Bullet Time) stay as they are.
 
-**Balance notes (4 Dec).** The base card is in band (45%). Carrier Pigeon +12 points, and +9 even at every 6 rounds: suggest every 8 rounds and a recheck, or keep it out of v1 (it needs the picker anyway). Lone Bird +8; at every 4 rounds +5: suggest every 4 rounds. Homing +1.
+**Balance notes (4 Dec).** The base card is in band (45%). Carrier Pigeon +12 points, and +9 even at every 6 rounds: suggest every 8 rounds and a recheck, or keep it out of v1 (it needs the picker anyway). *Rechecked 8 Dec with a bot that chooses: see section 11, Balance.* Lone Bird +8; at every 4 rounds +5: suggest every 4 rounds. Homing +1.
 
 ### 5.7 Risk summary
 
@@ -407,7 +407,7 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - *Flag It:* ranks 3 to 6, not a void tile, and no piece the flagger can see (a cloaked or fogged piece does not block it). It uses the move, but an unused flag never counts as a legal move for stalemate. The feed line has no square list, so redaction never blanks it.
 - *Tailor's Choice:* built with a pick step at the end of the draft, before the board is shown (owner's call), so it never hides a piece the opponent has already seen (rule 2.2). See "Start choices" below.
 - *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. The targets come from the board the owner sees. Free; both players see it in the feed.
-- *Balance:* Flag It and a person's Carrier Pigeon pick are still not modelled by the harness (see 5.2 and 5.6). Carrier Pigeon ships at every 8 rounds, the analyst's value; it needs a recheck with a bot that picks.
+- *Balance (rechecked 8 Dec):* the harness now has a bot that uses Flag It, Carrier Pigeon and Tailor's Choice (`balance/quirkBot.ts`). Over 320 games each: Flag It 53% (+5), Carrier Pigeon at every 8 rounds 50% (+5), Tailor's Choice 59% (+5). All in band. Tailor's Choice is the one to watch: a 7-round cloak is suggested to the manager. See the balance report, "Curses that spend their points, and Quirk choices".
 
 **Dropped by the owner (4 Dec):** Short Cloak, Long Shadow. The rules-keeper found its log trade gave the cloak away under fog and hid nothing without fog. It is removed from the data and the code. Two Cloaks is the Cloak's only playable Quirk for now.
 

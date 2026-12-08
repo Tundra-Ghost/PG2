@@ -39,6 +39,29 @@ export function withWaitingLines(
   return waiting.length ? [...chat, ...waiting] : chat;
 }
 
+/**
+ * The line for the speech box over the board. Once the match is over the box
+ * stays away (#817): waiting lines are already in Moves & Chat (withWaitingLines),
+ * so See board shows the final position clean, with nothing popping over it.
+ */
+export function boardDialogue(pending: MatchChatEntry | null, status: GameState['status']): MatchChatEntry | null {
+  return status === 'active' || status === 'draft' ? pending : null;
+}
+
+/**
+ * A finished match's chat with the waiting lines added for real, or null when
+ * nothing waits or the match is still on. App then empties the speech box.
+ */
+export function flushWaitingLines(
+  chat: MatchChatEntry[],
+  pending: MatchChatEntry | null,
+  queue: MatchChatEntry[],
+  status: GameState['status'],
+): MatchChatEntry[] | null {
+  if (status === 'active' || status === 'draft' || (!pending && queue.length === 0)) return null;
+  return withWaitingLines(chat, pending, queue, status);
+}
+
 export function formatActorMove(label: string, notation: string): string {
   return label === 'You' ? `${label} play: ${notation}` : `${label} plays: ${notation}`;
 }

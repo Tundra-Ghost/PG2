@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { chessEngine } from '../engine/ChessEngine';
-import { addCompensationPawns, cardCost, compensation, formatBalanceReport, isFlagged, playBalanceGame, runCardBalance } from './harness';
+import { addCompensationPawns, cardCost, compensation, formatBalanceReport, isFlagged, playBalanceGame, runCardBalance, spendGrantedPoints } from './harness';
+import { seededRandom } from '../engine/prng';
+import { isSharedDraftModifier } from '../modifiers/scope';
 
 const quick = { bot: 'chick' as const, maxPlies: 30 };
 
@@ -76,5 +78,35 @@ describe('balance harness', () => {
     expect(plain.extraPawns).toBe(0);
     expect(comp.extraPawns).toBe(Math.ceil(a.cost));
     expect(comp.missingPawns).toBe(0);
+  });
+
+  it('spends a curse\'s granted points on legal Owner cards, the same way for the same seed', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const drafted = spendGrantedPoints([MODIFIER_IDS.elephantInTheRoom], seededRandom(seed));
+      expect(drafted[0]).toBe(MODIFIER_IDS.elephantInTheRoom);
+      const bought = drafted.slice(1);
+      expect(bought.length).toBeGreaterThan(0);
+      const spent = bought.reduce((sum, id) => sum + cardCost(id), 0);
+      // Never more than the curse grants, and nothing that clashes with it or is shared.
+      expect(spent).toBeLessThanOrEqual(-cardCost(MODIFIER_IDS.elephantInTheRoom));
+      expect(bought.every(id => cardCost(id) > 0 && !isSharedDraftModifier(id))).toBe(true);
+      expect(bought).not.toContain(MODIFIER_IDS.holyKnight);
+      expect(new Set(drafted).size).toBe(drafted.length);
+      expect(spendGrantedPoints([MODIFIER_IDS.elephantInTheRoom], seededRandom(seed))).toEqual(drafted);
+    }
+    // A card that grants nothing buys nothing.
+    expect(spendGrantedPoints([MODIFIER_IDS.stonks], seededRandom(1))).toEqual([MODIFIER_IDS.stonks]);
+  });
+
+  it('with spendGrantedPoints, plays the bought cards and pays fewer compensation pawns', () => {
+    const opts = { ...quick, maxPlies: 20 };
+    const plain = playBalanceGame([MODIFIER_IDS.elephantInTheRoom], 'white', 4, opts);
+    const spend = playBalanceGame([MODIFIER_IDS.elephantInTheRoom], 'white', 4, { ...opts, spendGrantedPoints: true });
+    expect(plain.drafted).toEqual([MODIFIER_IDS.elephantInTheRoom]);
+    expect(plain.extraPawns).toBe(3);
+    expect(spend.drafted.length).toBeGreaterThan(1);
+    const left = -spend.drafted.reduce((sum, id) => sum + cardCost(id), 0);
+    expect(spend.extraPawns).toBe(Math.max(0, Math.ceil(left)));
+    expect(Object.keys(spend.cardUse)).toEqual(spend.drafted);
   });
 });
