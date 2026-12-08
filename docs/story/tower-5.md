@@ -115,7 +115,7 @@ Loadout checks against `draft/rules.ts`: no own or match conflict in any loadout
 
 *Changed 8 Dec 2026 (Phase 2 costs):* the Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (Gotta Go Fast went from 2 to 4 points, which put them at 9; fixed loadouts fit 8). Their gimmick reads "Two pieces move as one, pawns step sideways, and the King runs." Runs started on earlier loadouts keep the old one for the whole run (`RunRecord.npcLoadouts` 2, `StoryNpc.loadoutV1`).
 
-*Changed 8 Dec 2026 (no Ctrl+Z):* no bot can press Ctrl+Z, so Magnus carried a dead 4-point card. He brings I Hereby Declare instead (still 11 points): he closes a line by decree, which fits him: precise, nothing wasted. His gimmick reads "The gatekeeper, on the Magnus bot. He closes a line by decree, moves twice, and guards his King. Pays 2 extra Prestige." Runs started on earlier loadouts keep Ctrl+Z for the whole run (`RunRecord.npcLoadouts` 3, `StoryNpc.loadoutV2`).
+*Changed 8 Dec 2026 (no Ctrl+Z):* no bot can press Ctrl+Z, so Magnus carried a dead 4-point card. He brings I Hereby Declare instead (still 11 points): he closes a line by decree, which fits him: precise, nothing wasted. His gimmick reads "The gatekeeper, on the Magnus bot. He closes a line by decree, moves twice, and guards his King. Pays 2 extra Prestige." New runs use loadouts 3 (`RunRecord.npcLoadouts` 3). Runs on loadouts 1, 2 or unset keep Ctrl+Z for the whole run (`StoryNpc.loadoutV2`).
 
 ### Old Friends (floor 12)
 

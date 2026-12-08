@@ -1382,15 +1382,16 @@ Cost changes only, no rule changes, manager approved. Same setup as the sweep (d
 
 ### Story opponents without Ctrl+Z (2026-12-08)
 
-Ctrl+Z is human only: no bot ever presses it, so three fixed Story opponents carried a dead 4-point card. Each swaps it for a bot-usable card of the same cost (opponent loadouts 3; runs on earlier loadouts keep Ctrl+Z). House-balance harness with `HOUSE_SWAP_CARD`, 60 games, seeds 0 to 59. W-L-D is Viktor's; win rate is W/(W+L).
+Ctrl+Z is human only: no bot ever presses it, so three fixed Story opponents carried a dead 4-point card. Each swaps it for a bot-usable card of the same cost (opponent loadouts 3; runs on earlier loadouts keep Ctrl+Z). House-balance harness with `HOUSE_SWAP_CARD`, 60 games, seeds 0 to 59. W-L-D is Viktor's; the % is his wins over all 60 games, as in the gatekeeper rows above.
 
 | Opponent | Before (Ctrl+Z) | After | Card |
 |---|---|---|---|
 | Reginald Beak, Tower 2 gate | 17-32-11 (28%) | 17-35-8 (28%) | I Hereby Declare |
 | Agatha Overdue (Match) | 59-0-1 (98%) | 59-0-1 (98%) | Gotta Go Fast |
-| Magnus, Tower 5 gate | pending, paired 60-seed run | pending, paired 60-seed run | I Hereby Declare |
+| Magnus, Tower 5 gate | 24-26-10 (40%) | 23-29-8 (38%) | I Hereby Declare |
 
 - Reginald and Agatha read the same before and after: the swap gives them a card they can use without making them harder.
+- Magnus ran the same 60 seeds before and after (his slip is seeded). Viktor's score (win 1, draw 0.5) moved by -3.3 points; 39 of 60 games changed result, so the pairing removes little noise. Inside the 5-point line the manager set, so no slip change. The 40% before matches the live 37% row (60 games) within noise.
 
 ## Card table
 

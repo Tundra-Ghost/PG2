@@ -112,7 +112,7 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:reginald-beak', name: 'Reginald Beak, Chief Critic', short: 'Reginald', who: 'Gatekeeper of the Reading Room. Reviews every move. His face does not change.', bot: 'pigeon', depth: 2, slip: 0,
-    cards: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.noFlyZone], gimmick: 'The gatekeeper. Reviews every move. Pays 2 extra Prestige.',
+    cards: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.noFlyZone], gimmick: 'The gatekeeper. Reviews every move and closes a line by decree. Pays 2 extra Prestige.',
     // Loadouts 3 (8 Dec 2026): no bot can press Ctrl+Z, so he brings I Hereby Declare (same 4 points). Earlier runs keep Ctrl+Z.
     loadoutV2: { cards: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.ctrlZ], gimmick: 'The gatekeeper. Reviews every move. Pays 2 extra Prestige.' },
     intro: [

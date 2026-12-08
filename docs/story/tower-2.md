@@ -105,7 +105,7 @@ Every NPC has a fixed loadout, a seeded colour per node, and one gimmick shown o
 
 *Changed 8 Dec 2026 (Phase 2 costs):* Bertrand left Run, Forrest, Run behind (Gotta Go Fast went from 2 to 4 points; fixed loadouts fit 8). Runs started on earlier loadouts keep the old one for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts` 2, `StoryNpc.loadoutV1`).
 
-*Changed 8 Dec 2026 (no Ctrl+Z):* no bot can press Ctrl+Z, so two opponents carried a dead 4-point card. Agatha brings Gotta Go Fast instead; her gimmick reads "Her pawns rush the overdue books back. Her rooks take lunch." Reginald brings I Hereby Declare instead; his gimmick is unchanged. Same points. Runs started on earlier loadouts keep Ctrl+Z for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts` 3, `StoryNpc.loadoutV2`).
+*Changed 8 Dec 2026 (no Ctrl+Z):* no bot can press Ctrl+Z, so two opponents carried a dead 4-point card. Agatha brings Gotta Go Fast instead; her gimmick reads "Her pawns rush the overdue books back. Her rooks take lunch." Reginald brings I Hereby Declare instead; his gimmick reads "The gatekeeper. Reviews every move and closes a line by decree. Pays 2 extra Prestige." Same points. New runs use loadouts 3 (`RunRecord.npcLoadouts` 3). Runs on loadouts 1, 2 or unset keep Ctrl+Z for the whole run (`StoryNpc.loadoutV2`), so they replay and verify as played.
 
 **Rewards.** Matches pay 20 Feathers and a pick of 1 of 3 cards. Tough Matches pay 30 Feathers, a card pick and a pick of 1 of 2 relics. Reginald pays 40 Feathers, a card pick, a relic pick and 2 extra Prestige.
 
