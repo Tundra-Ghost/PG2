@@ -37,15 +37,16 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
 
 /**
  * Cards one side cannot hold together, because one removes the piece the
- * other upgrades: Three Of Them turns the Queen into a Royal Guard, and
- * The Small Council has no bishops. Elephant In The Room turns every bishop
+ * other upgrades. Three Of Them (Queen) and The Small Council (bishops) pairs
+ * date from their rules version 1, when they took those pieces; since
+ * 2026-12-08 they keep them, and the pairs are kept until reviewed. Elephant In The Room turns every bishop
  * into an Elephant, so Holy Knight and Forgive Me would have no bishop.
  * Lawrence Of Arabia, Knight Rider and Hatoful Gambit all replace the knights.
  * Stonks and The Small Council both rebuild the pawns.
- * The Small Council fills the third rank, so Hatchery has no nest.
+ * The Small Council fills the third rank, so Hatchery has no nest and Three Of Them no square for its Guard.
  * Run, Forrest, Run would let a Heavy Is The Crown King skip its order.
  * Peer Pressure and Main Character Syndrome demand different pieces on the
- * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them has no Queen, so Main Character Syndrome would be free.
+ * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them had no Queen in its rules version 1, so Main Character Syndrome would have been free (kept until reviewed).
  * Overseas Hire, Hopscotch and The Chancellor could each pick the same rook.
  * The Bodyguard replaces the g-pawn, which The Small Council moves, and its
  * swap would let a Heavy Is The Crown King skip its order.
@@ -54,7 +55,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
  * Leap Of Faith needs a bishop: The Small Council has none, and Elephant In The Room turns them into Elephants.
  * MINE! and Death And Taxes are priced for 8 pawns; The Small Council's 12 would make them cheap curses.
  * Invisibility Cloak and Camouflage both hide your pieces, so one player may not draft both.
- * Shell Game disguises your Queen: Sus could disguise the same piece, Yeah, There Are Three Of Them has no Queen, and
+ * Shell Game disguises your Queen: Sus could disguise the same piece, Yeah, There Are Three Of Them had no Queen in its rules version 1 (kept until reviewed), and
  * Main Character Syndrome, Imposter Syndrome and Berserker mark the Queen in plain sight.
  */
 const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
@@ -94,6 +95,7 @@ const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
   [MODIFIER_IDS.invisibilityCloak, MODIFIER_IDS.camouflage],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.sus],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.threeKings],
+  [MODIFIER_IDS.threeKings, MODIFIER_IDS.smallCouncil],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.mainCharacterSyndrome],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.imposterSyndrome],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.berserker],

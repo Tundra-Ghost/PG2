@@ -57,6 +57,36 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T18:00:00Z',
     what: 'Only one of your pieces is hidden at a time, after 6 still moves, and a hidden piece shows when an enemy piece attacks it. Before, every piece that stood still for 4 moves hid, and attacks did not show it.',
   },
+  {
+    card: MODIFIER_IDS.threeKings,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The owner keeps their Queen and gets one Royal Guard on their third rank. Before, the Queen became a Guard and a second Guard was added.',
+  },
+  {
+    card: MODIFIER_IDS.smallCouncil,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The owner keeps their bishops; only the knights go. 10 pawns: a full line on the third rank and 2 behind it on b and g. Before, knights and bishops went, for 12 pawns.',
+  },
+  {
+    card: MODIFIER_IDS.slayQueen,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The Amazon\'s knight jump can no longer capture (or give check), and under fog she jumps only to squares she can see. Her queen moves capture as before.',
+  },
+  {
+    card: MODIFIER_IDS.holyKnight,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The Archbishop\'s knight move lands only on an empty square: it never captures or gives check, and under fog it jumps only to squares it can see. Its bishop moves capture as before.',
+  },
+  {
+    card: MODIFIER_IDS.berserker,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'The extra capture never takes a King the rules protect, even when the first capture gave check. Before, it could take the enemy King.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

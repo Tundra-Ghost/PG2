@@ -1089,6 +1089,20 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 
 **On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
 
+### Phase 1 rechecks: piece cards
+
+The four piece cards (category E) after the approved changes, same setup as the sweep: 160 games, seeds 7000 to 7159, `LAUNCH_SPEND=1`. Raw: [balance/phase1-piece-cards-2026-12-08.json](balance/phase1-piece-cards-2026-12-08.json).
+
+| Card | Change | Cost | W-L-D | Win rate | Was | Result |
+|---|---|---|---|---|---|---|
+| Yeah, There Are Three Of Them (E003) | Rule (v2): keep the Queen, add one Royal Guard on e3/e6 | 3 | 71-63-26 | **53% ±8** | 5% | In band. Cost stays 3. |
+| The Small Council (E002) | Rule (v2): keep the bishops, only the knights go; 10 pawns (rank 3 full, b and g behind) | 3 | 40-51-69 | **44% ±10** | 14% | In band. Cost stays 3. 61 of 160 games hit the 160-ply cap, so fewer games are decided. |
+| Slay Queen (E009) | Rule (v2): the knight jump cannot capture or give check | 6 | 61-75-24 | **45% ±8** | 79% | In band at the planned 6. |
+| Holy Knight (E010), first try | Cost 4 to 7, no rule change | 7 | 97-38-25 | 72% ±8 | 76% | Still out of band. Three more points moved it only 4 points, so cost could not fix it inside the 8-point budget. |
+| Holy Knight (E010) | Rule (v2): the knight move cannot capture or give check, as for Slay Queen (manager approved after the first try) | 5 | 63-55-42 | **53% ±9** | 76% | In band at 5. |
+
+White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Council 24-29-27 / 16-22-42; Slay Queen 31-34-15 / 30-41-9; Holy Knight at 7 (old rule) 48-17-15 / 49-21-10; Holy Knight v2 at 5 28-21-31 / 35-34-11.
+
 ### All cards
 
 160 games for the flagged rows and Bandersnatch, 80 for the rest.

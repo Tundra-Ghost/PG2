@@ -1018,7 +1018,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'An enemy pawn next to your Queen accepts a bribe and joins your side. It must be on its own half of the board. Uses your move.',
     flavor: '"Viktor offered bread. The pawn accepted bread. Loyalty is a matter of bread."',
     prototypeRules:
-      'Select your Queen and press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It must be on its own half and not one step from promoting for you (ranks 3 to 4 for a white pawn, 5 to 6 for a black one; only rank 4 or 5 if you have Zerg Rush). It joins your side where it stands and moves as your pawn from then on. The bribe may not put either King in check. It uses your move. Then the Queen waits 12 of your turns. A Sus piece shown as a pawn refuses: its disguise drops and the move is spent. A Sus pawn shown as another type or a cup (Shell Game) cannot be bribed, and neither can a pawn you cannot see. One side cannot draft it with Yeah, There Are Three Of Them, which has no Queen.',
+      'Select your Queen and press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It must be on its own half and not one step from promoting for you (ranks 3 to 4 for a white pawn, 5 to 6 for a black one; only rank 4 or 5 if you have Zerg Rush). It joins your side where it stands and moves as your pawn from then on. The bribe may not put either King in check. It uses your move. Then the Queen waits 12 of your turns. A Sus piece shown as a pawn refuses: its disguise drops and the move is spent. A Sus pawn shown as another type or a cup (Shell Game) cannot be bribed, and neither can a pawn you cannot see. One side cannot draft it with Yeah, There Are Three Of Them.',
   },
   {
     id: 'MOD-C020',
@@ -1388,10 +1388,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'Replace Knights and Bishops with 4 extra Pawns — total: 12 Pawns, King, Queen, 2 Rooks. No Knights, no Bishops. The 12-pawn side starts one rank forward (Rank 3).',
+      'Replace your Knights with 2 extra Pawns — total: 10 Pawns, King, Queen, 2 Rooks, 2 Bishops. No Knights. The pawn line starts one rank forward (Rank 3).',
     flavor: '"The pawns are singing. Viktor is uncomfortable with the energy this brings to an otherwise professional match."',
     prototypeRules:
-      'The owner starts with 8 pawns on their third rank and 4 more behind them on b, c, f and g. Pawns on the third rank cannot double step.',
+      'You have no knights. You keep your bishops. You start with 8 pawns on your third rank and 2 more behind them on b and g, where the knights stood (10 pawns). Pawns on the third rank cannot double step.',
   },
   {
     id: 'MOD-E003',
@@ -1404,10 +1404,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'No Queen. Instead: 2 additional Kings (Royal Guards). Guards can be checkmated and removed from play without ending the game. The real King must still be protected normally.',
-    flavor: '"Three kings on the board. \'Yeah,\' Viktor said, \'there are three of them.\'"',
+      'Keep your Queen and add a Royal Guard, a second King that does not matter for check. It can be captured without ending the game. The real King must still be protected normally.',
+    flavor: '"A King, a Queen, and a very large man in a suit. \'Yeah,\' Viktor said, \'there are three of them.\'"',
     prototypeRules:
-      'Your queen becomes a Royal Guard and a second Guard stands on your third rank. Guards step one square like a king and never castle. They can be captured like any piece. Only the real king matters for check.',
+      'You keep your queen and get one Royal Guard on your third rank: on e3, or the nearest free square to the centre of that rank (d, f, c, g, b, h, then a). If the whole rank is full, there is no Guard. The Guard steps one square like a king and never castles. It can be captured like any piece. Only the real king matters for check. Cannot be drafted with The Small Council.',
   },
   {
     id: 'MOD-E004',
@@ -1455,7 +1455,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'One designated non-King piece is The Berserker. Whenever it captures, it may immediately chain-capture if another legal capture exists — and keep going. If captured, its title passes to a random surviving piece.',
     flavor: '"The rook captured once. Then again. Then a third time. \'BOY.\' said the rook, to nobody in particular."',
     prototypeRules:
-      'The game picks the Berserker (never a king or pawn). After it captures, it automatically takes one more capture if there is one, never more. It skips any capture that would leave its king in check.',
+      'The game picks the Berserker (never a king or pawn). After it captures, it automatically takes one more capture if there is one, never more. It skips any capture that would leave its king in check, and never takes a king.',
   },
   {
     id: 'MOD-E007',
@@ -1499,15 +1499,15 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Queen',
-    cost: 5,
+    cost: 6,
     curseLevel: 0,
     tier: 'S',
     scope: 'owned',
     description:
-      'Your Queen can also move like a knight.',
+      'Your Queen can also jump like a knight, but only to an empty square.',
     flavor: '"She can go anywhere. She has decided to go everywhere."',
     prototypeRules:
-      'Your starting Queen also moves like a knight. A queen you promote later is a normal queen. Cannot be drafted with Yeah, There Are Three Of Them.',
+      'Your starting Queen also jumps like a knight, but only to an empty square: the jump never captures and never gives check. Her queen moves capture as usual. Under fog she jumps only to squares she can see. A queen you promote later is a normal queen. Cannot be drafted with Yeah, There Are Three Of Them.',
   },
   {
     id: 'MOD-E010',
@@ -1516,15 +1516,15 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Bishop Replacement',
-    cost: 4,
+    cost: 5,
     curseLevel: 0,
     tier: 'A',
     scope: 'owned',
     description:
-      'One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.',
+      'One of your bishops becomes an Archbishop. Each move, it moves like a bishop or jumps like a knight to an empty square.',
     flavor: '"The bishop prayed for more options. The prayer was answered. The answer had a horse in it."',
     prototypeRules:
-      'One of your bishops, picked at random, becomes an Archbishop. It moves like a bishop or a knight. Cannot be drafted with The Small Council.',
+      'One of your bishops, picked at random, becomes an Archbishop. It moves like a bishop, or jumps like a knight but only to an empty square: the jump never captures and never gives check. Its bishop moves capture as usual. Under fog it jumps only to squares it can see. Cannot be drafted with The Small Council.',
   },
   {
     id: 'MOD-E011',

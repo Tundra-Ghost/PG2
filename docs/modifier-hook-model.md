@@ -53,7 +53,7 @@ Current move pipeline:
   - `MOD-B007` marks one pawn as pacifist.
   - `MOD-E006` marks one piece as the berserker.
   - `MOD-A006` marks the four centre tiles as Swamp.
-  - `MOD-E002` rebuilds the owner's army as 12 pawns.
+  - `MOD-E002` rebuilds the owner's pawns as 10 and removes the knights.
 
 ### `onTurnStart`
 
@@ -258,7 +258,8 @@ Assessment:
 
 ### `MOD-E002` The Small Council
 
-- Owner loses knights and bishops and gets 12 pawns: rank 3 (or 6) full, plus b, c, f and g on rank 2 (or 7).
+- Owner loses the knights and keeps the bishops. 10 pawns: rank 3 (or 6) full, plus b and g on rank 2 (or 7).
+- Rules version 1 (old replays only, `rulesVersion(state, ID) < 2`): the bishops go too, and the pawns behind are on b, c, f and g (12 pawns).
 - Third-rank pawns cannot double step.
 
 ### `MOD-E007` Reject Queen, Embrace Knight

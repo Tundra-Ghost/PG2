@@ -39,11 +39,17 @@ export function applyAction(state: GameState, action: SavedAction): GameState | 
  * Rebuilds a saved match by replaying it. Returns null if any action no longer
  * applies, so a save the rules have moved past is dropped rather than played wrong.
  */
-export function rebuildMatch(id: string, match: SavedMatch): GameState | null {
+export function rebuildMatch(
+  id: string,
+  match: SavedMatch,
+  /** When the saved game started (`SavedBotGame.startedAt`): the rules in force then are tried next. */
+  startedAt?: string,
+): GameState | null {
   // A save with no versions was made when every card in it was still on version 1
-  // (saves record any changed card), so try the oldest rules first, then today's (docs/replays.md).
+  // (saves record any changed card), so try the oldest rules first, then the ones in
+  // force when it started, then today's (docs/replays.md).
   const cards = [...match.playerModifierIds, ...match.botModifierIds];
-  const tries = match.rules ? [match.rules] : [oldestRules(cards), ...ruleCandidates(cards)];
+  const tries = match.rules ? [match.rules] : [oldestRules(cards), ...ruleCandidates(cards, [startedAt])];
   for (const rules of tries) {
     const frames = replayFrames(id, match.prngSeed, { white: match.playerModifierIds, black: match.botModifierIds }, match.actions, { white: match.relics ?? [] }, match.streak, rules);
     if (frames) return frames[frames.length - 1];
