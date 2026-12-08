@@ -208,7 +208,8 @@ export interface RunRecord {
   npcQuirks?: NpcQuirkRules;
   /**
    * 1: named opponents bring the 8 Dec 2026 loadouts (StoryNpc.loadoutV1), which fit 8 points at that day's costs.
-   * 2: they bring today's, which fit 8 points after the Phase 2 costs.
+   * 2: they bring the Phase 2 loadouts (StoryNpc.loadoutV2, else today's), which fit 8 points after the Phase 2 costs.
+   * 3: they bring today's: no fixed opponent carries Ctrl+Z, which no bot can press.
    * Unset on older records, whose opponents keep their old loadouts (StoryNpc.before) for the whole run.
    */
   npcLoadouts?: NpcLoadoutRules;
@@ -226,15 +227,15 @@ export function isNpcQuirkRules(value: unknown): value is NpcQuirkRules {
   return value === 1 || value === 2;
 }
 
-/** RunRecord.npcLoadouts values: 1 is the 8 Dec 2026 loadouts, 2 the loadouts after the Phase 2 costs. */
-export type NpcLoadoutRules = 1 | 2;
+/** RunRecord.npcLoadouts values: 1 is the 8 Dec 2026 loadouts, 2 the loadouts after the Phase 2 costs, 3 the loadouts without Ctrl+Z. */
+export type NpcLoadoutRules = 1 | 2 | 3;
 
 /** RunRecord.npcLoadouts for new runs: named opponents bring today's loadouts. */
-export const NPC_LOADOUT_RULES = 2;
+export const NPC_LOADOUT_RULES = 3;
 
 /** True for an RunRecord.npcLoadouts value a run may carry. */
 export function isNpcLoadoutRules(value: unknown): value is NpcLoadoutRules {
-  return value === 1 || value === 2;
+  return value === 1 || value === 2 || value === 3;
 }
 
 /** RunRecord.offerRules for runs whose offers avoid repeats. */
@@ -380,6 +381,7 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   // Opponents bring today's loadouts only on runs started with them (older runs replay as played).
   if (record.npcLoadouts === 1) started = { ...started, npcLoadouts: true };
   if (record.npcLoadouts === 2) started = { ...started, npcLoadouts: 2 };
+  if (record.npcLoadouts === 3) started = { ...started, npcLoadouts: 3 };
   // Fresh offers: rewards remember what they showed, so the next ones show new cards first.
   if (isOfferRules(record.offerRules)) started = { ...started, offered: [] };
   // Offer rules 3: the Roost's card shelf is drawn the same way (#812).

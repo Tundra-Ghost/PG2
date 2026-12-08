@@ -79,9 +79,16 @@ export interface StoryNpc {
   /**
    * The loadout of opponent loadouts 1 (8 Dec 2026), for runs started with them
    * (RunRecord.npcLoadouts 1) and, when `before` is unset, for older runs too. Runs on
-   * loadouts 2 (Phase 2 costs, 8 Dec 2026) meet `cards`. See npcForRun.
+   * loadouts 2 (Phase 2 costs, 8 Dec 2026) meet `loadoutV2`, else `cards`. See npcForRun.
    */
   loadoutV1?: Pick<StoryNpc, 'cards' | 'gimmick'>;
+  /**
+   * The loadout of opponent loadouts 2 (Phase 2 costs, 8 Dec 2026), for runs started with
+   * them (RunRecord.npcLoadouts 2) and, when the older fields are unset, for runs on
+   * loadouts 1 and older runs too. Runs on loadouts 3 (no Ctrl+Z, 8 Dec 2026) meet `cards`.
+   * See npcForRun.
+   */
+  loadoutV2?: Pick<StoryNpc, 'cards' | 'gimmick'>;
 }
 
 const line = (id: string, speaker: string | null, text: string): StoryLine => ({ id, speaker, text });
@@ -223,23 +230,27 @@ export function storyNpc(id: string): StoryNpc | undefined {
 /** The opponent as met on the first run ever: its gentler version, if it has one. */
 export function firstRunNpc(npc: StoryNpc): StoryNpc {
   if (!npc.firstRun) return npc;
-  const { firstRun, before: _before, loadoutV1: _v1, ...rest } = npc;
+  const { firstRun, before: _before, loadoutV1: _v1, loadoutV2: _v2, ...rest } = npc;
   return { ...rest, ...firstRun };
 }
 
 /**
- * The opponent as a run meets it. Runs on opponent loadouts 2 (`npcLoadouts: 2`) meet
- * today's. Runs on loadouts 1 (`npcLoadouts: true`) keep the loadouts of 8 Dec 2026
- * (StoryNpc.loadoutV1). Older runs (no `npcLoadouts`) keep the ones before that
- * (StoryNpc.before, else loadoutV1). Each run keeps its loadouts for the whole run.
+ * The opponent as a run meets it. Runs on opponent loadouts 3 (`npcLoadouts: 3`) meet
+ * today's. Runs on loadouts 2 keep the Phase 2 loadouts (StoryNpc.loadoutV2, else today's).
+ * Runs on loadouts 1 (`npcLoadouts: true`) keep the loadouts of 8 Dec 2026
+ * (StoryNpc.loadoutV1, else loadoutV2). Older runs (no `npcLoadouts`) keep the ones before
+ * that (StoryNpc.before, else loadoutV1, else loadoutV2). Each run keeps its loadouts for
+ * the whole run.
  */
-export function npcForRun(npc: StoryNpc, run: { npcLoadouts?: true | 2 }): StoryNpc;
-export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true | 2 }): StoryNpc | null;
-export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true | 2 }): StoryNpc | null {
-  if (!npc || run.npcLoadouts === 2) return npc;
-  const old = run.npcLoadouts ? npc.loadoutV1 : (npc.before ?? npc.loadoutV1);
+export function npcForRun(npc: StoryNpc, run: { npcLoadouts?: true | 2 | 3 }): StoryNpc;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true | 2 | 3 }): StoryNpc | null;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true | 2 | 3 }): StoryNpc | null {
+  if (!npc || run.npcLoadouts === 3) return npc;
+  const old = run.npcLoadouts === 2 ? npc.loadoutV2
+    : run.npcLoadouts ? (npc.loadoutV1 ?? npc.loadoutV2)
+    : (npc.before ?? npc.loadoutV1 ?? npc.loadoutV2);
   if (!old) return npc;
-  const { before: _before, loadoutV1: _v1, ...rest } = npc;
+  const { before: _before, loadoutV1: _v1, loadoutV2: _v2, ...rest } = npc;
   return { ...rest, ...old };
 }
 

@@ -138,7 +138,7 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     mapRules: LONG_MAP_RULES,
     // Named opponents bring their fixed Quirk (modifier-upgrades.md section 4).
     npcQuirks: NPC_QUIRK_RULES,
-    // Named opponents bring today's loadouts (loadouts 2: 8 points or less after the Phase 2 costs).
+    // Named opponents bring today's loadouts (loadouts 3: 8 points or less after the Phase 2 costs, and no Ctrl+Z, which bots cannot use).
     npcLoadouts: NPC_LOADOUT_RULES,
     actions: [],
   };

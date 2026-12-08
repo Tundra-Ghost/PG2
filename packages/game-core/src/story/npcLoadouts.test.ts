@@ -114,7 +114,7 @@ describe('Story opponent loadouts of 8 Dec 2026', () => {
   }, 240_000);
 
   it('an unknown loadout value fails the check', () => {
-    expect(verifyStoryRun({ ...record(3, true), npcLoadouts: 3 as unknown as 1 }).ok).toBe(false);
+    expect(verifyStoryRun({ ...record(3, true), npcLoadouts: 4 as unknown as 1 }).ok).toBe(false);
   });
 });
 
@@ -128,9 +128,6 @@ const CHANGED_2: { tower: TowerId; id: string; floor: number; old: string[]; now
 ];
 
 describe('Story opponent loadouts 2 (Phase 2 costs)', () => {
-  it('new runs ask for loadouts 2', () => {
-    expect(NPC_LOADOUT_RULES).toBe(2);
-  });
 
   it('the changed opponents bring the new cards, which a bot can use, and keep the old ones for older runs', () => {
     const npcs = new Map([...TOWER_2_NPCS, ...TOWER_5_NPCS].map(n => [n.id, n]));
@@ -139,13 +136,14 @@ describe('Story opponent loadouts 2 (Phase 2 costs)', () => {
       expect(npc.cards, c.id).toEqual(c.now);
       expect(npc.loadoutV1?.cards, c.id).toEqual(c.old);
       expect(npc.before, c.id).toBeUndefined();
+      expect(npc.loadoutV2, c.id).toBeUndefined();
       for (const id of c.now) expect(HUMAN_ONLY, id).not.toContain(id);
     }
   });
 
   it('runs on loadouts 1 and older runs meet the old loadout; runs on loadouts 2 meet the new one', () => {
     for (const c of CHANGED_2) {
-      for (const [version, cards] of [[false, c.old], [1, c.old], [2, c.now]] as const) {
+      for (const [version, cards] of [[false, c.old], [1, c.old], [2, c.now], [3, c.now]] as const) {
         const rec = record(c.tower, version);
         const s = facing(rec, c.id, c.floor);
         const setup = storyMatchSetup(s, rec)!;
@@ -158,7 +156,7 @@ describe('Story opponent loadouts 2 (Phase 2 costs)', () => {
 
   it('the 8 Dec 2026 changes hold on loadouts 2: older runs keep `before`, runs on 1 or 2 meet today\'s', () => {
     for (const c of CHANGED) {
-      for (const [version, cards] of [[false, c.old], [1, c.now], [2, c.now]] as const) {
+      for (const [version, cards] of [[false, c.old], [1, c.now], [2, c.now], [3, c.now]] as const) {
         const rec = record(c.tower, version);
         const s = facing(rec, c.id, c.floor);
         expect(storyMatchSetup(s, rec)!.opponentCards.slice(0, cards.length), `${c.id} ${version}`).toEqual(cards);
@@ -193,4 +191,95 @@ describe('Story opponent loadouts 2 (Phase 2 costs)', () => {
       if (bertrand) expect(bertrand.state.activeModifiers.some(m => m.id === MODIFIER_IDS.runForrestRun), `npcLoadouts ${version}`).toBe(version !== 2);
     }
   }, 300_000);
+});
+
+/**
+ * Opponent loadouts 3 (8 Dec 2026): Ctrl+Z is HUMAN_ONLY, so no bot ever pressed it and
+ * three fixed opponents carried a dead 4-point card. They swap it for a same-cost card a
+ * bot can use. Runs on loadouts 1 and 2, and older runs, keep Ctrl+Z for the whole run.
+ */
+const CHANGED_3: { tower: TowerId; id: string; floor: number; old: string[]; now: string[] }[] = [
+  { tower: 2, id: 'npc:agatha-overdue', floor: 2, old: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.lunchBreak], now: [MODIFIER_IDS.gottaGoFast, MODIFIER_IDS.lunchBreak] },
+  { tower: 2, id: 'npc:reginald-beak', floor: 7, old: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.ctrlZ], now: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.noFlyZone] },
+  { tower: 5, id: MAGNUS_ID, floor: 8, old: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.bulletTime, MODIFIER_IDS.theBodyguard], now: [MODIFIER_IDS.noFlyZone, MODIFIER_IDS.bulletTime, MODIFIER_IDS.theBodyguard] },
+];
+
+describe('Story opponent loadouts 3 (no Ctrl+Z)', () => {
+  const npcs = new Map([...TOWER_2_NPCS, ...TOWER_5_NPCS].map(n => [n.id, n]));
+
+  it('new runs ask for loadouts 3', () => {
+    expect(NPC_LOADOUT_RULES).toBe(3);
+  });
+
+  it('no fixed Story opponent brings a card a bot cannot use', () => {
+    for (const [id, cards] of loadouts()) {
+      for (const card of cards) expect(HUMAN_ONLY, `${id} ${card}`).not.toContain(card);
+    }
+  });
+
+  it('the three changed opponents swap Ctrl+Z for a card of the same cost and keep the old loadout for older runs', () => {
+    for (const c of CHANGED_3) {
+      const npc = npcs.get(c.id as StoryNpc['id'])!;
+      expect(npc.cards, c.id).toEqual(c.now);
+      expect(npc.loadoutV2?.cards, c.id).toEqual(c.old);
+      expect(npc.loadoutV1, c.id).toBeUndefined();
+      expect(npc.before, c.id).toBeUndefined();
+      const points = (cards: string[]) => cards.reduce((sum, id) => sum + cost(id)!, 0);
+      expect(points(c.now), c.id).toBe(points(c.old));
+      expect(npc.gimmick, c.id).not.toMatch(/undo|take a move back|Ctrl\+Z/i);
+    }
+  });
+
+  it('each version meets its loadout: unset, 1 and 2 keep Ctrl+Z, 3 meets the new card', () => {
+    for (const c of CHANGED_3) {
+      for (const [version, cards] of [[false, c.old], [1, c.old], [2, c.old], [3, c.now]] as const) {
+        const rec = record(c.tower, version);
+        const s = facing(rec, c.id, c.floor);
+        const setup = storyMatchSetup(s, rec)!;
+        expect(setup.npc.id, `${c.id} ${version}`).toBe(c.id);
+        expect(setup.opponentCards.slice(0, cards.length), `${c.id} ${version}`).toEqual(cards);
+        expect(setup.npc.gimmick, `${c.id} ${version}`).toBe(version === 3 ? npcs.get(c.id as StoryNpc['id'])!.gimmick : npcs.get(c.id as StoryNpc['id'])!.loadoutV2!.gimmick);
+        expect(storyOpponent(s, setup.node, false)!.cards, `${c.id} ${version}`).toEqual(cards);
+      }
+    }
+  });
+
+  it('a proof played against a Ctrl+Z loadout still replays to its result, and a loadouts 3 proof replays too', () => {
+    for (const c of CHANGED_3) {
+      for (const version of [false, 2, 3] as const) {
+        const rec = record(c.tower, version);
+        const s = facing(rec, c.id, c.floor);
+        const { proof, state } = simulateStoryMatch(s, rec);
+        const setup = storyMatchSetup(s, rec)!;
+        const again = replayStoryMatch(setup, proof)!;
+        expect(again, `${c.id} ${version}`).not.toBeNull();
+        expect(storyMatchResult(again, setup.viktor), `${c.id} ${version}`).toBe(storyMatchResult(state, setup.viktor));
+        const ids = again.activeModifiers.map(m => m.id);
+        for (const id of version === 3 ? c.now : c.old) expect(ids, `${c.id} ${version} ${id}`).toContain(id);
+      }
+    }
+  }, 300_000);
+
+  it('whole Tower 2 and Tower 5 runs check out on every loadout version', () => {
+    for (const tower of [2, 5] as const) {
+      for (const version of [false, 1, 2, 3] as const) {
+        const run = simulateStoryRun(record(tower, version));
+        expect(run.record.npcLoadouts).toBe(version === false ? undefined : version);
+        const result = verifyStoryRun(run.record);
+        expect(result.ok, `tower ${tower} npcLoadouts ${version}`).toBe(true);
+        if (!result.ok) continue;
+        for (const c of CHANGED_3.filter(x => x.tower === tower)) {
+          const m = result.matches.find(x => x.npcId === c.id);
+          // Seed 31 reaches all three on every version (the gatekeepers and Agatha).
+          expect(m, `tower ${tower} npcLoadouts ${version} reaches ${c.id}`).toBeDefined();
+          const ids = m!.state.activeModifiers.map(x => x.id);
+          expect(ids.includes(MODIFIER_IDS.ctrlZ), `${c.id} ${version}`).toBe(version !== 3);
+        }
+      }
+    }
+  }, 600_000);
+
+  it('an unknown loadout version fails the check', () => {
+    expect(verifyStoryRun({ ...record(2, 3), npcLoadouts: 4 as unknown as 3 }).ok).toBe(false);
+  });
 });
