@@ -275,6 +275,54 @@
   padding-bottom: 14rem;
 }
 
+/* Ranked: one quiet line for the cards it leaves out; tap to see which. */
+.rankedOut {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.rankedOut summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A small arrow shows the line opens, and turns when it is open. */
+.rankedOut summary::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-block: 0.3em solid transparent;
+  border-inline-start: 0.45em solid currentColor;
+  transition: transform 0.15s ease;
+}
+
+.rankedOut[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.rankedOut summary:focus-visible {
+  outline: 3px solid var(--ui-gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rankedOut summary::before {
+    transition: none;
+  }
+}
+
+.rankedOut p {
+  margin: 0 0 0.25rem;
+  line-height: 1.45;
+}
+
 .empty {
   grid-column: 1 / -1;
   margin: 2rem 0;

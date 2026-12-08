@@ -4,11 +4,14 @@ import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
 import { affectsColor } from '../owner';
 import { MODIFIER_IDS } from '../ids';
+import { rulesVersion } from '../../engine/rulesVersions';
 
 const ID = MODIFIER_IDS.moneyball;
 const FILES = 'abcdefgh';
 /** Most Mercenary Tokens a side can hold. */
 export const MAX_TOKENS = 1;
+/** Most drops a side may make in a game (rules version 2). After the last one, no more Tokens. */
+export const MAX_DROPS = 2;
 /** Drops land only on the owner's first three ranks. */
 const HOME_RANKS: Record<Color, string> = { white: '123', black: '678' };
 
@@ -16,6 +19,19 @@ interface Ledger {
   tokens: number;
   /** Lost pieces that can be bought back, oldest first. */
   pool: PieceType[];
+  /** Drops made so far (rules version 2 counts them; missing means none). */
+  drops?: number;
+}
+
+/** True when this game caps drops at MAX_DROPS. Rules version 1 (before 8 Dec 2026) had no cap. */
+function capped(state: GameState): boolean {
+  return rulesVersion(state, ID) >= 2;
+}
+
+/** Drops `color` has left this game, or null when there is no cap (rules version 1). */
+export function moneyballDropsLeft(state: GameState, color: Color): number | null {
+  if (!capped(state)) return null;
+  return Math.max(0, MAX_DROPS - (getMoneyballLedger(state, color).drops ?? 0));
 }
 
 const LETTER: Partial<Record<PieceType, string>> = {
@@ -66,20 +82,21 @@ function allSquares(): Square[] {
 /**
  * MOD-E008: lost pieces earn Mercenary Tokens. The owner's King spends one
  * (it costs the turn) to drop a lost piece back onto an empty square in
- * its first three ranks.
+ * its first three ranks. At most 2 drops a game; after the second, no more
+ * Tokens (rules version 2; version 1 had no cap).
  */
 export const moneyballDef: ModifierDefinition = {
   id: ID,
   name: 'Moneyball',
   category: 'E',
-  pointCost: 4,
+  pointCost: 6,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',
 
   ability: {
     label: 'Buy back',
-    hint: 'Spend your Mercenary Token to drop a lost piece on an empty square in your first three ranks. It cannot give check. Costs your turn.',
+    hint: 'Spend your Mercenary Token to drop a lost piece on an empty square in your first three ranks. It cannot give check. Costs your turn. 2 drops a game.',
     pieceTypes: ['king'],
     cooldown: 0,
     getTargets(state, king) {
@@ -89,8 +106,11 @@ export const moneyballDef: ModifierDefinition = {
       return dropChoices(state, king.color, to);
     },
     status(state, king) {
+      const left = moneyballDropsLeft(state, king.color);
+      if (left === 0) return 'no drops left';
       const tokens = getMoneyballLedger(state, king.color).tokens;
-      return `${tokens} token${tokens === 1 ? '' : 's'}`;
+      const text = `${tokens} token${tokens === 1 ? '' : 's'}`;
+      return left === null ? text : `${text}, ${left} drop${left === 1 ? '' : 's'} left`;
     },
     apply(state, move) {
       const color = move.playerColor;
@@ -99,9 +119,11 @@ export const moneyballDef: ModifierDefinition = {
       const pool = [...ledger.pool];
       pool.splice(pool.indexOf(type), 1);
       const next = dropState(state, color, type, move.to);
+      const drops = (ledger.drops ?? 0) + 1;
+      const last = capped(state) && drops >= MAX_DROPS;
       next.modifierState = {
         ...next.modifierState,
-        [ID]: { ...ledgers(state), [color]: { tokens: ledger.tokens - 1, pool } },
+        [ID]: { ...ledgers(state), [color]: capped(state) ? { tokens: ledger.tokens - 1, pool, drops } : { tokens: ledger.tokens - 1, pool } },
       };
       return {
         state: appendGameEvent(next, {
@@ -110,7 +132,7 @@ export const moneyballDef: ModifierDefinition = {
           modifierId: ID,
           title: 'Moneyball',
           squares: [move.to],
-          message: `The ${color} side buys back a ${type.replace('_', ' ')} on ${move.to}.`,
+          message: `The ${color} side buys back a ${type.replace('_', ' ')} on ${move.to}.${last ? ' That was its last drop: no more Mercenary Tokens this game.' : ''}`,
         }),
       };
     },
@@ -129,11 +151,13 @@ export const moneyballDef: ModifierDefinition = {
   onCapture(state, _move, captured) {
     if (captured.type === 'king' || !affectsColor(state, ID, captured.color)) return state;
     const ledger = getMoneyballLedger(state, captured.color);
-    const tokens = Math.min(MAX_TOKENS, ledger.tokens + 1);
+    // Both drops spent: no more Tokens (rules version 2). The lost piece still goes on the list,
+    // which Napkins (Back From Lunch) read.
+    const tokens = moneyballDropsLeft(state, captured.color) === 0 ? ledger.tokens : Math.min(MAX_TOKENS, ledger.tokens + 1);
     const next = cloneState(state);
     next.modifierState = {
       ...next.modifierState,
-      [ID]: { ...ledgers(state), [captured.color]: { tokens, pool: [...ledger.pool, captured.type] } },
+      [ID]: { ...ledgers(state), [captured.color]: { ...ledger, tokens, pool: [...ledger.pool, captured.type] } },
     };
     if (tokens === ledger.tokens) return next;
     return appendGameEvent(next, {

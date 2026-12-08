@@ -152,3 +152,33 @@ export function writeDraftSort(player: string | null, sort: DraftSort, store: Ke
     // Storage full or blocked: the choice lasts until the screen closes.
   }
 }
+
+/**
+ * Ranked hides the cards it keeps out (RANKED_BANNED) instead of greying them
+ * out: a phone grid would hold a dozen cards nobody can pick. A card either
+ * side already holds stays (a room saved before a card was banned).
+ */
+export function rankedDraftCards(
+  list: readonly ModifierCard[],
+  { banned, held }: { banned: readonly string[]; held: readonly string[] },
+): ModifierCard[] {
+  return list.filter(card => !banned.includes(card.id) || held.includes(card.id));
+}
+
+/** The line above a Ranked grid: how many cards are left out, and their names. Null when none are. */
+export function rankedOutNote(
+  all: readonly ModifierCard[],
+  { banned, implemented, held = [] }: { banned: readonly string[]; implemented: ReadonlySet<string>; held?: readonly string[] },
+): { summary: string; names: string[] } | null {
+  const names = all.filter(card => banned.includes(card.id) && implemented.has(card.id) && !held.includes(card.id)).map(card => card.name);
+  if (names.length === 0) return null;
+  // "not in Ranked", not "Casual only": some come back to Ranked after Season 1.
+  return { summary: `${names.length} ${names.length === 1 ? 'card is' : 'cards are'} not in Ranked`, names };
+}
+
+/** True when a Ranked search matches only cards Ranked keeps out, so the empty grid can say why. */
+export function searchHitsRankedOut(all: readonly ModifierCard[], query: string, banned: readonly string[]): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return false;
+  return all.some(card => banned.includes(card.id) && card.name.toLowerCase().includes(needle));
+}

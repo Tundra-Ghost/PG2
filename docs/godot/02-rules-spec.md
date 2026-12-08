@@ -368,7 +368,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-B015 | Commitment Issues | -1 | 1 | owned | validate, postMove, blocksPass | [commitment-issues.ts](../../packages/game-core/src/modifiers/definitions/commitment-issues.ts) | [B015](../modifier-bible.md#mod-b015--commitment-issues) |
 | MOD-B016 | Lunch Break | -2 | 2 | owned | turnStart, validate, blocksPass | [lunch-break.ts](../../packages/game-core/src/modifiers/definitions/lunch-break.ts) | [B016](../modifier-bible.md#mod-b016--lunch-break) |
 | MOD-B017 | MINE! | -2 | 2 | owned | postMove | [mine.ts](../../packages/game-core/src/modifiers/definitions/mine.ts) | [B017](../modifier-bible.md#mod-b017--mine) |
-| MOD-B018 | Rubber Banding | -2 | 2 | owned | preApply, postMove | [rubber-banding.ts](../../packages/game-core/src/modifiers/definitions/rubber-banding.ts) | [B018](../modifier-bible.md#mod-b018--rubber-banding) |
+| MOD-B018 | Rubber Banding | -3 | 2 | owned | preApply, postMove | [rubber-banding.ts](../../packages/game-core/src/modifiers/definitions/rubber-banding.ts) | [B018](../modifier-bible.md#mod-b018--rubber-banding) |
 | MOD-B019 | Peer Pressure | -2 | 2 | owned | validate, blocksPass | [peer-pressure.ts](../../packages/game-core/src/modifiers/definitions/peer-pressure.ts) | [B019](../modifier-bible.md#mod-b019--peer-pressure) |
 | MOD-B020 | Roll For Initiative | -3 | 3 | owned | turnStart, validate, blocksPass | [roll-for-initiative.ts](../../packages/game-core/src/modifiers/definitions/roll-for-initiative.ts) | [B020](../modifier-bible.md#mod-b020--roll-for-initiative) |
 
@@ -433,7 +433,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-E005 | Twin Telepathy | 2 | 0 | shared | postMove | [twin-telepathy.ts](../../packages/game-core/src/modifiers/definitions/twin-telepathy.ts) | [E005](../modifier-bible.md#mod-e005--twin-telepathy) |
 | MOD-E006 | BOY. | 4 | 0 | owned | activate, capture, promotion | [berserker.ts](../../packages/game-core/src/modifiers/definitions/berserker.ts) | [E006](../modifier-bible.md#mod-e006--boy) |
 | MOD-E007 | Reject Queen, Embrace Knight | 2 | 1 | owned | validate, capture, promotion | [reject-queen.ts](../../packages/game-core/src/modifiers/definitions/reject-queen.ts) | [E007](../modifier-bible.md#mod-e007--reject-queen-embrace-knight) |
-| MOD-E008 | Moneyball | 4 | 0 | owned | validate, capture, ability | [moneyball.ts](../../packages/game-core/src/modifiers/definitions/moneyball.ts) | [E008](../modifier-bible.md#mod-e008--moneyball) |
+| MOD-E008 | Moneyball | 6 | 0 | owned | validate, capture, ability | [moneyball.ts](../../packages/game-core/src/modifiers/definitions/moneyball.ts) | [E008](../modifier-bible.md#mod-e008--moneyball) |
 | MOD-E009 | Slay Queen | 6 | 0 | owned | activate | [slay-queen.ts](../../packages/game-core/src/modifiers/definitions/slay-queen.ts) | [E009](../modifier-bible.md#mod-e009--slay-queen) |
 | MOD-E010 | Holy Knight | 5 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
 | MOD-E011 | Lawrence Of Arabia | 1 | 0 | owned | activate | [lawrence-of-arabia.ts](../../packages/game-core/src/modifiers/definitions/lawrence-of-arabia.ts) | [E011](../modifier-bible.md#mod-e011--lawrence-of-arabia) |

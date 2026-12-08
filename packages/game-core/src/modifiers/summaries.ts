@@ -22,7 +22,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-B008': 'A pigeon critic reviews every move. No effect on play.',
   'MOD-C001': 'Your King closes a row or column to enemy pieces for 3 turns.',
   'MOD-C002': 'A bishop forces an enemy piece to announce its next move.',
-  'MOD-C003': 'Once in a while, a knight moves like a rook.',
+  'MOD-C003': 'Once in a while, a knight slides like a rook to an empty square.',
   'MOD-C004': 'A pawn can capture diagonally backwards.',
   'MOD-C005': 'Your Queen stands still and keeps enemies out of the squares around her.',
   'MOD-C006': 'A rook fires down its line and destroys the first piece it hits.',
@@ -43,7 +43,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-E005': 'When one of your bishops moves, the other slides the same way.',
   'MOD-E006': 'One piece is a Berserker that captures twice in a row.',
   'MOD-E007': 'Pawns can\'t become queens, but promoted pieces capture twice.',
-  'MOD-E008': 'Lose a piece, earn a token: buy one back onto your first three ranks.',
+  'MOD-E008': 'Lose a piece, earn a token: buy it back on your first three ranks, twice a game.',
 
   // Design cards (not built yet)
   'MOD-A009': 'A flock lands on empty squares every few rounds and blocks them.',
@@ -67,7 +67,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-B015': 'Touch-move: select a piece that can move and you must move it.',
   'MOD-B016': 'Every 10 of your moves, your rooks and Queen skip a move for lunch.',
   'MOD-B017': 'Every 8 moves, a seagull drags your most advanced pawn one square back.',
-  'MOD-B018': 'Every 7th move lags and your piece snaps back to where it started.',
+  'MOD-B018': 'Every 12th move lags and your piece snaps back to where it started.',
   'MOD-B019': 'When one of your pawns can capture, you must capture with a pawn.',
   'MOD-B020': 'Every 4th move, a die picks which kind of piece you must move.',
   'MOD-B021': 'Every 3rd enemy piece you capture, your opponent gets a new pawn.',

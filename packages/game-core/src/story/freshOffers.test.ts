@@ -16,6 +16,8 @@ const ctx = { implemented: new Set(implemented) };
 /** Walks the map winning every match and skipping every card, recording each reward offer. */
 function playRun(record: RunRecord): { offers: string[][]; record: RunRecord; session: RunSession } {
   let s = replayRun(record).session;
+  // Step as the game does (storySave.ts): with the record's own context, so a record without costs uses the legacy costs.
+  const runCtx = recordContext(record);
   const offers: string[][] = [];
   const actions: RunAction[] = [];
   for (let i = 0; i < 120 && s.pending.t !== 'over'; i++) {
@@ -31,7 +33,7 @@ function playRun(record: RunRecord): { offers: string[][]; record: RunRecord; se
       a = { t: 'reward', cardId: null };
     } else if (p.t === 'relic') a = { t: 'relic', relicId: null };
     else break;
-    const step = stepRun(s, a, ctx);
+    const step = stepRun(s, a, runCtx);
     if (step.error) break;
     s = step.session;
     actions.push(a);

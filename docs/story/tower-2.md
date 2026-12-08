@@ -44,7 +44,7 @@ Only built cards. Costs are the bible's Balance summary values today.
 | Category | Cards |
 |---|---|
 | A Board | Tide Goes In, Tide Goes Out (3), The Magic Roundabout (2), The Storm Closes In (3), Gravitational Anomaly (5, Roost only), Monument To Gerald (1) |
-| B Cursed | 50 First Moves (-2, curse 2), Case Of The Mondays (-1, curse 1), Lunch Break (-2, curse 2), Rubber Banding (-2, curse 2), Death And Taxes (-3, curse 3, events only), Heavy Is The Crown (-2, curse 2) |
+| B Cursed | 50 First Moves (-2, curse 2), Case Of The Mondays (-1, curse 1), Lunch Break (-2, curse 2), Rubber Banding (-3, curse 2), Death And Taxes (-3, curse 3, events only), Heavy Is The Crown (-2, curse 2) |
 | C Abilities | Ctrl+Z (4), Bullet Time (4), I've Been Waiting For This (2), This Is Necessary (4), Forgive Me, For I Have Moved (3), Gotta Go Fast (2), Run, Forrest, Run (2), Retaliatory Swipe (2), Wonderbread (2) |
 | D Fog | Crystal Ball (1), Tells (1). Both are "see more" cards that hide nothing, so they fit before fog arrives in Tower 4. |
 | E Armies | Twin Telepathy (2), Zerg Rush (3), Lawrence Of Arabia (1) |

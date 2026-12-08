@@ -180,6 +180,96 @@ describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
   });
 });
 
+describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', () => {
+  const RUBBER = MODIFIER_IDS.rubberBanding;
+  const MONEY = MODIFIER_IDS.moneyball;
+  const OLD = '2026-12-08T12:00:00Z';
+  const NEW = '2026-12-09T00:00:00Z';
+
+  it('a game finished before the change plays both cards on version 1; one after, on version 2', () => {
+    expect(latestRulesVersion(RUBBER)).toBe(2);
+    expect(latestRulesVersion(MONEY)).toBe(2);
+    expect(rulesAt([RUBBER, MONEY], OLD)).toEqual({ [RUBBER]: 1, [MONEY]: 1 });
+    expect(rulesAt([RUBBER, MONEY], NEW)).toEqual({ [RUBBER]: 2, [MONEY]: 2 });
+    // A record written before the change lists YOU DIED only: the two cards were still on version 1.
+    expect(completeRules({ [YOU_DIED]: 2 }, [YOU_DIED, RUBBER, MONEY])).toEqual({ [YOU_DIED]: 2, [RUBBER]: 1, [MONEY]: 1 });
+  });
+
+  it('a replayed state carries the old version, and each card reads it', () => {
+    const state = startReplayState('g', 77, [RUBBER, MONEY], [], {}, undefined, { [RUBBER]: 1, [MONEY]: 1 });
+    expect(rulesVersion(state, RUBBER)).toBe(1);
+    expect(rulesVersion(state, MONEY)).toBe(1);
+    const today = startReplayState('g', 77, [RUBBER, MONEY], [], {}, undefined, currentRules([RUBBER, MONEY]));
+    expect(rulesVersion(today, RUBBER)).toBe(2);
+    expect(rulesVersion(today, MONEY)).toBe(2);
+  });
+});
+
+describe('8 Dec 2026 balance changes: old games replay under their old rules (docs/replays.md step 3)', () => {
+  const OLD = '2026-12-08T12:00:00.000Z';
+  const NEW = '2026-12-09T12:00:00.000Z';
+  const m = (from: string, to: string, playerColor: 'white' | 'black', extra: Record<string, unknown> = {}): ReplayAction =>
+    ({ t: 'move', move: { ...move(from as never, to as never, playerColor), ...extra } });
+
+  function cardRecord(card: string, actions: ReplayAction[], finishedAt: string): MatchRecord {
+    return { ...record(actions, finishedAt), modifiers: { white: [card], black: [] } };
+  }
+
+  /** Old rules play it; today's rules cannot. */
+  function checkOldOnly(card: string, actions: ReplayAction[]) {
+    expect(replayFrames('g', 77, { white: [card], black: [] }, actions)).toBeNull();
+    const old = replayRecord(cardRecord(card, actions, OLD));
+    expect(old?.frames).toHaveLength(actions.length + 1);
+    expect(old?.older).toEqual({ [card]: 1 });
+    // A record that names version 1 plays under it whatever its date.
+    expect(replayRecord({ ...cardRecord(card, actions, NEW), rules: { [card]: 1 } })?.frames).toHaveLength(actions.length + 1);
+    return old!;
+  }
+
+  it('Rubber Banding: White\'s 7th move lagged under version 1, so its 8th move starts from the old square', () => {
+    const card = MODIFIER_IDS.rubberBanding;
+    const actions = [
+      m('a2', 'a3', 'white'), m('h7', 'h6', 'black'), m('a3', 'a4', 'white'), m('h6', 'h5', 'black'),
+      m('b2', 'b3', 'white'), m('g7', 'g6', 'black'), m('b3', 'b4', 'white'), m('f7', 'f6', 'black'),
+      m('c2', 'c3', 'white'), m('e7', 'e6', 'black'), m('c3', 'c4', 'white'), m('d7', 'd6', 'black'),
+      // 7th move: lags under version 1, the knight snaps back to g1.
+      m('g1', 'f3', 'white'), m('a7', 'a6', 'black'),
+      // 8th move: from g1, where the knight is only under version 1.
+      m('g1', 'h3', 'white'),
+    ];
+    const old = checkOldOnly(card, actions);
+    expect(old.frames[13].pieces.get('g1')).toMatchObject({ type: 'knight', color: 'white' });
+  });
+
+  it('Moneyball: a third drop was allowed under version 1; today it has no Token', () => {
+    const card = MODIFIER_IDS.moneyball;
+    const drop = (to: string) => m('e1', to, 'white', { ability: card, dropType: 'pawn' });
+    const actions = [
+      m('e2', 'e4', 'white'), m('d7', 'd5', 'black'), m('a2', 'a3', 'white'), m('d5', 'e4', 'black'),
+      drop('e2'), m('e7', 'e6', 'black'),
+      m('d2', 'd3', 'white'), m('e4', 'd3', 'black'),
+      drop('d2'), m('d3', 'c2', 'black'),
+      // The King's ability needs a turn's rest between drops.
+      m('h2', 'h3', 'white'), m('a7', 'a6', 'black'),
+      // The third drop: version 1 only.
+      drop('c3'),
+    ];
+    const old = checkOldOnly(card, actions);
+    expect(old.frames[actions.length].pieces.get('c3')).toMatchObject({ type: 'pawn', color: 'white' });
+  });
+
+  it('Did I Do That?: the rook move could capture under version 1; today it cannot', () => {
+    const card = MODIFIER_IDS.didIDoThat;
+    const actions = [
+      m('b2', 'b4', 'white'), m('e7', 'e6', 'black'), m('a2', 'a3', 'white'), m('f8', 'b4', 'black'),
+      // The knight slides b1-b4 like a rook and takes the bishop.
+      m('b1', 'b4', 'white', { ability: card }),
+    ];
+    const old = checkOldOnly(card, actions);
+    expect(old.frames[actions.length].pieces.get('b4')).toMatchObject({ type: 'knight', color: 'white' });
+  });
+});
+
 describe('Camouflage rules version 2 (one hidden piece, attacks show it)', () => {
   const CAMO = MODIFIER_IDS.camouflage;
 
