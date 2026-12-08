@@ -1,3 +1,4 @@
+import { useModalSheet } from '../../a11y/useModalSheet';
 import { useState } from 'react';
 import type { Color, PieceType } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
@@ -44,8 +45,11 @@ const CHOICES: { type: PieceType; label: string }[] = [
 export default function PromotionModal({ color, allowed, onChoose, heading = 'Promote Pawn', onCancel, pieceSet, setFor, reviveOffer = false }: PromotionModalProps) {
   const [revive, setRevive] = useState(reviveOffer);
   const choices = CHOICES.filter(choice => (allowed ?? CHOICES.slice(0, 4).map(c => c.type)).includes(choice.type));
+  // Keyboard (#893): focus goes to the first piece and Tab stays in the picker.
+  // Escape only where there is a Cancel (Buy Back). A promotion must pick a piece.
+  const sheet = useModalSheet(true, onCancel ?? (() => {}), { escape: Boolean(onCancel) });
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label={heading}>
+    <div ref={sheet} className={styles.backdrop} role="dialog" aria-modal="true" aria-label={heading}>
       <div className={styles.card}>
         <p className={styles.heading}>{heading}</p>
         <p className={styles.sub}>{color === 'white' ? 'White' : 'Black'} — choose a piece</p>
