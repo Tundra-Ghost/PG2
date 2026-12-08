@@ -441,7 +441,10 @@ export default function ParkMenu(props: ParkMenuProps) {
           >
             <ModifierIcon id={props.weeklyCard.id} size={30} className={styles.weeklyIcon} />
             <span className={styles.weeklyText}>
-              <span className={styles.weeklyKicker}>Modifier of the Week · +25% Mastery</span>
+              <span className={styles.weeklyKicker}>
+                <span className={styles.kickerLong}>Modifier of the Week · +25% Mastery</span>
+                <span className={styles.kickerShort}>Week's card · +25%</span>
+              </span>
               <span className={styles.weeklyName}>{props.weeklyCard.name}</span>
             </span>
           </button>

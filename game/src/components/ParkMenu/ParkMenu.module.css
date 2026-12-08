@@ -400,6 +400,7 @@ a.plank { text-decoration: none; }
   letter-spacing: 0.1em; text-transform: uppercase;
   color: #6e4220;
 }
+.kickerShort { display: none; }
 .weeklyName {
   font: 700 15px/1.2 var(--font-body);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -497,7 +498,8 @@ a.plank { text-decoration: none; }
     position: absolute; top: calc(100% + 14px); right: calc(12px + env(safe-area-inset-right));
     margin-top: 0; max-width: 220px; padding: 4px 10px 4px 6px;
   }
-  .weeklyKicker { display: none; }
+  .kickerLong { display: none; }
+  .kickerShort { display: inline; }
   .o_chess { --b: 12%; }
   /* Each sign hangs in open lawn under its own picture, clear of its neighbours (#633). */
   .o_notice { --l: 2%; --b: 24%; }
