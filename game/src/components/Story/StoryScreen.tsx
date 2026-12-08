@@ -279,12 +279,13 @@ function QuirkBadge({ cardId, menu, onPick }: { cardId: string; menu: QuirkMenu 
       hideLabel
       label={`${name}: Quirk`}
       placeholder="Pick a Quirk"
+      valueText={option => `Quirk: ${option.label}`}
       value={menu.active ?? NO_QUIRK}
       onChange={value => onPick(cardId, value === '' ? null : value)}
       options={[
         ...menu.options.map(q => ({
           value: q.id,
-          label: `Quirk: ${q.name}`,
+          label: q.name,
           description: q.text,
           ...(q.ready ? {} : { disabled: true, disabledReason: 'Coming later.' }),
         })),
