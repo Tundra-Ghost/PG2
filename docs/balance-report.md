@@ -1035,6 +1035,25 @@ The Story loadout Crab Rave + Hopscotch + Twin Telepathy lost badly to Wren. A p
 - **Cost 2 to 3, Tier B to A**, like Overseas Hire. Cost 3 is the lowest in band; 4 reads the same.
 - Bots value the Grasshopper at 550 (`botPieceValue`). Cards and Story house rules keep 250, so old games and Story proofs replay the same.
 
+## Hopscotch v2 in Story: NPC slips (2026-12-08)
+
+Rules v2 made Hopscotch a rook that can also hop, so the three Story opponents that bring it got much harder. The old hop-only Grasshopper was weaker than a rook, so they had been easier only because Hopscotch handicapped them. Fix: more slips for each, so Viktor wins about as often as before.
+
+**Setup.** House harness (`balance:house`), Viktor with the typical shop preset, 100 games a row on seeds 0 to 99 unless marked 200. New env options, off by default: `HOUSE_CARD_RULES=MOD-E012=1` (old Hopscotch), `HOUSE_SWAP_CARD`, `HOUSE_NPC_SLIP`.
+
+| Opponent | v1 | v2 | v2, fixed | Slip |
+|---|---|---|---|---|
+| Street Pigeon (T1 Tough) | 47% | 30% | 43% | none to 6% |
+| Hedge Maze gatekeeper, Perennial (T3) | 53% | 29% | 52% (200) | none to 8% |
+| Hedge Maze gatekeeper, no House Rule | 46% | 22% | 52% (200) | none to 8% |
+| Ruy Lopeck (T5 Match) | 58% | 40% | 59% (200) | 5% to 14% |
+
+- **Card swaps do not help.** Leap Of Faith in place of Hopscotch (same cost 3): Street 27%, gatekeeper 26% / 34%, Ruy 47%. The gatekeeper without Lawrence Of Arabia (its 8 Dec loadout): 24% / 22%.
+- **Gatekeeper.** Every new run's House Rule pool includes Perennial, so the live gatekeeper always brings it; that row is the target. The no-rule row only covers runs from before House Rules. The gatekeeper rows are on his 8 Dec loadout (no Lawrence).
+- **Ruy Lopeck.** 10% read 46%, 12% read 53% (200), 15% read 68%; 14% is 59% (200).
+- **Proofs.** Slip changes no Story proof check: matches replay both sides' recorded moves.
+- **Perennial "0 effects".** Earlier House Rule runs showed 0 effects for Perennial and Graft because they never counted a use. Their feed lines show they fire (Perennial in 91 of 100 gatekeeper games on v1). A grown sapling or hedge now counts a use, and the summary also shows feed lines a game. Diplomatic Immunity and No Tricks are standing rules, so read their feed lines.
+
 ## Full 1v1 sweep of every live card (2026-12-08)
 
 Every card in the registry, 1v1, with today's bot and harness. Costs are unchanged; this is a list for the manager and owner to decide on.

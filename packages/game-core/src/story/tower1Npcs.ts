@@ -153,8 +153,9 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
     onWin: [line('plover.win', 'Coach Plover', "Deep breaths. You'll get there.")],
   },
   {
-    id: 'npc:street-pigeon', name: 'Pigeon', who: 'Street Theory Grandmaster. Came in through the window. Nobody stopped him.', bot: 'pigeon', depth: 2,
+    id: 'npc:street-pigeon', name: 'Pigeon', who: 'Street Theory Grandmaster. Came in through the window. Nobody stopped him.', bot: 'pigeon', depth: 2, slip: 0.06,
     cards: [MODIFIER_IDS.theBirds, MODIFIER_IDS.hopscotch, MODIFIER_IDS.lawrenceOfArabia], gimmick: 'Flocks land on the board.',
+    // 8 Dec 2026: 6% slips since Hopscotch keeps the rook (rules v2), which made him about 17 points harder (balance-report.md).
     intro: [
       line('street.1', null, 'A pigeon in a flat cap walks in through the window and sits at the board.'),
       line('street.2', 'Viktor', 'No.'),

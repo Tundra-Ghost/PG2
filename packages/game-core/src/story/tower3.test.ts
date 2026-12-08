@@ -128,7 +128,7 @@ describe('Tower 3 NPCs', () => {
     };
     for (const [id, pts] of Object.entries(spec)) expect(points(id), id).toBe(pts);
     for (const npc of TOWER_3_NPCS) expect(npc.bot).toBe('pigeon');
-    expect(tower3Npc(HEDGE_PIGEON_ID)!.slip).toBe(0);
+    expect(tower3Npc(HEDGE_PIGEON_ID)!.slip).toBe(0.08);
   });
 
   it('every NPC has in-match lines and unique line ids', () => {

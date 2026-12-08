@@ -99,7 +99,7 @@ All regular opponents play Black. Their cards are fixed. Each has one gimmick, s
 | **Daisy**, age 5 | Taught her pawns to dance. | Chick | Crab Rave | 3 | Match |
 | **Oliver**, age 10 | Has read one chess book. Quotes it. | Pigeon, depth 1 | Did I Do That? | 3 | Match, floor 4+ |
 | **Coach Dorothy Plover** | Runs the club. Kind, firm, unbeatable at snap. | Pigeon, depth 2 (first run: 20% slips) | Winter Is Coming, Retaliatory Swipe, Wonderbread (first run: Winter Is Coming, Wonderbread) | 6 (first run: 4) | Tough Match |
-| **Pigeon**, Street Theory Grandmaster | Came in through the window. Nobody stopped him. | Pigeon, depth 2 | The Birds, Hopscotch, Lawrence Of Arabia | 6 | Tough Match |
+| **Pigeon**, Street Theory Grandmaster | Came in through the window. Nobody stopped him. | Pigeon, depth 2, 6% slips | The Birds, Hopscotch, Lawrence Of Arabia | 6 | Tough Match |
 
 **First run:** Coach Plover goes easy on the teaching map. She brings only Winter Is Coming and Wonderbread, and about 1 move in 5 is a random legal move. The playtest (#347) lost to her twice on a first run.
 
