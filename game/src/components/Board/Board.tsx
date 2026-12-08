@@ -879,6 +879,8 @@ export default function Board({
     if (readOnly || event.altKey || event.ctrlKey || event.metaKey) return;
     const from = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined;
     if (!from) return;
+    // 3D: a key on a square after a tap brings its ring back (the flat board's :focus-visible does the same).
+    if (use3d && keyFocus !== from) setKeyFocus(from);
     // A turned 3D board: the arrows still go the way they point on screen.
     const next = nextFocus(from, use3d ? turnKey(event.key, view3d.azimuth) : event.key, fileOrder, rankOrder);
     if (next) {

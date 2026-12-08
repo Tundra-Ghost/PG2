@@ -237,7 +237,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       const hole = new THREE.Path();
       hole.moveTo(-inner, -inner).lineTo(-inner, inner).lineTo(inner, inner).lineTo(inner, -inner).lineTo(-inner, -inner);
       shape.holes.push(hole);
-      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+      // Opaque: three.js draws every opaque thing before any transparent one, so the standing
+      // pieces and their shadows (transparent) always draw over the ring. No depth write, so it hides nothing.
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, depthWrite: false }));
       mesh.rotation.x = -Math.PI / 2;
       return mesh;
     };
@@ -245,7 +247,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     focusRing.add(frameBand(0.5, 0.5 - FOCUS_BAND, '#fff8f0'), frameBand(0.5 - FOCUS_BAND, 0.5 - 2 * FOCUS_BAND, '#10253f'));
     focusRing.position.y = 0.006;
     focusRing.visible = false;
-    // Above the table top and the arrows, below the standing pieces (renderOrder 2).
+    // After the table top among the opaque things (it is 0); the pieces come later anyway.
     focusRing.traverse(o => (o.renderOrder = 1));
     scene.add(focusRing);
     let lastFocusKey = '';
