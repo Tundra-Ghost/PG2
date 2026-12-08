@@ -15,6 +15,11 @@
 
 ## Change log
 
+**Overseas Hire to Tier B; Story runs keep their Tiers (2026-12-08)**
+- Overseas Hire (E013) Tier A to B, to match its lower cost (Phase 2 costs). No rule change. Manager approved.
+- Story runs now keep the card Tiers they started with, like their costs (`story/tiers.ts`). Tower 5 draws Roost and reward offers by Tier, and some Tower 5 events give a card of a Tier, so a Tier change would change the offers of a run in progress and its proof would no longer check out.
+- Runs recorded before Tiers were kept play Overseas Hire at Tier A, and Hopscotch at Tier B when they started before it went to A (a record with no costs, or with Hopscotch at its old cost of 2).
+
 **Balance: Phase 2 pieces (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: pieces".
 - Equivalent Exchange (E004), rules version 2: the Chancellor's knight move lands only on an empty square. It never captures, never gives check and threatens no square, like Slay Queen's Amazon and Holy Knight's Archbishop. Its rook moves capture as usual. Under fog it jumps only to squares it can see. Cost stays 5. It read 67% at cost 5, and 62% at both 6 and 7, so cost alone could not fix it.
@@ -1503,7 +1508,7 @@ One of your rooks becomes a Grasshopper. It still moves like a rook. It can also
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E013 · Overseas Hire
-**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
+**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier B** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 One of your rooks becomes a Cannon. It moves like a rook, but captures only by jumping over exactly one piece on its line to take the next one. That side loses castling on the Cannon side.
 
@@ -1770,7 +1775,7 @@ Values the game uses today. "Built" cards match the build.
 | E010 | Holy Knight | E | A | 5 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
 | E012 | Hopscotch | E | A | 3 | 0 | Owner | Built |
-| E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |
+| E013 | Overseas Hire | E | B | 3 | 0 | Owner | Built |
 | E014 | Crab Rave | E | A | 3 | 0 | Owner | Built |
 | E015 | Stonks | E | B | 3 | 0 | Owner | Built |
 | E016 | Hatchery | E | A | 4 | 0 | Owner | Built |

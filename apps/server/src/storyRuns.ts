@@ -15,6 +15,7 @@ import {
   slotsFor,
   setsInUse,
   snapshotCosts,
+  snapshotTiers,
   runCosts,
   withCosts,
   isFullCrayon,
@@ -147,7 +148,7 @@ interface RunRow {
 }
 
 function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs' | 'pools'>, actions: RunAction[]): RunRecord {
-  const pools = row.pools ? (JSON.parse(row.pools) as RunPools & { offerRules?: RunRecord['offerRules']; mapRules?: RunRecord['mapRules']; npcQuirks?: RunRecord['npcQuirks']; npcLoadouts?: RunRecord['npcLoadouts']; bonuses?: RunRecord['bonuses'] }) : null;
+  const pools = row.pools ? (JSON.parse(row.pools) as RunPools & { offerRules?: RunRecord['offerRules']; mapRules?: RunRecord['mapRules']; npcQuirks?: RunRecord['npcQuirks']; npcLoadouts?: RunRecord['npcLoadouts']; bonuses?: RunRecord['bonuses']; tiers?: RunRecord['tiers'] }) : null;
   return {
     version: pools ? SHOP_RUN_VERSION : 2,
     id: row.id,
@@ -158,6 +159,8 @@ function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'i
     bonuses: pools?.bonuses ?? {},
     implemented: JSON.parse(row.implemented) as string[],
     ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
+    // The card Tiers the run started with, kept in the pools JSON. Older rows have none (tiers.ts reads them).
+    ...(pools?.tiers ? { tiers: pools.tiers } : {}),
     ...(pools ? { boonPool: pools.boonPool, napkinPool: pools.napkinPool, housePool: pools.housePool } : {}),
     ...(pools?.offerRules !== undefined ? { offerRules: pools.offerRules } : {}),
     ...(pools?.mapRules !== undefined ? { mapRules: pools.mapRules } : {}),
@@ -204,8 +207,9 @@ export interface StoryRunStore {
   /**
    * `offerRules`: the offer rules the client knows (an older cached client knows none, or only 2, and must replay its own run).
    * `longMaps`: the client knows map rules 2, the longer maps, for the same reason.
+   * `tiers`: the client replays with the run's own card Tiers, so the server may freeze today's into the run.
    */
-  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean, treeBonuses?: boolean, npcQuirks?: boolean, npcLoadouts?: boolean): RunRecord | 'limit';
+  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean, treeBonuses?: boolean, npcQuirks?: boolean, npcLoadouts?: boolean, tiers?: boolean): RunRecord | 'limit';
   /** Buys a Redemption Tree node with the account's Prestige (redemption.ts). */
   buyTree(userId: string, nodeId: string): { ok: true; progress: StoryProgress } | { ok: false; note: string };
   /** True once the player has beaten this Tower's boss. */
@@ -390,7 +394,7 @@ export function createStoryRunStore(
         throw error;
       }
     },
-    start(userId, tower, teachingMap, offerRules, longMaps = false, treeBonusesOk = false, npcQuirks = false, npcLoadouts = false) {
+    start(userId, tower, teachingMap, offerRules, longMaps = false, treeBonusesOk = false, npcQuirks = false, npcLoadouts = false, tiersOk = false) {
       const now = Date.now();
       if ((runsSince.get(userId, now - DAY_MS) as { n: number }).n >= MAX_RUNS_PER_DAY) return 'limit';
       // One run per Tower: a new one closes the old.
@@ -405,12 +409,14 @@ export function createStoryRunStore(
       const costs = snapshotCosts(row.implemented);
       // Rare Napkins this player has unlocked join the pool (story-run-shop.md section 3.5).
       const pools = snapshotRunPools(rareNapkinUnlocks(progress(userId)));
-      const rules: Pick<RunRecord, 'offerRules' | 'mapRules' | 'npcQuirks' | 'npcLoadouts'> = {
+      const rules: Pick<RunRecord, 'offerRules' | 'mapRules' | 'npcQuirks' | 'npcLoadouts' | 'tiers'> = {
         ...(offerRules ? { offerRules } : {}),
         ...(longMaps ? { mapRules: LONG_MAP_RULES } : {}),
         ...(npcQuirks ? { npcQuirks: NPC_QUIRK_RULES } : {}),
         // Today's opponent loadouts, only for a client that knows them (an old cached client replays the old ones).
         ...(npcLoadouts ? { npcLoadouts: NPC_LOADOUT_RULES } : {}),
+        // Today's card Tiers, only for a client that replays with them (an old cached client reads its own).
+        ...(tiersOk ? { tiers: snapshotTiers(row.implemented) } : {}),
       };
       // The Redemption Tree nodes this account owns now, frozen into the run (only a client that knows them gets them).
       const bonuses = treeBonusesOk ? treeBonuses(tower, progress(userId).tree ?? []) : {};
@@ -582,7 +588,7 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
   app.post('/api/story/runs', async (request, reply) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown; offerRules?: unknown; freshRoost?: unknown; mapRules?: unknown; tree?: unknown; npcQuirks?: unknown; npcLoadouts?: unknown };
+    const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown; offerRules?: unknown; freshRoost?: unknown; mapRules?: unknown; tree?: unknown; npcQuirks?: unknown; npcLoadouts?: unknown; tiers?: unknown };
     // Tower 1 is open from the start; each later Tower opens once the one before is cleared (README section 1).
     if (body.tower !== 1 && body.tower !== 2 && body.tower !== 3 && body.tower !== 4 && body.tower !== 5) return reply.status(400).send({ error: 'Only Towers 1 to 5 are open.' });
     if (body.tower === 2 && !store.hasCleared(userId, 1)) return reply.status(403).send({ error: 'Clear Tower 1 first.' });
@@ -593,7 +599,7 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
     // A client gets the offer rules it asks for, so an old cached client still replays its own run.
     // Clients ask for rules 3 as 2 plus `freshRoost` (#812), so an older server still grants 2.
     const asked = body.offerRules === FRESH_OFFER_RULES && body.freshRoost === true ? FRESH_ROOST_RULES : body.offerRules;
-    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(asked) ? asked : undefined, body.mapRules === LONG_MAP_RULES, body.tree === true, body.npcQuirks === NPC_QUIRK_RULES, body.npcLoadouts === NPC_LOADOUT_RULES);
+    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(asked) ? asked : undefined, body.mapRules === LONG_MAP_RULES, body.tree === true, body.npcQuirks === NPC_QUIRK_RULES, body.npcLoadouts === NPC_LOADOUT_RULES, body.tiers === true);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };
   });

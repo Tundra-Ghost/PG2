@@ -68,6 +68,10 @@ import {
   runCosts,
   withCosts,
   type CardCosts,
+  cardTier,
+  runTiers,
+  withTiers,
+  type CardTiers,
   tower2Npc,
   tower3Npc,
   FOOTNOTES,
@@ -215,6 +219,8 @@ let subtitlesOn = false;
 let coachLessonsDone: readonly string[] = [];
 /** The card costs of the run on screen (its own, see story/costs.ts), for the cost badges. */
 let shownCosts: CardCosts | undefined;
+/** The card Tiers of the run on screen (its own, see story/tiers.ts), for the Tier line. */
+let shownTiers: CardTiers | undefined;
 const text = (id: string) => (subtitlesOn ? TOWER_5_SUBS[id] : undefined) ?? TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? TOWER_4_TEXT[id] ?? TOWER_5_TEXT[id] ?? id;
 /** Any Tower's opponent by id. */
 const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id) ?? tower4Npc(id) ?? tower5Npc(id);
@@ -319,7 +325,8 @@ function CardLine({ id, extra, strong, quirk }: { id: string; extra?: string; st
   // The card's active Quirk (modifier-upgrades.md 6.1): it comes into the match with the card.
   const badge = quirk ? <span className={styles.quirkBadge}>Quirk: {quirk}</span> : null;
   const cost = cardCost(id, shownCosts) ?? card.cost;
-  return <ModCardFace card={cost === card.cost ? card : { ...card, cost }} iconSize={36} tag={extra} tagStrong={strong} extra={curse || badge ? <>{curse}{badge}</> : null} />;
+  const tier = cardTier(id, shownTiers) ?? card.tier;
+  return <ModCardFace card={cost === card.cost && tier === card.tier ? card : { ...card, cost, tier }} iconSize={36} tag={extra} tagStrong={strong} extra={curse || badge ? <>{curse}{badge}</> : null} />;
 }
 
 /** Frame classes and category colour for a button that shows a card. */
@@ -530,6 +537,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const firstT5 = Boolean(save.record?.teachingMap) && tower === 5;
   subtitlesOn = loadSettings().subtitles;
   shownCosts = save.record ? runCosts(save.record) : undefined;
+  shownTiers = save.record ? runTiers(save.record) : undefined;
   const intro = TOWER_INTRO[tower] ?? TOWER_INTRO[1];
   const mad = run ? madness(run.loadout) : 0;
 
@@ -1145,7 +1153,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <p className={styles.direction}>{text(pending.event.scene)}</p>
             <ul className={styles.list}>
               {pending.event.choices.map(choice => {
-                const status = choiceStatus(run, choice, implemented);
+                // With the run's own costs and Tiers, as stepRun applies the choice.
+                const status = withTiers(shownTiers, () => withCosts(shownCosts, () => choiceStatus(run, choice, implemented)));
                 if (!status.visible) return null;
                 const needsCurse = choice.effects.some(e => e.t === 'removeCurse') && run.loadout.filter(isCurse).length > 1;
                 const needsCard = choice.effects.some(e => (e.t === 'sellCard' && (e.curses ? run.loadout.length : run.loadout.filter(id => !isCurse(id)).length) > 1) || e.t === 'swapCard');

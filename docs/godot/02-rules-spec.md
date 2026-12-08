@@ -302,6 +302,7 @@ Two friends (seats A and B, both White) play one bot (Black) on a 12 by 8 board.
 | Player messages | `pickBlocker()` gives the reason a pick is refused |
 | Random | `draft/online.ts` and the client: seeded picks that respect every rule above |
 | Story costs | `story/costs.ts`: a run keeps the costs it started with |
+| Story Tiers | `story/tiers.ts`: a run keeps the card Tiers it started with (Tower 5 offers draw by Tier) |
 
 The Tower 1 Story draft is 8 points and up to 3 cards (docs/story/README.md).
 

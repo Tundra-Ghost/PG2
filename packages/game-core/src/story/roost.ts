@@ -1,6 +1,7 @@
 import { STREAK_ONLY } from '../draft/rules';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { cardCost } from './costs';
+import { cardTier } from './tiers';
 import {
   addCard,
   addRelic,
@@ -47,6 +48,7 @@ function drawDistinct(run: RunState, ids: readonly string[], count: number): [st
 /**
  * Draws pool cards: by Tier weight first when the pool has them (Tower 5:
  * B 45, A 40, S 15), then evenly within the Tier. Otherwise evenly.
+ * Tiers are the run's own (tiers.ts), so a Tier change never changes an old run.
  */
 export function drawPoolCards(run: RunState, ids: readonly string[], count: number): [string[], RunState] {
   const weights = towerPool(run.tower).tierWeights;
@@ -55,7 +57,7 @@ export function drawPoolCards(run: RunState, ids: readonly string[], count: numb
   const out: string[] = [];
   let state = run;
   while (out.length < count && left.length) {
-    const tiers = (Object.keys(weights) as (keyof typeof weights)[]).filter(t => weights[t] > 0 && left.some(id => CARDS.get(id)?.tier === t));
+    const tiers = (Object.keys(weights) as (keyof typeof weights)[]).filter(t => weights[t] > 0 && left.some(id => cardTier(id) === t));
     const from = tiers.length ? tiers : null;
     let pickFrom = left;
     if (from) {
@@ -71,7 +73,7 @@ export function drawPoolCards(run: RunState, ids: readonly string[], count: numb
           break;
         }
       }
-      pickFrom = left.filter(id => CARDS.get(id)?.tier === tier);
+      pickFrom = left.filter(id => cardTier(id) === tier);
     }
     const [g, next] = runRandom(state);
     state = next;
@@ -103,7 +105,7 @@ export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>,
   const pool = towerPool(run.tower);
   const ok = (id: string) => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && CARDS.has(id)
     && (!costs || costs.includes(cardCost(id)!)) && (!category || CARDS.get(id)!.category === category)
-    && (!tiers || tiers.includes(CARDS.get(id)!.tier));
+    && (!tiers || tiers.includes(cardTier(id)!));
   const inPool = pool.cards.filter(id => ok(id) && !pool.notReward.includes(id) && !pool.eventsOnly.includes(id));
   let state = run;
   let hidden: string[] = [];

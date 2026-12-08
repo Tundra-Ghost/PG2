@@ -5,6 +5,7 @@ import {
   grantItems,
   simulateStoryRun,
   snapshotCosts,
+  snapshotTiers,
   storyClearRewards,
   storyRunRewards,
   verifyStoryRun,
@@ -185,6 +186,18 @@ describe('server-checked Story runs', () => {
     // An old cached client does not ask, so its run keeps the old loadouts on both sides.
     const old = await startRun(token, false);
     expect(old.npcLoadouts).toBeUndefined();
+  }, 120_000);
+
+  it('freezes today\'s card Tiers into runs a client asked for (tiers), and they check out', async () => {
+    const token = await signUp('tierviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, tiers: true } })).body.record as RunRecord;
+    expect(asked.tiers).toEqual(snapshotTiers(asked.implemented));
+    expect(asked.tiers!['MOD-E013']).toBe('B');
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    // An old cached client does not ask: it reads its own Tiers, so the run has none (tiers.ts reads the old ones).
+    const old = await startRun(token, false);
+    expect(old.tiers).toBeUndefined();
   }, 120_000);
 
   it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {

@@ -46,7 +46,7 @@ Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pig
 
 ### Tower 5 card pool
 
-**Every built card.** Cards are offered by Tier weight so rewards stay useful: Tier B 45%, A 40%, S 15%. Curses come only from events, the Roost's "Invite the Flock" and Madness. At Madness 51+ (the README's hidden-card rule has nothing left to unlock here), one card in each reward is replaced by a curse that pays 15 Feathers if taken.
+**Every built card.** Cards are offered by Tier weight so rewards stay useful: Tier B 45%, A 40%, S 15%. A run keeps the card Tiers it started with (`story/tiers.ts`), so a later Tier change never changes its offers. Curses come only from events, the Roost's "Invite the Flock" and Madness. At Madness 51+ (the README's hidden-card rule has nothing left to unlock here), one card in each reward is replaced by a curse that pays 15 Feathers if taken.
 
 ## 3. Node map
 
