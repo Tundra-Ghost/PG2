@@ -54,15 +54,19 @@ async function covered() {
   const found = [];
   for (const [w, h] of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
-    const page = await ctx.newPage();
-    await page.addInitScript(() => {
+    await ctx.addInitScript(() => {
       try { localStorage.setItem('pg2-tutorial', 'skipped'); } catch { /* storage blocked */ }
     });
     // The first screen loads a cold dev server.
+    let page = await ctx.newPage();
     await page.goto(BASE);
     await page.waitForTimeout(1500);
     for (const screen of SCREENS) {
       const [path, tab] = screen.split(':');
+      // A new tab for each screen, the last one closed first: in the dev server one tab kept every
+      // screen's code in memory long after it moved on, and a slow CI machine stalled (map-label-check).
+      await page.close();
+      page = await ctx.newPage();
       await page.goto(BASE + path);
       await page.waitForTimeout(1200);
       if (tab) {
