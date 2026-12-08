@@ -42,7 +42,8 @@ import type { RulesVersions } from '../src/engine/rulesVersions';
  * HOUSE_OUT (JSON lines). Off unless set: HOUSE_NPCS adds a row for each named
  * opponent (`npc:street-pigeon:tough,npc:ruy-lopeck:match`, no Quirk, no House
  * Rule), and HOUSE_CARD_RULES plays every row on older card rules
- * (`MOD-E012=1`, engine/rulesVersions.ts). Run:
+ * (`MOD-E012=1`, engine/rulesVersions.ts), and HOUSE_SWAP_CARD swaps one of
+ * the opponent's cards for another (`MOD-E012=MOD-C010`). Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 
@@ -140,7 +141,11 @@ function napkinPlay(state: GameState, viktor: Color): GameState | null {
   return target ? playMatchNapkin(state, MATCH_NAPKINS.umbrella, [target.square]) : null;
 }
 
+/** HOUSE_SWAP_CARD (`MOD-E012=MOD-C010`): the opponent brings the second card instead of the first. */
+const SWAP = process.env.HOUSE_SWAP_CARD?.split('=');
+
 function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
+  if (SWAP) setup = { ...setup, opponentCards: setup.opponentCards.map(id => (id === SWAP[0] ? SWAP[1] : id)) };
   const viktor = setup.viktor;
   const boss = setup.kind === 'boss';
   // Match Boons are off in boss fights (section 1.2, owner answer 1).
