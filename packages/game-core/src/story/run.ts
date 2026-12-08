@@ -66,11 +66,12 @@ export interface RunState {
   /**
    * The Story opponent loadouts the run started with. true: loadouts 1
    * (RunRecord.npcLoadouts 1, the 8 Dec 2026 loadouts, StoryNpc.loadoutV1). 2: loadouts 2
-   * (after the Phase 2 costs), every fixed loadout 8 points or less at today's costs.
+   * (after the Phase 2 costs, StoryNpc.loadoutV2), every fixed loadout 8 points or less.
+   * 3: loadouts 3, no fixed opponent carries Ctrl+Z (a card no bot can press).
    * Unset on older runs, whose opponents keep the loadouts they had when the run started
    * (StoryNpc.before). See npcForRun.
    */
-  npcLoadouts?: true | 2;
+  npcLoadouts?: true | 2 | 3;
   /** Deeper Pockets (Redemption Tree): extra loadout draft budget. Unset: none. */
   bonusBudget?: number;
   /** Sweeping Up (Redemption Tree): Feathers off every curse removal. Unset: none. */

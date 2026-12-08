@@ -41,7 +41,9 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:agatha-overdue', name: 'Agatha Overdue', short: 'Agatha', who: 'Head librarian. Collects late fees. Whispers everything.', bot: 'pigeon', depth: 1, slip: 0.1,
-    cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.lunchBreak], gimmick: 'She can take a move back. Her rooks take lunch.',
+    cards: [MODIFIER_IDS.gottaGoFast, MODIFIER_IDS.lunchBreak], gimmick: 'Her pawns rush the overdue books back. Her rooks take lunch.',
+    // Loadouts 3 (8 Dec 2026): no bot can press Ctrl+Z, so she brings Gotta Go Fast (same 4 points). Earlier runs keep Ctrl+Z.
+    loadoutV2: { cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.lunchBreak], gimmick: 'She can take a move back. Her rooks take lunch.' },
     intro: [
       line('agatha.1', 'Agatha', '(whispering) "Silence in the reading room, please."'),
       line('agatha.2', 'Viktor', '(whispering) "I have not said anything."'),
@@ -110,7 +112,9 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:reginald-beak', name: 'Reginald Beak, Chief Critic', short: 'Reginald', who: 'Gatekeeper of the Reading Room. Reviews every move. His face does not change.', bot: 'pigeon', depth: 2, slip: 0,
-    cards: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.ctrlZ], gimmick: 'The gatekeeper. Reviews every move. Pays 2 extra Prestige.',
+    cards: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.noFlyZone], gimmick: 'The gatekeeper. Reviews every move. Pays 2 extra Prestige.',
+    // Loadouts 3 (8 Dec 2026): no bot can press Ctrl+Z, so he brings I Hereby Declare (same 4 points). Earlier runs keep Ctrl+Z.
+    loadoutV2: { cards: [MODIFIER_IDS.reginaldBeak, MODIFIER_IDS.bulletTime, MODIFIER_IDS.ctrlZ], gimmick: 'The gatekeeper. Reviews every move. Pays 2 extra Prestige.' },
     intro: [
       line('reginald.1', null, 'The Reading Room. A long table. At the far end, a pigeon in a waistcoat with a notebook. His face does not change.'),
       line('reginald.2', 'Viktor', 'You review games.'),

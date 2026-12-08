@@ -95,15 +95,17 @@ Every NPC has a fixed loadout, a seeded colour per node, and one gimmick shown o
 |---|---|---|---|---|---|
 | **Penny Farthing**, 15 | The bell-ringer's apprentice. Always running, always late. | Pigeon d1, 15% slips | Gotta Go Fast | 4 | Floor 1, Match |
 | **Mr. Tick and Mr. Tock** | Two clock-winders. They have disagreed about the time since 1974. | Pigeon d1, 10% slips | The Magic Roundabout | 2 | Floor 1, Match |
-| **Agatha Overdue** | Head librarian. Collects late fees. Whispers everything. | Pigeon d1, 10% slips | Ctrl+Z, Lunch Break | 2 | Match |
+| **Agatha Overdue** | Head librarian. Collects late fees. Whispers everything. | Pigeon d1, 10% slips | Gotta Go Fast, Lunch Break | 2 | Match |
 | **Barnaby Snooze** | Night watchman. Asleep for most of the match. Wakes up sharp. | Pigeon d1, 5% slips | Bullet Time, 50 First Moves | 2 | Match |
 | **Dr. Wendell Hindsight** | Historian. Predicts the past with total accuracy. | Pigeon d2, 15% slips | Tide Goes In, Tide Goes Out, Crystal Ball | 4 | Match, floor 3+ |
 | **The Carrier** | A pigeon in a postman's cap. Delivers yesterday's mail. | Pigeon d2, 10% slips | Wonderbread, Run, Forrest, Run | 5 | Match, floor 5+ |
 | **Madame Horologe** | Master clockmaker. Hears every tick. Hates a slow move. | Pigeon d2, 5% slips | Bullet Time, Gotta Go Fast, Case Of The Mondays | 7 | Tough Match |
 | **"Blitz" Bertrand** | A park hustler. No clock here. It makes him itch. | Pigeon d2, 5% slips | Gotta Go Fast, Retaliatory Swipe | 7 | Tough Match |
-| **Reginald Beak**, Chief Critic | Gatekeeper of the Reading Room. Reviews every move. His face does not change. | Pigeon d2, no slips | 7/10 — Too Many Pieces, Bullet Time, Ctrl+Z | 8 | Floor 7 Tough Match only |
+| **Reginald Beak**, Chief Critic | Gatekeeper of the Reading Room. Reviews every move. His face does not change. | Pigeon d2, no slips | 7/10 — Too Many Pieces, Bullet Time, I Hereby Declare | 8 | Floor 7 Tough Match only |
 
 *Changed 8 Dec 2026 (Phase 2 costs):* Bertrand left Run, Forrest, Run behind (Gotta Go Fast went from 2 to 4 points; fixed loadouts fit 8). Runs started on earlier loadouts keep the old one for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts` 2, `StoryNpc.loadoutV1`).
+
+*Changed 8 Dec 2026 (no Ctrl+Z):* no bot can press Ctrl+Z, so two opponents carried a dead 4-point card. Agatha brings Gotta Go Fast instead; her gimmick reads "Her pawns rush the overdue books back. Her rooks take lunch." Reginald brings I Hereby Declare instead; his gimmick is unchanged. Same points. Runs started on earlier loadouts keep Ctrl+Z for the whole run, so they replay and verify as played (`RunRecord.npcLoadouts` 3, `StoryNpc.loadoutV2`).
 
 **Rewards.** Matches pay 20 Feathers and a pick of 1 of 3 cards. Tough Matches pay 30 Feathers, a card pick and a pick of 1 of 2 relics. Reginald pays 40 Feathers, a card pick, a relic pick and 2 extra Prestige.
 
