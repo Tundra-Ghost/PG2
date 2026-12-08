@@ -8,6 +8,8 @@ interface PlayerBannerProps {
   name: string;
   subtitle: string;
   badge?: string;
+  /** The badge pulses gently: a long wait is still going (Story opponents thinking hard). Reduce Motion keeps it still. */
+  badgeBusy?: boolean;
   portraitLabel?: string;
   portraitSrc?: string | null;
   /** Keeps pixel art crisp when it is scaled up. */
@@ -30,6 +32,7 @@ export default function PlayerBanner({
   name,
   subtitle,
   badge,
+  badgeBusy = false,
   portraitLabel,
   portraitSrc,
   portraitPixelArt = false,
@@ -65,7 +68,7 @@ export default function PlayerBanner({
       <div className={styles.content}>
         <div className={styles.topRow}>
           <span className={styles.role}>{role}</span>
-          {badge ? <span className={styles.badge}>{badge}</span> : null}
+          {badge ? <span className={`${styles.badge} ${badgeBusy ? styles.badgeBusy : ''}`}>{badge}</span> : null}
           {streak !== null && streak >= 5 ? (
             <span className={styles.streak} title={STREAK_RULE} aria-label={`${STREAK_NAME} ${streak}`}>
               <span aria-hidden="true">🔥</span> {streak}
