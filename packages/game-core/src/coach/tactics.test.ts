@@ -48,7 +48,7 @@ function sideMoves(state: GameState): string[] {
 }
 
 describe('Tactics track', () => {
-  it('has forks, pins, discoveries, skewers, double check and back-rank mate', () => {
+  it('has forks, pins, discoveries, skewers, double check, back-rank mate and the later tactics', () => {
     expect(lessonsOf('tactics').map(lesson => lesson.title)).toEqual([
       'Forks',
       'Pins',
@@ -64,6 +64,11 @@ describe('Tactics track', () => {
       'Deflection',
       'Decoy',
       'Smothered mate',
+      'Overloading',
+      'Interference',
+      'X-ray',
+      'Zugzwang',
+      'Perpetual check',
     ]);
     for (const lesson of tactics) {
       expect(lesson.stages.length, lesson.id).toBeGreaterThanOrEqual(2);
@@ -326,6 +331,128 @@ describe('Tactics: the key ideas hold', () => {
     const run = startStage(stage);
     const lure = playAction(run.state, parseAction(run.state, 'f1f8')!)!;
     expect(sideMoves(lure)).toEqual(['g8f8']);
+  });
+
+  it('T15: the bishop on e7 is the only guard of both knights, and taking with the rook first is wrong', () => {
+    const stage = lesson('T15').stages[0];
+    const run = startStage(stage);
+    // Each knight, if it were a White piece, could be taken back only by the bishop on e7.
+    for (const sq of ['d6', 'f6']) {
+      const lost = { ...run.state, turn: 'black' as const, pieces: new Map(run.state.pieces) };
+      lost.pieces.set(sq as Square, { ...run.state.pieces.get(sq as Square)!, color: 'white' });
+      expect(sideMoves(lost).filter(text => text.slice(2) === sq), sq).toEqual([`e7${sq}`]);
+    }
+    expect(play(stage, run, 'f1f6').kind).toBe('wrong');
+  });
+
+  it('T15 puzzle: the knight guards d8, so the rook check is not mate until the knight takes back', () => {
+    const run = startStage(lesson('T15').stages[1]);
+    expect(mates(run.state)).toEqual([]);
+    const taken = playAction(run.state, parseAction(run.state, 'f4e5')!)!;
+    const back = playAction(taken, parseAction(taken, 'c6e5')!)!;
+    expect(mates(back)).toEqual(['d1d8']);
+  });
+
+  it('T16: taking at once loses the rook; after the knight check the rook on d8 no longer guards d4', () => {
+    for (const [index, cut, target, rook] of [[0, 'c4d6', 'd4', 'd1d4'], [1, 'c3d5', 'f5', 'f1f5']] as const) {
+      const stage = lesson('T16').stages[index];
+      const run = startStage(stage);
+      const grab = playAction(run.state, parseAction(run.state, rook)!)!;
+      expect(sideMoves(grab).some(text => text.slice(2) === target), `${rook} is taken back`).toBe(true);
+      expect(play(stage, run, rook).kind, rook).toBe('wrong');
+      const check = playAction(run.state, parseAction(run.state, cut)!)!;
+      expect(chessEngine.isInCheck(check, 'black'), cut).toBe(true);
+      for (const reply of sideMoves(check)) {
+        const next = playAction(check, parseAction(check, reply)!)!;
+        if (reply.slice(2) === cut.slice(2)) {
+          // The guard took the knight: the pawn takes the guard.
+          expect(next.pieces.get(cut.slice(2) as Square)?.type, reply).toBe('rook');
+          expect(sideMoves(next).filter(text => text.slice(2) === cut.slice(2) && next.pieces.get(text.slice(0, 2) as Square)?.type === 'pawn'), reply).toHaveLength(1);
+          continue;
+        }
+        // Any other answer: the rook takes, and no Black rook can take back.
+        const taken = playAction(next, parseAction(next, rook)!)!;
+        expect(sideMoves(taken).some(text => text.slice(2) === target && taken.pieces.get(text.slice(0, 2) as Square)?.type === 'rook'), `${cut} ${reply} ${rook}`).toBe(false);
+      }
+    }
+  });
+
+  it('T16 puzzle: blocking on b5 is not check, so Chick saves the knight; it gets its own line', () => {
+    const stage = lesson('T16').stages[1];
+    const run = startStage(stage);
+    const block = playAction(run.state, parseAction(run.state, 'c3b5')!)!;
+    expect(chessEngine.isInCheck(block, 'black')).toBe(false);
+    expect(sideMoves(block).some(text => text.startsWith('f5'))).toBe(true);
+    const verdict = play(stage, run, 'c3b5');
+    expect(verdict.kind === 'wrong' && verdict.line).toMatch(/not check/);
+  });
+
+  it('T17: taking the Queen with the rook only trades Queens, so it gets its own line', () => {
+    const stage = lesson('T17').stages[0];
+    const run = startStage(stage);
+    const grab = playAction(run.state, parseAction(run.state, 'd1d7')!)!;
+    expect(sideMoves(grab)).toContain('d8b8');
+    const verdict = play(stage, run, 'd1d7');
+    expect(verdict.kind === 'wrong' && verdict.line).toMatch(/trades Queens/);
+  });
+
+  it('every wrong-move line names a legal move', () => {
+    for (const lesson of tactics) {
+      for (const stage of lesson.stages) {
+        const moves = sideMoves(startStage(stage).state);
+        for (const move of Object.keys(stage.wrong ?? {})) expect(moves, `${lesson.id}: ${move}`).toContain(move);
+      }
+    }
+  });
+
+  it('T17: after the Queen takes with check, every answer loses to mate in one', () => {
+    for (const [index, first, rook] of [[0, 'b8d8', 'd1d8'], [1, 'c6a8', 'a1a8']] as const) {
+      const run = startStage(lesson('T17').stages[index]);
+      expect(mates(run.state), 'no mate in one at the start').toEqual([]);
+      const check = playAction(run.state, parseAction(run.state, first)!)!;
+      const answers = sideMoves(check);
+      expect(answers.length, first).toBeGreaterThan(0);
+      for (const reply of answers) {
+        const next = playAction(check, parseAction(check, reply)!)!;
+        expect(mates(next).length, `${first} ${reply}`).toBeGreaterThan(0);
+      }
+      // The usual answer, taking back, is met by the rook that looked through the Queen.
+      const back = playAction(check, parseAction(check, `${index === 0 ? 'd7d8' : 'a5a8'}`)!)!;
+      expect(mates(back)).toContain(rook);
+    }
+  });
+
+  it('T18: the pawn is safe at the start, but after a waiting move every Chick move gives it up', () => {
+    for (const [index, wait, king, pawn] of [[0, 'h2h3', 'e5', 'd5'], [1, 'a2a3', 'd5', 'e5']] as const) {
+      const run = startStage(lesson('T18').stages[index]);
+      expect(sideMoves(run.state), 'the King cannot take yet').not.toContain(`${king}${pawn}`);
+      const waited = playAction(run.state, parseAction(run.state, wait)!)!;
+      for (const reply of sideMoves(waited)) {
+        const next = playAction(waited, parseAction(waited, reply)!)!;
+        // The pawn falls: on its square, or one step on if it was pushed.
+        const pushed = reply.startsWith(pawn);
+        const square = pushed ? reply.slice(2) : pawn;
+        expect(sideMoves(next), `${wait} ${reply}`).toContain(`${king}${square}`);
+      }
+    }
+  });
+
+  it('T19: each check leaves Chick one move, and the checks end in a draw by repetition', () => {
+    for (const stage of lesson('T19').stages) {
+      let run = startStage(stage);
+      stage.solution.forEach((text, i) => {
+        const check = playAction(run.state, parseAction(run.state, text)!)!;
+        expect(chessEngine.isInCheck(check, 'black'), text).toBe(true);
+        expect(sideMoves(check), text).toEqual([stage.replies![i]]);
+        const verdict = play(stage, run, text);
+        if (verdict.kind !== 'ok') throw new Error(`${text} was not taken`);
+        run = verdict.run;
+      });
+      expect(run.state.status).toBe('draw');
+      expect(run.state.drawReason).toBe('threefold');
+      // Chick really is ahead: a rook up.
+      expect(material(startStage(stage).state)).toBeLessThanOrEqual(-5);
+    }
   });
 
   it('T14: only the smothered knight move mates in the puzzle, and the Queen grab does not', () => {

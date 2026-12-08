@@ -14,6 +14,12 @@ import type { BoardLesson, LessonStage } from './lesson';
 export interface CardLessonSpec {
   /** The card's id. The lesson's id and its save key are the same. */
   card: string;
+  /**
+   * The card's rules version this lesson was written for (engine/rulesVersions.ts).
+   * Missing: 1. A test fails when the card gets a newer version, so the lesson
+   * is read again and this is raised.
+   */
+  rules?: number;
   minutes?: number;
   /** One stage, sometimes two. Each stage has the card on. */
   stages: LessonStage[];

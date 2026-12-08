@@ -606,6 +606,7 @@
     },
     {
       "card": "MOD-C003",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -646,6 +647,7 @@
     },
     {
       "card": "MOD-E009",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1035,6 +1037,7 @@
     },
     {
       "card": "MOD-E010",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1104,6 +1107,7 @@
     },
     {
       "card": "MOD-E012",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1468,6 +1472,7 @@
     },
     {
       "card": "MOD-E006",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1506,6 +1511,7 @@
     },
     {
       "card": "MOD-E003",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1540,6 +1546,7 @@
     },
     {
       "card": "MOD-E002",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1647,6 +1654,7 @@
     },
     {
       "card": "MOD-E008",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1803,6 +1811,7 @@
     },
     {
       "card": "MOD-A008",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -2224,6 +2233,7 @@
     },
     {
       "card": "MOD-B018",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -3424,6 +3434,7 @@
     },
     {
       "card": "MOD-D015",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -3593,6 +3604,7 @@
     },
     {
       "card": "MOD-A003",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -3852,6 +3864,7 @@
     },
     {
       "card": "MOD-B001",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
