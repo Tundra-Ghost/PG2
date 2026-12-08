@@ -34,6 +34,7 @@ import styles from './OnlineMatch.module.css';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
+import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
 
 function onlineOutcome(status: string): MatchOutcome {
@@ -211,10 +212,15 @@ export default function OnlineMatch({
     setFinding(true);
   }, [joinRoomId]);
   useEffect(() => {
-    // Once the old error clears (a fresh join clears it), the same words again are a new answer.
-    if (!room.error) errorAtAsk.current = null;
-    const newError = room.error && room.error !== errorAtAsk.current;
-    if (room.roomId || room.state || newError || room.connection === 'offline') setFinding(false);
+    const step = findingStep({
+      roomId: room.roomId,
+      hasState: Boolean(room.state),
+      error: room.error,
+      errorAtAsk: errorAtAsk.current,
+      connection: room.connection,
+    });
+    errorAtAsk.current = step.errorAtAsk;
+    if (step.stop) setFinding(false);
   }, [room.roomId, room.state, room.error, room.connection]);
   useEffect(() => {
     if (!finding) return;
@@ -312,7 +318,7 @@ export default function OnlineMatch({
   const dialogue = useDialogueQueue(chatEntries);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
-  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" onBack={leaveNow} />;
+  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" onBack={() => backFromFinding(room, onBack)} />;
 
   if (!inGame) {
     return (
