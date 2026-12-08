@@ -2653,6 +2653,403 @@
       ]
     },
     {
+      "id": "T15",
+      "track": "tactics",
+      "title": "Overloading",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Overloading: one defender, two jobs. Take one, and the other falls.",
+      "stages": [
+        {
+          "fen": "7k/4b2p/3n1np1/8/1B6/8/6PP/5RK1 w - -",
+          "lines": [
+            "Chick's bishop on e7 guards both knights. It cannot guard both at once.",
+            "Take one knight. If the bishop takes back, the other knight has no guard. Take with your cheaper piece first."
+          ],
+          "points": [
+            [
+              "e7",
+              "d6",
+              "f6"
+            ],
+            [
+              "b4",
+              "f1"
+            ]
+          ],
+          "goalText": "Win both knights.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d6"
+            },
+            {
+              "type": "capture",
+              "square": "f6"
+            }
+          ],
+          "solution": [
+            "b4d6",
+            "f1f6"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Take the knight on d6 with your bishop. When Chick's bishop takes back, your rook takes the other knight.",
+          "replies": [
+            "e7d6"
+          ],
+          "hint": "b4",
+          "praise": "The bishop could only take back once. One defender, two jobs: overloaded."
+        },
+        {
+          "fen": "7k/6pp/2n5/4b3/5B2/8/2K5/3R4 w - -",
+          "lines": [
+            "Puzzle. Chick's knight guards the bishop on e5 and the square d8. Make it choose."
+          ],
+          "goalText": "Win the bishop. If the knight takes back, mate.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            },
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "f4e5",
+            "d1d8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Take the bishop on e5 first. If the knight takes back, it stops guarding d8.",
+          "replies": [
+            "c6e5"
+          ],
+          "hint": "f4",
+          "praise": "The knight took back and left the back row. Mate."
+        }
+      ]
+    },
+    {
+      "id": "T16",
+      "track": "tactics",
+      "title": "Interference",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Interference: put a piece in the way, and the guard is cut off.",
+      "stages": [
+        {
+          "fen": "3r4/5kpp/8/4P3/2Nn4/8/6PP/3R2K1 w - -",
+          "lines": [
+            "Chick's rook on d8 guards the knight on d4, down the file.",
+            "Put your knight on d6, between them, with check. Then the knight on d4 has no guard."
+          ],
+          "points": [
+            [
+              "d8",
+              "d4"
+            ],
+            [
+              "c4",
+              "d6"
+            ]
+          ],
+          "goalText": "Cut the rook's line with check, then win the knight.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d4"
+            }
+          ],
+          "solution": [
+            "c4d6",
+            "d1d4"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Knight to d6 with check. It blocks the rook's line, and your pawn guards it.",
+          "replies": [
+            "f7e7"
+          ],
+          "hint": "c4",
+          "praise": "The rook could not see past your knight. The knight on d4 was yours."
+        },
+        {
+          "fen": "8/2k3pp/8/r4n2/2P5/2N5/6PP/5RK1 w - -",
+          "lines": [
+            "Puzzle. Chick's rook guards the knight along the row. Cut it off."
+          ],
+          "goalText": "Win the knight.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f5"
+            }
+          ],
+          "solution": [
+            "c3d5",
+            "f1f5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Knight to d5 with check. It stands on the rook's row, and your pawn guards it.",
+          "replies": [
+            "c7d6"
+          ],
+          "hint": "c3",
+          "praise": "Blocked with check. The knight on f5 had no guard."
+        }
+      ]
+    },
+    {
+      "id": "T17",
+      "track": "tactics",
+      "title": "X-ray",
+      "minutes": 2,
+      "kind": "board",
+      "done": "X-ray: a piece can guard a square through an enemy piece. When that piece moves, the guard is there.",
+      "stages": [
+        {
+          "fen": "1Q1r2k1/3q1ppp/8/8/8/8/5PPP/3R2K1 w - -",
+          "lines": [
+            "Your rook on d1 looks up the file at Chick's Queen. Behind her is d8.",
+            "Take the rook on d8 with your Queen. If Chick's Queen takes back, she leaves the file, and your rook sees d8."
+          ],
+          "points": [
+            [
+              "d1",
+              "d7",
+              "d8"
+            ],
+            [
+              "b8",
+              "d8"
+            ]
+          ],
+          "goalText": "Checkmate in two moves.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "b8d8",
+            "d1d8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "d1d7": "That wins the Queen. But there is mate: take on d8 with your Queen first."
+          },
+          "wrongLine": "Queen takes the rook on d8 with check. Then your rook mates on the same square.",
+          "replies": [
+            "d7d8"
+          ],
+          "hint": "b8",
+          "praise": "Your rook saw through her. That is an X-ray."
+        },
+        {
+          "fen": "r5k1/5ppp/2Q5/q7/8/8/5PPP/R5K1 w - -",
+          "lines": [
+            "Puzzle. Find the X-ray."
+          ],
+          "goalText": "Checkmate in two moves.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "c6a8",
+            "a1a8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "a1a5": "That wins the Queen. But there is mate: take on a8 with your Queen first."
+          },
+          "wrongLine": "Queen takes the rook on a8 with check. Then your rook mates through the a-file.",
+          "replies": [
+            "a5a8"
+          ],
+          "hint": "c6",
+          "praise": "Through the Queen and onto the back row."
+        }
+      ]
+    },
+    {
+      "id": "T18",
+      "track": "tactics",
+      "title": "Zugzwang",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Zugzwang: every move makes things worse. Sometimes the best move is a quiet one.",
+      "stages": [
+        {
+          "fen": "8/8/2k5/3pK3/pP6/P7/7P/8 w - -",
+          "lines": [
+            "Chick's King guards the pawn on d5. Your King cannot take it yet.",
+            "If Chick had to move, the King would have to step away. So make a quiet move and pass the turn.",
+            "Being forced to move when every move is bad is called zugzwang."
+          ],
+          "points": [
+            [
+              "c6",
+              "d5"
+            ],
+            [
+              "h2"
+            ],
+            []
+          ],
+          "goalText": "Make a waiting move. Then take the pawn with your King.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d5",
+              "piece": "king"
+            }
+          ],
+          "solution": [
+            "h2h3",
+            "e5d5"
+          ],
+          "maxMoves": 2,
+          "wrong": {
+            "b4b5": "That is check, and Chick's King gets a free move. Make a quiet pawn move instead.",
+            "e5d4": "Keep your King on e5. It holds the squares next to the pawn.",
+            "e5e4": "Keep your King on e5. It holds the squares next to the pawn.",
+            "e5f4": "Keep your King on e5. It holds the squares next to the pawn.",
+            "e5f5": "Keep your King on e5. It holds the squares next to the pawn.",
+            "e5f6": "Keep your King on e5. It holds the squares next to the pawn.",
+            "e5e6": "Keep your King on e5. It holds the squares next to the pawn."
+          },
+          "wrongLine": "Push your h-pawn to pass the turn. Then take on d5.",
+          "replies": [
+            "c6b6"
+          ],
+          "hint": "h2",
+          "praise": "Chick had to move, and the guard walked away."
+        },
+        {
+          "fen": "8/8/5k2/3Kp3/6Pp/7P/P7/8 w - -",
+          "lines": [
+            "Puzzle. Same idea, other side. Make Chick move."
+          ],
+          "goalText": "Win the pawn on e5 with your King.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "king"
+            }
+          ],
+          "solution": [
+            "a2a3",
+            "d5e5"
+          ],
+          "maxMoves": 2,
+          "wrong": {
+            "g4g5": "That is check, and Chick's King gets a free move. Make a quiet pawn move instead.",
+            "d5c4": "Keep your King on d5. It holds the squares next to the pawn.",
+            "d5d4": "Keep your King on d5. It holds the squares next to the pawn.",
+            "d5c5": "Keep your King on d5. It holds the squares next to the pawn.",
+            "d5c6": "Keep your King on d5. It holds the squares next to the pawn.",
+            "d5d6": "Keep your King on d5. It holds the squares next to the pawn.",
+            "d5e4": "Keep your King on d5. It holds the squares next to the pawn."
+          },
+          "wrongLine": "Push your a-pawn to pass the turn. Then take on e5.",
+          "replies": [
+            "f6g6"
+          ],
+          "hint": "a2",
+          "praise": "Zugzwang. Chick would rather pass, but it cannot."
+        }
+      ]
+    },
+    {
+      "id": "T19",
+      "track": "tactics",
+      "title": "Perpetual check",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Losing? Look for checks that never end. A draw is better than a loss.",
+      "stages": [
+        {
+          "fen": "4Q3/p5pk/8/8/8/8/5PPK/rq6 w - -",
+          "lines": [
+            "Chick is a rook ahead. You cannot win this. But you can save it.",
+            "Check from h5. The King must go to g8. Check from e8. It must come back to h7.",
+            "The same position three times is a draw. Keep checking."
+          ],
+          "points": [
+            [
+              "a1",
+              "b1"
+            ],
+            [
+              "h5",
+              "e8"
+            ],
+            []
+          ],
+          "goalText": "Check until the game is a draw.",
+          "goals": [
+            {
+              "type": "draw"
+            }
+          ],
+          "solution": [
+            "e8h5",
+            "h5e8",
+            "e8h5",
+            "h5e8"
+          ],
+          "strict": true,
+          "maxMoves": 4,
+          "wrongLine": "Keep checking: Queen to h5, then back to e8. If you stop, Chick wins.",
+          "replies": [
+            "h7g8",
+            "g8h7",
+            "h7g8",
+            "g8h7"
+          ],
+          "hint": "e8",
+          "praise": "Three times the same. Draw. Chick had the extra rook and still could not win."
+        },
+        {
+          "fen": "3Q4/kp5p/8/8/8/8/KPP5/6qr w - -",
+          "lines": [
+            "Puzzle. Chick is a rook ahead again. Find the checks that never end."
+          ],
+          "goalText": "Check until the game is a draw.",
+          "goals": [
+            {
+              "type": "draw"
+            }
+          ],
+          "solution": [
+            "d8a5",
+            "a5d8",
+            "d8a5",
+            "a5d8"
+          ],
+          "strict": true,
+          "maxMoves": 4,
+          "wrongLine": "Check from a5, then from d8, and again.",
+          "replies": [
+            "a7b8",
+            "b8a7",
+            "a7b8",
+            "b8a7"
+          ],
+          "hint": "d8",
+          "praise": "A perpetual check. Half a point from a lost game."
+        }
+      ]
+    },
+    {
       "id": "L1",
       "track": "later",
       "title": "Mastery and Trinkets",
