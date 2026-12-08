@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Piece } from '@pigeon-chess/game-core';
-import { firstFocus, nextFocus, squareLabel } from './keyboard';
+import { firstFocus, nextFocus, squareLabel, turnKey } from './keyboard';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
@@ -82,5 +82,28 @@ describe('firstFocus', () => {
     expect(firstFocus([...views], 'black', black.files, black.ranks)).toBe('e8');
     expect(firstFocus([], undefined, white.files, white.ranks)).toBe('a1');
     expect(firstFocus([], undefined, black.files, black.ranks)).toBe('h8');
+  });
+});
+
+describe('turnKey (3D board turned)', () => {
+  it('is the key itself when the board is not turned', () => {
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter']) expect(turnKey(k, 0)).toBe(k);
+    expect(turnKey('ArrowUp', 30)).toBe('ArrowUp');
+  });
+
+  it('half a turn: every direction swaps', () => {
+    expect(turnKey('ArrowUp', 180)).toBe('ArrowDown');
+    expect(turnKey('ArrowLeft', 180)).toBe('ArrowRight');
+    expect(turnKey('Home', 180)).toBe('End');
+    expect(turnKey('PageUp', -180)).toBe('PageDown');
+  });
+
+  it('a quarter turn: up on screen is a file step on the board, and the turn adds up', () => {
+    expect(turnKey('ArrowUp', 90)).toBe('ArrowLeft');
+    expect(turnKey('ArrowRight', 90)).toBe('ArrowUp');
+    expect(turnKey('ArrowUp', -90)).toBe('ArrowRight');
+    // Two quarter turns are a half turn.
+    expect(turnKey(turnKey('ArrowUp', 90), 90)).toBe(turnKey('ArrowUp', 180));
+    expect(turnKey('ArrowUp', 260)).toBe(turnKey('ArrowUp', 270));
   });
 });

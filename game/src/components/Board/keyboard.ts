@@ -66,3 +66,25 @@ export function firstFocus(views: readonly Pick<SquareView, 'square' | 'piece' |
   if (king) return king.square;
   return `${fileOrder[0]}${rankOrder[rankOrder.length - 1]}` as Square;
 }
+
+/** Each key's direction on screen (x right, y down), and the keys of its family by direction. */
+const ARROWS: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const EDGES: Record<string, [number, number]> = { PageUp: [0, -1], PageDown: [0, 1], Home: [-1, 0], End: [1, 0] };
+
+/**
+ * The 3D board (beta) can be turned. The arrows still move the way they point on screen:
+ * this gives the key that means the same move on the flat board, for the board turned to
+ * `azimuth` degrees (snapped to the nearest quarter turn; Board3D's screenUp). At 0 it is the key itself.
+ */
+export function turnKey(key: string, azimuth: number): string {
+  const family = key in ARROWS ? ARROWS : key in EDGES ? EDGES : null;
+  if (!family) return key;
+  const a = ((Math.round(azimuth / 90) * 90) * Math.PI) / 180;
+  // On the flat board's axes (x along the files on screen, z down the rows): where screen up and right point.
+  const up = [-Math.sin(a), -Math.cos(a)];
+  const right = [Math.cos(a), -Math.sin(a)];
+  const [sx, sy] = family[key];
+  const x = Math.round(sx * right[0] - sy * up[0]);
+  const z = Math.round(sx * right[1] - sy * up[1]);
+  return Object.keys(family).find(k => family[k][0] === x && family[k][1] === z) ?? key;
+}

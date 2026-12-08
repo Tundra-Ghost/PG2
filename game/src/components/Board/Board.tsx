@@ -26,7 +26,7 @@ import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifi
 import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
-import { firstFocus, nextFocus } from './keyboard';
+import { firstFocus, nextFocus, turnKey } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { board3dRequested, storedBoard3d, START_VIEW, TILTS, type View3D } from '../Board3D/board3dMath';
@@ -117,6 +117,10 @@ interface BoardProps {
   showCoordinates?: boolean;
   /** 3D board (beta): draw this board tilted and turnable. */
   board3d?: boolean;
+  /** 3D board: show these screen columns, from (inclusive) to (exclusive), instead of the whole board (2v1's half views on a phone). Columns as drawn, so on a flipped board column 0 is the h (or l) file. */
+  focus3d?: { from: number; to: number };
+  /** Told whether the 3D board really runs (the setting is on and WebGL works). */
+  onBoard3d?: (on: boolean) => void;
   /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
   arrows?: readonly BoardArrow[];
   /** Told which square's piece is picked up (or null), with its legal moves. Story's Stage Whisper reads it. */
@@ -248,6 +252,8 @@ export default function Board({
   autoQueen = false,
   showCoordinates = true,
   board3d = false,
+  focus3d,
+  onBoard3d,
   arrows,
   onPopupChange,
   readOnly = false,
@@ -846,6 +852,7 @@ export default function Board({
   // No WebGL, or the 3D code would not load: the flat board for the rest of this board's life.
   const [no3d, setNo3d] = useState(false);
   const use3d = !no3d && (board3d || (BOARD3D_DEV && !readOnly));
+  useEffect(() => onBoard3d?.(use3d), [use3d, onBoard3d]);
   /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
   const [held3d, setHeld3d] = useState<number | null>(null);
   const [view3d, setView3d] = useState<View3D>(START_VIEW);
@@ -868,7 +875,8 @@ export default function Board({
     if (readOnly || event.altKey || event.ctrlKey || event.metaKey) return;
     const from = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined;
     if (!from) return;
-    const next = nextFocus(from, event.key, fileOrder, rankOrder);
+    // A turned 3D board: the arrows still go the way they point on screen.
+    const next = nextFocus(from, use3d ? turnKey(event.key, view3d.azimuth) : event.key, fileOrder, rankOrder);
     if (next) {
       event.preventDefault();
       focusOn(next);
@@ -1079,6 +1087,8 @@ export default function Board({
             data-board-grid
             data-board3d={use3d || undefined}
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
+            data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
+            style={use3d && focus3d ? ({ '--board3d-files': focus3d.to - focus3d.from } as CSSProperties) : undefined}
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
             onKeyDown={handleBoardKeyDown}
@@ -1133,6 +1143,7 @@ export default function Board({
                     return label.includes(',') || (touchMove && state.pieces.get(sq)?.color === state.turn);
                   }}
                   onUnavailable={() => setNo3d(true)}
+                  focus={focus3d}
                   onTap={cell => {
                     const sq = dragCtx.current.squareViews[cell]?.square;
                     if (sq) dragCtx.current.handleSquareClick(sq);
