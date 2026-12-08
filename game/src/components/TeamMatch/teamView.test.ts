@@ -1,11 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { homeView, waitingHint } from './TeamMatch';
+import { halfViewSize, homeView, waitingHint } from './TeamMatch';
 
 describe('homeView (#314)', () => {
   it('opens each friend on their own half of the zoomed phone board', () => {
     expect(homeView('A')).toBe('left');
     expect(homeView('B')).toBe('right');
     expect(homeView(null)).toBe('left');
+  });
+});
+
+describe('halfViewSize (#814)', () => {
+  it('fits 8 whole files and the frame edge in the view', () => {
+    const size = halfViewSize(352, 17, 17, 6);
+    const square = (size.width - 34) / 12;
+    expect(square * 8 + 17).toBeCloseTo(352);
+    // Files e to l: the board moves left by the frame edge and 4 files.
+    expect(size.pan).toBeCloseTo(17 + square * 4);
+    expect(size.border).toBe(6);
+  });
+
+  it('uses the wider edge so neither half is cut', () => {
+    const size = halfViewSize(400, 20, 12);
+    const square = (size.width - 32) / 12;
+    expect(square * 8 + 20).toBeCloseTo(400);
+    expect(size.width - size.pan).toBeCloseTo(400);
   });
 });
 

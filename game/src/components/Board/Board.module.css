@@ -99,8 +99,12 @@
 .abilityBar,
 .legend {
   width: 0;
-  min-width: 100%;
+  min-width: var(--pan-view, 100%);
   box-sizing: border-box;
+  /* 2v1 half views on a phone (#814): the board pans under a fixed window, and these
+     bars move back by the same amount and take the window's width, so they stay in view. */
+  translate: var(--pan-undo, 0px) 0;
+  transition: translate var(--pan-glide, 0ms) ease-out;
 }
 
 .abilityBar {

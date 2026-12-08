@@ -1,6 +1,7 @@
 import { FRESH_OFFER_RULES, LONG_MAP_RULES } from '@pigeon-chess/game-core';
 import { appBase, pathFor } from '../routes';
 import { SERVER_URL } from './serverUrl';
+import { clearTeamSeats } from './teamSeatStore';
 
 /**
  * Player accounts on the game server. Sessions are bearer tokens kept in
@@ -156,6 +157,8 @@ async function signedIn(res: Response): Promise<AccountResult> {
   const body = (await res.json()) as { token?: string; user?: { username?: string; id?: string } };
   if (!body.token || !body.user?.username) return { ok: false, reason: 'Something went wrong.' };
   writeToken(body.token);
+  // A 2v1 seat kept in this browser belongs to whoever played before (#815).
+  clearTeamSeats();
   return { ok: true, account: { username: body.user.username, id: body.user.id } };
 }
 
@@ -189,6 +192,7 @@ export async function signOut(): Promise<void> {
     // Forgetting the token below signs this browser out either way.
   }
   writeToken(null);
+  clearTeamSeats();
 }
 
 /** The signed-in account, or null. A dead session is forgotten. */
@@ -352,8 +356,10 @@ export async function saveSkins(skins: unknown): Promise<unknown> {
 
 /** A server-checked Story run (docs/progression.md section 10): the server picks the seed. Null when it cannot start one. */
 export async function startStoryRun(tower: number, teachingMap: boolean): Promise<unknown | null> {
-  // offerRules and mapRules: this client's game-core knows fresh card offers and the longer maps (RunRecord).
-  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, mapRules: LONG_MAP_RULES } });
+  // offerRules, freshRoost and mapRules: this client's game-core knows fresh card offers, the fresh
+  // Roost shelf (offer rules 3, #812) and the longer maps (RunRecord). Rules 3 is asked as 2 plus
+  // freshRoost, so a server without it still grants 2.
+  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, freshRoost: true, mapRules: LONG_MAP_RULES } });
   if (!res.ok) return null;
   return ((await res.json()) as { record?: unknown }).record ?? null;
 }
