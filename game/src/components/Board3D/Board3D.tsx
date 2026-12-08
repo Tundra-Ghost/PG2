@@ -10,7 +10,7 @@ import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
 import { buildLook, updateTall } from './look3d';
-import { MAX_TILT, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { MAX_TILT, labelShows, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -186,7 +186,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene: flatScene,
     });
     sceneRef.current = flatScene;
-    flatScene.setStandUp(true);
+    flatScene.setThreeD(true);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -212,7 +212,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const slab = new THREE.Mesh(new THREE.BoxGeometry(files + 0.24, 0.22, ranks + 0.24), new THREE.MeshBasicMaterial({ color: edge }));
     slab.position.y = -0.112;
     scene.add(slab);
-    buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } });
+    // Tall things leave the flat picture only once the look stands them up itself.
+    flatScene.setStandUp(buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } }));
     updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
@@ -506,11 +507,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
       camera.lookAt(target);
       camera.updateMatrixWorld();
-      // On a tilted board the far side's labels would sit among the back rank's
-      // pieces, so only the near and side labels show.
-      for (const m of labelMeshes) {
-        m.visible = v.tilt < 5 || m.position.x * up.x + m.position.z * up.z < Math.max(files, ranks) / 2;
-      }
+      // The far side's labels would sit among the back rank's pieces: only the near and side labels show.
+      for (const m of labelMeshes) m.visible = labelShows(m.position.x, m.position.z, v, files, ranks);
     };
 
     const resize = () => {

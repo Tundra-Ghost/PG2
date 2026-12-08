@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { board3dRequested, cameraDirection, cellCenter, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { labelShows, board3dRequested, cameraDirection, cellCenter, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -65,6 +65,30 @@ describe('3D board geometry', () => {
     expect(a[0].x).toBeCloseTo(-3.5);
     const eight = labels.filter(l => l.text === '8');
     expect(eight[0].z).toBeCloseTo(-3.5);
+  });
+
+  it('hides only the far side labels, on square and wide boards, turned or not', () => {
+    const files = 'abcdefgh';
+    const squares: string[] = [];
+    for (let r = 8; r >= 1; r--) for (const f of files) squares.push(`${f}${r}`);
+    const shown = (view: { azimuth: number; tilt: number }, c: number, r: number, sq: string[]) =>
+      edgeLabels(sq, c, r).filter(l => labelShows(l.x, l.z, view, c, r));
+    // Start view: the top file row (far, negative z) hides; bottom files and both rank columns show.
+    const start = shown({ azimuth: 0, tilt: 35 }, 8, 8, squares);
+    expect(start).toHaveLength(24);
+    expect(start.every(l => l.z > -4.1)).toBe(true);
+    // Flat too: pieces stand up there as well.
+    expect(shown({ azimuth: 0, tilt: 0 }, 8, 8, squares)).toHaveLength(24);
+    // Turned a quarter: the far side is now a rank column.
+    const turned = shown({ azimuth: 90, tilt: 35 }, 8, 8, squares);
+    expect(turned).toHaveLength(24);
+    expect(turned.filter(l => /^[a-h]$/.test(l.text))).toHaveLength(16);
+    // 2v1's 12 by 8 board: the top row hides too.
+    const wide: string[] = [];
+    for (let r = 8; r >= 1; r--) for (const f of 'abcdefghijkl') wide.push(`${f}${r}`);
+    const twoVsOne = shown({ azimuth: 0, tilt: 35 }, 12, 8, wide);
+    expect(twoVsOne.filter(l => /^[a-l]$/.test(l.text))).toHaveLength(12);
+    expect(twoVsOne.filter(l => /^[a-l]$/.test(l.text)).every(l => l.z > 0)).toBe(true);
   });
 });
 

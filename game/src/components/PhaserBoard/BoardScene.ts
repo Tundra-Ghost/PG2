@@ -54,7 +54,7 @@ const MATE_ANGLE = -90;
 const PROMOTE_MS = 300;
 /**
  * 3D board: how high a piece is off its square, in squares (sprite data). The
- * flat board draws a hop by moving y up the screen; on the 3D board (standUp)
+ * flat board draws a hop by moving y up the screen; on the 3D board (threeD)
  * y stays on the square and this lifts the standing piece instead. See raise().
  */
 export const LIFT_KEY = 'lift3d';
@@ -189,6 +189,8 @@ export class BoardScene extends Phaser.Scene {
   private ready = false;
   /** 3D view: leave tall things out of the flat picture (setStandUp). */
   private standUp = false;
+  /** 3D view: this flat board is the 3D board's table top (setThreeD). Motion and looks may differ for 3D. */
+  private threeDView = false;
   private squareLayer!: Phaser.GameObjects.Graphics;
   private tileLayer!: Phaser.GameObjects.Graphics;
   private pulseLayer!: Phaser.GameObjects.Graphics;
@@ -591,6 +593,18 @@ export class BoardScene extends Phaser.Scene {
    * flat picture leaves them out: walls, hedges, the open vent, the statue's
    * plinth and the square counters. The statue's Gerald still stands up as a sprite.
    */
+  /**
+   * 3D view: this flat board draws the 3D board's table top, and its sprites
+   * stand up there. Use this, not setStandUp, for "3D is on" (motion, looks).
+   */
+  setThreeD(on: boolean) {
+    this.threeDView = on;
+  }
+
+  get threeD(): boolean {
+    return this.threeDView;
+  }
+
   setStandUp(on: boolean) {
     if (this.standUp === on) return;
     this.standUp = on;
@@ -1009,7 +1023,7 @@ export class BoardScene extends Phaser.Scene {
             bird.setAlpha(1);
             if (this.calm) bird.setPosition(bx, by);
             // A hop, or on the 3D board any move that lifts (a Knight's arc, a throw): he rides it.
-            else if (mount && (this.hops.has(mount) || (this.standUp && this.isMoving(mount)))) this.rideHop(bird, mount, cx, cy, bx - cx, by - cy);
+            else if (mount && (this.hops.has(mount) || (this.threeD && this.isMoving(mount)))) this.rideHop(bird, mount, cx, cy, bx - cx, by - cy);
             else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
           }
         }
@@ -1442,9 +1456,9 @@ export class BoardScene extends Phaser.Scene {
     }
     // 3D board only: a Knight's glide rises and falls, and a YEETed piece flies high.
     // The flat board never reads the lift.
-    const throwing = thrown && fromSquare && this.standUp;
+    const throwing = thrown && fromSquare && this.threeD;
     const reach = Math.hypot(x - sprite.x, y - sprite.y);
-    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : arc && fromSquare && this.standUp ? CELL * KNIGHT_ARC : 0;
+    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : arc && fromSquare && this.threeD ? CELL * KNIGHT_ARC : 0;
     this.tweens.add({
       targets: sprite,
       x,
@@ -1543,7 +1557,7 @@ export class BoardScene extends Phaser.Scene {
    * flat board, or as lift on the 3D board, where y stays on its square.
    */
   private raise(sprite: Phaser.GameObjects.Image, baseY: number, px: number) {
-    if (this.standUp) sprite.setData(LIFT_KEY, px / CELL).setY(baseY);
+    if (this.threeD) sprite.setData(LIFT_KEY, px / CELL).setY(baseY);
     else sprite.setData(LIFT_KEY, 0).setY(baseY - px);
   }
 
