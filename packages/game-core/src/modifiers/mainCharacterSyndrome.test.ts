@@ -5,7 +5,8 @@ import type { Color, GameState, Move, Piece, Square } from '../engine/types';
 import './index';
 import { getShooBlocker } from '../engine/gameLoop';
 import { MODIFIER_IDS } from './ids';
-import { isQueenDemanded, mustMoveQueen } from './definitions/main-character-syndrome';
+import { QUEEN_EVERY, isQueenDemanded, mustMoveQueen } from './definitions/main-character-syndrome';
+import { latestRulesVersion } from '../engine/rulesVersions';
 import { touchPiece } from './definitions/commitment-issues';
 import { getBindingMoveRules } from './move-rules';
 import { pickBlocker } from '../draft/rules';
@@ -18,8 +19,13 @@ const BEST = { blunderRate: 0 };
 
 const MCS = MODIFIER_IDS.mainCharacterSyndrome;
 
-function startWith(picks: Array<{ id: string; sourceColor: Color }>): GameState {
-  return chessEngine.beginTurn(chessEngine.activateDraftModifiers(chessEngine.getInitialState(), picks));
+/** Old games (replays, saves, Story proofs) keep rules version 1: every 4 moves. */
+const V1 = { [MODIFIER_IDS.mainCharacterSyndrome]: 1 };
+
+function startWith(picks: Array<{ id: string; sourceColor: Color }>, rules?: Record<string, number>): GameState {
+  const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), picks);
+  if (rules) state.rules = rules;
+  return chessEngine.beginTurn(state);
 }
 
 function play(state: GameState, moves: Array<[Square, Square]>): GameState {
@@ -41,8 +47,43 @@ function withMcs(pieces: Piece[], owner: Color = 'white'): GameState {
 }
 
 describe('MOD-B010 Main Character Syndrome', () => {
-  it('after 3 moves without her, the 4th must be a Queen move', () => {
+  it('today\'s rules (version 2): after 2 moves without her, the 3rd must be a Queen move', () => {
+    expect(latestRulesVersion(MCS)).toBe(2);
+    expect(QUEEN_EVERY).toBe(3);
     let state = startWith([{ id: MCS, sourceColor: 'white' }]);
+    state = play(state, [['e2', 'e4'], ['e7', 'e5']]);
+    expect(isQueenDemanded(state, 'white')).toBe(false);
+    // The feed warns after the 2nd move.
+    state = play(state, [['g1', 'f3']]);
+    const warning = state.eventHistory[state.eventHistory.length - 1];
+    expect(warning?.modifierId).toBe(MCS);
+    expect(warning?.message).toMatch(/sat out 2 moves/);
+    state = play(state, [['b8', 'c6']]);
+    expect(isQueenDemanded(state, 'white')).toBe(true);
+    expect(mustMoveQueen(state, 'white')).toBe(true);
+    const knight = chessEngine.validateMove(state, move('b1', 'c3', 'white'));
+    expect(knight.valid).toBe(false);
+    expect(knight.reason).toMatch(/Main Character Syndrome/);
+    expect(chessEngine.validateMove(state, move('d1', 'e2', 'white')).valid).toBe(true);
+    // A Queen move pays it: two free moves follow.
+    state = play(state, [['d1', 'e2'], ['g8', 'f6'], ['b1', 'c3'], ['f8', 'c5']]);
+    expect(isQueenDemanded(state, 'white')).toBe(false);
+    state = play(state, [['a2', 'a3'], ['a7', 'a6']]);
+    expect(isQueenDemanded(state, 'white')).toBe(true);
+  });
+
+  it('King safety (version 2): the demand never makes you leave your King in check', () => {
+    // White's 3rd move, Queen never moved; the only Queen moves would expose the King on the e-file.
+    const state = withMcs([makePiece('queen', 'white', 'e2'), makePiece('rook', 'black', 'e7'), makePiece('knight', 'white', 'b1')]);
+    state.turnNumber = 5;
+    expect(isQueenDemanded(state, 'white')).toBe(true);
+    for (const to of ['e3', 'e4', 'e5', 'e6', 'e7'] as const) expect(chessEngine.validateMove(state, move('e2', to, 'white')).valid).toBe(true);
+    expect(chessEngine.validateMove(state, move('e2', 'd3', 'white')).valid).toBe(false);
+    expect(chessEngine.validateMove(state, move('b1', 'c3', 'white')).valid).toBe(false);
+  });
+
+  it('version 1 (old games): after 3 moves without her, the 4th must be a Queen move', () => {
+    let state = startWith([{ id: MCS, sourceColor: 'white' }], V1);
     state = play(state, [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6']]);
     expect(isQueenDemanded(state, 'white')).toBe(false);
     state = play(state, [['b1', 'c3'], ['g8', 'f6']]);
@@ -54,8 +95,8 @@ describe('MOD-B010 Main Character Syndrome', () => {
     expect(chessEngine.validateMove(state, move('d1', 'e2', 'white')).valid).toBe(true);
   });
 
-  it('a Queen move resets the count', () => {
-    let state = startWith([{ id: MCS, sourceColor: 'white' }]);
+  it('a Queen move resets the count (version 1)', () => {
+    let state = startWith([{ id: MCS, sourceColor: 'white' }], V1);
     state = play(state, [
       ['e2', 'e4'], ['e7', 'e5'], ['d1', 'h5'], ['b8', 'c6'],
       ['g1', 'f3'], ['g8', 'f6'], ['b1', 'c3'], ['f8', 'c5'], ['a2', 'a3'], ['a7', 'a6'],
@@ -66,12 +107,12 @@ describe('MOD-B010 Main Character Syndrome', () => {
     expect(chessEngine.validateMove(state, move('a3', 'a4', 'white')).valid).toBe(true);
   });
 
-  it('warns in the feed one move ahead', () => {
-    let state = startWith([{ id: MCS, sourceColor: 'white' }]);
+  it('warns in the feed one move ahead (version 1)', () => {
+    let state = startWith([{ id: MCS, sourceColor: 'white' }], V1);
     state = play(state, [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6'], ['b1', 'c3']]);
     const last = state.eventHistory[state.eventHistory.length - 1];
     expect(last?.modifierId).toBe(MCS);
-    expect(last?.message).toMatch(/Queen/);
+    expect(last?.message).toMatch(/Queen has sat out 3 moves/);
   });
 
   it('if she has no legal move, any move is allowed and she stays owed', () => {
@@ -193,8 +234,8 @@ describe('MOD-B010 Main Character Syndrome', () => {
     expect(pickBlocker(card, [MODIFIER_IDS.threeKings], [], all)).toMatch(/Three Of Them/);
     expect(pickBlocker(card, [], [MODIFIER_IDS.peerPressure], all)).toBeNull();
   });
-  it('counts your own moves even when the other side takes extra turns', () => {
-    let state = startWith([{ id: MCS, sourceColor: 'white' }]);
+  it('counts your own moves even when the other side takes extra turns (version 1)', () => {
+    let state = startWith([{ id: MCS, sourceColor: 'white' }], V1);
     state.tempoTokens = { white: 0, black: 2 };
     state = play(state, [['e2', 'e4']]);
     state = chessEngine.applyMove(state, move('e7', 'e5', 'black', { extraTurn: true }));

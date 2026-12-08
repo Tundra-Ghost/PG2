@@ -317,3 +317,84 @@ describe('Camouflage rules version 2 (one hidden piece, attacks show it)', () =>
     }
   });
 });
+
+describe('Phase 2 curses (8 Dec 2026): old games replay under their old rules (docs/replays.md step 3)', () => {
+  const LUNCH = MODIFIER_IDS.lunchBreak;
+  const TRAITOR = MODIFIER_IDS.traitor;
+  const MCS = MODIFIER_IDS.mainCharacterSyndrome;
+  const OLD = '2026-12-08T08:00:00.000Z';
+  const NEW = '2026-12-09T12:00:00.000Z';
+  const m = (from: string, to: string, playerColor: 'white' | 'black'): ReplayAction =>
+    ({ t: 'move', move: move(from as never, to as never, playerColor) });
+
+  function cardRecord(card: string, actions: ReplayAction[], finishedAt: string, prngSeed = 77): MatchRecord {
+    return { ...record(actions, finishedAt), prngSeed, modifiers: { white: [card], black: [] } };
+  }
+
+  /** A bot game with `card` on White under the given rules, kept as actions. */
+  function botGame(card: string, seed: number, rules: Record<string, number> | undefined, plies: number): ReplayAction[] {
+    let state = startReplayState('g', seed, [card], [], {}, undefined, rules);
+    const actions: ReplayAction[] = [];
+    while (state.status === 'active' && actions.length < plies) {
+      const action: ReplayAction = { t: 'move', move: getEggBotMove(state, state.turn)! };
+      state = applyReplayAction(state, action)!;
+      actions.push(action);
+    }
+    return actions;
+  }
+
+  const messages = (frames: GameState[] | null, card: string) =>
+    frames ? frames[frames.length - 1].eventHistory.filter(e => e.modifierId === card).map(e => e.message) : null;
+
+  it('lists the three changes at version 2, from the time they went live', () => {
+    for (const card of [LUNCH, TRAITOR, MCS]) {
+      expect(latestRulesVersion(card)).toBe(2);
+      expect(rulesAt([card], OLD)).toEqual({ [card]: 1 });
+      expect(rulesAt([card], NEW)).toEqual({ [card]: 2 });
+    }
+    // Peer Pressure only changed its cost: no new rules version.
+    expect(latestRulesVersion(MODIFIER_IDS.peerPressure)).toBe(1);
+  });
+
+  it('Main Character Syndrome: a 3rd move without the Queen was fine under version 1; today it is refused', () => {
+    const actions = [m('e2', 'e4', 'white'), m('e7', 'e5', 'black'), m('g1', 'f3', 'white'), m('b8', 'c6', 'black'), m('b1', 'c3', 'white')];
+    expect(replayFrames('g', 77, { white: [MCS], black: [] }, actions)).toBeNull();
+    const old = replayRecord(cardRecord(MCS, actions, OLD));
+    expect(old?.frames).toHaveLength(actions.length + 1);
+    expect(old?.older).toEqual({ [MCS]: 1 });
+    expect(replayRecord({ ...cardRecord(MCS, actions, NEW), rules: { [MCS]: 1 } })?.frames).toHaveLength(actions.length + 1);
+  });
+
+  it('Lunch Break: an old game replays with the Queen at lunch; today the same game reads differently', () => {
+    const actions = botGame(LUNCH, 77, { [LUNCH]: 1 }, 24);
+    expect(actions).toHaveLength(24);
+    const old = replayRecord(cardRecord(LUNCH, actions, OLD));
+    expect(old?.frames).toHaveLength(actions.length + 1);
+    expect(old?.older).toEqual({ [LUNCH]: 1 });
+    const then = messages(old!.frames, LUNCH)!;
+    expect(then.some(t => /rooks and Queen/.test(t))).toBe(true);
+    const today = replayFrames('g', 77, { white: [LUNCH], black: [] }, actions, {}, undefined, currentRules([LUNCH]));
+    const now = messages(today, LUNCH);
+    expect(now === null || JSON.stringify(now) !== JSON.stringify(then)).toBe(true);
+    if (now) expect(now.some(t => /Queen/.test(t))).toBe(false);
+  });
+
+  it('They Were The Traitor: a Queen or rook defected under version 1; today the same game does not replay the same', () => {
+    // The first seed whose version 1 bot game has the Queen or a rook defect.
+    let found: { seed: number; actions: ReplayAction[] } | null = null;
+    for (let seed = 1; seed < 60 && !found; seed++) {
+      const actions = botGame(TRAITOR, seed, { [TRAITOR]: 1 }, 70);
+      const frames = replayFrames('g', seed, { white: [TRAITOR], black: [] }, actions, {}, undefined, { [TRAITOR]: 1 });
+      if (messages(frames, TRAITOR)!.some(t => /White's (queen|rook) was The Traitor/.test(t))) found = { seed, actions };
+    }
+    expect(found).not.toBeNull();
+    const { seed, actions } = found!;
+    const old = replayRecord(cardRecord(TRAITOR, actions, OLD, seed));
+    expect(old?.frames).toHaveLength(actions.length + 1);
+    expect(old?.older).toEqual({ [TRAITOR]: 1 });
+    const today = replayFrames('g', seed, { white: [TRAITOR], black: [] }, actions, {}, undefined, currentRules([TRAITOR]));
+    const now = messages(today, TRAITOR);
+    expect(now === null || JSON.stringify(now) !== JSON.stringify(messages(old!.frames, TRAITOR))).toBe(true);
+    if (now) expect(now.some(t => /White's (queen|rook) was The Traitor/.test(t))).toBe(false);
+  });
+});

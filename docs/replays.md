@@ -36,3 +36,6 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Rubber Banding (MOD-B018) | 2 | 8 Dec 2026 | The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner's pieces free to take when it would not be if the move stood; that lag is then skipped. |
 | Moneyball (MOD-E008) | 2 | 8 Dec 2026 | At most 2 drops a game. After the second drop, no more Mercenary Tokens. |
 | Did I Do That? (MOD-C003) | 2 | 8 Dec 2026 | The rook move lands only on an empty square: it can no longer capture. |
+| Lunch Break (MOD-B016) | 2 | 8 Dec 2026 | Only the rooks (and a Chancellor, Cannon or Grasshopper, which replaced a rook) go to lunch. The Queen keeps working. Before, the Queen went to lunch too. |
+| They Were The Traitor (MOD-B006) | 2 | 8 Dec 2026 | The traitor is a knight or bishop, or a piece that replaced one (Pigeons, the Archbishop and the like); never the Queen, an Amazon, a rook or a rook stand-in. A pawn only if none is left. Before, any non-king, non-pawn piece could be picked. |
+| Main Character Syndrome (MOD-B010) | 2 | 8 Dec 2026 | The Queen must move at least once every 3 of your moves (was every 4). |

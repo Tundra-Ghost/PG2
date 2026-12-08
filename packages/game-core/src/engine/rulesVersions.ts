@@ -105,6 +105,24 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T18:00:00Z',
     what: 'The rook move lands only on an empty square: it can no longer capture.',
   },
+  {
+    card: MODIFIER_IDS.lunchBreak,
+    version: 2,
+    since: '2026-12-08T10:02:00Z',
+    what: 'Only the rooks (and a Chancellor, Cannon or Grasshopper) go to lunch. The Queen keeps working. Before, the Queen went to lunch too.',
+  },
+  {
+    card: MODIFIER_IDS.traitor,
+    version: 2,
+    since: '2026-12-08T10:02:00Z',
+    what: 'The traitor is a knight or bishop (or a piece that replaced one), never the Queen or a rook; a pawn only if none is left. Before, any non-king, non-pawn piece could be picked.',
+  },
+  {
+    card: MODIFIER_IDS.mainCharacterSyndrome,
+    version: 2,
+    since: '2026-12-08T10:02:00Z',
+    what: 'The Queen must move at least once every 3 of your moves (was every 4).',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

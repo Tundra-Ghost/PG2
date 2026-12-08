@@ -464,10 +464,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 3,
     tier: 'S',
     description:
-      'After turn 10, at a random point, one random non-King piece of yours defects to the opponent. You are warned 1 turn in advance. The ejection screen appears briefly.',
-    flavor: '"Queen was The Traitor. 7 pieces remain. Viktor stares at the screen. Viktor voted wrong."',
+      'After turn 10, at a random point, one of your knights or bishops defects to the opponent. Never your Queen or a rook. You are warned 1 turn in advance. The ejection screen appears briefly.',
+    flavor: '"Knight was The Traitor. 7 pieces remain. Viktor stares at the screen. Viktor voted wrong."',
     prototypeRules:
-      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random non-king piece of yours (a pawn only if nothing else is left). It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
+      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight or bishop of yours (Pigeons and the Archbishop count). Never the Queen, an Amazon, a rook or a Chancellor, Cannon or Grasshopper. A pawn only if none is left. It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
   },
   {
     id: 'MOD-B007',
@@ -529,10 +529,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     tier: 'B',
     scope: 'owned',
     description:
-      'Your Queen must move at least once every 4 of your moves. If you skip her too long, your next move must be a Queen move if she has one.',
+      'Your Queen must move at least once every 3 of your moves. If you skip her too long, your next move must be a Queen move if she has one.',
     flavor: '"The queen would like to remind everyone that this is her story."',
     prototypeRules:
-      'After 3 of your moves in a row without a Queen move, your 4th move must be a Queen move (her ability counts, but not This Is Necessary). The feed warns you a move ahead. If she has no legal move, or you are in check, any legal move is allowed and she stays owed. While she is owed and has a move, you cannot shoo Gerald. Once you have no Queen, the curse is over for good.',
+      'After 2 of your moves in a row without a Queen move, your 3rd move must be a Queen move (her ability counts, but not This Is Necessary). The feed warns you a move ahead. If she has no legal move, or you are in check, any legal move is allowed and she stays owed. While she is owed and has a move, you cannot shoo Gerald. Once you have no Queen, the curse is over for good.',
   },
   {
     id: 'MOD-B011',
@@ -619,16 +619,16 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     name: 'Lunch Break',
     category: 'B',
     categoryName: 'Cursed',
-    typeLine: 'Curse · Heavy Pieces · Scheduled',
+    typeLine: 'Curse · Rooks · Scheduled',
     cost: -2,
     curseLevel: 2,
     tier: 'A',
     scope: 'owned',
     description:
-      'Every 10 of your moves, your rooks and Queen go on lunch. On your next move they cannot move. A sign shows the round before.',
-    flavor: '"The rooks have gone to lunch. They took the queen. They did not invite Viktor."',
+      'Every 10 of your moves, your rooks go on lunch. On your next move they cannot move. Your Queen keeps working. A sign shows the round before.',
+    flavor: '"The rooks have gone to lunch. The queen stayed to work. They did not invite Viktor either."',
     prototypeRules:
-      'On your 11th, 21st, 31st move and so on, your rooks, Queen and Chancellor cannot move or use abilities, and you cannot castle. The feed puts up a sign at the start of the move before. In check, lunch is cancelled. If only rooks and Queen could move, lunch is waived.',
+      'On your 11th, 21st, 31st move and so on, your rooks (and a Chancellor, Cannon or Grasshopper, which replaced a rook) cannot move or use abilities, and you cannot castle. Your Queen moves as normal. The feed puts up a sign at the start of the move before. In check, lunch is cancelled. If only your rooks could move, lunch is waived.',
   },
   {
     id: 'MOD-B017',
@@ -668,7 +668,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Forced Capture · Pawns',
-    cost: -2,
+    cost: -3,
     curseLevel: 2,
     tier: 'A',
     scope: 'owned',
