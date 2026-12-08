@@ -203,10 +203,10 @@ Tokens buy nodes on the **Redemption Tree** (GDD 5). The first version of the tr
 |---|---|---|---|
 | Tactician | Opening Theory | 10 | Pick your free starting card from 4, not 3. |
 | Tactician | Deeper Pockets | 25 | +1 draft budget in every Tower. |
-| Survivor | Thick Skin | 15 | Start runs with 4 Composure (max 4). |
+| Survivor | Thick Skin | 15 | Start runs with 1 more Composure and max Composure (4 of 4 in every Tower today). |
 | Survivor | Sweeping Up | 20 | Curse removal at the Roost costs 10 fewer Feathers. |
 | Flock Whisperer | Bread in Pocket | 10 | Start runs with 15 more Feathers. (Changed from "start with 25", which Tower 5 already gives.) |
-| Flock Whisperer | Familiar Faces | 25 | Unlock a Tower-themed starting relic choice (pick 1 of 2 at run start). |
+| Flock Whisperer | Familiar Faces | 25 | Pick 1 of 2 starting relics at run start (from the Tower's Tough Match relics, shared ones included). |
 
 Later Towers add deeper nodes.
 

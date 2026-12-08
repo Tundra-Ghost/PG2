@@ -52,7 +52,7 @@ An **Upgrades** button on the Story hub (next to the Tower list, under "Prestige
 |---|---|---|---|---|
 | Tactician | Opening Theory | 10 | Free starting card from 4, not 3 | none |
 | Tactician | Deeper Pockets | 25 | +1 draft budget in every Tower | Opening Theory |
-| Survivor | Thick Skin | 15 | Start with 4 Composure (max 4) | none |
+| Survivor | Thick Skin | 15 | Start with 1 more Composure and max Composure (4 of 4) | none |
 | Survivor | Sweeping Up | 20 | Roost curse removal costs 10 fewer Feathers | Thick Skin |
 | Flock Whisperer | Bread in Pocket | 10 | Start with 15 more Feathers (README said "25 Feathers", which is less than Tower 5 already gives) | none |
 | Flock Whisperer | Familiar Faces | 25 | Pick 1 of 2 starting relics at run start | Bread in Pocket |
@@ -63,7 +63,7 @@ Total: 105 tokens. A Tower 1 run pays 0 to 23, so the full tree takes roughly 6 
 
 - Buying is permanent. No refunds in this version.
 - Upgrades apply to the next run you start. The run records them in `RunRecord.bonuses` at start, so a run in progress never changes.
-- Familiar Faces offers 2 relics from the Tower's relic pool, drawn on the run seed. Boss-only and curse relics are left out.
+- Familiar Faces offers 2 of the Tower's Tough Match relics (the shared ones included: Bent Pawn, Margaret's Feather, the Crumpled Draw Offer), drawn on the run seed. Viktor may refuse both.
 
 ### Screen
 

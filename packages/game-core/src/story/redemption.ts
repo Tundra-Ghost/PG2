@@ -31,7 +31,7 @@ export const TREE_BRANCHES: readonly { id: TreeBranch; name: string }[] = [
 export const TREE_NODES: readonly TreeNode[] = [
   { id: 'opening-theory', branch: 'tactician', name: 'Opening Theory', cost: 10, effect: 'Pick your free starting card from 4, not 3.' },
   { id: 'deeper-pockets', branch: 'tactician', name: 'Deeper Pockets', cost: 25, effect: '+1 draft budget in every Tower.', needs: 'opening-theory' },
-  { id: 'thick-skin', branch: 'survivor', name: 'Thick Skin', cost: 15, effect: 'Start runs with 4 Composure (max 4).' },
+  { id: 'thick-skin', branch: 'survivor', name: 'Thick Skin', cost: 15, effect: 'Start runs with 1 more Composure (and 1 more max).' },
   { id: 'sweeping-up', branch: 'survivor', name: 'Sweeping Up', cost: 20, effect: 'Curse removal at the Roost costs 10 fewer Feathers.', needs: 'thick-skin' },
   { id: 'bread-in-pocket', branch: 'flock', name: 'Bread in Pocket', cost: 10, effect: 'Start runs with 15 more Feathers.' },
   { id: 'familiar-faces', branch: 'flock', name: 'Familiar Faces', cost: 25, effect: 'Pick 1 of 2 starting relics at run start.', needs: 'bread-in-pocket' },

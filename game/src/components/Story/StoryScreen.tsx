@@ -603,8 +603,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       return (
         <div className={styles.section}>
           <Tip show={save.runsFinished === 0} id="start" />
-          <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
-          {(save.runsFinished > 0 || save.prestige > 0) && (
+          <p className={styles.meta}>{signedIn ? "Prestige Tokens on this device (your account's are on the Upgrades screen)" : 'Prestige Tokens'}: {save.prestige}</p>
+          {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
             <button type="button" className={styles.ghost} onClick={openTree}>
               Upgrades: Redemption Tree
             </button>
