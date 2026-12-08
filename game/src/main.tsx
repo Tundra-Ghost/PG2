@@ -5,6 +5,7 @@ import ErrorBoundary from './components/ErrorScreen/ErrorBoundary';
 import { installErrorReporting } from './errorReport';
 import { watchForReset } from './accountReset';
 import { markUpdateReady, reloadAllowedNow, saveAndReload } from './updateCheck';
+import { registerOffline } from './offline';
 import './styles/global.css';
 import './styles/park-skin.css';
 
@@ -28,6 +29,7 @@ window.addEventListener('vite:preloadError', event => {
 
 installErrorReporting();
 watchForReset();
+registerOffline();
 
 function start() {
   ReactDOM.createRoot(document.getElementById('root')!).render(
