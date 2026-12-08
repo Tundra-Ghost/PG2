@@ -171,7 +171,7 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
       </div>
 
       <button type="button" className={story.ghost} onClick={onBack}>
-        Back to the Towers
+        Back to the towers
       </button>
     </div>
   );
