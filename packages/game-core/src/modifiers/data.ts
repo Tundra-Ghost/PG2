@@ -588,7 +588,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Queen · After Capture',
-    cost: -1,
+    cost: -2,
     curseLevel: 1,
     tier: 'B',
     scope: 'owned',

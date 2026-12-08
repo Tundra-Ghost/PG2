@@ -55,7 +55,7 @@ export const imposterSyndromeDef: ModifierDefinition = {
   id: ID,
   name: 'Imposter Syndrome',
   category: 'B',
-  pointCost: -1,
+  pointCost: -2,
   curseRating: 1,
   activeFor: 'both',
   draftScope: 'owned',

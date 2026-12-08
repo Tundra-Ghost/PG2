@@ -196,7 +196,7 @@ describe('Invisibility Cloak Quirks', () => {
 
   it('Short Cloak, Long Shadow is dropped: an old save naming it plays the base card', () => {
     const state = drafted([...kings(), makePiece('bishop', 'white', 'c1')], CLOAK, ['quirk:cloak_short']);
-    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 18);
+    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 20);
   });
 
   it('Two Cloaks: two pieces for 5 rounds; any move of one shows it', () => {

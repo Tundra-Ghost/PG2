@@ -640,7 +640,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
 
 ### MOD-B014 · Imposter Syndrome
-*Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Every new job* · **Tier B** · Cost -2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 After your Queen captures, she doubts herself. Her next move can only be one square, like a King.
 
@@ -651,6 +651,7 @@ After your Queen captures, she doubts herself. Her next move can only be one squ
 - Ruling: the doubt lasts until her next move, however long she waits. If she captures with that one-square move, she doubts again.
 - Ruling: it is a move rule (see Move rules above): it does not apply in check, and never takes away your last move. Abilities that keep her in place (Quiet Quitting, GET OVER HERE!) do not count as her move.
 - Ruling: a Freaky Friday swap is an ability, so it does not count as her move; she keeps her doubt. Her doubt follows her if another card moves her (a Berserker chain, a vent).
+- Changed from design (balance, 8 Dec): cost -2, was -1. At -1 the drafter won 36% in the 1v1 balance run (out of band); at -2, 42%. The curse rating stays 1: Story runs replay with today's curse ratings, so changing it would break runs in progress.
 - Ruling: only a Queen that was a Queen when she captured. A pawn that captures and promotes to a Queen does not doubt.
 - Ruling: under Sus, a disguised Queen never shows the badge to the opponent, and her doubt is not announced in the feed.
 - Conflict: Yeah, There Are Three Of Them (one side). There is no Queen to doubt.
@@ -1663,7 +1664,7 @@ Values the game uses today. "Built" cards match the build.
 | B011 | Case Of The Mondays | B | B | -1 | 1 | Owner | Built |
 | B012 | Bless You | B | B | -1 | 1 | Owner | Built |
 | B013 | Death And Taxes | B | S | -3 | 3 | Owner | Built |
-| B014 | Imposter Syndrome | B | B | -1 | 1 | Owner | Built |
+| B014 | Imposter Syndrome | B | B | -2 | 1 | Owner | Built |
 | B015 | Commitment Issues | B | B | -1 | 1 | Owner | Built |
 | B016 | Lunch Break | B | A | -2 | 2 | Owner | Built |
 | B017 | MINE! | B | A | -2 | 2 | Owner | Built |
