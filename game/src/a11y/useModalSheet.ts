@@ -96,10 +96,26 @@ export function useModalSheet<T extends HTMLElement = HTMLDivElement>(open: bool
       trapTab(event, ref.current);
     };
     window.addEventListener('keydown', onKey);
+    // The opener's parents, so focus has somewhere near to go if the opener itself is removed.
+    const parents: HTMLElement[] = [];
+    for (let el = opener?.parentElement ?? null; el && el !== document.body; el = el.parentElement) parents.push(el);
     return () => {
       window.removeEventListener('keydown', onKey);
-      // Back to the card or button that opened the sheet, if it is still on the page.
-      if (restore && opener?.isConnected) opener.focus({ preventScroll: true });
+      if (!restore || !opener) return;
+      // Back to the card or button that opened the sheet. If it is gone (a picked card removed
+      // from the draft list), to the first item left in its nearest parent still on the page.
+      if (opener.isConnected) {
+        opener.focus({ preventScroll: true });
+        return;
+      }
+      for (const parent of parents) {
+        if (!parent.isConnected) continue;
+        const next = focusableIn(parent)[0];
+        if (next) {
+          next.focus({ preventScroll: true });
+          return;
+        }
+      }
     };
   }, [open, escape, focus, restore]);
   return ref;

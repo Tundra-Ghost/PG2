@@ -259,6 +259,11 @@
   color: var(--card-ink);
 }
 
+/* A sheet moves focus to its heading when it opens (#893): no outline on touch or mouse, the keyboard ring stays. */
+.headName:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .sheetSummary {
   margin: 0;
   font-family: var(--font-body);
