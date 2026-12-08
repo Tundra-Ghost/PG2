@@ -1214,21 +1214,23 @@ White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Counci
 
 ### Phase 1 rechecks: ability cards
 
-Same setup as the sweep: depth 2, cost-aware, curses spend their points (`LAUNCH_SPEND=1`), cap 160 plies, card side alternating, seeds 7000 to 7159 (160 games). Win rate is W/(W+L).
+Same setup as the sweep: depth 2, cost-aware, curses spend their points (`LAUNCH_SPEND=1`), cap 160 plies, card side alternating, seeds 7000 to 7159 (160 games). Win rate is W/(W+L). Raw: [balance/phase1-ability-cards-2026-12-08.json](balance/phase1-ability-cards-2026-12-08.json).
 
-| Card | Change | Cost | W-L-D | Win rate | Before |
+| Card | Rule | Cost | W-L-D | Win rate | Before |
 |---|---|---|---|---|---|
 | Moneyball (E008) | At most 2 drops a game, then no Tokens | 5 | 73-48-39 | 60% (60.3) | 90% at 4 |
 | **Moneyball (E008), built** | Same | **6** | 64-65-31 | **50%** ±9 | |
-| Rubber Banding (B018) | Every 12th, no snap into a free piece; that lag waits | -2 | 47-87-26 | 35% ±8 | 14% |
-| Rubber Banding (B018) | Same, that lag waits | -3 (test) | 59-75-26 | 44% ±8 | |
-| **Rubber Banding (B018), built** | Every 12th, no snap into a free piece; that lag is skipped | **-2** | 57-81-22 | **41%** ±8 | |
-| Did I Do That? (C003) | Cost only | 6 | 96-40-24 | **71%** ±8 | 76% at 3 |
+| Rubber Banding (B018), draft | Every 12th; no snap if any piece is free after it; that lag waits | -2 | 47-87-26 | 35% ±8 | 14% |
+| Rubber Banding (B018), draft | Same; that lag waits | -3 (test) | 59-75-26 | 44% ±8 | |
+| Rubber Banding (B018), draft | Same; that lag is skipped | -2 | 57-81-22 | 41% ±8 | |
+| **Rubber Banding (B018), built** | Every 12th; no snap only if the snap itself leaves a piece free; that lag is skipped | **-2** | 47-95-18 | **33%** ±8 | |
+| Rubber Banding (B018) | Same as built | -3 (test) | 63-69-28 | 48% ±9 | |
+| Did I Do That? (C003) | Cost only (rook move captures) | 6 | 96-40-24 | 71% ±8 | 76% at 3 |
+| **Did I Do That? (C003), built** | Rook move to an empty square only | **3** | 67-50-43 | **57%** ±9 | |
 
 - **Moneyball: in band at cost 6.** The cap works (the bot now drops 2 times a game, was about 7), but at cost 5 it sat just over the line, so it took the one extra point the manager allowed. Cost 6 lands at 50%.
-- **Rubber Banding: in band at -2, just.** With the lag waiting for a safe snap it read 35%, the same gap YOU DIED had. Skipping that lag instead reads 41% and keeps the cost at -2 and curse rating 2, so that is what is built. -3 with a waiting lag reads 44%, if the owner prefers it; it would sit outside the curse pricing table's -2 for curse 2.
-- **Did I Do That?: still strong at 71%.** Three points of cost moved it only 5 points, so cost is not the lever (the bot uses it 2.5 times a game, a free rook-like capture each time). Suggestion: the rook move cannot capture (a repositioning tool, like Lawrence Of Arabia), then cost back to 3 or 4 and recheck; or cooldown 6 to 10. It stays on the 2v1 bot hold.
-- Raw rows are not in the repo (scratch runs); each row is one `launch-balance` run with the settings above.
+- **Did I Do That?: in band at cost 3 with the new rule.** Three points of cost alone moved it only 5 points (71% at 6). With the rook move unable to capture it reads 57% at its old cost 3, so the cost goes back to 3 and Story needs no legacy cost for it. It stays on the 2v1 bot hold until a 2v1 recheck.
+- **Rubber Banding: below the band at -2 (33%).** The first draft skipped the snap whenever any piece was free after it (41%), but that let a player dodge the lag by leaving an unrelated piece hanging. The built rule skips the snap only for a piece the snap itself leaves free, as the rules-keeper and reviewer asked, and it reads 33%. The draft rows sit inside each other's noise (±8), so the true drop may be smaller. At -3 the built rule reads 48%. **Owner's call:** keep -2 (the manager's instruction, 33%), or go to -3 (48%; beyond the curse pricing table's -2 for curse 2, priced by the balance run like YOU DIED). Curse rating stays 2 either way.
 
 ## Card table
 
