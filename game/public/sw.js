@@ -18,12 +18,16 @@ const shellUrl = () => new URL('./', scope()).href;
 self.addEventListener('install', event => {
   self.skipWaiting();
   if (!OFFLINE) return;
-  // Fetch what is not kept yet (hashed files never change). A failed file is skipped, not fatal.
+  // Fetch what is not kept yet (hashed files never change).
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      const shell = await fetch(shellUrl(), { cache: 'no-store' }).catch(() => null);
-      if (shell && shell.ok) await cache.put(shellUrl(), shell);
+      // A failed file fails the install, so the last worker (and the build it kept) stays in
+      // charge: otherwise activate would drop files an older kept page still needs. The
+      // browser tries the install again on a later visit.
+      const shell = await fetch(shellUrl(), { cache: 'no-store' });
+      if (!shell.ok) throw new Error(`sw: page ${shell.status}`);
+      await cache.put(shellUrl(), shell);
       // Data Saver on: keep only the page; the rest is kept as it is used.
       if (self.navigator.connection && self.navigator.connection.saveData) return;
       const urls = PRECACHE.map(path => new URL(path, scope()).href);
@@ -31,8 +35,9 @@ self.addEventListener('install', event => {
         await Promise.all(
           urls.slice(i, i + 6).map(async url => {
             if (await cache.match(url)) return;
-            const res = await fetch(url).catch(() => null);
-            if (res && res.ok) await cache.put(url, res);
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`sw: ${url} ${res.status}`);
+            await cache.put(url, res);
           }),
         );
       }
@@ -80,8 +85,8 @@ async function staleWhileRevalidate(event, cacheName, refresh) {
 async function rangeFromCache(event) {
   const kept = await caches.match(event.request.url);
   if (!kept) {
-    // Keep the whole file for next time (music is not in the first download).
-    event.waitUntil(
+    // Keep the whole file for next time (music is not in the first download); not with Data Saver on.
+    if (!(self.navigator.connection && self.navigator.connection.saveData)) event.waitUntil(
       fetch(event.request.url)
         .then(res => (res.ok && res.status === 200 ? caches.open(CACHE).then(cache => cache.put(event.request.url, res)) : null))
         .catch(() => null),

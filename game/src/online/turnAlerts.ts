@@ -2,8 +2,8 @@ import { apiCall } from './account';
 
 /**
  * Turn alerts: a notice when it is your turn in an online game and you are not in it.
- * Off by default. The service worker (public/sw.js) is only registered when the
- * player turns this on, never on first load.
+ * Off by default. The service worker (public/sw.js) is registered on every built page for
+ * offline play (offline.ts); alerts only subscribe to push when the player turns them on.
  */
 
 /**
