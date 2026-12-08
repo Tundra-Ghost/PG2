@@ -8,16 +8,20 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { buildLook, updateTall } from './look3d';
+import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
 export interface Picker3D {
+  /** The table only: where a dragged piece is over. */
   cellAt(clientX: number, clientY: number): number | null;
+  /** Pieces' pictures first, then the table: what a press picks up (same as a tap). */
+  pickAt(clientX: number, clientY: number): number | null;
   toScene(clientX: number, clientY: number): { x: number; y: number };
 }
 
-interface Board3DProps {
+export interface Board3DProps {
   views: SquareView[];
   files?: number;
   ranks?: number;
@@ -36,6 +40,10 @@ interface Board3DProps {
   arrows?: readonly BoardArrow[];
   /** A cell held (touch, 400 ms) or hovered (mouse), so its tooltip shows; null when let go. */
   onHold?: (cell: number | null) => void;
+  /** Does a touch hold on this cell read it (and so never tap)? As on the flat board: a square with something to read, or an own piece under touch-move. */
+  holdable?: (cell: number) => boolean;
+  /** No WebGL here (or it failed): the board shows the flat board instead. */
+  onUnavailable?: () => void;
 }
 
 const NO_LOOKS: CardLooks = {};
@@ -135,19 +143,28 @@ function labelTexture(text: string, color: string): THREE.CanvasTexture {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
-  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold });
-  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold };
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable };
 
   useEffect(() => {
     const wrap = wrapRef.current;
     const flat = flatRef.current;
     if (!wrap || !flat) return;
+
+    // The 3D view. No WebGL (blocked, an old phone, too many contexts): the flat board instead.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+    } catch {
+      latest.current.onUnavailable?.();
+      return;
+    }
 
     // The flat board, drawn off screen on a plain 2D canvas: three copies it to the GPU
     // as a picture. (Reading a WebGL canvas from another WebGL context stalls on phones.)
@@ -163,13 +180,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene: flatScene,
     });
     sceneRef.current = flatScene;
+    flatScene.setStandUp(true);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
     latest.current.onScene?.(flatScene);
 
-    // The 3D view.
-    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = styles.canvas;
@@ -190,6 +206,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const slab = new THREE.Mesh(new THREE.BoxGeometry(files + 0.24, 0.22, ranks + 0.24), new THREE.MeshBasicMaterial({ color: edge }));
     slab.position.y = -0.112;
     scene.add(slab);
+    buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } });
+    updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
     const arrowCanvas = document.createElement('canvas');
@@ -276,6 +294,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown };
     const stands = new Map<Phaser.GameObjects.Image, Stand>();
     const bases = new WeakMap<object, THREE.Texture>();
+    const baseList: THREE.Texture[] = [];
     const shadowGeo = new THREE.CircleGeometry(0.27, 24);
     const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
     const baseFor = (image: HTMLImageElement | HTMLCanvasElement): THREE.Texture => {
@@ -285,6 +304,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         base.colorSpace = THREE.SRGBColorSpace;
         base.needsUpdate = true;
         bases.set(image, base);
+        baseList.push(base);
       }
       return base;
     };
@@ -328,7 +348,10 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         // data (in squares) raises the piece off the table, e.g. a hop's arc.
         const lift = Number(img.getData(LIFT_KEY) ?? 0) || 0;
         sprite.position.set(at.x, (held ? HELD_Y : 0) + lift, at.z);
-        sprite.scale.set(img.displayWidth / CELL, img.displayHeight / CELL, 1);
+        // Pieces shrink a little as the board tilts (15% at the steepest), so a back
+        // rank piece still shows over the piece in front of it.
+        const shrink = 1 - 0.15 * Math.min(1, Math.max(0, cur.tilt / MAX_TILT));
+        sprite.scale.set((img.displayWidth / CELL) * shrink, (img.displayHeight / CELL) * shrink, 1);
         sprite.material.rotation = -img.rotation;
         sprite.material.opacity = img.alpha;
         sprite.visible = img.visible && img.alpha > 0.01;
@@ -492,6 +515,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     picker.current = {
       // During a drag the held piece is under the finger, so only the table counts.
       cellAt: (x, y) => cellAt(x, y, false),
+      pickAt: (x, y) => cellAt(x, y, true),
       toScene: (x, y) => {
         const g = groundAt(x, y);
         return g ? groundToScene(g.x, g.z, files, ranks, CELL) : { x: 0, y: 0 };
@@ -499,21 +523,24 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     };
 
     // Press on the board: a tap picks the square, and a drag on a piece you can lift is the
-    // board's own drag code. Press off the board (around it, or on its frame) and drag: the board turns.
-    const frameEl = (wrap.closest('[data-board-shape]') as HTMLElement | null) ?? wrap;
-    const oldTouchAction = frameEl.style.touchAction;
-    frameEl.style.touchAction = 'none';
+    // board's own drag code. Press off the board (the space around it) and drag: the board turns.
+    // Only the 3D view blocks page scroll and pinch (touch-action in its CSS); the frame and the
+    // bar under the board still scroll the page.
+    const canvas = renderer.domElement;
+    /** Ends the gesture in progress, if any (also on unmount). */
+    let endGesture: (() => void) | null = null;
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if ((e.target as Element | null)?.closest('button, a, input, select, [role="dialog"]')) return;
+      endGesture?.();
       const start = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType };
-      const onCanvas = e.target === renderer.domElement;
-      const cell = onCanvas ? cellAt(e.clientX, e.clientY, true) : null;
+      const cell = cellAt(e.clientX, e.clientY, true);
       const offBoard = cell === null;
       let turning = false;
+      /** Travelled past the tap threshold at some point, even if it came back. */
+      let moved = false;
       // Touch: hold to read the square. A hold never counts as a tap.
       let held = false;
-      const holdTimer = cell !== null && e.pointerType !== 'mouse'
+      const holdTimer = cell !== null && e.pointerType !== 'mouse' && (latest.current.holdable?.(cell) ?? true)
         ? window.setTimeout(() => {
             held = true;
             latest.current.onHold?.(cell);
@@ -528,8 +555,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         if (ev.pointerId !== start.id) return;
         const dx = ev.clientX - start.x;
         const dy = ev.clientY - start.y;
+        if (passedThreshold(dx, dy, start.type)) moved = true;
         // A finger that slides is dragging, not holding to read.
-        if (passedThreshold(dx, dy, start.type) && holdTimer !== null) {
+        if (moved && holdTimer !== null) {
           letGo();
           held = false;
         }
@@ -537,7 +565,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           if (!offBoard || !passedThreshold(dx, dy, start.type)) return;
           turning = true;
           try {
-            frameEl.setPointerCapture(start.id);
+            canvas.setPointerCapture(start.id);
           } catch {
             // Already gone.
           }
@@ -545,13 +573,19 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         ev.preventDefault();
         dragView = { azimuth: from.azimuth - dx * TURN_PER_PX, tilt: clampTilt(from.tilt - dy * TILT_PER_PX) };
       };
-      const up = (ev: PointerEvent) => {
-        if (ev.pointerId !== start.id) return;
+      const stop = () => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', cancel);
         letGo();
-        if (held) return;
+        held = false;
+        endGesture = null;
+      };
+      const up = (ev: PointerEvent) => {
+        if (ev.pointerId !== start.id) return;
+        const wasHeld = held;
+        stop();
+        if (wasHeld) return;
         if (turning && dragView) {
           const settled = { azimuth: snapAzimuth(dragView.azimuth), tilt: snapTilt(dragView.tilt) };
           cur.azimuth = dragView.azimuth;
@@ -560,15 +594,13 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           latest.current.onViewChange(settled);
           return;
         }
-        if (passedThreshold(ev.clientX - start.x, ev.clientY - start.y, start.type)) return;
+        // A drag that came back to where it started is still a drag (the board's drag code handled it).
+        if (moved || passedThreshold(ev.clientX - start.x, ev.clientY - start.y, start.type)) return;
         if (cell !== null) latest.current.onTap(cell);
       };
       const cancel = (ev: PointerEvent) => {
         if (ev.pointerId !== start.id) return;
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-        window.removeEventListener('pointercancel', cancel);
-        letGo();
+        stop();
         if (dragView) {
           cur.azimuth = dragView.azimuth;
           cur.tilt = dragView.tilt;
@@ -578,8 +610,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       window.addEventListener('pointermove', move, { passive: false });
       window.addEventListener('pointerup', up);
       window.addEventListener('pointercancel', cancel);
+      endGesture = stop;
     };
-    frameEl.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerdown', onDown);
+    // A long press reads a square: never the phone's own long-press menu.
+    const noMenu = (e: Event) => e.preventDefault();
+    canvas.addEventListener('contextmenu', noMenu);
     // Mouse: hovering a square reads it, as on the flat board.
     let hovered: number | null = null;
     const hover = (cell: number | null) => {
@@ -631,11 +667,13 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
     return () => {
       game.events.off(Phaser.Core.Events.POST_RENDER, frame);
-      frameEl.removeEventListener('pointerdown', onDown);
+      endGesture?.();
+      latest.current.onHold?.(null);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('contextmenu', noMenu);
       renderer.domElement.removeEventListener('pointermove', onHover);
       renderer.domElement.removeEventListener('pointerleave', onLeave);
       if (boardEl) for (const el of boardEl.querySelectorAll<HTMLElement>(':scope > [data-square]')) for (const k of ['--sq-x', '--sq-y', '--sq-w', '--sq-h']) el.style.removeProperty(k);
-      frameEl.style.touchAction = oldTouchAction;
       ro.disconnect();
       picker.current = null;
       sceneRef.current = null;
@@ -649,9 +687,18 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         m.material.map?.dispose();
         m.material.dispose();
       }
+      for (const base of baseList) base.dispose();
+      for (const mesh of [board, slab, arrowPlane]) {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }
+      shadowGeo.dispose();
+      shadowMat.dispose();
       top.dispose();
       arrowTex.dispose();
       renderer.dispose();
+      // Free the GPU context now, not at garbage collection: browsers allow only a few.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       game.canvas?.remove();
       game.destroy(true);
@@ -662,6 +709,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
   useEffect(() => {
     sceneRef.current?.setBoard(views, files);
+    updateTall(views);
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
   }, [views, files]);

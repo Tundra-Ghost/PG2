@@ -5,7 +5,12 @@
   z-index: 3;
   line-height: 0;
   color: var(--board-label, #c4defb);
+  /* Only the 3D view takes the finger for turning; the frame around it still scrolls. */
   touch-action: none;
+  /* A long press reads a square: no text selection or the phone's callout. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .canvas {
