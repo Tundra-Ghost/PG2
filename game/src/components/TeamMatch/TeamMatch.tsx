@@ -126,6 +126,29 @@ function useHalfViewSize(zoomed: boolean) {
   return { wrapRef, innerRef, size };
 }
 
+/**
+ * Landscape phones (#828): the legend wraps on this screen, so its real height (all its
+ * rows) goes to the board as --legend-height, and the board leaves room for it.
+ * Only the landscape board rules read it. Written straight to the element, so no re-render.
+ */
+function useLegendHeight(wrapRef: React.RefObject<HTMLDivElement | null>, active: boolean) {
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!active || !wrap) return;
+    const measure = () => {
+      const legend = wrap.querySelector<HTMLElement>('[data-board-legend]');
+      const next = legend ? `${Math.ceil(legend.getBoundingClientRect().height)}px` : '';
+      if (wrap.style.getPropertyValue('--legend-height') !== next) wrap.style.setProperty('--legend-height', next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    // The wrap grows and shrinks with the legend, so watching it catches new rows too.
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [wrapRef, active]);
+}
+
 function usePhone(): boolean {
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches === true);
   useEffect(() => {
@@ -245,6 +268,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const zoomed = phone && shownView !== 'whole';
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
+  useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
 
   // The first pan (opening on your half, or coming back from the whole board) jumps;
   // later taps glide unless motion is reduced.

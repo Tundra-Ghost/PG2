@@ -522,7 +522,8 @@
     );
   }
 
-  .withLegend { --land-legend: 1.9rem; }
+  /* One row. The 2v1 screen wraps its legend and passes the real height (#828). */
+  .withLegend { --land-legend: var(--legend-height, 1.9rem); }
   .withAbilities { --land-abilities: 2.4rem; }
 
   /* One line each, scrolling sideways, so their height is known. */
