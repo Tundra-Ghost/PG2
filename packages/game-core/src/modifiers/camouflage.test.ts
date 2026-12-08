@@ -42,20 +42,24 @@ describe('Camouflage', () => {
     expect(getHiddenPieceIds(s, 'black').size).toBe(0);
     expect(getCamouflageCountdown(s, 'white-rook-a1')).toBe(1);
     s = play2(s);
-    expect([...getHiddenPieceIds(s, 'black')].sort()).toEqual(['white-pawn-a4', 'white-rook-a1']);
+    // Both reached 4 together: only one blends in (a seeded pick).
+    const hidden = [...getHiddenPieceIds(s, 'black')];
+    expect(hidden).toHaveLength(1);
+    expect(['white-pawn-a4', 'white-rook-a1']).toContain(hidden[0]);
     expect(getHiddenPieceIds(s, 'white').size).toBe(0);
   });
 
   it('shows again when it moves, and must wait 4 more moves', () => {
     let s = play2(play(setup(), 3));
+    s = withHidden(s, 'white-rook-a1');
     s = chessEngine.applyMove(s, move(back[4], back[5], 'black'));
     s = chessEngine.applyMove(s, move('a1', 'a2', 'white'));
     expect(getHiddenPieceIds(s, 'black').has('white-rook-a1')).toBe(false);
     expect(getCamouflageCountdown(s, 'white-rook-a1')).toBe(4);
   });
 
-  it('an enemy move that runs into it bumps and shows it; landing on it captures', () => {
-    const s = play2(play(setup(), 3));
+  it('rules version 1: an enemy slide that runs into it bumps and shows it; landing on it captures', () => {
+    const s = play2(play(v1(setup()), 3));
     s.pieces.delete('f8');
     s.pieces.set('a8', makePiece('rook', 'black', 'a8', 'black-rook-b8'));
     // Black sees an open a-file.
@@ -77,7 +81,7 @@ describe('Camouflage', () => {
       makePiece('king', 'black', 'a8'),
     ]);
     state.activeModifiers = [card];
-    state.modifierState = { [card.id]: { 'white-rook-a1': { square: 'a1', count: 4 }, 'white-bishop-a2': { square: 'a2', count: 0 } } };
+    state.modifierState = { [card.id]: { 'white-rook-a1': { square: 'a1', count: 4, hidden: true }, 'white-bishop-a2': { square: 'a2', count: 0 } } };
     expect(getHiddenPieceIds(state, 'black').has('white-rook-a1')).toBe(true);
     const next = chessEngine.applyMove(state, move('a2', 'b3', 'white'));
     expect(chessEngine.isInCheck(next, 'black')).toBe(true);
@@ -95,9 +99,9 @@ describe('Camouflage', () => {
     ]);
     state.activeModifiers = [card];
     state.modifierState = { [card.id]: {
-      'white-king-a1': { square: 'a1', count: 9 },
-      'white-knight-a2': { square: 'a2', count: 9 },
-      'white-pawn-h2': { square: 'h2', count: 9 },
+      'white-king-a1': { square: 'a1', count: 9, hidden: true },
+      'white-knight-a2': { square: 'a2', count: 9, hidden: true },
+      'white-pawn-h2': { square: 'h2', count: 9, hidden: true },
     } };
     expect([...getHiddenPieceIds(state, 'black')]).toEqual(['white-pawn-h2']);
   });
@@ -109,7 +113,7 @@ describe('Camouflage', () => {
       makePiece('bishop', 'white', 'e5'),
       makePiece('king', 'black', 'h8'),
     ]), [{ id: MODIFIER_IDS.holdMyBread, sourceColor: 'white' }, { id: card.id, sourceColor: 'white' }]);
-    state.modifierState = { ...state.modifierState, [card.id]: { 'white-pawn-d4': { square: 'd4', count: 4 }, 'white-bishop-e5': { square: 'e5', count: 0 } } };
+    state.modifierState = { ...state.modifierState, [card.id]: { 'white-pawn-d4': { square: 'd4', count: 4, hidden: true }, 'white-bishop-e5': { square: 'e5', count: 0 } } };
     expect(getHiddenPieceIds(state, 'black').has('white-pawn-d4')).toBe(true);
     const next = chessEngine.applyMove(state, move('d4', 'e5', 'white', { ability: MODIFIER_IDS.holdMyBread }));
     expect(getHiddenPieceIds(next, 'black').size).toBe(0);
@@ -134,8 +138,127 @@ describe('Camouflage', () => {
   });
 
   it('bots do not see it', () => {
-    const s = play2(play(setup(), 3));
+    const s = withHidden(play2(play(setup(), 3)), 'white-rook-a1');
     expect(botView(s, 'black').pieces.has('a1')).toBe(false);
+  });
+
+  it('hides only one piece at a time; when it shows, the next still piece blends in at the end of the owner\'s move', () => {
+    let s = withHidden(play2(play(setup(), 3)), 'white-rook-a1');
+    expect([...getHiddenPieceIds(s, 'black')]).toEqual(['white-rook-a1']);
+    // The pawn has stood still as long, but waits its turn.
+    expect(getCamouflageCountdown(s, 'white-pawn-a4')).toBe(0);
+    s = chessEngine.applyMove(s, move(back[4], back[5], 'black'));
+    s = chessEngine.applyMove(s, move(walk[4], walk[5], 'white'));
+    expect([...getHiddenPieceIds(s, 'black')]).toEqual(['white-rook-a1']);
+    s = chessEngine.applyMove(s, move(back[5], back[6], 'black'));
+    // The rook moves and shows; the pawn blends in at the end of that same move.
+    s = chessEngine.applyMove(s, move('a1', 'b1', 'white'));
+    expect([...getHiddenPieceIds(s, 'black')]).toEqual(['white-pawn-a4']);
+  });
+
+  it('the longest-still piece blends in first', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('rook', 'white', 'a1'),
+      makePiece('knight', 'white', 'b1'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    state.activeModifiers = [card];
+    state.modifierState = { [card.id]: { 'white-rook-a1': { square: 'a1', count: 3 }, 'white-knight-b1': { square: 'b1', count: 6 } } };
+    const next = chessEngine.applyMove(state, move('h1', 'g1', 'white'));
+    expect([...getHiddenPieceIds(next, 'black')]).toEqual(['white-knight-b1']);
+  });
+
+  it('a hidden piece shows when an enemy piece attacks it, with an event', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('knight', 'white', 'd4'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'a5'),
+    ]);
+    state.activeModifiers = [card];
+    state.turn = 'black';
+    state.modifierState = { [card.id]: { 'white-knight-d4': { square: 'd4', count: 5, hidden: true } } };
+    expect(getHiddenPieceIds(state, 'black').has('white-knight-d4')).toBe(true);
+    const next = chessEngine.applyMove(state, move('a5', 'a4', 'black'));
+    expect(getHiddenPieceIds(next, 'black').size).toBe(0);
+    expect(getCamouflageCountdown(next, 'white-knight-d4')).toBe(4);
+    expect(next.eventHistory.some(e => e.modifierId === card.id && e.message.includes('attacks it'))).toBe(true);
+  });
+
+  it('a piece under attack does not blend in', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('knight', 'white', 'd4'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'a4'),
+    ]);
+    state.activeModifiers = [card];
+    state.modifierState = { [card.id]: { 'white-knight-d4': { square: 'd4', count: 5 } } };
+    let next = chessEngine.applyMove(state, move('h1', 'g1', 'white'));
+    expect(getHiddenPieceIds(next, 'black').size).toBe(0);
+    // Once the rook looks away, the knight blends in at the end of White's next move.
+    next = chessEngine.applyMove(next, move('a4', 'a5', 'black'));
+    next = chessEngine.applyMove(next, move('g1', 'h1', 'white'));
+    expect([...getHiddenPieceIds(next, 'black')]).toEqual(['white-knight-d4']);
+  });
+
+  it('a pawn push into it is a bump: the pusher moves again and the piece shows', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('knight', 'white', 'd5'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('pawn', 'black', 'd6'),
+    ]);
+    state.activeModifiers = [card];
+    state.turn = 'black';
+    state.modifierState = { [card.id]: { 'white-knight-d5': { square: 'd5', count: 4, hidden: true } } };
+    const bumped = chessEngine.applyMove(state, move('d6', 'd5', 'black'));
+    expect(bumped.turn).toBe('black');
+    expect(bumped.pieces.get('d6')?.color).toBe('black');
+    expect(getHiddenPieceIds(bumped, 'black').size).toBe(0);
+  });
+
+  it('King safety: a hidden piece that gives check always shows, and the enemy King may not step into its line', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('rook', 'white', 'e1'),
+      makePiece('knight', 'white', 'e4'),
+      makePiece('king', 'black', 'e8'),
+    ]);
+    state.activeModifiers = [card];
+    state.modifierState = { [card.id]: { 'white-rook-e1': { square: 'e1', count: 6, hidden: true }, 'white-knight-e4': { square: 'e4', count: 0 } } };
+    const next = chessEngine.applyMove(state, move('e4', 'c5', 'white'));
+    expect(chessEngine.isInCheck(next, 'black')).toBe(true);
+    expect(getHiddenPieceIds(next, 'black').size).toBe(0);
+    expect(chessEngine.getLegalMoves(next, 'e8')).not.toContain('e7');
+  });
+
+  it('an attacker hidden by the enemy\'s Invisibility Cloak does not show it', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('knight', 'white', 'd4'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'a5'),
+    ]);
+    state.activeModifiers = [card, { id: MODIFIER_IDS.invisibilityCloak, name: 'Invisibility Cloak', activeFor: 'both' as const, sourceColor: 'black' as const }];
+    state.turn = 'black';
+    state.modifierState = {
+      [card.id]: { 'white-knight-d4': { square: 'd4', count: 5, hidden: true } },
+      [MODIFIER_IDS.invisibilityCloak]: { black: { pieceId: 'black-rook-a5', until: 99 } },
+    };
+    const next = chessEngine.applyMove(state, move('a5', 'a4', 'black'));
+    // White cannot see the cloaked rook, so its attack gives nothing away.
+    expect(getHiddenPieceIds(next, 'black').has('white-knight-d4')).toBe(true);
+  });
+
+  it('rules version 1 (old replays): every still piece hides and attacks do not show it', () => {
+    let s = play2(play(v1(setup()), 3));
+    expect([...getHiddenPieceIds(s, 'black')].sort()).toEqual(['white-pawn-a4', 'white-rook-a1']);
+    s.pieces.delete('f8');
+    s.pieces.set('a5', makePiece('rook', 'black', 'a5', 'black-rook-b8'));
+    s = chessEngine.applyMove(s, move('h8', 'g8', 'black'));
+    expect([...getHiddenPieceIds(s, 'black')].sort()).toEqual(['white-pawn-a4', 'white-rook-a1']);
   });
 
   it('cannot be drafted with Invisibility Cloak', () => {
@@ -143,6 +266,19 @@ describe('Camouflage', () => {
     expect(ids).not.toContain(MODIFIER_IDS.camouflage);
   });
 });
+
+/** Marks this piece as the owner's one hidden piece (rules version 2). */
+function withHidden(s: GameState, id: string): GameState {
+  const table = s.modifierState[card.id] as Record<string, { square: Square; count: number; hidden?: boolean }>;
+  const next: typeof table = {};
+  for (const [key, entry] of Object.entries(table)) next[key] = { square: entry.square, count: entry.count, ...(key === id ? { hidden: true } : {}) };
+  return { ...s, modifierState: { ...s.modifierState, [card.id]: next } };
+}
+
+/** The same game on Camouflage rules version 1 (old replays). */
+function v1(s: GameState): GameState {
+  return { ...s, rules: { [card.id]: 1 } };
+}
 
 /** The fourth white move. */
 function play2(s: GameState): GameState {

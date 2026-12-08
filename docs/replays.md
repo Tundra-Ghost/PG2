@@ -26,3 +26,4 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | YOU DIED (MOD-B001) | 2 | 4 Dec 2026 | The random move comes every 12th move (was every 7th) and never leaves a piece to be taken for free when it can avoid it. |
 | Vent Tiles (MOD-A003) | 2 | 6 Dec 2026 | A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps. |
 | Bandersnatch Protocol (MOD-A008) | 2 | 8 Dec 2026 | A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all. |
+| Camouflage (MOD-D015) | 2 | 8 Dec 2026 | Only one of your pieces is hidden at a time, and a hidden piece shows when an enemy piece attacks it. Before, every piece that stood still for 4 moves hid, and attacks did not show it. |

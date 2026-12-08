@@ -45,6 +45,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T06:00:00Z',
     what: 'A move and its mirrored move count as one move for the 50-move rule. Before, the clock ran twice as fast, and games were drawn after about 45 moves in all.',
   },
+  {
+    card: MODIFIER_IDS.camouflage,
+    version: 2,
+    since: '2026-12-08T18:00:00Z',
+    what: 'Only one of your pieces is hidden at a time, and a hidden piece shows when an enemy piece attacks it. Before, every piece that stood still for 4 moves hid, and attacks did not show it.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

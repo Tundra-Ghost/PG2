@@ -9,6 +9,8 @@ import { chessEngine } from '../engine/ChessEngine';
 import { botView } from '../engine/bot';
 import { getValidOptions } from '../draft/rules';
 import type { GameState } from '../engine/types';
+import { ALL_MODIFIERS } from './data';
+import { modifierRegistry } from './registry';
 
 function start(): GameState {
   const s = chessEngine.getInitialState();
@@ -116,5 +118,10 @@ describe('Shell Game', () => {
       const ids = getValidOptions([other], [], new Set([MODIFIER_IDS.shellGame]), { unlimited: true }).map(c => c.id);
       expect(ids).not.toContain(MODIFIER_IDS.shellGame);
     }
+  });
+
+  it('costs 5 points (balance, 2026-12-08), in the card data and the definition', () => {
+    expect(ALL_MODIFIERS.find(c => c.id === MODIFIER_IDS.shellGame)?.cost).toBe(5);
+    expect(modifierRegistry.get(MODIFIER_IDS.shellGame)?.pointCost).toBe(5);
   });
 });

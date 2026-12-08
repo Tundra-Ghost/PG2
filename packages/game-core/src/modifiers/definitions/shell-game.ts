@@ -118,7 +118,7 @@ export const shellGameDef: ModifierDefinition = {
   id: ID,
   name: 'Shell Game',
   category: 'D',
-  pointCost: 3,
+  pointCost: 5,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

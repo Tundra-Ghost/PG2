@@ -220,7 +220,7 @@ describe('2v1 disguises: a friend who goes out', () => {
   it('Camouflage: a blended piece stays hidden while its friend is out', () => {
     const state = start([S.camouflage], []);
     const knight = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'knight')!;
-    const blended: GameState = { ...state, modifierState: { ...state.modifierState, [S.camouflage]: { [knight.id]: { square: knight.square, count: 4 } } } };
+    const blended: GameState = { ...state, modifierState: { ...state.modifierState, [S.camouflage]: { [knight.id]: { square: knight.square, count: 4, hidden: true } } } };
     expect(getHiddenPieceIds(blended, 'black').has(knight.id)).toBe(true);
     const out: GameState = { ...blended, seats: { ...blended.seats!, out: ['A'], index: 2 } };
     expect(getHiddenPieceIds(out, 'black').has(knight.id)).toBe(true);

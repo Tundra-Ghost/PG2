@@ -89,7 +89,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-D012': 'Light up a 3×3 area through fog every 4 moves. Needs a fog card.',
   'MOD-D013': 'Your opponent\'s log hides which piece you moved.',
   'MOD-D014': 'Your Queen hides among two pawns, all disguised as cups.',
-  'MOD-D015': 'Your pieces that sit still for 4 moves turn invisible.',
+  'MOD-D015': 'One piece at a time that sits still for 4 moves turns invisible.',
   'MOD-D016': 'Every 10 rounds the lights go out and both players move blind.',
   'MOD-D017': 'See timed board events two rounds earlier than everyone else.',
   'MOD-D018': 'See which enemy abilities are ready, and when the rest will be.',

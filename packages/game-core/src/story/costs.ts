@@ -17,9 +17,11 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * breaks one). Freaky Friday went from 2 to 3 in #472. Known risk: a run begun
  * in the short window after #472 and before costs were kept played Freaky
  * Friday at 3, so a cost-matched offer or a Roost price for it can differ on
- * replay. Budgets, the common case, never do.
+ * replay. Budgets, the common case, never do. Shell Game went from 3 to 5 on
+ * 8 Dec 2026 (balance), long after costs were kept; it is listed too, so a
+ * very old run that still holds it fits its budget.
  */
-const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2 };
+const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2, 'MOD-D014': 3 };
 
 /** The run being stepped or checked right now (set by `withCosts`). */
 let scoped: CardCosts | undefined;

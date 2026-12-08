@@ -67,7 +67,10 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
   it('a record from before costs were kept: today\'s costs, with Freaky Friday at its old 2', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
-    for (const id of built) if (id !== FF) expect(legacy[id]).toBe(cardCost(id));
+    // Shell Game went from 3 to 5 on 8 Dec 2026: a run with no costs played it at 3.
+    expect(legacy[MODIFIER_IDS.shellGame]).toBe(3);
+    expect(cardCost(MODIFIER_IDS.shellGame)).toBe(5);
+    for (const id of built) if (id !== FF && id !== MODIFIER_IDS.shellGame) expect(legacy[id]).toBe(cardCost(id));
     const record: RunRecord = { version: 2, id: 'old', tower: 1, seed: 3, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
     expect(recordContext(record).costs).toEqual(legacy);
     // A run of its own keeps exactly its own.
