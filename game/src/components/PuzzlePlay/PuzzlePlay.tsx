@@ -164,6 +164,7 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
           <section className={styles.modifiers}>
             <ModifierPanel
               state={state}
+              playerColor="white"
               playerLabel={solver === 'white' ? 'White (you)' : 'White (defender)'}
               opponentLabel={solver === 'black' ? 'Black (you)' : 'Black (defender)'}
             />
