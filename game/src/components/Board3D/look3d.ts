@@ -83,35 +83,41 @@ export function addFrameAndTable(scene: THREE.Scene, files: number, ranks: numbe
 export interface LookOptions {
   files: number;
   ranks: number;
-  /** CSS colours read from the page when the board mounts. */
-  colors: { boardDark: string; label: string };
+  /** CSS colours read from the page when the board mounts. Unused: the look reads its own --board3d-* colours. */
+  colors?: { boardDark: string; label: string };
 }
 
-/** What buildLook made, so disposeLook can take it away (one 3D board at a time). */
-let built: { dispose: () => void; tall: TallLayer } | null = null;
+/** One board's look: what Board3D keeps for as long as that board is mounted. */
+export interface Look {
+  /** Whenever the squares change (a move, a card event, a flip): walls, hedges and the rest stand up. */
+  updateTall(views: SquareView[]): void;
+  /** The tall-things layer, for the animator (setGrow) and the checks. */
+  tall: TallLayer;
+  /** How high a standing sprite on this cell stands: on top of the statue's plinth, else 0. */
+  standHeight(cell: number): number;
+  /** On unmount: frees everything buildLook made for this board. */
+  dispose(): void;
+}
 
-/** Once, after the scene is made: the wooden frame, the table under it, and the tall-things layer. */
-export function buildLook(scene: THREE.Scene, options: LookOptions): void {
-  disposeLook();
+/**
+ * Once, after the scene is made: the wooden frame, the table under it, and the tall-things layer.
+ * Each board keeps its own handle, so two boards (a remount overlapping the old one) never touch
+ * each other's look.
+ */
+export function buildLook(scene: THREE.Scene, options: LookOptions): Look {
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
   const tall = createTallLayer(scene, options.files, options.ranks);
-  built = { dispose: () => { tall.dispose(); disposeFrame(); }, tall };
-}
-
-/** Whenever the squares change (a move, a card event, a flip): walls, hedges and the rest stand up. */
-export function updateTall(views: SquareView[]): void {
-  built?.tall.update(views);
-}
-
-/** The tall-things layer, for the animator (setGrow) and the checks. */
-export function tallLayer(): TallLayer | null {
-  return built?.tall ?? null;
-}
-
-/** On unmount: frees what buildLook made. */
-export function disposeLook(): void {
-  built?.dispose();
-  built = null;
+  return {
+    updateTall: views => {
+      tall.update(views);
+    },
+    tall,
+    standHeight: cell => (tall.get(cell)?.kind === 'plinth' ? HEIGHT.plinth : 0),
+    dispose: () => {
+      tall.dispose();
+      disposeFrame();
+    },
+  };
 }
 
 /**
@@ -296,9 +302,11 @@ function build(kind: TallKind, view: TallView): THREE.Group {
   } else if (kind === 'hedge') {
     block(0.86, HEIGHT.hedge, 0.86, pixelTexture('leaves', TALL.hedgeSide), pixelTexture('leafTop', TALL.hedgeTop), TALL.hedgeEdge, g);
     // Its wilt count floats just above, facing the camera, like the flat board's corner counter.
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(view.hedge ?? 0), transparent: true, depthWrite: false }));
+    // Drawn over everything, like the labels, so a wall in front never hides the count.
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(view.hedge ?? 0), transparent: true, depthWrite: false, depthTest: false }));
+    tag.renderOrder = 2;
     tag.scale.set(0.34, 0.34, 1);
-    tag.position.set(0.3, HEIGHT.hedge + 0.12, 0.3);
+    tag.position.set(0.3, HEIGHT.hedge + 0.2, 0.3);
     g.add(tag);
   } else if (kind === 'vent') {
     // A low raised rim around the grate, light over dark, so the hole reads at any tilt.
@@ -311,9 +319,11 @@ function build(kind: TallKind, view: TallView): THREE.Group {
   } else if (kind === 'counter') {
     // A square counter (a seedling's grow count): the flat board's cream-on-navy pill, standing
     // up over the square's corner so it reads at any tilt.
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(typeof view.seedling === 'number' ? view.seedling : 0), transparent: true, depthWrite: false }));
+    // Drawn over everything, like the labels, so a wall in front never hides the count.
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(typeof view.seedling === 'number' ? view.seedling : 0), transparent: true, depthWrite: false, depthTest: false }));
+    tag.renderOrder = 2;
     tag.scale.set(0.34, 0.34, 1);
-    tag.position.set(0.3, 0.2, 0.3);
+    tag.position.set(0.3, 0.32, 0.3);
     g.add(tag);
   } else {
     // The statue's stone plinth. The grey Gerald on it is a standing sprite (Board3D).
