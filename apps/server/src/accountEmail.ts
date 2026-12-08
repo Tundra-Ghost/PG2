@@ -100,6 +100,8 @@ export function registerAccountEmailRoutes(
   accounts: Accounts,
   mailer: AccountMailer | null,
   now: () => number = () => Date.now(),
+  /** The Discord role for linked players is set up (discordRole.ts). */
+  discordRole = false,
 ): void {
   const { db, auth } = accounts;
   ensureAccountEmailTables(db);
@@ -146,7 +148,12 @@ export function registerAccountEmailRoutes(
     return { status: 'ok' as const, ...row };
   };
 
-  app.get('/api/account/features', async () => ({ discord: accounts.discordEnabled, email: mailer !== null }));
+  app.get('/api/account/features', async () => ({
+    discord: accounts.discordEnabled,
+    email: mailer !== null,
+    // Only with Discord sign-in on too: the role needs a linked account.
+    discordRole: discordRole && accounts.discordEnabled,
+  }));
 
   /** The player's own address. Never answered for anyone else. */
   app.get('/api/account/email', async (request, reply) => {

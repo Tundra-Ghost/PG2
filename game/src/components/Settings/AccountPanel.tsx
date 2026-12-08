@@ -1,3 +1,4 @@
+import { discordRoleNote } from './discordRoleNote';
 import { useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
@@ -104,6 +105,9 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
             <span className={styles.rowSub}>
               {links.discord ? `Linked as ${links.discord.username}. Only you can see this.` : 'Link it to sign in with Discord'}
             </span>
+            {discordRoleNote(controls.features.discordRole === true, Boolean(links.discord)) && (
+              <span className={styles.rowSub}>{discordRoleNote(controls.features.discordRole === true, Boolean(links.discord))}</span>
+            )}
           </div>
           {links.discord ? (
             links.hasPassword && (

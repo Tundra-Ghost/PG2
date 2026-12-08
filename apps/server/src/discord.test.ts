@@ -14,7 +14,7 @@ let url: string;
 const discordUsers = new Map<string, { id: string; username: string }>();
 const realFetch = globalThis.fetch;
 
-async function start(discord: boolean) {
+async function start(discord: boolean, extra: Partial<Parameters<typeof createGameServer>[0]> = {}) {
   accounts = await createAccounts({
     dbPath: ':memory:',
     secret: 'test-secret-that-is-at-least-32-characters-long',
@@ -22,7 +22,7 @@ async function start(discord: boolean) {
     trustedOrigins: [ORIGIN],
     discord: discord ? { clientId: 'client-id', clientSecret: 'client-secret' } : null,
   });
-  server = createGameServer({ corsOrigin: [ORIGIN], accounts });
+  server = createGameServer({ corsOrigin: [ORIGIN], accounts, ...extra });
   server.app.addHook('onClose', async () => accounts.close());
   await server.app.listen({ port: 0, host: '127.0.0.1' });
   const address = server.app.server.address();
@@ -171,7 +171,7 @@ describe('Discord off', () => {
   beforeEach(() => start(false));
 
   it('hides Discord and refuses its routes without crashing', async () => {
-    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: false });
+    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: false, discordRole: false });
     expect((await call(signInPath())).status).toBe(404);
     const token = await register('plain');
     expect((await call('/api/account/discord/link', { body: { returnTo: GAME, nonce: NONCE }, token })).status).toBe(404);
@@ -183,7 +183,29 @@ describe('Discord on', () => {
   beforeEach(() => start(true));
 
   it('says Discord is available', async () => {
-    expect(await (await call('/api/account/features')).json()).toEqual({ discord: true, email: false });
+    expect(await (await call('/api/account/features')).json()).toEqual({ discord: true, email: false, discordRole: false });
+  });
+
+  it('says the linked role is on only with its settings, and the job gives it after a link', async () => {
+    await server!.app.close();
+    const calls: string[] = [];
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval'] });
+    try {
+      await start(true, {
+        discordRole: { botToken: 'bot', guildId: '111111111111111111', roleId: '222222222222222222' },
+        discordFetch: async (target, init) => {
+          calls.push(`${init.method} ${target}`);
+          return new Response(null, { status: 204 });
+        },
+      });
+      expect(await (await call('/api/account/features')).json()).toEqual({ discord: true, email: false, discordRole: true });
+      accounts.db.prepare("INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES ('u-x', 'x', 'x@players.pigeon-chess.invalid', 0, 0, 0)").run();
+      accounts.db.prepare("INSERT INTO account (id, accountId, providerId, userId, createdAt, updatedAt) VALUES ('x', '999999999999999999', 'discord', 'u-x', 0, 0)").run();
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(calls).toEqual(['PUT https://discord.com/api/v10/guilds/111111111111111111/members/999999999999999999/roles/222222222222222222']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('signs a guest up with Discord under their guest name, never the Discord name', async () => {
