@@ -121,6 +121,8 @@ function graftTurn(state: GameState): GameState {
     }
     next = trial;
     d.hedges.push({ square: sd.square, at: state.turnNumber + GROUNDSKEEPER_TUNING.hedgeRounds * FULL_ROUND });
+    // A use is a hedge that grows (read by the balance harness; Graft has no use limit of its own).
+    s.uses += 1;
     lines.push({ text: `The graft on ${sd.square} grows into a hedge for ${GROUNDSKEEPER_TUNING.hedgeRounds} rounds.`, squares: [sd.square] });
     return false;
   });
@@ -263,6 +265,8 @@ function perennialTurn(state: GameState): GameState {
         d.sprout = null;
         d.done = true;
         d.sapling = { id, until: state.turnNumber + SAPLING_HOLD_PLIES };
+        // A use is a sapling that grows (read by the balance harness).
+        s.uses += 1;
         saveHouseState(next, H.perennial, s);
         return houseEvent(next, H.perennial, `A sapling pawn grows on ${home}. It cannot move for 2 rounds.`, [home]);
       }

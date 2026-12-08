@@ -99,6 +99,8 @@ describe('Tower 3 and 4 House Rules', () => {
       s = chessEngine.applyMove(s, move('e2', 'e3'));
       expect(s.tiles.get('d5' as Square)?.barrier?.kind).toBe('hedge');
       expect(events(s, H.graft).some(e => /grows into a hedge/.test(e.message))).toBe(true);
+      // A hedge that grows counts as a use (the balance harness reads it).
+      expect(getHouseState(s, H.graft)!.uses).toBe(1);
     });
 
     it('a bud whose square never empties dries up, says so, and does not count toward the 3', () => {
@@ -237,6 +239,7 @@ describe('Tower 3 and 4 House Rules', () => {
       expect(sapling?.type).toBe('pawn');
       expect(sapling?.color).toBe('black');
       expect(valid(s, move('b8', 'b7', 'black'))).toBe(false);
+      expect(getHouseState(s, H.perennial)!.uses).toBe(1);
       // A taken home square: the sapling does not grow, and it does not wait forever.
       let busy = chessEngine.beginTurn(position('rn2k3/p7/8/8/8/8/P7/2R1K3 b - -', [H.perennial]));
       busy = chessEngine.applyMove(busy, move('b8', 'c6', 'black'));
@@ -250,6 +253,7 @@ describe('Tower 3 and 4 House Rules', () => {
       expect(busy.pieces.get('b8')?.type).toBe('rook');
       expect(events(busy, H.perennial).some(e => /No room on b8/.test(e.message))).toBe(true);
       expect((getHouseState(busy, H.perennial)!.data as { done: boolean }).done).toBe(true);
+      expect(getHouseState(busy, H.perennial)!.uses).toBe(0);
       // In real games the bud is set when a knight or bishop falls.
       expect(sweep(H.perennial, [1, 2, 3])).toBeGreaterThan(0);
     }, 240_000);

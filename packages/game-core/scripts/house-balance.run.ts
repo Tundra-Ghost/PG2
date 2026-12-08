@@ -43,7 +43,10 @@ import type { RulesVersions } from '../src/engine/rulesVersions';
  * HOUSE_OUT (JSON lines). Off unless set: HOUSE_CARD_RULES plays every row on older
  * card rules (`MOD-E012=1`, engine/rulesVersions.ts), HOUSE_SWAP_CARD swaps one of the
  * opponent's cards for another (`MOD-E012=MOD-C010`) or drops it (`MOD-E011=`), and
- * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning). Run:
+ * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning).
+ * "House Rule effects" counts uses: a timed rule firing, a Graft hedge or a
+ * Perennial sapling growing. A standing rule (Diplomatic Immunity) has none,
+ * so read its feed lines instead. Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 
@@ -214,7 +217,7 @@ it('runs the House Rule balance harness', () => {
   const summary: string[] = [];
   for (const row of rows(tower)) {
     if (only && !only.includes(row.name)) continue;
-    const tally = { win: 0, loss: 0, draw: 0, capped: 0, uses: 0, napkins: 0, ms: 0 };
+    const tally = { win: 0, loss: 0, draw: 0, capped: 0, uses: 0, lines: 0, napkins: 0, ms: 0 };
     for (let i = 0; i < games; i++) {
       const g = seed0 + i;
       const setup = setupFor(tower, row, g);
@@ -225,13 +228,14 @@ it('runs the House Rule balance harness', () => {
       tally[r.result as 'win' | 'loss' | 'draw']++;
       if (r.plies >= cap) tally.capped++;
       tally.uses += Object.values(r.house).reduce((n, h) => n + h.uses, 0);
+      tally.lines += Object.values(r.house).reduce((n, h) => n + h.lines, 0);
       tally.napkins += r.napkins;
       tally.ms += ms;
       appendFileSync(out, `${JSON.stringify({ tower, row: row.name, game: g, ...r, ms })}\n`);
     }
     const n = tally.win + tally.loss + tally.draw;
     const pct = (k: number) => `${Math.round((100 * k) / Math.max(1, n))}%`;
-    const line = `T${tower} ${row.name}: ${n} games, win ${pct(tally.win)}, loss ${pct(tally.loss)}, draw ${pct(tally.draw)}, capped ${tally.capped}, House Rule effects ${(tally.uses / Math.max(1, n)).toFixed(2)}/game, Napkins ${(tally.napkins / Math.max(1, n)).toFixed(2)}/game, ${(tally.ms / Math.max(1, n) / 1000).toFixed(1)} s/game`;
+    const line = `T${tower} ${row.name}: ${n} games, win ${pct(tally.win)}, loss ${pct(tally.loss)}, draw ${pct(tally.draw)}, capped ${tally.capped}, House Rule effects ${(tally.uses / Math.max(1, n)).toFixed(2)}/game (feed lines ${(tally.lines / Math.max(1, n)).toFixed(2)}), Napkins ${(tally.napkins / Math.max(1, n)).toFixed(2)}/game, ${(tally.ms / Math.max(1, n) / 1000).toFixed(1)} s/game`;
     summary.push(line);
     console.log(line);
     appendFileSync(`${out}.summary.txt`, `${line}\n`);
