@@ -192,8 +192,16 @@ export interface RunRecord {
    * the old floor counts so they rebuild as played. Tower 1's teaching map ignores it.
    */
   mapRules?: typeof LONG_MAP_RULES;
+  /**
+   * 1: named opponents bring their fixed Quirk (StoryNpc.quirk, modifier-upgrades.md section 4).
+   * Unset on older records, whose opponents play base cards so they rebuild as played.
+   */
+  npcQuirks?: typeof NPC_QUIRK_RULES;
   actions: RunAction[];
 }
+
+/** RunRecord.npcQuirks for runs whose named opponents bring their fixed Quirk. */
+export const NPC_QUIRK_RULES = 1;
 
 /** RunRecord.offerRules for runs whose offers avoid repeats. */
 export const FRESH_OFFER_RULES = 2;

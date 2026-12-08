@@ -45,6 +45,8 @@ export interface PickerProps<V extends string = string> {
   /** Extra class on the label text. */
   labelClassName?: string;
   title?: string;
+  /** What the closed button shows for the chosen option. Default: its label. */
+  valueText?: (option: PickerOption<V>) => string;
 }
 
 const PHONE_QUERY = '(max-width: 600px), (pointer: coarse) and (max-width: 900px)';
@@ -56,7 +58,7 @@ function isPhone(): boolean {
 const join = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
 export function Picker<V extends string = string>({
-  value, options, onChange, label, hideLabel, placeholder = 'Choose…', disabled, className, buttonClassName, labelClassName, title,
+  value, options, onChange, label, hideLabel, placeholder = 'Choose…', disabled, className, buttonClassName, labelClassName, title, valueText,
 }: PickerProps<V>) {
   const id = useId();
   const labelId = `${id}-label`;
@@ -270,7 +272,7 @@ export function Picker<V extends string = string>({
         onKeyDown={onButtonKey}
       >
         {selected?.icon && <span className="park-picker-icon" aria-hidden="true">{selected.icon}</span>}
-        <span className={join('park-picker-value', !selected && 'is-placeholder')}>{selected ? selected.label : placeholder}</span>
+        <span className={join('park-picker-value', !selected && 'is-placeholder')}>{selected ? (valueText ? valueText(selected) : selected.label) : placeholder}</span>
         <span className="park-picker-caret" aria-hidden="true" />
       </button>
       {list && typeof document !== 'undefined' ? createPortal(list, document.body) : null}

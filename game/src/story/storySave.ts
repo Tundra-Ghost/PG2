@@ -8,6 +8,7 @@ import {
   runCountsAsFinished,
   SHOP_RUN_VERSION,
   LONG_MAP_RULES,
+  NPC_QUIRK_RULES,
   cleanTree,
   treeBlocker,
   treeBonuses,
@@ -133,6 +134,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     offerRules: OFFER_RULES,
     // The longer maps (docs/design/story-longer-towers-and-upgrades.md).
     mapRules: LONG_MAP_RULES,
+    // Named opponents bring their fixed Quirk (modifier-upgrades.md section 4).
+    npcQuirks: NPC_QUIRK_RULES,
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.

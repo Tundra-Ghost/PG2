@@ -15,7 +15,7 @@ import { startReplayState } from '../src/replay/replay';
 import { modifierRegistry } from '../src/modifiers/registry';
 import { botPayoffMove, storyBotMove } from '../src/story/botMove';
 import { matchWinner } from '../src/replay/record';
-import { newSession, recordContext, type RunRecord, type RunSession } from '../src/story/session';
+import { newSession, NPC_QUIRK_RULES, recordContext, type RunRecord, type RunSession } from '../src/story/session';
 import { storyMatchSetup, storyStreakRules, type StoryMatchSetup } from '../src/story/verify';
 import { mapRules, type MapNode } from '../src/story/map';
 import { BOSS_HOUSE_RULES, ELITE_HOUSE_RULES, GATEKEEPER_HOUSE_RULES } from '../src/story/houseRules';
@@ -57,7 +57,9 @@ const MAGNUS_DEPTH = Number(process.env.HOUSE_MAGNUS_DEPTH ?? 4);
 
 interface Row {
   name: string;
-  kind: 'elite' | 'gate' | 'boss';
+  kind: 'elite' | 'gate' | 'boss' | 'npc';
+  /** npc rows: the named opponent, its node type, and whether it brings its fixed Quirk (RunRecord.npcQuirks). */
+  npc?: { id: string; type: 'match' | 'tough'; quirk: boolean };
   /** The rule this row is about, or null for the row without House Rules. */
   rule: string | null;
   /** False for the boss row without the typical shop (no Match Napkin): guard rail 3. */
@@ -71,6 +73,12 @@ function rows(tower: TowerId): Row[] {
     out.push({ name: 'gate-none', kind: 'gate', rule: null });
     out.push({ name: `gate-${GATEKEEPER_HOUSE_RULES[GATEKEEPERS[tower]].replace('house:', '')}`, kind: 'gate', rule: GATEKEEPER_HOUSE_RULES[GATEKEEPERS[tower]] });
   }
+  // Named opponents with a fixed Quirk (modifier-upgrades.md section 4), each with and without it, no House Rule.
+  for (const [id, type] of NPC_QUIRK_ROWS[tower] ?? []) {
+    const short = id.replace('npc:', '');
+    out.push({ name: `npc-${short}-base`, kind: 'npc', rule: null, npc: { id, type, quirk: false } });
+    out.push({ name: `npc-${short}-quirk`, kind: 'npc', rule: null, npc: { id, type, quirk: true } });
+  }
   out.push({ name: 'boss-none', kind: 'boss', rule: null });
   out.push({ name: 'boss-house', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+') });
   out.push({ name: 'boss-house-noshop', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+'), shop: false });
@@ -79,18 +87,25 @@ function rows(tower: TowerId): Row[] {
 
 const implemented = modifierRegistry.getAll().map(def => def.id);
 
+/** The named opponents that carry a fixed Quirk, by Tower, with their node type (only Sid since 8 Dec). */
+const NPC_QUIRK_ROWS: Partial<Record<TowerId, [string, 'match' | 'tough'][]>> = {
+  5: [['npc:sid', 'tough']],
+};
+
 /** The match a row plays for game `g`: built through the real run setup (storyMatchSetup). */
 function setupFor(tower: TowerId, row: Row, g: number): StoryMatchSetup | null {
   const seed = 5000 + g;
   const record: RunRecord = {
     version: 3, id: `house-${tower}-${g}`, tower, seed, teachingMap: false, bonuses: {}, implemented,
     boonPool: [], napkinPool: [], housePool: row.rule ? Object.values(H) : [], actions: [],
+    ...(row.npc?.quirk ? { npcQuirks: NPC_QUIRK_RULES } : {}),
   };
   const session = newSession(record, recordContext(record));
   const colour = (g & 1 ? 'black' : 'white') as 'white' | 'black';
   let node: MapNode;
   if (row.kind === 'boss') node = session.map.floors[session.map.floors.length - 1][0];
   else if (row.kind === 'gate') node = { id: `f${GATE_FLOOR}n0`, floor: GATE_FLOOR, type: 'tough', next: [], content: GATEKEEPERS[tower], ...(tower > 1 ? { color: colour } : {}) };
+  else if (row.kind === 'npc') node = { id: `f6n${g % 3}`, floor: 6, type: row.npc!.type, next: [], content: row.npc!.id, ...(tower > 1 ? { color: colour } : {}) };
   else {
     // Floor and colour vary apart (colour on g, floor on g / 2), so their effects can be told apart.
     const floor = mapRules(tower).toughFloors[0] + ((g >> 1) % 2);

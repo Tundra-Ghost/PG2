@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Balance (2026-12-08)**
+- Imposter Syndrome cost -1 to -2 (curse rating stays 1). The 1v1 balance run with curses spending their points read 36% at -1 and 42% at -2. Tailor's Choice was tested at 7 rounds (58%, was 59%) and stays at 8. Numbers: `docs/balance-report.md`, "Imposter Syndrome cost and Tailor's Choice length".
+
 **2v1 bot pick weight (2026-12-07)**
 - 2v1 only, owner decision. Retaliatory Swipe is not held: the bot may still draft it, at a quarter of the usual pick weight. Friends' drafts are unchanged. No cost change. Data: `TWO_VS_ONE_BOT_PICK_WEIGHTS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "Rechecks with the new bots".
 
@@ -640,13 +643,14 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
 
 ### MOD-B014 · Imposter Syndrome
-*Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Every new job* · **Tier B** · Cost -2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 After your Queen captures, she doubts herself. Her next move can only be one square, like a King.
 
 *She took the rook. She is not sure she deserved to take the rook. She will take one small step now.*
 
 - Changed from design: the doubt shows as a … badge on the Queen, not a cloud (the cloud mark is Smoke's).
+- Changed from design (balance, 8 Dec): cost -2, was -1. At -1 the drafter won 36% in the 1v1 balance run (out of band); at -2, 42%. This is a known break from the curse pricing table (a one-square Queen step costs fewer than 4 moves): the price comes from harness data, as the Distracted Piece note allows. The curse rating stays 1: Story runs replay with today's curse ratings, so changing it would change runs in progress.
 - Synergy: Main Character Syndrome. She must move, but only a little. Character development.
 - Ruling: the doubt lasts until her next move, however long she waits. If she captures with that one-square move, she doubts again.
 - Ruling: it is a move rule (see Move rules above): it does not apply in check, and never takes away your last move. Abilities that keep her in place (Quiet Quitting, GET OVER HERE!) do not count as her move.
@@ -1663,7 +1667,7 @@ Values the game uses today. "Built" cards match the build.
 | B011 | Case Of The Mondays | B | B | -1 | 1 | Owner | Built |
 | B012 | Bless You | B | B | -1 | 1 | Owner | Built |
 | B013 | Death And Taxes | B | S | -3 | 3 | Owner | Built |
-| B014 | Imposter Syndrome | B | B | -1 | 1 | Owner | Built |
+| B014 | Imposter Syndrome | B | B | -2 | 1 | Owner | Built |
 | B015 | Commitment Issues | B | B | -1 | 1 | Owner | Built |
 | B016 | Lunch Break | B | A | -2 | 2 | Owner | Built |
 | B017 | MINE! | B | A | -2 | 2 | Owner | Built |

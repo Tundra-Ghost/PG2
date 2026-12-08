@@ -108,10 +108,14 @@ import {
   houseRuleDef,
   boonDef,
   scoutNoteShows,
+  getQuirk,
+  quirkCard,
 } from '@pigeon-chess/game-core';
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
 import { applyRunAction, buyLocalTree, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
 import RedemptionTree from './RedemptionTree';
+import { Picker } from '../ParkUI/Picker';
+import type { QuirkMenu } from '../../quirkBadge';
 import { onStoryPaid } from '../../progression';
 import { buyStoryTree, fetchStoryTree, startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
@@ -192,6 +196,10 @@ interface StoryScreenProps {
   onCameoSeen?: () => void;
   /** The name of the Quirk a card brings into Story matches (picked and unlocked), or null. Shown as a badge in the loadout. */
   quirkOf?: (cardId: string) => string | null;
+  /** The Quirks a card can switch between from the loadout badge, or null below Mastery 4. */
+  quirkMenu?: (cardId: string) => QuirkMenu | null;
+  /** Switches a card's Quirk (null: the base card). Saved like a Scrapbook pick. */
+  onPickQuirk?: (cardId: string, quirkId: string | null) => void;
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -251,6 +259,41 @@ export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4 | 5)[] {
     open.push(t);
   }
   return open;
+}
+
+/** No Quirk picked yet: the Picker shows its placeholder. */
+const NO_QUIRK = '__none';
+
+/**
+ * A card's Quirk badge in the Story loadout (modifier-upgrades.md 6.1): tap it
+ * to switch Quirks before the match. The same choices as the Scrapbook, as a
+ * bottom sheet on phones. Shows nothing below Mastery 4. With no Quirk picked it
+ * is a quiet outline, "Pick a Quirk", so it never competes with the card name.
+ */
+export function QuirkBadge({ cardId, menu, onPick }: { cardId: string; menu: QuirkMenu | null; onPick?: (cardId: string, quirkId: string | null) => void }) {
+  if (!menu || !onPick) return null;
+  const name = cardName(cardId);
+  return (
+    <Picker
+      className={styles.quirkPicker}
+      buttonClassName={menu.active ? styles.quirkBadge : styles.quirkBadgeEmpty}
+      hideLabel
+      label={`${name}: Quirk`}
+      placeholder="Pick a Quirk"
+      valueText={option => `Quirk: ${option.label}`}
+      value={menu.active ?? NO_QUIRK}
+      onChange={value => onPick(cardId, value === '' ? null : value)}
+      options={[
+        ...menu.options.map(q => ({
+          value: q.id,
+          label: q.name,
+          description: q.text,
+          ...(q.ready ? {} : { disabled: true, disabledReason: 'Coming later.' }),
+        })),
+        { value: '', label: 'No Quirk', description: 'Play the base card.' },
+      ]}
+    />
+  );
 }
 
 function CardLine({ id, extra, strong, quirk }: { id: string; extra?: string; strong?: boolean; quirk?: string | null }) {
@@ -366,7 +409,7 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
 const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
 const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
 
-export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf }: StoryScreenProps) {
+export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf, quirkMenu, onPickQuirk }: StoryScreenProps) {
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
@@ -865,6 +908,16 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 ? `${npc.short ?? npc.name} ${npc.plural ? 'bring' : 'brings'}: a copy of your owner cards (${visibleCards.map(cardName).join(', ') || 'none yet'}).`
                 : opponentCardsLine(npc.short ?? npc.name, npc.plural === true, visibleCards, cardName)}{' '}{npc.gimmick}
             </p>
+            {(setup.opponentRelics ?? []).map(id => {
+              // A named opponent's fixed Quirk (modifier-upgrades.md section 4): shown before the match, like their cards.
+              const quirk = getQuirk(id);
+              const card = quirkCard(id);
+              return quirk ? (
+                <p key={id} className={styles.meta}>
+                  <span className={styles.quirkTag}>Quirk</span> <strong>{quirk.name}</strong> on {card ? cardName(card) : 'a card'}: {quirk.text}
+                </p>
+              ) : null;
+            })}
             {setup.houseRules.length > 0 && (
               <div className={styles.houseRules} aria-label="Enemy House Rules">
                 <h3 className={styles.h3}>House Rules</h3>
@@ -917,8 +970,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                       disabled={option.locked || (!on && Boolean(option.blocker))}
                       onClick={() => setPicks(on ? picks.filter(p => p !== option.id) : [...picks, option.id])}
                     >
-                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : on ? 'Bringing' : (option.blocker ?? undefined)} quirk={quirkOf?.(option.id)} />
+                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : on ? 'Bringing' : (option.blocker ?? undefined)} />
                     </button>
+                    <QuirkBadge cardId={option.id} menu={quirkMenu?.(option.id) ?? null} onPick={onPickQuirk} />
                     <CardDetails id={option.id} />
                   </li>
                 );

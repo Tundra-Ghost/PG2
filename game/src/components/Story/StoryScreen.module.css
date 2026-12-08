@@ -422,3 +422,76 @@
   vertical-align: -6px;
   color: var(--ui-parchment);
 }
+
+/* The tappable Quirk badge under a loadout card (modifier-upgrades.md 6.1). The button keeps a 44px
+   tap area; the pill is drawn inside it with a transparent border. */
+.quirkPicker {
+  display: inline-grid;
+}
+
+.quirkPicker .quirkBadge,
+.quirkPicker .quirkBadgeEmpty {
+  width: auto;
+  min-height: 44px;
+  padding: 0.16rem 0.65rem;
+  border: 8px solid transparent;
+  border-left-width: 0;
+  border-right-width: 0;
+  background-clip: padding-box;
+  box-shadow: none;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  gap: 0.3rem;
+}
+
+.quirkPicker .quirkBadge {
+  color: var(--ui-surface);
+  background-color: var(--ui-gold);
+  background-image: none;
+}
+
+/* No Quirk picked: an outline only, quieter than the card name. */
+.quirkPicker .quirkBadgeEmpty {
+  color: var(--ui-gold);
+  background: none;
+  /* Inset on the padding box, so the line follows the pill inside the 44px tap area. */
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-rgb) / 0.6);
+}
+
+.quirkPicker .quirkBadge:hover:not(:disabled),
+.quirkPicker .quirkBadgeEmpty:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+.quirkPicker .quirkBadgeEmpty :global(.park-picker-value.is-placeholder) {
+  color: var(--ui-gold);
+  font-weight: 600;
+}
+
+/* The opponent's Quirk line on the loadout screen: a small outlined tag, then the Quirk. */
+.quirkTag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-parchment);
+  border: 1px solid rgb(var(--gold-rgb) / 0.6);
+  border-radius: 999px;
+}
+
+/* Keep the Park focus ring: the pill rules above would otherwise remove its dark halo. */
+.quirkPicker .quirkBadge:focus-visible,
+.quirkPicker .quirkBadgeEmpty:focus-visible {
+  box-shadow: 0 0 0 6px #1b2433;
+}
+
+/* The caret follows the text, so it shows on the filled pill too. */
+.quirkPicker .quirkBadge :global(.park-picker-caret),
+.quirkPicker .quirkBadgeEmpty :global(.park-picker-caret) {
+  border-top-color: currentColor;
+}
