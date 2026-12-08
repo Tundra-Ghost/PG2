@@ -194,10 +194,12 @@ export interface RunRecord {
    */
   mapRules?: typeof LONG_MAP_RULES;
   /**
-   * 1: named opponents bring their fixed Quirk (StoryNpc.quirk, modifier-upgrades.md section 4).
-   * Unset on older records, whose opponents play base cards so they rebuild as played.
+   * Named opponents bring their fixed Quirk (StoryNpc.quirk, modifier-upgrades.md section 4):
+   * 1 Sid only; 2 also Mortimer Mole (Big Board) and Geraldine (Lone Bird). A Quirk plays on runs
+   * at its StoryNpc.quirkRules or later. Unset on older records, whose opponents play base cards
+   * so they rebuild as played.
    */
-  npcQuirks?: typeof NPC_QUIRK_RULES;
+  npcQuirks?: NpcQuirkRules;
   /**
    * 1: named opponents bring the 8 Dec 2026 loadouts, which fit 8 points at that day's costs.
    * Unset on older records, whose opponents keep their old loadouts (StoryNpc.before) for the whole run.
@@ -206,8 +208,16 @@ export interface RunRecord {
   actions: RunAction[];
 }
 
-/** RunRecord.npcQuirks for runs whose named opponents bring their fixed Quirk. */
-export const NPC_QUIRK_RULES = 1;
+/** RunRecord.npcQuirks values (see there). */
+export type NpcQuirkRules = 1 | 2;
+
+/** RunRecord.npcQuirks for new runs: today's named-opponent Quirks. */
+export const NPC_QUIRK_RULES: NpcQuirkRules = 2;
+
+/** True for an npcQuirks value this build knows. */
+export function isNpcQuirkRules(value: unknown): value is NpcQuirkRules {
+  return value === 1 || value === 2;
+}
 
 /** RunRecord.npcLoadouts for runs whose named opponents bring the 8 Dec 2026 loadouts. */
 export const NPC_LOADOUT_RULES = 1;
