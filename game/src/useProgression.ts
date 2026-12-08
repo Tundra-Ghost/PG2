@@ -21,6 +21,7 @@ import {
 import { onItemsFound, onStoryDrop, readProgression, storyClearItems, writeProgression } from './progression';
 import { fetchProgression, mergeProgressionSave, type Account } from './online/account';
 import type { SyncState } from './online/useAccount';
+import { serverNowMs } from './online/weeklyCard';
 
 /**
  * Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games.
@@ -189,7 +190,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
         if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
         else find(coachRewards);
       }
-      const result = applyMasteryGame(saveRef.current.mastery, facts);
+      // The server's clock, as far as we know it, so the Modifier of the Week bonus goes to the card the banner shows.
+      const result = applyMasteryGame(saveRef.current.mastery, facts, new Date(serverNowMs()).toISOString());
       if (result.save === saveRef.current.mastery) return null;
       // Shown at once. For an account the server counts the game too (sent with
       // achievements), and its copy replaces this one on the next refresh.
