@@ -154,7 +154,9 @@ export function resultLine(record: MatchRecord, end: GameState): string {
           : record.status === 'abandoned'
             ? 'when the game was left'
             : '';
-  return `${name(winner)} won ${how}`.trim();
+  const line = `${name(winner)} won ${how}`.trim();
+  // Abandoned games end at the last move anyone made (BUGS.md).
+  return record.status === 'abandoned' ? `Abandoned: ${line}` : line;
 }
 
 /** Autoplay speeds and the time each step stays on screen. */

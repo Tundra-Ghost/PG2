@@ -87,7 +87,41 @@ describe('online replays (#274)', () => {
     expectSameEnd(record, fromWire(rooms.snapshot(id)!.state));
   });
 
-  it('keeps no replay for an expired game, which nobody could open', () => {
+  it('keeps an abandoned game as a replay up to its last move, and both players can still get it', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const replays = new MemoryReplays();
+    const rooms = new RoomManager(new MemoryStore(), () => Date.now());
+    rooms.replays = replays;
+    const created = rooms.create(undefined, { casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    const joined = rooms.join(created.roomId);
+    if (!joined.ok) throw new Error(joined.reason);
+    const id = created.roomId;
+    const white = created.token;
+    const black = joined.token;
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    rooms.move(id, 'black', { from: 'e7', to: 'e5' });
+    vi.setSystemTime(ROOM_EXPIRY_MS + 1);
+    rooms.expireOld();
+    // The room stays, finished, so each player's game list hands them the replay.
+    const [mine] = rooms.summaries([{ roomId: id, token: black }]);
+    expect(mine.status).toBe('abandoned');
+    const record = rooms.replay(mine.replayId)!;
+    expect(record.status).toBe('abandoned');
+    expect(record.winner).toBe('black');
+    expect(record.actions.filter(a => a.t === 'move')).toHaveLength(2);
+    expect(rooms.summaries([{ roomId: id, token: white }])[0].replayId).toBe(mine.replayId);
+    // No moves after it was abandoned.
+    expect(rooms.move(id, 'white', { from: 'g1', to: 'f3' }).ok).toBe(false);
+    // One more expiry period later the room goes, and the replay stays.
+    vi.setSystemTime(2 * ROOM_EXPIRY_MS + 2);
+    rooms.expireOld();
+    expect(rooms.summaries([{ roomId: id, token: black }])).toEqual([]);
+    expect(rooms.replay(mine.replayId)).not.toBeNull();
+  });
+
+  it('keeps no replay for an expired room where no move was made by both sides', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const replays = new MemoryReplays();
@@ -95,7 +129,6 @@ describe('online replays (#274)', () => {
     rooms.replays = replays;
     const { id } = room({}, rooms);
     rooms.move(id, 'white', { from: 'e2', to: 'e4' });
-    rooms.move(id, 'black', { from: 'e7', to: 'e5' });
     const save = vi.spyOn(replays, 'save');
     vi.setSystemTime(ROOM_EXPIRY_MS + 1);
     rooms.expireOld();
