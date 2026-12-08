@@ -388,14 +388,14 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-C010 | Leap Of Faith | 3 | 0 | owned | ability | [leap-of-faith.ts](../../packages/game-core/src/modifiers/definitions/leap-of-faith.ts) | [C010](../modifier-bible.md#mod-c010--leap-of-faith) |
 | MOD-C011 | GET OVER HERE! | 4 | 0 | owned | ability | [get-over-here.ts](../../packages/game-core/src/modifiers/definitions/get-over-here.ts) | [C011](../modifier-bible.md#mod-c011--get-over-here) |
 | MOD-C012 | Freaky Friday | 3 | 0 | owned | validate, postMove, ability | [freaky-friday.ts](../../packages/game-core/src/modifiers/definitions/freaky-friday.ts) | [C012](../modifier-bible.md#mod-c012--freaky-friday) |
-| MOD-C013 | Wonderbread | 2 | 0 | owned | validate, postMove, turnEnd, ability | [hold-my-bread.ts](../../packages/game-core/src/modifiers/definitions/hold-my-bread.ts) | [C013](../modifier-bible.md#mod-c013--wonderbread) |
+| MOD-C013 | Wonderbread | 3 | 0 | owned | validate, postMove, turnEnd, ability | [hold-my-bread.ts](../../packages/game-core/src/modifiers/definitions/hold-my-bread.ts) | [C013](../modifier-bible.md#mod-c013--wonderbread) |
 | MOD-C014 | Run, Forrest, Run | 2 | 0 | owned | ability | [run-forrest-run.ts](../../packages/game-core/src/modifiers/definitions/run-forrest-run.ts) | [C014](../modifier-bible.md#mod-c014--run-forrest-run) |
 | MOD-C015 | Ctrl+Z | 4 | 0 | owned | turnReady, redact | [ctrl-z.ts](../../packages/game-core/src/modifiers/definitions/ctrl-z.ts) | [C015](../modifier-bible.md#mod-c015--ctrlz) |
 | MOD-C016 | Bullet Time | 4 | 0 | owned | postMove, ability | [bullet-time.ts](../../packages/game-core/src/modifiers/definitions/bullet-time.ts) | [C016](../modifier-bible.md#mod-c016--bullet-time) |
 | MOD-C017 | Get Off My Lawn | 3 | 0 | owned | ability | [get-off-my-lawn.ts](../../packages/game-core/src/modifiers/definitions/get-off-my-lawn.ts) | [C017](../modifier-bible.md#mod-c017--get-off-my-lawn) |
 | MOD-C018 | Dirt Hut | 3 | 0 | owned | turnStart, ability | [dirt-hut.ts](../../packages/game-core/src/modifiers/definitions/dirt-hut.ts) | [C018](../modifier-bible.md#mod-c018--dirt-hut) |
 | MOD-C019 | Everyone Has A Price | 5 | 0 | owned | ability | [everyone-has-a-price.ts](../../packages/game-core/src/modifiers/definitions/everyone-has-a-price.ts) | [C019](../modifier-bible.md#mod-c019--everyone-has-a-price) |
-| MOD-C020 | Gotta Go Fast | 2 | 0 | owned | ability | [gotta-go-fast.ts](../../packages/game-core/src/modifiers/definitions/gotta-go-fast.ts) | [C020](../modifier-bible.md#mod-c020--gotta-go-fast) |
+| MOD-C020 | Gotta Go Fast | 4 | 0 | owned | ability | [gotta-go-fast.ts](../../packages/game-core/src/modifiers/definitions/gotta-go-fast.ts) | [C020](../modifier-bible.md#mod-c020--gotta-go-fast) |
 
 ### Category D: Fog of War
 
@@ -426,24 +426,24 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 
 | Id | Name | Cost | Curse | Scope | Hooks | Code | Bible |
 |---|---|---|---|---|---|---|---|
-| MOD-E001 | Hatoful Gambit | 5 | 0 | owned | activate, postMove | [hatoful-gambit.ts](../../packages/game-core/src/modifiers/definitions/hatoful-gambit.ts) | [E001](../modifier-bible.md#mod-e001--hatoful-gambit) |
+| MOD-E001 | Hatoful Gambit | 4 | 0 | owned | activate, postMove | [hatoful-gambit.ts](../../packages/game-core/src/modifiers/definitions/hatoful-gambit.ts) | [E001](../modifier-bible.md#mod-e001--hatoful-gambit) |
 | MOD-E002 | The Small Council | 3 | 0 | owned | activate | [small-council.ts](../../packages/game-core/src/modifiers/definitions/small-council.ts) | [E002](../modifier-bible.md#mod-e002--the-small-council) |
 | MOD-E003 | Yeah, There Are Three Of Them | 3 | 0 | owned | activate | [three-kings.ts](../../packages/game-core/src/modifiers/definitions/three-kings.ts) | [E003](../modifier-bible.md#mod-e003--yeah-there-are-three-of-them) |
 | MOD-E004 | Equivalent Exchange | 5 | 0 | owned | activate | [chancellor.ts](../../packages/game-core/src/modifiers/definitions/chancellor.ts) | [E004](../modifier-bible.md#mod-e004--equivalent-exchange) |
 | MOD-E005 | Twin Telepathy | 2 | 0 | shared | postMove | [twin-telepathy.ts](../../packages/game-core/src/modifiers/definitions/twin-telepathy.ts) | [E005](../modifier-bible.md#mod-e005--twin-telepathy) |
-| MOD-E006 | BOY. | 4 | 0 | owned | activate, capture, promotion | [berserker.ts](../../packages/game-core/src/modifiers/definitions/berserker.ts) | [E006](../modifier-bible.md#mod-e006--boy) |
+| MOD-E006 | BOY. | 5 | 0 | owned | activate, capture, promotion | [berserker.ts](../../packages/game-core/src/modifiers/definitions/berserker.ts) | [E006](../modifier-bible.md#mod-e006--boy) |
 | MOD-E007 | Reject Queen, Embrace Knight | 2 | 1 | owned | validate, capture, promotion | [reject-queen.ts](../../packages/game-core/src/modifiers/definitions/reject-queen.ts) | [E007](../modifier-bible.md#mod-e007--reject-queen-embrace-knight) |
 | MOD-E008 | Moneyball | 6 | 0 | owned | validate, capture, ability | [moneyball.ts](../../packages/game-core/src/modifiers/definitions/moneyball.ts) | [E008](../modifier-bible.md#mod-e008--moneyball) |
 | MOD-E009 | Slay Queen | 6 | 0 | owned | activate | [slay-queen.ts](../../packages/game-core/src/modifiers/definitions/slay-queen.ts) | [E009](../modifier-bible.md#mod-e009--slay-queen) |
 | MOD-E010 | Holy Knight | 5 | 0 | owned | activate | [holy-knight.ts](../../packages/game-core/src/modifiers/definitions/holy-knight.ts) | [E010](../modifier-bible.md#mod-e010--holy-knight) |
 | MOD-E011 | Lawrence Of Arabia | 1 | 0 | owned | activate | [lawrence-of-arabia.ts](../../packages/game-core/src/modifiers/definitions/lawrence-of-arabia.ts) | [E011](../modifier-bible.md#mod-e011--lawrence-of-arabia) |
 | MOD-E012 | Hopscotch | 2 | 0 | owned | activate | [hopscotch.ts](../../packages/game-core/src/modifiers/definitions/hopscotch.ts) | [E012](../modifier-bible.md#mod-e012--hopscotch) |
-| MOD-E013 | Overseas Hire | 3 | 0 | owned | activate | [overseas-hire.ts](../../packages/game-core/src/modifiers/definitions/overseas-hire.ts) | [E013](../modifier-bible.md#mod-e013--overseas-hire) |
+| MOD-E013 | Overseas Hire | 1 | 0 | owned | activate | [overseas-hire.ts](../../packages/game-core/src/modifiers/definitions/overseas-hire.ts) | [E013](../modifier-bible.md#mod-e013--overseas-hire) |
 | MOD-E014 | Crab Rave | 3 | 0 | owned | none (helpers read by engine or UI) | [crab-rave.ts](../../packages/game-core/src/modifiers/definitions/crab-rave.ts) | [E014](../modifier-bible.md#mod-e014--crab-rave) |
 | MOD-E015 | Stonks | 3 | 0 | owned | activate | [stonks.ts](../../packages/game-core/src/modifiers/definitions/stonks.ts) | [E015](../modifier-bible.md#mod-e015--stonks) |
 | MOD-E016 | Hatchery | 4 | 0 | owned | activate, postMove | [hatchery.ts](../../packages/game-core/src/modifiers/definitions/hatchery.ts) | [E016](../modifier-bible.md#mod-e016--hatchery) |
 | MOD-E017 | The Bodyguard | 3 | 0 | owned | activate, validate, postMove, ability | [the-bodyguard.ts](../../packages/game-core/src/modifiers/definitions/the-bodyguard.ts) | [E017](../modifier-bible.md#mod-e017--the-bodyguard) |
-| MOD-E018 | Zerg Rush | 3 | 0 | owned | none (helpers read by engine or UI) | [zerg-rush.ts](../../packages/game-core/src/modifiers/definitions/zerg-rush.ts) | [E018](../modifier-bible.md#mod-e018--zerg-rush) |
+| MOD-E018 | Zerg Rush | 4 | 0 | owned | none (helpers read by engine or UI) | [zerg-rush.ts](../../packages/game-core/src/modifiers/definitions/zerg-rush.ts) | [E018](../modifier-bible.md#mod-e018--zerg-rush) |
 | MOD-E019 | Knight Rider | 4 | 0 | owned | activate | [knight-rider.ts](../../packages/game-core/src/modifiers/definitions/knight-rider.ts) | [E019](../modifier-bible.md#mod-e019--knight-rider) |
 | MOD-E020 | Elephant In The Room | -3 | 1 | owned | activate | [elephant-in-the-room.ts](../../packages/game-core/src/modifiers/definitions/elephant-in-the-room.ts) | [E020](../modifier-bible.md#mod-e020--elephant-in-the-room) |
 

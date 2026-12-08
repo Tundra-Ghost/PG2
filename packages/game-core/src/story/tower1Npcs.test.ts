@@ -23,7 +23,7 @@ describe('Tower 1 NPCs', () => {
 
   it('matches the spec points', () => {
     const points = (id: string) => storyNpc(id)!.cards.filter(c => !isBossCard(c)).reduce((sum, c) => sum + card(c).cost, 0);
-    const spec = { 'npc:toby': 1, 'npc:twins': 2, 'npc:bartholomew': 1, 'npc:daisy': 3, 'npc:oliver': 3, 'npc:coach-plover': 6, 'npc:street-pigeon': 6 };
+    const spec = { 'npc:toby': 1, 'npc:twins': 2, 'npc:bartholomew': 2, 'npc:daisy': 3, 'npc:oliver': 3, 'npc:coach-plover': 7, 'npc:street-pigeon': 6 };
     for (const [id, pts] of Object.entries(spec)) expect(points(id), id).toBe(pts);
   });
 

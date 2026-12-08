@@ -187,6 +187,16 @@ describe('server-checked Story runs', () => {
     expect(old.npcLoadouts).toBeUndefined();
   }, 120_000);
 
+  it('a client that knows the Phase 2 loadouts gets them (npcLoadouts 2); an unknown version is not granted', async () => {
+    const token = await signUp('loadouttwoviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 2 } })).body.record as RunRecord;
+    expect(asked.npcLoadouts).toBe(2);
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    const unknown = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 3 } })).body.record as RunRecord;
+    expect(unknown.npcLoadouts).toBeUndefined();
+  }, 120_000);
+
   it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {
     expect(MAX_RUN_ACTIONS).toBe(RUN_LIMITS.actions);
     expect(MAX_RUN_ACTIONS).toBeGreaterThanOrEqual(380);

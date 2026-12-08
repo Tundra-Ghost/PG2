@@ -64,11 +64,13 @@ export interface RunState {
   /** Runs on the longer map (RunRecord.mapRules 2): more floors. Unset on older runs and on Tower 1's teaching map. */
   longMap?: true;
   /**
-   * Runs started with the 8 Dec 2026 Story opponent loadouts (RunRecord.npcLoadouts 1):
-   * every fixed loadout fits 8 points at that day's costs. Unset on older runs, whose
-   * opponents keep the loadouts they had when the run started (StoryNpc.before).
+   * The Story opponent loadouts the run started with. true: loadouts 1
+   * (RunRecord.npcLoadouts 1, the 8 Dec 2026 loadouts, StoryNpc.loadoutV1). 2: loadouts 2
+   * (after the Phase 2 costs), every fixed loadout 8 points or less at today's costs.
+   * Unset on older runs, whose opponents keep the loadouts they had when the run started
+   * (StoryNpc.before). See npcForRun.
    */
-  npcLoadouts?: true;
+  npcLoadouts?: true | 2;
   /** Deeper Pockets (Redemption Tree): extra loadout draft budget. Unset: none. */
   bonusBudget?: number;
   /** Sweeping Up (Redemption Tree): Feathers off every curse removal. Unset: none. */

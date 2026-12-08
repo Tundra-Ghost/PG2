@@ -68,7 +68,7 @@ describe('Tower 2 NPCs', () => {
 
   it('matches the spec points and bots', () => {
     const points = (id: string) => tower2Npc(id)!.cards.reduce((sum, c) => sum + card(c).cost, 0);
-    const spec = { 'npc:penny-farthing': 2, 'npc:tick-and-tock': 2, 'npc:wendell-hindsight': 4, 'npc:the-carrier': 4, 'npc:madame-horologe': 5, 'npc:blitz-bertrand': 6, 'npc:reginald-beak': 8 };
+    const spec = { 'npc:penny-farthing': 4, 'npc:tick-and-tock': 2, 'npc:wendell-hindsight': 4, 'npc:the-carrier': 5, 'npc:madame-horologe': 7, 'npc:blitz-bertrand': 6, 'npc:reginald-beak': 8 };
     for (const [id, pts] of Object.entries(spec)) expect(points(id), id).toBe(pts);
     for (const npc of TOWER_2_NPCS) expect(npc.bot).toBe('pigeon');
     expect(tower2Npc(REGINALD_ID)!.slip).toBe(0);

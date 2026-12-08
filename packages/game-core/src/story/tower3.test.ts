@@ -123,7 +123,7 @@ describe('Tower 3 NPCs', () => {
   it('matches the spec points and bots', () => {
     const points = (id: string) => tower3Npc(id)!.cards.reduce((sum, c) => sum + card(c).cost, 0);
     const spec = {
-      'npc:rowan-thistle': 2, 'npc:allotment-committee': 2, 'npc:petunia-pottage': 2, 'npc:ferdinand-fungus': 4, 'npc:barry-the-beekeeper': 4,
+      'npc:rowan-thistle': 2, 'npc:allotment-committee': 2, 'npc:petunia-pottage': 2, 'npc:ferdinand-fungus': 4, 'npc:barry-the-beekeeper': 5,
       'npc:dr-lichen': 6, 'npc:mortimer-mole': 6, 'npc:mycelia-spore': 7, [HEDGE_PIGEON_ID]: 8,
     };
     for (const [id, pts] of Object.entries(spec)) expect(points(id), id).toBe(pts);
@@ -192,7 +192,7 @@ describe('Tower 3 events', () => {
     expect(a.error).toBeNull();
     expect(a.run.loadout).toHaveLength(1);
     expect(a.run.loadout[0]).not.toBe(MODIFIER_IDS.holdMyBread);
-    expect(card(a.run.loadout[0]).cost).toBe(3);
+    expect(card(a.run.loadout[0]).cost).toBe(4);
     expect(applyChoice(r, event('seed-swap'), 'swap', built, undefined, MODIFIER_IDS.holdMyBread)).toEqual(a);
     // A 4-point card has no 5-point card in this pool: it swaps for another 4.
     const four = applyChoice(run({ loadout: [MODIFIER_IDS.hatchery] }), event('seed-swap'), 'swap', built);
