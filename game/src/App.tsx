@@ -2563,6 +2563,8 @@ export default function App() {
           pigeon={myPigeon}
           linked={Boolean(account.account) || !account.ready}
           onPark={() => setListMenu(false)}
+          // The same dots as the Park menu: new unlocks, and the Coach's new-lesson dot.
+          newDots={coachHasNew ? new Set([...unlockNotices.dots, 'coach' as const]) : unlockNotices.dots}
         />
         )}
         {settingsOverlay}

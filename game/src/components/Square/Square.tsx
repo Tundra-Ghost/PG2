@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type TouchEvent } from 'react';
-import type { Piece as PieceType, Square as SquareType, TileEffectType } from '@pigeon-chess/game-core';
+import { squareLabel } from '../Board/keyboard';
+import type { Color, Piece as PieceType, Square as SquareType, TileEffectType } from '@pigeon-chess/game-core';
 import { HOUSE_RULE_INFO, MODIFIER_IDS, type HouseRuleId } from '@pigeon-chess/game-core';
 import type { SquareView } from '../Board/boardView';
 import styles from './Square.module.css';
@@ -28,6 +29,10 @@ interface SquareProps extends SquareView {
   readOnly?: boolean;
   /** Drag to move: a piece here can be picked up. */
   grab?: boolean;
+  /** Keyboard play: the board's one tab stop (Board/keyboard.ts). */
+  tabStop?: boolean;
+  /** The side this player plays, so a target on their own piece is not read as a capture. */
+  me?: Color;
 }
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -175,6 +180,9 @@ export default function Square({
   square,
   piece,
   isLegalTarget,
+  isSelected,
+  isInCheck,
+  masked,
   tileEffects,
   isFrozenZone,
   frozenPiece,
@@ -226,6 +234,8 @@ export default function Square({
   holdNeverTaps = false,
   readOnly = false,
   grab = false,
+  tabStop = false,
+  me,
 }: SquareProps) {
   const [ownTooltip, setShowTooltip] = useState(false);
   const showTooltip = tooltipOpen ?? ownTooltip;
@@ -384,8 +394,10 @@ export default function Square({
       data-piece={piece ? `${piece.color}-${piece.type}` : undefined}
       data-legal={isLegalTarget || undefined}
       role={readOnly ? undefined : 'button'}
-      aria-label={tooltipLines.length > 0 ? `${square}, ${tooltipLines.join(' ')}` : square}
-      tabIndex={-1}
+      // What is here as this player sees it, then the square's notes.
+      aria-label={`${squareLabel({ square, piece, masked, cup, isSelected, isLegalTarget, isInCheck }, me)}${tooltipLines.length ? `. ${tooltipLines.join(' ')}` : ''}`}
+      // One square is the board's tab stop; arrow keys move it (Board/keyboard.ts).
+      tabIndex={readOnly ? -1 : tabStop ? 0 : -1}
     >
       {tooltip}
     </div>
