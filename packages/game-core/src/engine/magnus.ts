@@ -23,6 +23,13 @@ import { botRandom } from './prng';
 /** Deepest search. The time budget usually stops it first (about 4 to 5 plies on a laptop). */
 export const DEFAULT_MAGNUS_DEPTH = 6;
 export const MAGNUS_TIME_BUDGET_MS = 2500;
+/**
+ * Story fights (the Tower 5 gatekeeper): positions per move instead of a time, so he is as strong
+ * on a slow phone as on a laptop. Measured 8 Dec 2026 at depth 4: median ~10,600, 99th percentile
+ * ~29,000; 25,000 is about what a fast laptop searched in 2.5 s. The time is only a safety net.
+ */
+export const MAGNUS_STORY_NODE_BUDGET = 25_000;
+export const MAGNUS_STORY_SAFETY_MS = 15_000;
 /** Capture plies searched past the depth, so trades are seen to the end. */
 const QUIET_PLIES = 4;
 const MATE = 100_000;
@@ -30,6 +37,8 @@ const MATE = 100_000;
 export interface MagnusBotOptions {
   depth?: number;
   timeBudgetMs?: number;
+  /** Most positions per move (Story: MAGNUS_STORY_NODE_BUDGET). Unset: only the time limit. */
+  nodeBudget?: number;
   random?: () => number;
 }
 
@@ -152,6 +161,7 @@ function magnusMove(state: GameState, color: Color, options: MagnusBotOptions): 
     checkExtension: true,
     deadline: now() + timeBudgetMs,
     now,
+    ...(options.nodeBudget !== undefined ? { maxNodes: options.nodeBudget } : {}),
   });
   magnusStats.depth = result.depth;
   magnusStats.nodes = result.nodes;

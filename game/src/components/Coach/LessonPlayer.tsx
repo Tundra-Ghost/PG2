@@ -139,7 +139,19 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
     }
     setRemark(null);
     const mine = playAction(run.state, action);
-    if (verdict.done) return finishStage(verdict.run);
+    if (verdict.done) {
+      // A goal met by Chick's reply (a draw by repetition): show the player's move first, then the reply.
+      if (mine && verdict.run.state.moveHistory.length > mine.moveHistory.length) {
+        setBusy(true);
+        setShown(mine);
+        later(REPLY_MS, () => {
+          setBusy(false);
+          finishStage(verdict.run);
+        });
+        return;
+      }
+      return finishStage(verdict.run);
+    }
     // The player's move first, then Chick's scripted reply.
     if (mine && mine !== verdict.run.state) {
       setBusy(true);

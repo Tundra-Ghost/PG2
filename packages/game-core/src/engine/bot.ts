@@ -205,7 +205,27 @@ function eggMove(state: GameState, color: Color, random: () => number, captureRa
 
 const MATE_SCORE = 100_000;
 const DEFAULT_PIGEON_DEPTH = 3;
+/** Casual bots: stop deepening after this long, so a slow phone answers quickly. */
 const DEFAULT_TIME_BUDGET_MS = 900;
+/**
+ * Story opponents: a count of positions per move instead of a time, so Wren, the Archivist and
+ * every Story fight play the same on a slow phone as on a fast laptop (with 900 ms a slow phone
+ * dropped them to depth 1). Measured 8 Dec 2026, bot vs bot with and without cards: a whole
+ * depth-2 move (its depth-1 pass included) looks at most ~1,300 positions, so it always fits.
+ */
+export const STORY_NODE_BUDGET = 8000;
+/** Story opponents: a safety net only. Past it, the deepest search that finished is used. */
+export const STORY_SAFETY_MS = 6000;
+
+/** Positions the current search may still look at. Infinity outside a budgeted search. */
+let nodesLeft = Infinity;
+/** Positions the last `getPigeonBotMove` looked at (its depth-1 pass included) and the depth it finished (tests, tuning). */
+export const lastPigeonSearch = { nodes: 0, depth: 0 };
+
+function spendNode(deadline: number): void {
+  lastPigeonSearch.nodes++;
+  if (--nodesLeft < 0 || Date.now() > deadline) throw new OutOfTime();
+}
 /** Small nudges so quiet positions are not all equal: centre and pawn progress. */
 const CENTRE_BONUS = 12;
 const PAWN_STEP_BONUS = 6;
@@ -269,7 +289,7 @@ function followsCaptures(state: GameState): boolean {
  * Standing pat is allowed unless the side to move is in check: then every reply is searched one ply.
  */
 function captureSearch(state: GameState, color: Color, plies: number, ply: number, alpha: number, beta: number, deadline: number): number {
-  if (Date.now() > deadline) throw new OutOfTime();
+  spendNode(deadline);
   if (state.status !== 'active') return evaluate(state, color, ply);
   if (isInCheck(state, state.turn)) return search(state, color, 1, ply, alpha, beta, deadline, false);
   const standPat = evaluate(state, color, ply);
@@ -307,7 +327,7 @@ function search(
   /** False for the cheap depth-1 pass that must always finish: leaves are scored as they stand. */
   follow = true,
 ): number {
-  if (Date.now() > deadline) throw new OutOfTime();
+  spendNode(deadline);
   if (depth === 0 && follow && state.status === 'active' && followsCaptures(state)) return captureSearch(state, color, ECHO_CAPTURE_PLIES, ply, alpha, beta, deadline);
   if (depth === 0 || state.status !== 'active') return evaluate(state, color, ply);
   const moves = listBotMoves(state, state.turn);
@@ -352,6 +372,11 @@ function bestRootMoves(state: GameState, color: Color, moves: Move[], depth: num
 export interface PigeonBotOptions {
   /** Plies to search. TDD §07 sets 3 for Pigeon. */
   depth?: number;
+  /**
+   * Positions one move may look at (Story: STORY_NODE_BUDGET). Deepening stops at the deepest
+   * search that fits, the same on every device. Unset: no count, only the time budget.
+   */
+  nodeBudget?: number;
   /** Stop deepening after this long, so slow phones never freeze the table. */
   timeBudgetMs?: number;
   /** Tie-break source. Defaults to the game PRNG for this position. */
@@ -384,28 +409,59 @@ function scoredRootMoves(state: GameState, color: Color, moves: Move[], depth: n
 
 function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): Move | null {
   const { depth = DEFAULT_PIGEON_DEPTH, timeBudgetMs = DEFAULT_TIME_BUDGET_MS, random = botRandom(state) } = options;
+  const nodeBudget = options.nodeBudget ?? Infinity;
   const moves = orderMoves(state, listBotMoves(state, color));
   if (moves.length === 0) return null;
   const deadline = Date.now() + timeBudgetMs;
-  if (options.lean) return leanMove(state, color, moves, depth, deadline, options.lean, options.leanMargin ?? DEFAULT_LEAN_MARGIN, random);
-  // Depth 1 without following captures always finishes; with Bandersnatch, depth 1 with them is tried in the budget.
-  let best = bestRootMoves(state, color, moves, 1, Infinity, false);
-  for (let d = followsCaptures(state) ? 1 : 2; d <= depth; d++) {
-    try {
-      best = bestRootMoves(state, color, moves, d, deadline);
-    } catch (error) {
-      if (error instanceof OutOfTime) break;
-      throw error;
+  if (options.lean) return budgeted(nodeBudget, () => leanMove(state, color, moves, depth, deadline, options.lean!, options.leanMargin ?? DEFAULT_LEAN_MARGIN, random));
+  return budgeted(nodeBudget, () => {
+    // Depth 1 without following captures always finishes; with Bandersnatch, depth 1 with them is tried in the budget.
+    let best = withoutBudget(() => bestRootMoves(state, color, moves, 1, Infinity, false));
+    lastPigeonSearch.depth = 1;
+    for (let d = followsCaptures(state) ? 1 : 2; d <= depth; d++) {
+      try {
+        best = bestRootMoves(state, color, moves, d, deadline);
+        lastPigeonSearch.depth = d;
+      } catch (error) {
+        if (error instanceof OutOfTime) break;
+        throw error;
+      }
     }
+    return best[Math.floor(random() * best.length)] ?? null;
+  });
+}
+
+/** Runs one move's search with `budget` positions to spend, then puts the counter back. */
+function budgeted<T>(budget: number, run: () => T): T {
+  const outer = nodesLeft;
+  nodesLeft = budget;
+  lastPigeonSearch.nodes = 0;
+  lastPigeonSearch.depth = 0;
+  try {
+    return run();
+  } finally {
+    nodesLeft = outer;
   }
-  return best[Math.floor(random() * best.length)] ?? null;
+}
+
+/** The fallback pass that must always finish: it can never run out (its positions are still counted in lastPigeonSearch). */
+function withoutBudget<T>(run: () => T): T {
+  const left = nodesLeft;
+  nodesLeft = Infinity;
+  try {
+    return run();
+  } finally {
+    nodesLeft = left;
+  }
 }
 
 function leanMove(state: GameState, color: Color, moves: Move[], depth: number, deadline: number, lean: NonNullable<PigeonBotOptions['lean']>, margin: number, random: () => number): Move | null {
-  let scored = scoredRootMoves(state, color, moves, 1, Infinity, false);
+  let scored = withoutBudget(() => scoredRootMoves(state, color, moves, 1, Infinity, false));
+  lastPigeonSearch.depth = 1;
   for (let d = followsCaptures(state) ? 1 : 2; d <= depth; d++) {
     try {
       scored = scoredRootMoves(state, color, moves, d, deadline);
+      lastPigeonSearch.depth = d;
     } catch (error) {
       if (error instanceof OutOfTime) break;
       throw error;

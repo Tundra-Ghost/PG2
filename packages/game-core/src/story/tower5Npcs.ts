@@ -29,7 +29,7 @@ const jarred = (id: string, speaker: string, sound: string, meaning: string): St
 
 /** The floor 8 gatekeeper (tower-5.md section 3): Magnus, on the Magnus bot. */
 export const MAGNUS_ID = 'npc:magnus';
-/** The Tower 5 gatekeeper's deepest search: at most depth 4 (his 2.5 s time limit can stop a slow phone at 3), what the balance runs measure. */
+/** The Tower 5 gatekeeper's deepest search: at most depth 4 (in Story his 25,000-position budget can stop a heavy move part way through depth 4, the same on every device), what the balance runs measure. */
 export const MAGNUS_GATE_DEPTH = 4;
 /** The Tower 5 gatekeeper's slip rate: the chance per move of a seeded random legal move. */
 export const MAGNUS_GATE_SLIP = 0.28;
