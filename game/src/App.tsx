@@ -142,6 +142,8 @@ import { reportError, setErrorContext, type ErrorContext } from './errorReport';
 
 /** Where the game lives, read once: "/play/" on the site. */
 const BASE = appBase(window.location.pathname);
+/** A Story opponent's think longer than this gets a gentle progress cue on its badge. */
+const LONG_THINK_MS = 2000;
 
 /** The address the page opened on. */
 const OPENED_ON = screenFromPath(window.location.pathname, BASE);
@@ -300,6 +302,8 @@ export default function App() {
   const [selectedBot, setSelectedBot] = useState<BotId | null>(null);
   /** The bot is working out its move. */
   const [botThinking, setBotThinking] = useState(false);
+  /** A Story opponent has been thinking for over 2 s: the badge says so and pulses gently. */
+  const [botThinkingLong, setBotThinkingLong] = useState(false);
   // A link straight to the opponent list starts on the modifier draft tab.
   const [botSelectMode, setBotSelectMode] = useState<BotSelectMode>(() => (screen === 'botselect' ? 'run' : null));
   const [activePlayerModifierIds, setActivePlayerModifierIds] = useState<string[]>([]);
@@ -761,6 +765,17 @@ export default function App() {
       setBotThinking(false);
     };
   }, [matchLive, vsBot, selectedBot, gameState, act, rt, storyMatch, botSide]);
+
+  // A Story opponent searches the same on every device, so on a slow phone a move can take a few
+  // seconds. After 2 s the badge reads "Thinking hard…" and pulses, so the wait reads as progress.
+  useEffect(() => {
+    if (!botThinking || !storyMatch) return;
+    const timer = setTimeout(() => setBotThinkingLong(true), LONG_THINK_MS);
+    return () => {
+      clearTimeout(timer);
+      setBotThinkingLong(false);
+    };
+  }, [botThinking, storyMatch]);
 
   // Story bosses (Tower 2): the Archivist writes his Script before Viktor moves. His bot's search runs in the worker.
   useEffect(() => {
@@ -2969,7 +2984,8 @@ export default function App() {
               name={opponentName}
               metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
-              badge={gameState.turn === botSide ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
+              badge={gameState.turn === botSide ? (vsBot && botThinking ? (botThinkingLong ? 'Thinking hard…' : 'Thinking…') : 'To Move') : 'Standing By'}
+              badgeBusy={vsBot && botThinking && botThinkingLong}
               streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
