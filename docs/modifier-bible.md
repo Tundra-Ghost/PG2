@@ -16,7 +16,7 @@
 ## Change log
 
 **Hopscotch keeps the rook (2026-12-08)**
-- Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). Cost stays 2 unless the 1v1 row goes above 60%. Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
+- Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). The 1v1 row read 72% at cost 2, so its cost goes 2 to 3 and its tier B to A, like Overseas Hire (59% at cost 3). Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
 - Replays: games played before this change play back under the old rule (rules version 1, `docs/replays.md`).
 
 **Balance (2026-12-08)**
@@ -1426,14 +1426,14 @@ Your knights become Camels. A Camel leaps three squares one way and one square t
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E012 · Hopscotch
-*Ref: Fairy chess Grasshopper* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Fairy chess Grasshopper* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One of your rooks becomes a Grasshopper. It still moves like a rook. It can also hop along any queen line: over exactly one piece, landing on the square right behind it and capturing an enemy there. That side loses castling on the Grasshopper side.
 
 *It can walk. It just does not want to. It is always looking for something to jump over.*
 
 - Ruling: it gives check both ways, by a rook line or by a hop.
-- Changed (2026-12-08, manager decision): it keeps its rook moves. Before, it could only hop and could not move with nothing to hop over. Rules version 2; games played before replay with the hop-only Grasshopper.
+- Changed (2026-12-08, manager decision): it keeps its rook moves, and costs 3 (was 2, Tier B). Before, it could only hop and could not move with nothing to hop over. Rules version 2; games played before replay with the hop-only Grasshopper.
 - Built: one random rook becomes the Grasshopper (seeded). That side loses castling on the Grasshopper side. Ghost rooks are never picked.
 - Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm). Under rules v1 it could not push the Statue; under v2 it pushes it straight like a rook.
 - Built: a hop that leaves your King in check is illegal (Core rule 2).
@@ -1707,7 +1707,7 @@ Values the game uses today. "Built" cards match the build.
 | E009 | Slay Queen | E | S | 5 | 0 | Owner | Built |
 | E010 | Holy Knight | E | A | 4 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
-| E012 | Hopscotch | E | B | 2 | 0 | Owner | Built |
+| E012 | Hopscotch | E | A | 3 | 0 | Owner | Built |
 | E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |
 | E014 | Crab Rave | E | A | 3 | 0 | Owner | Built |
 | E015 | Stonks | E | B | 3 | 0 | Owner | Built |

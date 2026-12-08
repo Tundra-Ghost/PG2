@@ -23,7 +23,7 @@ Run on 2026-12-02 with `pnpm --filter @pigeon-chess/game-core balance:boss` (set
 - **No rule decides the game alone.** Mean material swing per rule is within 0.8 points for Lava, Bird Friends, Tea, Dance and Freeze Tag. My Horse Can Fly is the swingiest (mean -1 to -2 for Viktor, a 3+ point loss 27 to 40% of the time). But it fires in only about 0.3 games in 1, and taking it out of every deck did not help Viktor (38% vs 42%). Its bad look comes from firing late in long games. Margaret's Turn fires about 0.1 times a game.
 - **Phases don't stall, they rush.** No skipped turns, and 3 to 11% of games hit the move cap. Phase 3 starts by a median round of 17, and in 60 to 76% of games because Margaret was captured. Phase 2 lasts a median of 4 rounds and is skipped in about 1 game in 4. So Margaret's Game and Margaret's Turn are rarely seen.
 - **Phase numbers barely matter.** Slower phases (phase 2 at 10 lost or round 18, phase 3 at 20 or round 32): 45%. Slower hops in phase 3: 39%. No Horse in phase 3: 40%. All within noise of 42%. Margaret's capture drives the pace, not the thresholds.
-- **Armies loadout.** Crab Rave + Hopscotch + Twin Telepathy loses badly (17% decent, 30% strong). This may be the bot misusing those cards. Worth a playtest before trusting it.
+- **Armies loadout.** Crab Rave + Hopscotch + Twin Telepathy loses badly (17% decent, 30% strong). This may be the bot misusing those cards. Worth a playtest before trusting it. Update 2026-12-08: the cause was Hopscotch; see "Hopscotch keeps the rook".
 
 **Changes in this PR.** None to Wren's numbers: depth 2 and the current phase data stay. Nothing tested beat noise. Added the boss harness and docs.
 
@@ -1009,6 +1009,31 @@ Run with `HOUSE_TOWER=<n> HOUSE_ROWS=npc-<id>-base,npc-<id>-quirk HOUSE_GAMES=10
 
 - The manager's rule: flag any Quirk that moves its node more than 5 points. Three did, all against Viktor, so only Sid keeps his Quirk (manager's call, 8 Dec).
 - **Idea for later:** retry the three with easier Quirks. For example, Big Board for Mortimer, whose clues help both sides. For "Nobody" and Geraldine there is no other choice-free Quirk that is clearly milder today (Tailor's Choice and Carrier Pigeon need a choice), so they wait for new Quirk data. Listed in the TODO "Modifiers" line.
+
+## Hopscotch keeps the rook (2026-12-08)
+
+The Story loadout Crab Rave + Hopscotch + Twin Telepathy lost badly to Wren. A probe found the cause was Hopscotch itself: the hop-only Grasshopper was weaker than the rook it replaced, and valuing it higher in the bot did not help. The manager chose to let it keep its rook moves (rules version 2). Data: `docs/balance/wren-armies-loadout-2026-12-08.jsonl`.
+
+**Wren.** Viktor depth 2 at 5% slips, Wren depth 2 at 10% slips, seeds 1000 to 1099 (100 games).
+
+| Loadout | Viktor wins | W-L-D |
+|---|---|---|
+| Armies loadout, hop-only Grasshopper | 41% | 41-50-9 |
+| Hopscotch only, hop-only | 42% | |
+| Crab Rave + Twin Telepathy | 62% | |
+| No loadout | 58% | |
+| **Armies loadout, rules v2** | **66%** | 66-27-7 |
+
+**1v1.** Depth 2, cost-aware, seeds 6000 to 6319 (320 games a row). Plain chess 50%.
+
+| Hopscotch v2 | Win rate | W-L-D |
+|---|---|---|
+| Cost 2 | 72% | 194-77-49 |
+| **Cost 3** | **59%** | 162-111-47 |
+| Cost 4 (test only) | 59% | 143-100-77 |
+
+- **Cost 2 to 3, Tier B to A**, like Overseas Hire. Cost 3 is the lowest in band; 4 reads the same.
+- Bots value the Grasshopper at 550 (`botPieceValue`). Cards and Story house rules keep 250, so old games and Story proofs replay the same.
 
 ## Card table
 

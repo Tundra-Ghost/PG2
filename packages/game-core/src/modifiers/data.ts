@@ -1548,9 +1548,9 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · New Piece Type · Rook Replacement',
-    cost: 2,
+    cost: 3,
     curseLevel: 0,
-    tier: 'B',
+    tier: 'A',
     scope: 'owned',
     description:
       'One of your rooks becomes a Grasshopper. It still moves like a rook. It can also hop along any queen line: over exactly one piece, landing on the square right behind it and capturing an enemy there. That side loses castling on the Grasshopper side.',
