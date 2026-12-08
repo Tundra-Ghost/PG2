@@ -21,6 +21,7 @@ import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { pigeonAvatarSrc } from '../PigeonAvatar/pigeonAvatarSrc';
 import DraftScreen from '../DraftScreen/DraftScreen';
+import StallLeave from './StallLeave';
 import QuirkChoice from '../QuirkChoice/QuirkChoice';
 import { quirkChoiceRows, quirkChoiceText } from '../QuirkChoice/quirkChoiceView';
 import GameStatus from '../GameStatus/GameStatus';
@@ -465,6 +466,12 @@ export default function OnlineMatch({
     : undefined;
   const opponentAway = opponentSeat === 'disconnected';
 
+  // The opponent holds up the draft or a start choice: after 90 seconds, leave unrated.
+  // Leaving lands in the online lobby, which says the game ended unrated.
+  const stallBar = (what: 'pick' | 'choice') => (
+    <StallLeave stall={room.stall} myColor={myColor} receivedAt={room.clockAt} opponentName={opponentName} what={what} onLeave={room.leaveUnrated} />
+  );
+
   if (room.draft && room.draft.turn !== null) {
     const draft = room.draft;
     return (
@@ -490,6 +497,7 @@ export default function OnlineMatch({
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
         {upgradedNote(room.kind, room.upgraded) && <p className={styles.draftNote} role="status">{upgradedNote(room.kind, room.upgraded)}</p>}
+        {stallBar('pick')}
       </>
     );
   }
@@ -511,6 +519,7 @@ export default function OnlineMatch({
           onBack={leave}
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
+        {stallBar('choice')}
       </>
     );
   }

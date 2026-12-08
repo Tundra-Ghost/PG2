@@ -54,6 +54,7 @@ import {
   type RatingChange,
   type Move,
   type MoveRequest,
+  STALL_LEAVE_MS,
   type OnlineDraft,
   type RoomAck,
   type RoomSnapshot,
@@ -160,6 +161,11 @@ export interface Room {
    * the choices; the game is built again from the same seed once both seats are done.
    */
   choosing?: { relics: Partial<Record<Color, string[]>> };
+  /**
+   * When the game last moved on before the first move: the second seat sat down, a draft
+   * pick, or a start choice. A seat waited on for STALL_LEAVE_MS lets the other leave unrated.
+   */
+  pickAt?: number;
 }
 
 /** The stats key of an online game: the same for the live game and a backfill of its `game_result` row. */
@@ -198,6 +204,9 @@ const CHAT_WINDOW_MS = 5000;
 
 const DRAFT_RUNNING = 'Finish the modifier draft first.';
 
+/** How long a seat may hold up the draft or a start choice before the other may leave unrated (shared with the client). */
+export { STALL_LEAVE_MS };
+
 /** True until the first move may be played: the draft runs, or a seat still makes a Quirk's start choice. */
 function drafting(room: Room): boolean {
   return room.draft !== null && (!isDraftComplete(room.draft) || room.choosing !== undefined);
@@ -206,6 +215,18 @@ function drafting(room: Room): boolean {
 /** True while the seats still pick cards. */
 function picking(room: Room): boolean {
   return room.draft !== null && !isDraftComplete(room.draft);
+}
+
+/**
+ * The seats the game waits on before the first move: the side whose draft pick it is, or the
+ * seats with a start choice (Tailor's Choice) left. Empty once the board is up.
+ */
+function stalling(room: Room): Color[] {
+  if (!room.draft || !room.seats.black || room.state.status !== 'active') return [];
+  if (picking(room)) return room.draft.turn ? [room.draft.turn] : [];
+  if (!room.choosing) return [];
+  const left = choicesNeeded(room);
+  return (['white', 'black'] as const).filter(color => left[color].length > 0);
 }
 
 /** Quirks each seat still has to choose for, on the start built without the choices. */
@@ -590,6 +611,33 @@ export class RoomManager {
     return this.endRoom(roomId);
   }
 
+  /**
+   * Who the game waits on before the first move, and for how long. Null when nobody holds it
+   * up (no draft, the board is up, or the game is over).
+   */
+  stall(roomId: string): { stalling: Color[]; waitedMs: number } | null {
+    const room = this.rooms.get(roomId);
+    if (!room) return null;
+    const seats = stalling(room);
+    if (seats.length === 0) return null;
+    // A room saved before the timer existed starts counting now.
+    room.pickAt ??= this.now();
+    return { stalling: seats, waitedMs: Math.max(0, this.now() - room.pickAt) };
+  }
+
+  /**
+   * The waiting seat leaves a draft or start choice the other seat has held up for
+   * STALL_LEAVE_MS. The room is removed unrated: no rating change, no result, no stats.
+   */
+  leaveUnrated(roomId: string, color: Color): ActionAck {
+    const stall = this.stall(roomId);
+    if (!stall) return { ok: false, reason: 'Nothing to wait for.' };
+    if (stall.stalling.includes(color)) return { ok: false, reason: 'It is your pick.' };
+    if (stall.waitedMs < STALL_LEAVE_MS) return { ok: false, reason: 'Wait a little longer.' };
+    this.endRoom(roomId);
+    return { ok: true };
+  }
+
   /** True while this account sits in a timed game whose clock is running. */
   inLiveTimedGame(playerId: string): boolean {
     for (const room of this.rooms.values()) {
@@ -958,6 +1006,8 @@ export class RoomManager {
     if (room.seats.black) return { ok: false, reason: 'That room is full.' };
     const seatToken = randomUUID();
     room.seats.black = { token: seatToken, connected: true, ...(player ? { player } : {}) };
+    // The draft (if any) starts now: the stall timer counts from here.
+    room.pickAt = this.now();
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
     const blocked = [room.seats.white?.player, player].some(p => p && this.rankedBlocked(p.id));
     room.kind = blocked ? 'casual' : kindOf(room);
@@ -1147,6 +1197,7 @@ export class RoomManager {
     if (!result.ok) return { ok: false, reason: result.error };
     // The next turn may belong to a side on Random: pick for it now.
     room.draft = playRandomTurns(result.draft, draftRandomSource());
+    room.pickAt = this.now();
     if (isDraftComplete(room.draft)) {
       const relics = this.agreedTrinkets(room);
       room.state = startDraftedGame(room.draft, relics, streakRulesFor(room));
@@ -1190,6 +1241,7 @@ export class RoomManager {
     const open = { ...room.state, relics: room.choosing.relics };
     if (!quirkChoiceAllowed(open, color, quirk, rawValue)) return { ok: false, reason: 'That piece cannot be chosen.' };
     room.choosing.relics[color] = withQuirkChoice(room.choosing.relics[color] ?? [], quirk, rawValue);
+    room.pickAt = this.now();
     const left = choicesNeeded(room);
     if (left.white.length === 0 && left.black.length === 0) {
       room.state = startDraftedGame(room.draft, room.choosing.relics, streakRulesFor(room), room.state.prngSeed);
@@ -1409,6 +1461,7 @@ export class RoomManager {
       styles: { white: this.seatStyles(room, 'white'), black: this.seatStyles(room, 'black') },
       quirks: this.seatQuirks(room),
       ...(choosing ? { choosing } : {}),
+      stall: this.stall(room.id),
       avatars: { white: this.seatAvatar(room.seats.white), black: this.seatAvatar(room.seats.black) },
     };
   }

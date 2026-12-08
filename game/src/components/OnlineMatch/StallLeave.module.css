@@ -1,0 +1,45 @@
+/* Above the draft's bottom bar and the Upgraded Cards note, centred, never wider than the screen. */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 12rem;
+  z-index: 61;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(92vw, 460px);
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  color: var(--ui-ink);
+  background: var(--ui-gold);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+}
+
+.text {
+  flex: 1;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.leave {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  /* The bar's colours swapped: as readable as the bar's own text. */
+  color: var(--ui-gold);
+  background: var(--ui-ink);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.leave:focus-visible {
+  outline: 3px solid var(--ui-ink);
+  outline-offset: 2px;
+}
