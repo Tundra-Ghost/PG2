@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAccounts, placeholderEmail, type Accounts } from './accounts';
 import {
   FEED_CHANNEL_PER_HOUR,
+  FEED_MAX_TRIES,
+  FEED_MAX_WAIT_MS,
   FEED_PLAYER_PER_DAY,
+  makeWebhookPoster,
   achievementFeedFrom,
   createAchievementFeed,
   feedLine,
@@ -183,5 +186,79 @@ describe('achievement feed routes', () => {
     // Unlocked once: a second refresh posts nothing.
     await call('/api/achievements', gerald.token);
     expect(posts).toHaveLength(1);
+  });
+});
+
+describe('webhook poster: a rate limit is retried, never dropped (BUGS.md known limit)', () => {
+  const reply = (status: number, body?: unknown, headers: Record<string, string> = {}) =>
+    new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+  function poster(replies: (Response | Error)[]) {
+    const sent: string[] = [];
+    const waits: number[] = [];
+    const post = makeWebhookPoster({
+      fetch: (async (_url: string, init: RequestInit) => {
+        sent.push(String(init.body));
+        const next = replies.shift();
+        if (!next) throw new Error('no more replies');
+        if (next instanceof Error) throw next;
+        return next;
+      }) as typeof fetch,
+      sleep: async ms => void waits.push(ms),
+    });
+    return { post, sent, waits };
+  }
+
+  it('waits as long as Discord asks (retry_after) and posts the same line again', async () => {
+    const { post, sent, waits } = poster([reply(429, { retry_after: 2.5 }), reply(204)]);
+    await post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(sent).toEqual(['{"content":"line"}', '{"content":"line"}']);
+    expect(waits).toEqual([2500]);
+  });
+
+  it('a 429 that names no wait backs off instead of retrying at once', async () => {
+    const { post, sent, waits } = poster([reply(429), reply(429, undefined, { 'retry-after': '' }), reply(204)]);
+    await post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(sent).toHaveLength(3);
+    expect(waits).toEqual([1000, 2000]);
+  });
+
+  it('reads the Retry-After header when the body has no retry_after', async () => {
+    const { post, waits } = poster([reply(429, undefined, { 'retry-after': '3' }), reply(204)]);
+    await post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(waits).toEqual([3000]);
+  });
+
+  it('tries at most 3 times, and never waits longer than a minute', async () => {
+    const { post, sent, waits } = poster([reply(429, { retry_after: 600 }), reply(429, { retry_after: 1 }), reply(429, { retry_after: 1 }), reply(204)]);
+    await post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(sent).toHaveLength(FEED_MAX_TRIES);
+    expect(waits).toEqual([FEED_MAX_WAIT_MS, 1000]);
+  });
+
+  it('retries a server error or a network failure with backoff, but not a bad webhook', async () => {
+    const flaky = poster([reply(502), new Error('reset'), reply(204)]);
+    await flaky.post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(flaky.sent).toHaveLength(3);
+    expect(flaky.waits).toEqual([1000, 2000]);
+    const gone = poster([reply(404), reply(204)]);
+    await gone.post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(gone.sent).toHaveLength(1);
+  });
+
+  it('never throws, and the feed does not wait for it: the game goes on', async () => {
+    let release!: () => void;
+    const stuck = new Promise<void>(resolve => (release = resolve));
+    const { post } = poster([reply(429, { retry_after: 1 }), reply(500), reply(500)]);
+    await expect(post('https://discord.com/api/webhooks/1/x', {})).resolves.toBeUndefined();
+    // The feed fires the post and returns at once, even while a post is still waiting on Discord.
+    let calls = 0;
+    const feed = createAchievementFeed(db(), { webhook: HOOK, post: () => { calls += 1; return stuck; } });
+    feed.setOn('u1', true);
+    const started = Date.now();
+    feed.announce('u1', ['ach_bird_of_prey']);
+    expect(Date.now() - started).toBeLessThan(50);
+    expect(calls).toBe(1);
+    release();
   });
 });

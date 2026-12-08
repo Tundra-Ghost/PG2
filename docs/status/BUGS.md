@@ -10,6 +10,7 @@ Last updated: 8 Dec 2026.
 
 ## Fixed in the latest round
 
+- Discord achievements line: a rate-limited post is retried after the wait Discord asks for (at most 3 tries, never over a minute), off the game's path.
 - Dirt Hut: a wall that crumbles a turn late now credits only the player who built it, even when both sides drafted the card.
 - Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like and shows no Hatoful hop ring. It hops again once uncovered.
 - Hatoful Gambit hop ring colour (now yellow, reads for colour-blind players) and Style perch timing (hidden during the hop): PR #681.
@@ -25,7 +26,6 @@ Last updated: 8 Dec 2026.
 ## Known limits (not bugs, noted for later)
 
 - Unstoppable (10 ranked wins in a row) and Tag Team could be farmed with a second account.
-- A Discord achievements line that hits the rate limit is dropped, not retried.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
 - Replays keep only the newest 40, so two long story runs can push out older games.
 - 2v1: two teammates who drafted the same card share each other's Mastery credit, since card events have no seat.
