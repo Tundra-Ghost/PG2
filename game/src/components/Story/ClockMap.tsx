@@ -159,7 +159,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                     <button
                       key={node.id}
                       type="button"
-                      className={`${styles.node} ${styles[state]}`}
+                      className={`${styles.node} ${styles[state]} ${node.type === 'boss' ? styles.bossNode : ''}`}
                       disabled={state !== 'open'}
                       aria-current={state === 'here' ? 'step' : undefined}
                       aria-label={label}
