@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 4 Dec 2026. The manager keeps this file current.
+Last updated: 7 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -28,7 +28,12 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- Nothing running. Turn alert testing waits on your VAPID keys (item 10 above). Tell me when they are set and I will start a session to test them.
+Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
+
+- **Playtester:** round 11 on phone and desktop (Story shop, Coach tactics, 2v1, menu).
+- **Builder 95:** balance harness spends points granted by curses; recheck Imposter Syndrome and Elephant In The Room; recheck Flag It, Carrier Pigeon and Tailor's Choice.
+- **Builder 96:** Story longer towers and the upgrade tree screen (design first).
+- Turn alert testing waits on your VAPID keys (item 10 above).
 
 ### Done 7 Dec
 
@@ -151,7 +156,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Modifiers
 
-- Modifier upgrades, part 2: a balance recheck of Flag It, Carrier Pigeon and Tailor's Choice (a chosen piece) with a bot that uses them; let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
+- Modifier upgrades, part 2: let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.

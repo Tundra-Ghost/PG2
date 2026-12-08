@@ -27,8 +27,8 @@ Tower 4 is about information. Fog arrives here for the first time. Opponents hid
 
 | Setting | Value |
 |---|---|
-| Floors | 14 (13 plus the boss) |
-| Expected length | 60 to 90 minutes |
+| Floors | 17 (16 plus the boss); 14 on runs started before Dec 2026 (section 3, Longer map) |
+| Expected length | About 95 minutes on the long map (60 to 90 on the old 14-floor map) |
 | Viktor's colour | Seeded per match node. The boss is always White for Viktor. |
 | Draft limits | Budget 11, max 5 cards, max 2 per category (README default) |
 | Starting Composure | 3 (max 3) |
@@ -50,6 +50,17 @@ Tower 4 is about information. Fog arrives here for the first time. Opponents hid
 The pool is fog-heavy on purpose, but the per-category cap (2) means Viktor never brings more than two fog cards.
 
 ## 3. Node map
+
+### Longer map (runs from Dec 2026)
+
+New runs (`RunRecord.mapRules: 2`, [design](../design/story-longer-towers-and-upgrades.md)) have 17 floors, not 14. The floor numbers in this section are the short map's: every floor above 8 moves up by 3, and floor-limited events move with them. Floor 7 Landing, floor 8 gatekeeper (unchanged). Added: 9 open, 10 a second Landing Perch, 11 open.
+
+| Short map | Long map |
+|---|---|
+| Tough window 5 to 12, at most 4 | 5 to 15, at most 5 |
+| Roosts on 4 and 10 | 4 and 13 |
+| Masked floors 2, 3, 5, 6, 9, 11, 12 | 2, 3, 5, 6, 9, 11, 12, 14, 15 |
+| Dossier on 11 or 12 | 14 or 15 |
 
 ### Fixed floors
 

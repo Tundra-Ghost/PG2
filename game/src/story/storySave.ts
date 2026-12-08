@@ -7,6 +7,7 @@ import {
   rareNapkinUnlocks,
   runCountsAsFinished,
   SHOP_RUN_VERSION,
+  LONG_MAP_RULES,
   FRESH_OFFER_RULES,
   stepRun,
   storyClearRewards,
@@ -123,6 +124,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     ...snapshotRunPools(rareNapkinUnlocks(save)),
     // Rewards skip cards already offered this run.
     offerRules: FRESH_OFFER_RULES,
+    // The longer maps (docs/design/story-longer-towers-and-upgrades.md).
+    mapRules: LONG_MAP_RULES,
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.

@@ -245,7 +245,7 @@ Rerun of the three rows the launch fixes touched, on main with the Graft fix (bu
 
 Thresholds at the time: Eraser 2 finished runs, Rain Check 4, Double Espresso 6, Back From Lunch 10, Promotion Slip for beating Wren. (Since 6 Dec: Back From Lunch 8, owner; and only runs with at least one match count.)
 
-**How long that is.** A finished Tower 1 run takes 30 to 45 minutes; later Towers 50 to 100 minutes. Runs that end early are shorter, so a new player averages about 25 to 35 minutes a run. In this run the proxy beats Wren 52 to 54% of the time and wins 45% of Tower 1 Tough Matches, so a decent player reaches and beats Wren in roughly 1 run in 3 or 4.
+**How long that is.** A finished Tower 1 run took 30 to 45 minutes and later Towers 50 to 100 minutes on the maps of the time (since Dec 2026: 40 to 55 and about 75 to 110). Runs that end early are shorter, so a new player averages about 25 to 35 minutes a run. In this run the proxy beats Wren 52 to 54% of the time and wins 45% of Tower 1 Tough Matches, so a decent player reaches and beats Wren in roughly 1 run in 3 or 4.
 
 | Napkin | Unlock | About when |
 |---|---|---|
@@ -967,6 +967,22 @@ Same seeds as the base card, so each pair is compared game by game. "Seeded" mea
 - **Flag It** is the one owner-only edge on a Shared card. Its +5 leaves the drafter at 53%. No change suggested.
 - **Tailor's Choice is the one to watch.** +5 on both seed ranges, and it changes fewer games (141), so the gain is steadier. 59% sits at the top of the band, and 63% on the second range. **Suggestion (needs the manager's OK):** cloak lasts 7 rounds instead of 8, then rerun. Keep it as is if the team prefers to wait for player data.
 - A person may choose better than these simple rules, so treat these as a floor.
+
+## Longer Towers: full-run clear rate (2026-12-07)
+
+Run with `LONG_TOWER=<n> LONG_RUNS=4000 pnpm --filter @pigeon-chess/game-core balance:long` (`scripts/long-run-balance.run.ts`). Every run choice goes through the real run rules (maps, events, Roost, Perch, Composure, boss draw replays), seeds 1000 to 4999, random path. Each match result is drawn from the decent proxy's measured rates: Tough, gatekeeper and boss from the House Rules full run (Tower 5 from the 2026-12-07 rerun), regular Matches 60% win and 10% draw (the tower-5.md target middle; no measured row). So this measures what the extra floors do to a run, not the chess. It does not credit the extra cards and Feathers a longer run brings, since the loadout limit caps what Viktor can bring to one match.
+
+| Tower | Today (short map) | Long, 3 open floors (first try) | Long, as built (middle floor a Perch) |
+|---|---|---|---|
+| 1 | 46.2% | 36.5% | 49.1% |
+| 2 | 45.5% | | 45.2% |
+| 3 | 29.1% | | 28.6% |
+| 4 | 38.7% | | 41.1% |
+| 5 | 23.7% | 14.9% | 23.3% |
+
+- **Open floors alone are too hard.** Two or three more matches cost a decent player about 0.4 Composure each, so Tower 5 fell 9 points, outside its 20 to 30% full-run target (tower-5.md section 14). Taking Tough Matches off the added floors only got back 2 points (17.0%).
+- **A second Landing fixes it.** With the middle added floor a single Perch, every Tower is within 3 points of today, and Tower 5 stays inside its target. Runs average one more match (Tower 5: 7.5 to 8.6).
+- The model's short-map Tower 5 rate (23.7%) sits inside the 20 to 30% target, so the rates used are a fair stand-in.
 
 ## Card table
 

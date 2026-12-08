@@ -19,6 +19,7 @@
     "balance:2v1": "vitest run --config vitest.balance2v1.config.ts",
     "balance:house": "vitest run --config vitest.house.config.ts",
     "balance:launch": "vitest run --config vitest.launch.config.ts",
+    "balance:long": "vitest run --config vitest.long.config.ts --reporter=verbose",
     "vectors": "vitest run --config vitest.vectors.config.ts"
   },
   "dependencies": {
