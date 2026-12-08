@@ -41,6 +41,8 @@ export interface StoryNpc {
   name: string;
   /** The name shown in a match and on chat lines, when shorter than `name`. */
   short?: string;
+  /** Two people (Priya and Pim): text says "bring", not "brings" (#816). */
+  plural?: true;
   who: string;
   bot: StoryBot;
   /** Pigeon bot depth. */
@@ -83,7 +85,7 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
     onWin: [line('toby.win', 'Toby', 'My dinosaur says good game.')],
   },
   {
-    id: 'npc:twins', name: 'Priya and Pim', who: 'The Twins, age 7. Finish each other\'s moves.', bot: 'chick',
+    id: 'npc:twins', name: 'Priya and Pim', plural: true, who: 'The Twins, age 7. Finish each other\'s moves.', bot: 'chick',
     cards: [MODIFIER_IDS.twinTelepathy], gimmick: 'Two pieces move as one.',
     intro: [
       line('twins.1', 'Priya', 'We share...'),

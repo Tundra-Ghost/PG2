@@ -27,7 +27,7 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
     onWin: [line('penny.win', 'Penny', 'Ha! And with four minutes to spare.')],
   },
   {
-    id: 'npc:tick-and-tock', name: 'Mr. Tick and Mr. Tock', short: 'Tick and Tock', who: 'Two clock-winders. They have disagreed about the time since 1974.', bot: 'pigeon', depth: 1, slip: 0.1,
+    id: 'npc:tick-and-tock', name: 'Mr. Tick and Mr. Tock', short: 'Tick and Tock', plural: true, who: 'Two clock-winders. They have disagreed about the time since 1974.', bot: 'pigeon', depth: 1, slip: 0.1,
     cards: [MODIFIER_IDS.magicRoundabout], gimmick: 'The middle of the board turns like a clock.',
     intro: [
       line('ticktock.1', 'Mr. Tick', "Your move. It's three o'clock."),

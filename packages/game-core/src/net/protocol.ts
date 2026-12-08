@@ -217,6 +217,8 @@ export interface ClientToServerEvents {
   'team:join': (req: JoinRequest, ack: (res: TeamRoomAck) => void) => void;
   'team:move': (req: TeamMoveRequest, ack: (res: ActionAck) => void) => void;
   'team:resign': (ack: (res: ActionAck) => void) => void;
+  /** Dev servers only (apps/server devTools.ts): end the game as a friends win or a bot win. */
+  'team:dev_end': (req: { outcome: 'win' | 'lose' }, ack: (res: ActionAck) => void) => void;
   'team:draft_pick': (req: { modifierId: string }, ack: (res: ActionAck) => void) => void;
   'team:draft_finish': (ack: (res: ActionAck) => void) => void;
   /** Older clients send only the ack. */

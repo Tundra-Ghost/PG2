@@ -1,3 +1,5 @@
+import { isSharedDraftModifier } from '@pigeon-chess/game-core';
+
 /**
  * Short captions under Tower map nodes, so a node fits in one or two lines at
  * 360 px wide. The full words stay in each node's aria-label and in the node's
@@ -31,4 +33,12 @@ export function fitWords(text: string | null | undefined, budget = 8, min = 0.7)
   const longest = Math.max(0, ...(text ?? '').split(/[\s-]+/).map(w => w.length));
   if (longest <= budget) return undefined;
   return { fontSize: `${Math.max(min, budget / longest).toFixed(2)}em` };
+}
+
+/**
+ * An opponent's cards on the map (#816). A shared card works for both sides, so the match lists
+ * it under Shared effects, not under the opponent: the map marks it "(shared)".
+ */
+export function npcCardNames(ids: readonly string[], cardName: (id: string) => string): string {
+  return ids.map(id => (isSharedDraftModifier(id) ? `${cardName(id)} (shared)` : cardName(id))).join(', ');
 }

@@ -22,6 +22,7 @@ import { teamSkins } from '../../skins/packs';
 import appStyles from '../../App.module.css';
 import lobby from '../OnlineMatch/OnlineMatch.module.css';
 import { copyText } from '../../clipboard';
+import type { Dev2v1Outcome } from '../../online/dev2v1';
 import styles from './TeamMatch.module.css';
 
 interface TeamMatchProps {
@@ -29,6 +30,8 @@ interface TeamMatchProps {
   /** A room code from a shared link: join it once connected. */
   joinRoomId?: string | null;
   onJoined?: () => void;
+  /** Dev builds only (online/dev2v1.ts): end the running game as a friends win or a bot win. */
+  devOutcome?: Dev2v1Outcome | null;
   onBack: () => void;
   onSettings: () => void;
   /** Signed in: friends to invite to a waiting room, and how to send the invite. */
@@ -45,6 +48,9 @@ export function teamLink(roomId: string, href = window.location.href): string {
   url.search = `?team=${encodeURIComponent(roomId)}`;
   return url.toString();
 }
+
+/** Dev only: ?dev2v1 ends one game per page load, not every later 2v1 game in the tab. */
+let devEndUsed = false;
 
 /** The lobby hint (#813): it points to the invite list only when there is one. */
 export function waitingHint(friendCount: number, signedIn = true): string {
@@ -135,6 +141,29 @@ function useHalfViewSize(zoomed: boolean) {
   return { wrapRef, innerRef, size };
 }
 
+/**
+ * Landscape phones (#828): the legend wraps on this screen, so its real height (all its
+ * rows) goes to the board as --legend-height, and the board leaves room for it.
+ * Only the landscape board rules read it. Written straight to the element, so no re-render.
+ */
+function useLegendHeight(wrapRef: React.RefObject<HTMLDivElement | null>, active: boolean) {
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!active || !wrap) return;
+    const measure = () => {
+      const legend = wrap.querySelector<HTMLElement>('[data-board-legend]');
+      const next = legend ? `${Math.ceil(legend.getBoundingClientRect().height)}px` : '';
+      if (wrap.style.getPropertyValue('--legend-height') !== next) wrap.style.setProperty('--legend-height', next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    // The wrap grows and shrinks with the legend, so watching it catches new rows too.
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [wrapRef, active]);
+}
+
 function usePhone(): boolean {
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches === true);
   useEffect(() => {
@@ -214,7 +243,7 @@ function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, on
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome = null, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
   // A tab opening a room joins it, and takes back another tab's seat only in that room (#815).
   const room = useTeamRoom(joinRoomId ?? null);
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
@@ -254,6 +283,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const zoomed = phone && shownView !== 'whole';
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
+  useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
 
   // The first pan (opening on your half, or coming back from the whole board) jumps;
   // later taps glide unless motion is reduced.
@@ -278,6 +308,14 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     else if (room.roomId !== code) setJoinNote(`You are still in 2v1 room ${room.roomId}. Leave it to join ${code}.`);
     onJoined?.();
   }, [joinRoomId, room, onJoined]);
+
+  // Dev builds only: ?dev2v1=win or ?dev2v1=lose ends the running game once, to check the splash.
+  // Seat A sends it (both tabs may carry the flag), and only for the first 2v1 game this page opens.
+  useEffect(() => {
+    if (!devOutcome || devEndUsed || room.state?.status !== 'active' || room.seat !== 'A') return;
+    devEndUsed = true;
+    room.devEnd(devOutcome);
+  }, [devOutcome, room]);
 
   // Music: 2v1 battle music while a game is on, the menu track in the lobby.
   const teamPlaying = room.state?.status === 'active';
