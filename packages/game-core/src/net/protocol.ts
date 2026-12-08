@@ -24,6 +24,9 @@ export type MatchKind = 'ranked' | 'casual';
 /** Rating points each seat won or lost when a ranked game ended. */
 export type RatingChange = Record<Color, number>;
 
+/** How long a seat may hold up the draft or a start choice before the other may leave unrated. */
+export const STALL_LEAVE_MS = 90_000;
+
 export interface RoomSnapshot {
   roomId: string;
   seats: Record<Color, SeatStatus>;
@@ -68,6 +71,12 @@ export interface RoomSnapshot {
   avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */
   upgraded?: Record<Color, boolean>;
+  /**
+   * Before the first move: the seats the game waits on (a draft pick, a start choice) and how
+   * long it has waited, as of this snapshot. After STALL_LEAVE_MS the other seat may leave
+   * unrated (room:leave_unrated). Null or missing: nobody holds the game up.
+   */
+  stall?: { stalling: Color[]; waitedMs: number } | null;
 }
 
 export interface CreateRoomRequest {
@@ -251,6 +260,8 @@ export interface ClientToServerEvents {
   'draft:finish': (ack: (res: ActionAck) => void) => void;
   /** Let the server make this seat's remaining picks at random. */
   'draft:random': (ack: (res: ActionAck) => void) => void;
+  /** The waiting seat leaves a draft or start choice the other seat has held up too long. Unrated. */
+  'room:leave_unrated': (ack: (res: ActionAck) => void) => void;
   /** A Quirk's start choice (Tailor's Choice), after the draft and before the board is shown. Checked by the server. */
   'quirk:choose': (req: QuirkChoiceRequest, ack: (res: ActionAck) => void) => void;
   /** Join the ranked queue. The pairing arrives later as match:found. Signed-in players only. */

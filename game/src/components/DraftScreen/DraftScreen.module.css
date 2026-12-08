@@ -502,6 +502,13 @@
   cursor: default;
 }
 
+/* The bottom bar and any notice docked above it, kept at the bottom of the screen. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+
 /* ── Bottom bar (phones) ───────────────────────────────────────────────── */
 .actionBar {
   display: none;

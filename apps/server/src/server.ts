@@ -753,6 +753,28 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (res.ok) broadcast(seat.roomId);
     });
 
+    // The other seat held up the draft or a start choice too long: leave, unrated (rooms.leaveUnrated).
+    socket.on('room:leave_unrated', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
+      const { roomId, color } = seat;
+      const res = rooms.leaveUnrated(roomId, color);
+      if (!res.ok) return ack(res);
+      seat = null;
+      if (socket.data.player) presence?.seatChanged(socket.data.player.id, -1);
+      void socket.leave(roomId);
+      void socket.leave(seatRoom(roomId, color));
+      if (usage && !countedEnd.has(roomId)) {
+        countedEnd.add(roomId);
+        usage.count('online_end');
+      }
+      ack({ ok: true });
+      // The leaver's other tabs and the stalling player hear why the room closed.
+      io.to(seatRoom(roomId, color)).emit('room:closed', 'You left while waiting. The game was ended and not rated.');
+      io.to(seatRoom(roomId, color === 'white' ? 'black' : 'white')).emit('room:closed', 'Your opponent left after waiting 90 seconds for you. The game was ended and not rated.');
+      io.in(roomId).disconnectSockets(true);
+    });
+
     socket.on('draft:random', rawAck => {
       const ack = safeAck<ActionAck>(rawAck);
       if (!seat) return ack({ ok: false, reason: 'Join a room first.' });

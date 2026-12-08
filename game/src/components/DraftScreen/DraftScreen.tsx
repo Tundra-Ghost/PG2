@@ -83,6 +83,8 @@ interface DraftScreenProps {
   opponentName?: string;
   opponentModifierIds?: string[];
   online?: OnlineDraftControls;
+  /** Docked full width just above the bottom bar (sticky at the bottom on desktop), e.g. Leave unrated. */
+  banner?: ReactNode;
   /** 2v1 (with `online`): a third seat and the 2v1 card list. */
   team?: TeamDraftExtras;
   /** VS Bots practice (GDD): no limits, and you pick for both sides. */
@@ -172,6 +174,7 @@ export default function DraftScreen({
   playerAvatar = null,
   opponentAvatar = null,
   quirks,
+  banner,
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
@@ -951,6 +954,9 @@ export default function DraftScreen({
       </div>
 
       {/* Phones: summary and actions live in a bar pinned to the bottom. */}
+      <div className={styles.dock}>
+        {/* A notice docked full width just above the bottom bar (online: Leave unrated). */}
+        {banner}
       <footer className={styles.actionBar} data-draft-bar>
         <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${BUDGET - playerTotalCost} points left`}`}>
           <span className={styles.barAvatar} aria-hidden="true">
@@ -964,6 +970,7 @@ export default function DraftScreen({
         </button>
         {actions}
       </footer>
+      </div>
 
       {summaryOpen && (
         <div className={styles.sheetBackdrop} onClick={() => setSummaryOpen(null)}>
