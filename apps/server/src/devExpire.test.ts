@@ -41,8 +41,15 @@ describe('dev: expire an abandoned online room now', () => {
     const dev = createGameServer({ devTools: true });
     const created = dev.rooms.create(ANN, { casual: true });
     if (!created.ok) throw new Error(created.reason);
+    // A room with no game yet is left alone (a typo must not delete a game).
+    const early = await dev.app.inject({ method: 'GET', url: `/api/dev/expire-room?code=${created.roomId}` });
+    expect(early.statusCode).toBe(404);
+    expect(dev.rooms.snapshot(created.roomId)).not.toBeNull();
+    dev.rooms.join(created.roomId, undefined, BOB);
+    dev.rooms.move(created.roomId, 'white', { from: 'e2', to: 'e4' });
+    dev.rooms.move(created.roomId, 'black', { from: 'e7', to: 'e5' });
     const on = await dev.app.inject({ method: 'GET', url: `/api/dev/expire-room?code=${created.roomId}` });
-    expect(on.json()).toEqual({ ok: true, result: 'removed' });
+    expect(on.json()).toEqual({ ok: true, result: 'abandoned' });
     await dev.app.close();
   });
 });
