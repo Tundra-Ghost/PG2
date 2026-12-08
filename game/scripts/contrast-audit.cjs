@@ -247,7 +247,7 @@ let skipped = 0;
         await fresh.close();
       }
     });
-    // Story (#298): a fresh run, the starting pick, the map and the loadout before Toby.
+    // Story (#298): a fresh run, the starting pick, the starting Napkins, the map and the loadout before Toby.
     // Each screen waits for its own button, so a slow load or a changed screen skips only the rest of the story.
     await step('story', async () => {
       await p.evaluate(() => { try { localStorage.removeItem('pigeon-chess:story:v1'); } catch {} });
@@ -259,11 +259,19 @@ let skipped = 0;
       await click(skip);
       await audit(p, `${n} story/start-pick`);
       await click(p.locator('li button').first());
+      // A run opens with its starting Napkins ("Your Napkins") before the map, while the run shop is on.
+      const keepGoing = p.getByRole('button', { name: 'Keep going' });
+      const mapMatch = p.locator('button:not([disabled])', { hasText: 'Match' }).first();
+      await keepGoing.or(mapMatch).first().waitFor();
+      if (await keepGoing.isVisible()) {
+        await audit(p, `${n} story/starting-napkins`);
+        await click(keepGoing);
+      }
       await audit(p, `${n} story/map`);
       await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
       await audit(p, `${n} story/loadout`);
     });
-    // Story shop (story-run-shop.md section 6): the dev jumps turn the shop on while SHOP_LIVE is off.
+    // Story shop (story-run-shop.md section 6): the dev jumps stand a run in the Roost or at the Bread Cart.
     await step('story-shop-roost', async () => {
       await go('?story=1:roost'); await audit(p, `${n} story/roost`);
       await go('?story=1:cart'); await audit(p, `${n} story/cart`);
