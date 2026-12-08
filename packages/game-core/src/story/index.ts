@@ -17,6 +17,7 @@ export * from './verify';
 export * from './simulate';
 export * from './devJump';
 export * from './costs';
+export * from './tiers';
 export * from './botMove';
 export * from './tower2Npcs';
 export * from './tower2Events';
