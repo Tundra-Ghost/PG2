@@ -43,6 +43,24 @@ export function romanHour(floor: number, long = false): string {
   return ROMAN[((Math.floor(floor) % 12) + 12) % 12];
 }
 
+/** The minutes for each added quarter-hour floor, as the map tag shows them (#848). */
+const MINUTES = [':15', ':30', ':45'];
+
+/**
+ * A floor's hour for the Clocktower map tag (#848): the Roman hour, and on an added
+ * quarter-hour floor the minutes on a second line (VII over :15). The ¼ ½ ¾ glyphs
+ * drew at about 5px and could not be told apart.
+ */
+export function hourTag(floor: number, long = false): { hour: string; minutes?: string } {
+  if (long) {
+    const short = shortFloor(2, floor);
+    const { after } = LONG_MAP_INSERT[2];
+    if (short === null) return { hour: romanHour(after), minutes: MINUTES[floor - after - 1] };
+    return { hour: romanHour(short) };
+  }
+  return { hour: romanHour(floor) };
+}
+
 /** The nodes Viktor walked to, in order, from the run's recorded choices. */
 export function visitedNodes(actions: readonly RunAction[]): string[] {
   const out: string[] = [];

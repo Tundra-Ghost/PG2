@@ -29,7 +29,6 @@ Last updated: 8 Dec 2026.
 
 - Unstoppable and Tag Team can still be farmed with effort: a second account can reach 5 ranked games against the main one, then play from another connection. Friends on one Wi-Fi can't earn Tag Team together.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
-- Replays keep only the newest 40, so two long story runs can push out older games.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
 - In a browser without Web Locks, a second tab can still tap "Abandon run" while another tab plays the Story match. (Elsewhere a second tab can no longer change a run another tab has moved on.)
 - Old saved replays of a Wren match where Margaret was taken in phase 1 may replay differently after the phase rule change.

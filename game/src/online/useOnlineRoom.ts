@@ -180,7 +180,8 @@ export function useOnlineRoom(
     if (!replayId || !needsReplay(replayId)) return;
     socketRef.current?.emit('replay:get', replayId, res => {
       if (!res.ok || !isMatchRecord(res.record)) return;
-      saveReplay({ ...res.record, seat });
+      // Only marked fetched once it is really kept (pruning or a full store may drop it).
+      if (!saveReplay({ ...res.record, seat }).some(r => r.id === res.record.id)) return;
       markReplayFetched(replayId);
       setReplaysFetched(n => n + 1);
     });

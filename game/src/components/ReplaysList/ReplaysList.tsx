@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { groupReplays, replayRow, runMatchTitle, shareReplay, type ReplayRunGroup } from '../../replayList';
+import { MAX_PINS, keptWithoutPin, pinReplay, readPins } from '../../replays';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import own from './ReplaysList.module.css';
 
@@ -16,7 +17,23 @@ interface ReplaysListProps {
 export default function ReplaysList({ records, onOpen, onRemove, onBack }: ReplaysListProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
+  const [pins, setPins] = useState<string[]>(() => readPins());
   useEffect(() => heading.current?.focus(), []);
+
+  /** Pins or unpins: a pinned replay is never pushed out by newer games. */
+  const pin = (id: string, on: boolean) => {
+    playClick();
+    // An old replay is only kept by its pin: say so before it goes with the next new game.
+    const leaving = !on && !keptWithoutPin(id);
+    const refused = pinReplay(id, on);
+    setNotice(refused ?? (on ? 'Pinned. This replay stays until you unpin or remove it.' : leaving ? 'Unpinned. It will be removed when newer games are saved.' : 'Unpinned.'));
+    setPins(readPins());
+  };
+  const remove = (id: string) => {
+    onRemove(id);
+    setPins(readPins());
+  };
+  const pinning: PinProps = { pins, onPin: pin };
 
   const share = async (record: MatchRecord) => {
     playClick();
@@ -40,7 +57,7 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           Replays
         </h1>
-        <p className={styles.lede}>Watch your finished games again. The newest are kept on this device.</p>
+        <p className={styles.lede}>Watch your finished games again. The newest are kept on this device; pin up to {MAX_PINS} to keep them for good.</p>
         <p className={own.notice} role="status">{notice}</p>
 
         {records.length === 0 ? (
@@ -49,9 +66,9 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
           <ul className={styles.list}>
             {groupReplays(records).map(entry =>
               entry.t === 'run' ? (
-                <RunGroup key={entry.run.runId} run={entry.run} onOpen={onOpen} onRemove={onRemove} />
+                <RunGroup key={entry.run.runId} run={entry.run} onOpen={onOpen} onRemove={remove} {...pinning} />
               ) : (
-                <MatchRow key={entry.record.id} record={entry.record} onOpen={onOpen} onRemove={onRemove} onShare={share} />
+                <MatchRow key={entry.record.id} record={entry.record} onOpen={onOpen} onRemove={onRemove} onShare={share} {...pinning} />
               ),
             )}
           </ul>
@@ -61,7 +78,13 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
   );
 }
 
-interface MatchRowProps {
+interface PinProps {
+  /** Pinned replay ids. */
+  pins: readonly string[];
+  onPin: (id: string, on: boolean) => void;
+}
+
+interface MatchRowProps extends PinProps {
   record: MatchRecord;
   onOpen: (record: MatchRecord) => void;
   onRemove: (id: string) => void;
@@ -71,11 +94,12 @@ interface MatchRowProps {
 }
 
 /** One finished game: watch it, share it (online) or remove it. */
-function MatchRow({ record, onOpen, onRemove, onShare, title }: MatchRowProps) {
+function MatchRow({ record, onOpen, onRemove, onShare, title, pins, onPin }: MatchRowProps) {
   const row = replayRow(record);
   const name = title ?? row.title;
+  const pinned = pins.includes(record.id);
   return (
-    <li className={styles.row}>
+    <li className={`${styles.row} ${own.row}`}>
       <button
         type="button"
         className={styles.resume}
@@ -89,6 +113,7 @@ function MatchRow({ record, onOpen, onRemove, onShare, title }: MatchRowProps) {
           <span className={styles.topLine}>
             <span className={title ? own.floor : styles.opponent}>{name}</span>
             <span className={`${own.result} ${own[row.tone]}`}>{row.result}</span>
+            {pinned && <span className={own.pinned}>Pinned</span>}
           </span>
           <span className={styles.meta}>{row.meta}</span>
           {row.modifiers && <span className={styles.mods}>{row.modifiers}</span>}
@@ -100,6 +125,9 @@ function MatchRow({ record, onOpen, onRemove, onShare, title }: MatchRowProps) {
             Share
           </button>
         )}
+        <button type="button" className={own.action} aria-pressed={pinned} onClick={() => onPin(record.id, !pinned)} aria-label={`Pin the replay of ${name}`}>
+          {pinned ? 'Unpin' : 'Pin'}
+        </button>
         <button
           type="button"
           className={own.action}
@@ -137,7 +165,7 @@ function writeOpenRuns(ids: string[]): void {
 }
 
 /** A Story run: one row with the Tower, date and result; open it for each floor's match. */
-function RunGroup({ run, onOpen, onRemove }: { run: ReplayRunGroup; onOpen: (record: MatchRecord) => void; onRemove: (id: string) => void }) {
+function RunGroup({ run, onOpen, onRemove, pins, onPin }: { run: ReplayRunGroup; onOpen: (record: MatchRecord) => void; onRemove: (id: string) => void } & PinProps) {
   const [open, setOpen] = useState(() => readOpenRuns().includes(run.runId));
   return (
     <li className={own.run}>
@@ -163,7 +191,7 @@ function RunGroup({ run, onOpen, onRemove }: { run: ReplayRunGroup; onOpen: (rec
         </summary>
         <ul className={own.runList}>
           {run.matches.map(record => (
-            <MatchRow key={record.id} record={record} title={runMatchTitle(record)} onOpen={onOpen} onRemove={onRemove} />
+            <MatchRow key={record.id} record={record} title={runMatchTitle(record)} onOpen={onOpen} onRemove={onRemove} pins={pins} onPin={onPin} />
           ))}
         </ul>
         <button
@@ -172,8 +200,13 @@ function RunGroup({ run, onOpen, onRemove }: { run: ReplayRunGroup; onOpen: (rec
           aria-label={`Remove the replays of ${run.title}, ${run.meta}`}
           onClick={() => {
             playClick();
-            if (!window.confirm(`Remove all ${run.matches.length} replays of this run? This cannot be undone.`)) return;
-            for (const record of run.matches) onRemove(record.id);
+            // Pinned matches stay: a pin is only undone on purpose.
+            const pinnedHere = run.matches.filter(record => pins.includes(record.id)).length;
+            const removable = run.matches.length - pinnedHere;
+            if (removable === 0) return;
+            const kept = pinnedHere ? ` ${pinnedHere} pinned replay${pinnedHere === 1 ? '' : 's'} will be kept.` : '';
+            if (!window.confirm(`Remove ${removable} replay${removable === 1 ? '' : 's'} of this run? This cannot be undone.${kept}`)) return;
+            for (const record of run.matches) if (!pins.includes(record.id)) onRemove(record.id);
           }}
         >
           Remove this run

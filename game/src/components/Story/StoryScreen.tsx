@@ -1,3 +1,4 @@
+import { storyView } from './storyView';
 import { opponentCardsLine } from './opponentCardsLine';
 import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
@@ -458,6 +459,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const [starting, setStarting] = useState(false);
   /** The Redemption Tree screen is open. Signed in: the account's tree (null while it loads). */
   const [showTree, setShowTree] = useState(false);
+  /** The run has ended and the player went back to the tower list (#849). */
+  const [showHub, setShowHub] = useState(false);
   const [accountTree, setAccountTree] = useState<{ prestige: number; tree: string[] } | null>(null);
   const [treeError, setTreeError] = useState<string | null>(null);
 
@@ -624,6 +627,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     // A signed-in player's local fallback run gets no upgrades: theirs live on the account.
     const fresh = newRun(readStorySave(), pick, issued, signedIn && !issued);
     setShowTree(false);
+    setShowHub(false);
     // Kept at once, so the run's first choice finds it in storage (act() re-reads it).
     writeStorySave(fresh);
     lastWrite.current = fresh;
@@ -647,7 +651,19 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const checkNote = save.checked && save.checked.runId === save.record?.id ? save.checked.note : null;
   const accountNote = checkNote ?? startNote ?? (signedIn && save.record && !isServerRun(save.record) && pending?.t !== 'over' ? LOCAL_ONLY : null);
 
-  const header = run && (
+  /** The tower list: no run, or the last run has ended and the player asked for the towers (#849). */
+  const view = storyView({ hasRun: Boolean(session && run && pending), over: pending?.t === 'over', showHub, showTree });
+  const atHub = view.screen === 'hub';
+  /** The run's header and Satchel belong to a run in play, or its end card: never the tree or the tower list. */
+  const showRunBar = view.runBar;
+  // Going to the tower list removes the button that had focus: land screen readers on the new title.
+  useEffect(() => {
+    if (atHub) heading.current?.focus();
+  }, [atHub]);
+  // A different run loaded: its end card shows first, never the tower list left over from the last.
+  const recordId = save.record?.id;
+  useEffect(() => setShowHub(false), [recordId]);
+  const header = run && showRunBar && (
     <div className={styles.stats} aria-label="Run status">
       <span>
         Composure <strong>{run.composure}/{run.maxComposure}</strong>
@@ -677,7 +693,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     }
     if (packReveal) return <PackReveal pack={packReveal} onDone={() => { setPackReveal(null); heading.current?.focus(); }} />;
 
-    if ((!session || !run || !pending || pending.t === 'over') && showTree) {
+    if (view.screen === 'tree') {
       return (
         <RedemptionTree
           prestige={signedIn ? accountTree?.prestige ?? 0 : save.prestige}
@@ -686,12 +702,16 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           error={signedIn ? treeError : null}
           source={signedIn ? "Your account's Prestige, from checked runs." : "This device's Prestige."}
           onBuy={buyTree}
-          onBack={() => setShowTree(false)}
+          // Back to the tower list, so another Tower can be started with the new upgrade (#849).
+          onBack={() => {
+            setShowTree(false);
+            setShowHub(true);
+          }}
         />
       );
     }
 
-    if (!session || !run || !pending) {
+    if (atHub || !session || !run || !pending) {
       return (
         <div className={styles.section}>
           <Tip show={save.runsFinished === 0} id="start" />
@@ -1380,6 +1400,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               <button type="button" className={styles.ghost} onClick={openTree}>
                 Upgrades
               </button>
+              <button type="button" className={styles.ghost} onClick={() => setShowHub(true)}>
+                Back to the towers
+              </button>
               {run.tower === 1 && won && openTowers(save.cleared).includes(2) && (
                 <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(2)}>
                   Climb Tower 2
@@ -1418,10 +1441,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           <SettingsGear inline />
         </div>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
-          {save.record ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
+          {save.record && showRunBar ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
         </h1>
         {header}
-        {hasShop && !scene && !showCredits && session && save.record && (
+        {hasShop && showRunBar && !scene && !showCredits && session && save.record && (
           <SatchelButton ref={satchelButton} count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />
         )}
         {satchelOpen && session && save.record && (
@@ -1455,7 +1478,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             )}
           </div>
         )}
-        {accountNote && (
+        {accountNote && showRunBar && (
           <p className={styles.tip} role="note">
             {accountNote}
           </p>
