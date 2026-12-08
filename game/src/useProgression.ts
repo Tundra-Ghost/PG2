@@ -219,7 +219,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   return {
     save: state.save,
-    loaded: username === null || loadedFor === username,
+    // An account whose sync failed counts as loaded too: what is here is all there will be.
+    loaded: username === null || loadedFor === username || sync === 'offline',
     owned,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),

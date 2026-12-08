@@ -20,6 +20,9 @@ import {
   type UnlockState,
 } from './unlocks';
 
+/** How long after the first settled look changes are still taken as data arriving, not unlocks. */
+const QUIET_MS = 3000;
+
 /** The screen each place is. Opening it clears that place's dots. */
 export const PLACE_SCREEN: Record<UnlockPlace, Screen> = {
   profile: 'profile',
@@ -41,6 +44,8 @@ export interface UnlockNotices {
 }
 
 interface Inputs {
+  /** Achievements unlocked, newest copy: the profile only catches up a render later. Titles read these too. */
+  unlockedAchievements: Record<string, string>;
   /** Whose notices: the account id, or "guest". */
   owner: string;
   profile: LocalProfile;
@@ -59,7 +64,7 @@ interface Inputs {
  * gets a toast (a few at most at once) and a dot on the place it lives until that
  * place is opened.
  */
-export function useUnlockNotices({ owner, profile, save, owned, settled, screen, hold }: Inputs): UnlockNotices {
+export function useUnlockNotices({ owner, unlockedAchievements, profile, save, owned, settled, screen, hold }: Inputs): UnlockNotices {
   const [state, setState] = useState<UnlockState | null>(() => readUnlockState(owner));
   const [queue, setQueue] = useState<UnlockNotice[]>([]);
   /** Marks shown on a place's items while it is open: what was new when it was opened. */
@@ -67,7 +72,8 @@ export function useUnlockNotices({ owner, profile, save, owned, settled, screen,
 
   const now = useMemo(() => {
     const ownedIds = Object.keys(owned);
-    const titles = getUnlockedTitles(profile, new Set([...ownedIds, ...storyClearItems()])).map(title => ({
+    const withLatest = { ...profile, unlockedAchievements: { ...profile.unlockedAchievements, ...unlockedAchievements } };
+    const titles = getUnlockedTitles(withLatest, new Set([...ownedIds, ...storyClearItems()])).map(title => ({
       id: title.id,
       name: title.name,
       starter: title.unlock.type === 'starter',
@@ -81,7 +87,7 @@ export function useUnlockNotices({ owner, profile, save, owned, settled, screen,
       laterLessons: LESSON_SUMMARIES.filter(lesson => lesson.opens && lessonIsOpen(lesson, save)).map(({ id, title }) => ({ id, title })),
     });
     // `screen` is here so the Story save is read again after a run.
-  }, [profile, owned, save, screen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [profile, unlockedAchievements, owned, save, screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -92,11 +98,13 @@ export function useUnlockNotices({ owner, profile, save, owned, settled, screen,
     writeUnlockState(ownerRef.current, next);
   }, []);
   /**
-   * After a sign-in, sign-out or account switch, the first settled look only records what is
-   * there. The new player's data arrives in stages, and the last player's can linger a moment
+   * When the page opens, and after a sign-in, sign-out or account switch, the first settled
+   * looks (for QUIET_MS) only record what is there. The new player's data arrives in stages, and the last player's can linger a moment
    * (a sign-out keeps the profile's titles): none of that is news.
    */
-  const reseed = useRef(false);
+  const reseed = useRef(true);
+  /** Until then, every look is a silent re-seed too: the last parts (titles from the server's achievements) land a render or two later. */
+  const quietUntil = useRef(0);
   // Another player: their own notices, and nothing queued from the last one.
   useEffect(() => {
     if (ownerRef.current === owner) return;
@@ -111,7 +119,8 @@ export function useUnlockNotices({ owner, profile, save, owned, settled, screen,
   // Compare once the save has settled, so a sign-in's first load is not taken for new unlocks.
   useEffect(() => {
     if (!settled) return;
-    if (reseed.current) {
+    if (reseed.current || Date.now() < quietUntil.current) {
+      if (reseed.current) quietUntil.current = Date.now() + QUIET_MS;
       reseed.current = false;
       const next = reseedUnlocks(stateRef.current, now);
       if (next !== stateRef.current) commit(next);

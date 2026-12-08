@@ -772,6 +772,7 @@ export default function App() {
   // play, a bot line on screen and the achievement popup; they show on the result card and menus.
   const unlockNotices = useUnlockNotices({
     owner: account.account?.id ?? account.account?.username ?? 'guest',
+    unlockedAchievements: achievements.progress.unlocked,
     profile,
     save: progression.save,
     owned: progression.owned,

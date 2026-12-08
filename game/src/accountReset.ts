@@ -42,6 +42,15 @@ registerLocalResetKeys('skins', ['pg2-skins']);
 registerLocalResetKeys('match history', ['pigeon-chess-replays', 'pigeon-chess-replays-fetched', 'pigeon-chess-replays-pinned', 'pigeon-chess-bot-games']);
 registerLocalResetKeys('story runs', ['pigeon-chess:story:v1']);
 registerLocalResetKeys('collection', ['pg2-progression']);
+// New-unlock notices already shown (unlocks.ts), so unlocks earned again after a reset toast again.
+registerLocalReset('unlock notices', store => {
+  const keys: string[] = [];
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key?.startsWith('pg2-unlock-notices:')) keys.push(key);
+  }
+  for (const key of keys) store.removeItem(key);
+});
 // The once-per-player lists of puzzles solved and replays watched (achievements.ts), so they count again for Stats.
 registerLocalReset('puzzle and replay lists', store => {
   const keys: string[] = [];

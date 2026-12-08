@@ -129,13 +129,15 @@ export function useAccount(
   profileRef.current = profile;
 
   const start = useCallback(
-    async (next: Account) => {
+    /** False when the page is reloading after a reset on another device: nothing else should run then. */
+    async (next: Account, onSet?: () => void): Promise<boolean> => {
       // Reset on another device since this browser last synced: wipe the old copy before anything uploads it.
       if (await applyRemoteReset(next.id ?? next.username)) {
         window.location.reload();
-        return;
+        return false;
       }
       setAccount(next);
+      onSet?.();
       setSync('syncing');
       setIsAdmin(false);
       setIsModerator(false);
@@ -165,6 +167,7 @@ export function useAccount(
         // overwrite the account's profile.
         setSync('offline');
       }
+      return true;
     },
     [setProfile],
   );
@@ -196,7 +199,21 @@ export function useAccount(
    */
   const startThenReady = useCallback(
     async (next: Account) => {
-      await Promise.race([start(next).catch(() => undefined), new Promise(resolve => setTimeout(resolve, READY_WAIT_MS))]);
+      let reloading = false;
+      // Settles when the account is set (or the start failed or chose to reload).
+      const accountSet = new Promise<void>(resolve => {
+        start(next, resolve).then(
+          ok => {
+            reloading = !ok;
+            resolve();
+          },
+          () => resolve(),
+        );
+      });
+      await Promise.race([accountSet, new Promise(resolve => setTimeout(resolve, READY_WAIT_MS))]);
+      // A reset on another device reloads the page: marking ready now would run the sign-out
+      // effects over the wiped storage and write the old copy back as a guest's.
+      if (reloading) return;
       setReady(true);
     },
     [start],
