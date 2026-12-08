@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REPLAY_VERSION, type MatchRecord } from '@pigeon-chess/game-core';
+
+// The server keeps bot and local games when they are shared. Here it answers with a fixed id, or fails.
+const upload = vi.hoisted(() => ({ fail: false, calls: 0 }));
+vi.mock('./online/sharedReplay', () => ({
+  uploadSharedReplay: async () => {
+    upload.calls += 1;
+    if (upload.fail) throw new Error('The game server did not answer. Try again later.');
+    return 'sSharedBot12345';
+  },
+}));
+
 import { discordMessage, discordShareNote, fullMovesPlayed, shareToDiscord } from './discordShare';
 
 function record(overrides: Partial<MatchRecord> = {}): MatchRecord {
@@ -37,10 +48,16 @@ describe('discordMessage', () => {
     );
   });
 
-  it('links to the game for bot and local games, which have no shared replay', () => {
-    const bot = discordMessage(record({ kind: 'bot', players: { white: 'Me', black: 'Chick' }, seat: 'white', winner: 'black' }));
+  it('links a bot or local game to its shared replay once the server has it', () => {
+    const bot = discordMessage(record({ kind: 'bot', players: { white: 'Me', black: 'Chick' }, seat: 'white', winner: 'black' }), null, 'sSharedBot12345');
     expect(bot.split('\n')[0]).toBe('**Pigeon Chess** | Lost vs Chick in 1 move');
+    expect(bot).toContain('Watch the replay: https://pigeonchess.app/play/replay?id=sSharedBot12345');
+  });
+
+  it('without a server copy, links to the game and says so', () => {
+    const bot = discordMessage(record({ kind: 'bot', players: { white: 'Me', black: 'Chick' }, seat: 'white', winner: 'black' }));
     expect(bot).toContain('Play Pigeon Chess: https://pigeonchess.app/play/');
+    expect(bot).not.toContain('Watch the replay');
     const local = discordMessage(record({ kind: 'local', seat: null }));
     expect(local.split('\n')[0]).toBe('**Pigeon Chess** | Ada vs Bo: Bo won in 1 move');
     expect(local).toContain('Cards: Ada: Ctrl+Z | Bo: no cards');
@@ -49,6 +66,7 @@ describe('discordMessage', () => {
   it('never names GitHub', () => {
     for (const kind of ['online', 'bot', 'local'] as const) {
       expect(discordMessage(record({ kind })).toLowerCase()).not.toContain('github');
+      expect(discordMessage(record({ kind }), null, 'sSharedBot12345').toLowerCase()).not.toContain('github');
     }
   });
 
@@ -128,6 +146,33 @@ describe('shareToDiscord', () => {
     const abort = Object.assign(new Error('closed'), { name: 'AbortError' });
     stub({ phone: true, share: async () => { throw abort; } });
     expect(await shareToDiscord(record())).toBe('shared');
+  });
+
+  it('a bot game is sent to the server first, and the message links to its replay', async () => {
+    upload.fail = false;
+    const before = upload.calls;
+    let text = '';
+    stub({ phone: false });
+    vi.stubGlobal('navigator', { clipboard: { writeText: async (t: string) => { text = t; } } });
+    expect(await shareToDiscord(record({ kind: 'bot', seat: 'white' }))).toBe('copied');
+    expect(upload.calls).toBe(before + 1);
+    expect(text).toContain('Watch the replay: https://pigeonchess.app/play/replay?id=sSharedBot12345');
+  });
+
+  it('with the server down, a bot game still shares, without a replay link, and says so', async () => {
+    upload.fail = true;
+    stub({ phone: false });
+    const result = await shareToDiscord(record({ kind: 'bot', seat: 'white' }));
+    expect(result).toBe('nolink-copied');
+    expect(discordShareNote(result)).toContain('without a replay link');
+    upload.fail = false;
+  });
+
+  it('phone: when the upload used up the tap, asks for one more tap', async () => {
+    upload.fail = false;
+    stub({ phone: true, share: async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); } });
+    expect(await shareToDiscord(record({ kind: 'bot', seat: 'white' }))).toBe('again');
+    expect(discordShareNote('again')).toContain('again');
   });
 
   it('phone: a share sheet error only copies, with no new tab', async () => {

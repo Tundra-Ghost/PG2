@@ -2,6 +2,15 @@
 
 A replay is a game's seed, its cards and every action, played again through the engine (`packages/game-core/src/replay`). It never stores positions. So when a card's rules change, an old game may not play back under the new rules.
 
+## Shared links
+
+Every finished game can be shared as a link, `/play/replay?id=...`, that opens its replay for anyone, signed in or not.
+
+- An online game's link uses the id the server gave it.
+- A bot, local or Story game is sent to the server when it is first shared (`replay:share`, `apps/server/src/sharedReplays.ts`). The server checks that it plays back, then keeps it like an online replay. Its id comes from the game's content, so sharing it again gives the same link. The browser remembers that id (`game/src/replayLinks.ts`).
+- Limits: 20 new shares per player per hour, 2,000 per hour for the whole server, and 256 KB per game.
+- A link that lost its `/play/` part (for example `/replay?id=...`) is moved back into the game folder by the 404 page, keeping the id.
+
 ## Rules versions
 
 Every card starts on rules version 1. A change that alters play gets a new version in `RULE_CHANGES` (`packages/game-core/src/engine/rulesVersions.ts`), with the time it went live and a one-line note.

@@ -1,6 +1,7 @@
 import type { Color } from '@pigeon-chess/game-core';
 import { ALL_MODIFIERS, TOWERS, type MatchRecord } from './gameCoreLite';
 import { lastPlayedText } from './ongoingGames';
+import { linkIdFor } from './replayLinks';
 import { appBase } from './routes';
 
 /** One row in the Replays list (#274). */
@@ -15,7 +16,7 @@ export interface ReplayRow {
   meta: string;
   /** Card names, or null for standard chess. */
   modifiers: string | null;
-  /** Online games can be shared by link. */
+  /** Every finished game can be shared by link (a bot or local one is sent to the server first). */
   shareable: boolean;
 }
 
@@ -55,7 +56,7 @@ export function replayRow(record: MatchRecord, now: number = Date.now()): Replay
     tone,
     meta,
     modifiers: ids.length > 0 ? ids.map(modifierName).join(', ') : null,
-    shareable: record.kind === 'online',
+    shareable: true,
   };
 }
 
@@ -133,9 +134,9 @@ export function groupReplays(records: readonly MatchRecord[], now: number = Date
   return entries.sort((a, b) => at(b).localeCompare(at(a)));
 }
 
-/** The link that opens an online game's replay for anyone who has it. */
-export function shareLink(record: MatchRecord, base: string, origin: string): string {
-  return `${origin}${base}replay?id=${encodeURIComponent(record.id)}`;
+/** The link that opens a game's replay for anyone who has it. `id` is the server's replay id (an online game's own id). */
+export function shareLink(record: MatchRecord, base: string, origin: string, id: string = record.id): string {
+  return `${origin}${base}replay?id=${encodeURIComponent(id)}`;
 }
 
 /** The replay id in a shared link's address, or null. */
@@ -144,23 +145,53 @@ export function sharedReplayId(search: string): string | null {
   return id && /^[A-Za-z0-9_-]{8,40}$/.test(id) ? id : null;
 }
 
-/** Shares an online game's replay link: the phone's share sheet, else the clipboard. */
-export async function shareReplay(record: MatchRecord): Promise<'shared' | 'copied' | 'failed'> {
-  const url = shareLink(record, appBase(window.location.pathname), window.location.origin);
+export type ShareResult =
+  | { done: 'shared' | 'copied' | 'failed' }
+  /** The link was just made, and the share sheet refused the old tap: one more tap shares it. */
+  | { done: 'again' }
+  /** The server could not keep the game, so there is no link. */
+  | { done: 'nolink'; reason: string };
+
+/** What to tell the player after a share. */
+export function shareNote(result: ShareResult): string {
+  switch (result.done) {
+    case 'copied':
+      return 'Link copied. Anyone with it can watch this game.';
+    case 'failed':
+      return 'Could not share the link on this device.';
+    case 'again':
+      return 'The link is ready. Tap Share link again.';
+    case 'nolink':
+      return `No link yet: ${result.reason}`;
+    default:
+      return '';
+  }
+}
+
+/**
+ * Shares a game's replay link: the phone's share sheet, else the clipboard. A bot, local or
+ * Story game is sent to the server first, so the link opens that replay for anyone.
+ */
+export async function shareReplay(record: MatchRecord): Promise<ShareResult> {
+  const link = await linkIdFor(record);
+  if (link.id === null) return { done: 'nolink', reason: link.reason };
+  const url = shareLink(record, appBase(window.location.pathname), window.location.origin, link.id);
   const title = `${record.players.white} vs ${record.players.black}`;
   try {
     if (typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches) {
       await navigator.share({ title: `Pigeon Chess replay: ${title}`, url });
-      return 'shared';
+      return { done: 'shared' };
     }
   } catch (error) {
     // Closing the share sheet is not a failure.
-    if ((error as Error)?.name === 'AbortError') return 'shared';
+    if ((error as Error)?.name === 'AbortError') return { done: 'shared' };
+    // The wait for the server used up the tap. The link is kept, so the next tap is instant.
+    if ((error as Error)?.name === 'NotAllowedError' && link.fresh) return { done: 'again' };
   }
   try {
     await navigator.clipboard.writeText(url);
-    return 'copied';
+    return { done: 'copied' };
   } catch {
-    return 'failed';
+    return link.fresh ? { done: 'again' } : { done: 'failed' };
   }
 }

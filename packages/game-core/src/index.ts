@@ -152,6 +152,7 @@ export type {
   MoveRequest,
   RoomAck,
   ReplayAck,
+  ShareAck,
   RoomSnapshot,
   SeatStatus,
   ServerToClientEvents,

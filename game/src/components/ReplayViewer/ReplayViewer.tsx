@@ -8,7 +8,7 @@ import { reportReplayWatched } from '../../achievements';
 import { countStat } from '../../online/stats';
 import { REPLAY_SPEEDS, buildReplayView, clockAt, resultLine } from '../../replayView';
 import { formatClock } from '../../gameCoreLite';
-import { shareReplay } from '../../replayList';
+import { shareNote as linkShareNote, shareReplay } from '../../replayList';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import styles from './ReplayViewer.module.css';
 
@@ -256,19 +256,19 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
                 {revealAll ? 'Show my view' : 'Reveal all'}
               </button>
             )}
-            {record.kind === 'online' && (
-              <button
-                type="button"
-                className={styles.option}
-                onClick={press(() => {
-                  void shareReplay(record).then(done =>
-                    setShareNote(done === 'copied' ? 'Link copied. Anyone with it can watch this game.' : done === 'failed' ? 'Could not share the link on this device.' : ''),
-                  );
-                })}
-              >
-                Share link
-              </button>
-            )}
+            <button
+              type="button"
+              className={styles.option}
+              disabled={sharing}
+              onClick={press(() => {
+                setSharing(true);
+                void shareReplay(record)
+                  .then(done => setShareNote(linkShareNote(done)))
+                  .finally(() => setSharing(false));
+              })}
+            >
+              Share link
+            </button>
             <button
               type="button"
               className={styles.option}

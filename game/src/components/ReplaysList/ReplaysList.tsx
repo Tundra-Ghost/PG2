@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
-import { groupReplays, replayRow, runMatchTitle, shareReplay, type ReplayRunGroup } from '../../replayList';
+import { groupReplays, replayRow, runMatchTitle, shareNote, shareReplay, type ReplayRunGroup } from '../../replayList';
 import { MAX_PINS, keptWithoutPin, pinReplay, readPins } from '../../replays';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import own from './ReplaysList.module.css';
@@ -37,8 +37,7 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
 
   const share = async (record: MatchRecord) => {
     playClick();
-    const done = await shareReplay(record);
-    setNotice(done === 'copied' ? 'Link copied. Anyone with it can watch this game.' : done === 'shared' ? '' : 'Could not share the link on this device.');
+    setNotice(shareNote(await shareReplay(record)));
   };
 
   return (

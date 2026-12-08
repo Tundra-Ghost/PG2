@@ -1,6 +1,7 @@
 import type { Color } from '@pigeon-chess/game-core';
 import { ALL_MODIFIERS, type MatchRecord } from './gameCoreLite';
 import { DISCORD_INVITE_URL } from './community';
+import { linkIdFor, knownLinkId } from './replayLinks';
 import { replayRow, shareLink } from './replayList';
 
 /**
@@ -32,8 +33,12 @@ export function fullMovesPlayed(record: MatchRecord, final?: FinalPosition | nul
   return Math.ceil(record.actions.filter(action => action.t === 'move').length / 2);
 }
 
-/** A short message for Discord: the result, the cards each side drafted, and the replay link. */
-export function discordMessage(record: MatchRecord, final?: FinalPosition | null): string {
+/**
+ * A short message for Discord: the result, the cards each side drafted, and the replay link.
+ * `linkId` is the server's replay id; without one (the server could not be reached) the
+ * message says plainly that it links to the game, not the replay.
+ */
+export function discordMessage(record: MatchRecord, final?: FinalPosition | null, linkId: string | null = knownLinkId(record, null)): string {
   const row = replayRow(record);
   const full = fullMovesPlayed(record, final);
   const moves = `${full} move${full === 1 ? '' : 's'}`;
@@ -44,14 +49,15 @@ export function discordMessage(record: MatchRecord, final?: FinalPosition | null
   const cards = sides.map(side => `${record.seat === side ? 'Me' : record.players[side]}: ${cardNames(record.modifiers[side])}`);
   lines.push(`Cards: ${cards.join(' | ')}`);
   lines.push(
-    record.kind === 'online'
-      ? `Watch the replay: ${shareLink(record, SITE_BASE, SITE_ORIGIN)}`
+    linkId
+      ? `Watch the replay: ${shareLink(record, SITE_BASE, SITE_ORIGIN, linkId)}`
       : `Play Pigeon Chess: ${SITE_ORIGIN}${SITE_BASE}`,
   );
   return lines.join('\n');
 }
 
-export type DiscordShareResult = 'shared' | 'copied' | 'failed';
+/** `nolink` and `nolink-copied`: sent without a replay link, as the server could not keep the game. `again`: see shareReplay. */
+export type DiscordShareResult = 'shared' | 'copied' | 'failed' | 'again' | 'nolink' | 'nolink-copied';
 
 /**
  * Shares a finished game to Discord. Phones get the share sheet (pick Discord there).
@@ -59,18 +65,23 @@ export type DiscordShareResult = 'shared' | 'copied' | 'failed';
  * Call it straight from a tap, so the browser allows the new tab.
  */
 export async function shareToDiscord(record: MatchRecord, final?: FinalPosition | null): Promise<DiscordShareResult> {
-  const text = discordMessage(record, final);
+  // A bot, local or Story game goes to the server first, so the link opens its replay.
+  const link = await linkIdFor(record);
+  const text = discordMessage(record, final, link.id);
+  const sent = (result: 'shared' | 'copied'): DiscordShareResult => (link.id !== null ? result : result === 'copied' ? 'nolink-copied' : 'nolink');
   const copy = () => navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'));
   if (typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches) {
     try {
       await navigator.share({ title: 'Pigeon Chess', text });
-      return 'shared';
+      return sent('shared');
     } catch (error) {
       // Closing the share sheet is not a failure.
-      if ((error as Error)?.name === 'AbortError') return 'shared';
+      if ((error as Error)?.name === 'AbortError') return sent('shared');
+      // The wait for the server used up the tap. The link is kept, so the next tap is instant.
+      if ((error as Error)?.name === 'NotAllowedError' && link.id !== null && link.fresh) return 'again';
       // The tap no longer counts after the wait, so no new tab here: only try to copy.
       return copy().then(
-        () => 'copied',
+        () => sent('copied'),
         () => 'failed',
       );
     }
@@ -81,7 +92,7 @@ export async function shareToDiscord(record: MatchRecord, final?: FinalPosition 
   window.open(DISCORD_INVITE_URL, '_blank', 'noopener,noreferrer');
   try {
     await copied;
-    return 'copied';
+    return sent('copied');
   } catch {
     return 'failed';
   }
@@ -91,5 +102,8 @@ export async function shareToDiscord(record: MatchRecord, final?: FinalPosition 
 export function discordShareNote(result: DiscordShareResult): string {
   if (result === 'copied') return 'Message copied. Paste it in our Discord.';
   if (result === 'failed') return 'Could not copy the message on this device.';
+  if (result === 'again') return 'The replay link is ready. Tap Share to Discord again.';
+  if (result === 'nolink') return 'Shared without a replay link: the game server could not be reached.';
+  if (result === 'nolink-copied') return 'Message copied without a replay link (the game server could not be reached). Paste it in our Discord.';
   return '';
 }

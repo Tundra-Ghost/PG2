@@ -5,7 +5,8 @@
     <script>
       // Every screen has its own address (/play/online, /play/stats...). GitHub Pages
       // serves those through a copy of this page as 404.html, so point relative asset
-      // links at the game folder. A missing page outside the game goes to the site root, which forwards to the game.
+      // links at the game folder. A missing page outside the game (a link that lost its
+      // "/play/", like /replay?id=...) moves into the game folder with its screen, id and all.
       (function () {
         var folder = location.pathname.match(/^(.*?\/play\/)/);
         if (folder) {
@@ -13,7 +14,8 @@
           base.href = folder[1];
           document.head.appendChild(base);
         } else if (document.documentElement.hasAttribute('data-not-found')) {
-          location.replace('/');
+          var parts = location.pathname.match(/^(.*?\/)([^\/]*)\/?$/) || ['', '/', ''];
+          location.replace(parts[1] + 'play/' + parts[2] + location.search + location.hash);
         }
       })();
     </script>
