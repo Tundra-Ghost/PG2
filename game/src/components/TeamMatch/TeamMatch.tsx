@@ -104,20 +104,21 @@ function useHalfViewSize(zoomed: boolean) {
       return;
     }
     const measure = () => {
-      const inner = innerRef.current;
-      const grid = inner?.querySelector<HTMLElement>('[data-board-grid]');
-      if (!inner || !grid) return;
-      const box = inner.getBoundingClientRect();
+      const grid = innerRef.current?.querySelector<HTMLElement>('[data-board-grid]');
+      const frame = grid?.closest<HTMLElement>('[data-board-shape]');
+      if (!grid || !frame) return;
+      // Edges from the frame itself, so a frame narrower than the wrapper does not count as edge.
+      const box = frame.getBoundingClientRect();
       const squares = grid.getBoundingClientRect();
-      const frame = grid.closest<HTMLElement>('[data-board-shape]');
-      const css = frame ? getComputedStyle(frame) : null;
-      const border = css ? parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth) : 0;
+      const css = getComputedStyle(frame);
+      const border = parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
       const next = halfViewSize(wrap.clientWidth, squares.left - box.left, box.right - squares.right, border);
       setSize(current =>
         current && Math.abs(current.width - next.width) < 0.5 && Math.abs(current.pan - next.pan) < 0.5 ? current : next,
       );
     };
     measure();
+    if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(wrap);
     return () => observer.disconnect();
@@ -244,10 +245,15 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
 
-  // The first pan (opening on your half) jumps; later taps glide unless motion is reduced.
+  // The first pan (opening on your half, or coming back from the whole board) jumps;
+  // later taps glide unless motion is reduced.
   const [glide, setGlide] = useState(false);
   useEffect(() => {
-    if (!zoomed || glide) return;
+    if (!zoomed) {
+      setGlide(false);
+      return;
+    }
+    if (glide) return;
     const id = window.requestAnimationFrame(() => setGlide(true));
     return () => window.cancelAnimationFrame(id);
   }, [zoomed, glide]);

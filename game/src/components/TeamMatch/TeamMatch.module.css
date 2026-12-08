@@ -244,6 +244,17 @@
   white-space: nowrap;
 }
 
+/* The smallest phones (320px): no letter spacing, so "Files a to h" still fits. */
+@media (max-width: 340px) {
+  .viewRow {
+    padding: 0 8px;
+  }
+
+  .viewRow button {
+    letter-spacing: 0;
+  }
+}
+
 /* Zoomed: the board is 1.5 screens wide, so about 8 of 12 files show at a
    time and squares are about 45px. Only the sides are clipped, so square
    tooltips on the top ranks still show above the board. The buttons above pan
@@ -254,6 +265,12 @@
 
 .zoomInner {
   width: 150%;
+}
+
+/* The frame always fills the zoomed width, also where landscape phones size it by height. */
+.zoomed .zoomInner :global(.pc-board) {
+  width: 100%;
+  max-width: none;
 }
 
 /* Your half: the right third of the wide board (50% of the screen). */
