@@ -8,3 +8,5 @@ story-quirks/: the Story loadout facing Sid (opponent Quirk line), the Quirk bad
 
 abandon-tab/: a second tab taps Abandon run while the first plays the Story match; the note shows by the button and nothing is abandoned. 360x740, 390x844, desktop.
 abandon-tab/stale-*: tab B taps Abandon after tab A moved the run on; B shows the run as it is now with a note, nothing abandoned.
+
+abandoned-replay/: an abandoned online game in the Replays list (list-*) and its replay header (viewer-*), 360x740, 390x844, desktop.
