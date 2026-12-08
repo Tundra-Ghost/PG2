@@ -51,6 +51,13 @@ describe('fixed Quirks for named Story opponents (modifier-upgrades.md section 4
     }
   });
 
+  it('an Elite Tough Match brings its House Rule and no Quirk (one extra at a time)', () => {
+    const rec = record(5, true);
+    const s = facing(rec, 'npc:sid', 'tough');
+    const elite = { ...s, pending: { ...s.pending, node: { ...(s.pending as { node: object }).node, elite: 'house:updraft' } } } as RunSession;
+    expect(storyMatchSetup(elite, rec)?.opponentRelics).toBeUndefined();
+  });
+
   it('a match against each opponent with its Quirk plays to the end', () => {
     for (const [tower, id, type] of CASES) {
       const rec = record(tower, true);

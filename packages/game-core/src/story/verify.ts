@@ -180,7 +180,8 @@ export function storyMatchSetup(session: RunSession, record: StorySetupRecord): 
     relics: matchRelicIds(run),
     ...(run.napkins ? { napkins: true } : {}),
     // A named opponent's fixed Quirk, only on runs started with npcQuirks (older runs replay as played).
-    ...(npc.quirk && record.npcQuirks === NPC_QUIRK_RULES ? { opponentRelics: [npc.quirk] } : {}),
+    // Not at an Elite: its House Rule is the one extra the enemy brings there.
+    ...(npc.quirk && record.npcQuirks === NPC_QUIRK_RULES && !p.node.elite ? { opponentRelics: [npc.quirk] } : {}),
     houseRules,
     boons: matchBoons(run, boss),
     input: {
