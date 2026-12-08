@@ -4,10 +4,18 @@ import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor, ownMoveNumber } from '../owner';
 import { getBindingMoveRule, moveRuleHooks, registerMoveRule } from '../move-rules';
+import { rulesVersion } from '../../engine/rulesVersions';
 
 const ID = MODIFIER_IDS.mainCharacterSyndrome;
-/** The Queen must act at least once in every this many of your moves. */
-export const QUEEN_EVERY = 4;
+/** The Queen must act at least once in every this many of your moves (rules version 2). */
+export const QUEEN_EVERY = 3;
+/** Rules version 1, before the Phase 2 balance change: every 4 of your moves. */
+export const QUEEN_EVERY_V1 = 4;
+
+/** How many of your moves the Queen may let pass, under this game's rules version. */
+export function queenEvery(state: Pick<GameState, 'rules'>): number {
+  return rulesVersion(state, ID) < 2 ? QUEEN_EVERY_V1 : QUEEN_EVERY;
+}
 const REASON = 'Main Character Syndrome: your Queen has waited long enough. Move her.';
 
 interface McsState {
@@ -47,7 +55,7 @@ function waitingMoves(state: GameState, color: Color): number {
 export function isQueenDemanded(state: GameState, color: Color): boolean {
   if (!affectsColor(state, ID, color) || read(state).ended[color]) return false;
   if (queenSquares(state, color).length === 0) return false;
-  return waitingMoves(state, color) >= QUEEN_EVERY;
+  return waitingMoves(state, color) >= queenEvery(state);
 }
 
 /** True when the side must move its Queen this turn (not in check and she has a move). */
@@ -73,7 +81,7 @@ function label(color: Color): string {
   return color === 'white' ? 'White' : 'Black';
 }
 
-/** MOD-B010 Main Character Syndrome: your Queen must move at least once every 4 of your moves. */
+/** MOD-B010 Main Character Syndrome: your Queen must move at least once every 3 of your moves (every 4 in rules version 1). */
 export const mainCharacterSyndromeDef: ModifierDefinition = {
   id: ID,
   name: 'Main Character Syndrome',
@@ -111,13 +119,14 @@ export const mainCharacterSyndromeDef: ModifierDefinition = {
     if (queenActed) {
       return write(state, { ...current, last: { ...current.last, [color]: ownMoveNumber(state, color) } });
     }
-    if (waitingMoves(state, color) !== QUEEN_EVERY - 1 || queenSquares(state, color).length === 0) return state;
+    const every = queenEvery(state);
+    if (waitingMoves(state, color) !== every - 1 || queenSquares(state, color).length === 0) return state;
     return appendGameEvent(state, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
       title: 'MAIN CHARACTER',
-      message: `${label(color)}'s Queen has sat out ${QUEEN_EVERY - 1} moves. Her next move is not optional.`,
+      message: `${label(color)}'s Queen has sat out ${every - 1} moves. Her next move is not optional.`,
       squares: queenSquares(state, color),
     });
   },

@@ -1,7 +1,8 @@
 import type { ModifierDefinition } from '../types';
-import type { Color, GameState, Piece } from '../../engine/types';
+import type { Color, GameState, Piece, PieceType } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { prngPickIndex, prngStep } from '../../engine/prng';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor } from '../owner';
 import { getShownType } from './sus';
@@ -29,12 +30,22 @@ function label(color: Color): string {
 }
 
 /**
- * A random non-king, non-pawn piece of `color`, or a random pawn if only
- * pawns are left (balance round 3: was the most valuable). Eggs and Ghosts
- * are never picked.
+ * Never a traitor in rules version 2: the Queen (an Amazon too), rooks, the pieces
+ * that replaced a rook, and the Bodyguard (a guard, not a light piece).
+ */
+const NEVER_V2 = new Set<PieceType>(['queen', 'rook', 'chancellor', 'cannon', 'grasshopper', 'bodyguard']);
+
+/**
+ * Rules version 2 (Phase 2 balance): a random knight, bishop or other light piece of
+ * `color` (every piece but the King, a NEVER_V2 piece or a pawn: Pigeons, the
+ * Archbishop, Camels, Elephants, Nightriders, Royal Guards). If none is left, a
+ * random pawn. Version 1: any non-king, non-pawn piece, then a pawn.
+ * Eggs and Ghosts are never picked.
  */
 function pickTraitor(state: GameState, color: Color, prngState: number): [Piece | null, number] {
-  const own = Array.from(state.pieces.values()).filter(p => p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost);
+  const lightOnly = rulesVersion(state, ID) >= 2;
+  const own = Array.from(state.pieces.values()).filter(p =>
+    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && NEVER_V2.has(p.type)));
   const pieces = own.filter(p => p.type !== 'pawn');
   const candidates = pieces.length > 0 ? pieces : own;
   if (candidates.length === 0) return [null, prngState];

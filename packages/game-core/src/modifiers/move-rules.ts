@@ -36,7 +36,8 @@ export type MoveRuleSource = (state: GameState, color: Color) => MoveRule | null
 
 /**
  * Limits first, then demands, so a demand only asks for a move the limits
- * allow (Lunch Break keeps the Queen at lunch even when she is demanded).
+ * allow (in Lunch Break's rules version 1 only, the Queen stays at lunch even
+ * when she is demanded; in version 2 she is never at lunch).
  */
 const RULE_ORDER: ModifierID[] = [
   'MOD-A020', // One Way Street
