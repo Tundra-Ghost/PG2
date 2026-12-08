@@ -45,6 +45,8 @@ interface CoachScreenProps {
   onGraduate: (track: CoachTrack) => void;
   /** Open this lesson straight away (a nudge's Show me). */
   startLesson?: string | null;
+  /** Dev builds only: open this lesson object straight away (`?devScenario=`, devScenarios.ts). */
+  startWith?: CoachLesson | null;
   /** Where the start lesson's end sends the player: the draft or match the nudge was shown in. */
   returnTo?: { label: string; short: string; onPick: () => void } | null;
   /** Is a later lesson open yet? Track lessons always are. */
@@ -58,7 +60,7 @@ interface CoachScreenProps {
  * each a list of short lessons, plus later lessons. Continue starts the next
  * open one. Every lesson can be replayed, done or skipped.
  */
-export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null, isOpen = () => true, laterWaiting = false }: CoachScreenProps) {
+export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, startWith = null, returnTo = null, isOpen = () => true, laterWaiting = false }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
     // A card lesson opens on the Modifiers tab.
     if (startLesson && cardLesson(startLesson)) return 'cards';
@@ -70,7 +72,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     // A track with no lessons yet falls back to the other one, so there is always something to do.
     return lessonsOf(track).length > 0 ? track : 'modifiers';
   });
-  const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? cardLesson(startLesson) ?? null : null));
+  const [open, setOpen] = useState<CoachLesson | null>(() => startWith ?? (startLesson ? getLesson(startLesson) ?? cardLesson(startLesson) ?? null : null));
   /** A graduation lesson waiting for the player to say Play. */
   const [graduating, setGraduating] = useState<CoachLesson | null>(null);
 

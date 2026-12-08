@@ -2,7 +2,7 @@ import { dev2v1Outcome } from './online/dev2v1';
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ClockView, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
+import type { ClockView, CoachLesson, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
 import type { BoardArrow, BoardPick } from './components/Board/Board';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
@@ -451,6 +451,23 @@ export default function App() {
   /** A nudge on screen, and the lesson the Coach screen opens with (a nudge's Show me). */
   const [nudge, setNudge] = useState<CoachNudge | null>(null);
   const [coachStart, setCoachStart] = useState<string | null>(null);
+  /** Dev builds only: a playtest scenario from `?devScenario=<id>` (devScenarios.ts), played in the Coach. */
+  const [devLesson, setDevLesson] = useState<CoachLesson | null>(null);
+  useEffect(() => {
+    // Production builds drop this branch, its import included: the address is ignored there.
+    // Read the address now: the app tidies it while the scenario loads.
+    const search = window.location.search;
+    if (!import.meta.env.DEV || !new URLSearchParams(search).has('devScenario')) return;
+    void import('./devScenarios').then(m => {
+      const lesson = m.devScenarioFromUrl(search);
+      if (!lesson) {
+        console.warn(`[dev] Unknown devScenario. Try: ${Object.keys(m.DEV_SCENARIOS).join(', ')}`);
+        return;
+      }
+      setDevLesson(lesson);
+      setScreen('coach');
+    });
+  }, []);
   /** Modifier of the Week: this device's guess at once, then the server's answer (the same for everyone). */
   const [weeklyCard, setWeeklyCard] = useState<WeeklyCard | null>(() => localWeeklyCard());
   // Asked again when the week ends and when the app comes back into view, so an app left open
@@ -2824,11 +2841,13 @@ export default function App() {
             settings={settings}
             onBack={() => {
               setCoachStart(null);
+              setDevLesson(null);
               setScreen('menu');
             }}
             onGraduate={startGraduation}
-            key={coachStart ?? "list"}
+            key={devLesson?.id ?? coachStart ?? "list"}
             startLesson={coachStart}
+            startWith={devLesson}
             returnTo={nudgeReturn ? { ...nudgeReturnLabels(nudgeReturn.screen), onPick: returnFromNudge } : null}
             isOpen={lesson => lessonIsOpen(lesson, progression.save)}
             laterWaiting={laterLessonWaiting(progression.save)}
