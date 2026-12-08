@@ -15,7 +15,7 @@ import { readProgression } from '../../progression';
 import { loadProfile } from '../../profile';
 import { masteryLevel } from '../../gameCoreLite';
 import { Picker } from '../ParkUI/Picker';
-import { DRAFT_SORTS, masteryFor, removalBreaksBudget, readDraftSort, rankedDraftCards, rankedOutNote, visibleDraftCards, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
+import { DRAFT_SORTS, masteryFor, removalBreaksBudget, readDraftSort, rankedDraftCards, rankedOutNote, searchHitsRankedOut, visibleDraftCards, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
 import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
@@ -314,7 +314,7 @@ export default function DraftScreen({
       list = list.filter(card => implementedIds.has(card.id));
     }
     if (ranked) {
-      list = rankedDraftCards(list, { banned: RANKED_BANNED, held: [...sideIds, ...otherSideIds] });
+      list = rankedDraftCards(list, { banned: RANKED_BANNED, held: [...sideIds, ...otherSideIds, ...partnerIds] });
     }
     // 2v1 shows only its own card list (and anything already picked), not every card.
     if (team) {
@@ -342,7 +342,10 @@ export default function DraftScreen({
       hiddenUnaffordable: shown.hidden,
     };
   }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining, team?.seat, otherSideIds, partnerIds, ranked]);
-  const rankedOut = useMemo(() => (ranked ? rankedOutNote(ALL_MODIFIERS, { banned: RANKED_BANNED, implemented: implementedIds }) : null), [ranked, implementedIds]);
+  const rankedOut = useMemo(
+    () => (ranked ? rankedOutNote(ALL_MODIFIERS, { banned: RANKED_BANNED, implemented: implementedIds, held: [...sideIds, ...otherSideIds, ...partnerIds] }) : null),
+    [ranked, implementedIds, sideIds, otherSideIds, partnerIds],
+  );
 
   const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
@@ -893,9 +896,11 @@ export default function DraftScreen({
             <p className={styles.empty}>
               {favoritesOnly && favorites.length === 0
                 ? 'No favorites yet. Tap the star on a modifier to add it.'
-                : hiddenUnaffordable > 0
-                  ? `No cards you can afford match. You have ${sideRemaining} pts left.`
-                  : 'No modifiers match.'}
+                : ranked && searchHitsRankedOut(ALL_MODIFIERS, query, RANKED_BANNED)
+                  ? 'That card is not in Ranked. Play it in Casual.'
+                  : hiddenUnaffordable > 0
+                    ? `No cards you can afford match. You have ${sideRemaining} pts left.`
+                    : 'No modifiers match.'}
             </p>
           )}
           {filtered.map((card, index) => {

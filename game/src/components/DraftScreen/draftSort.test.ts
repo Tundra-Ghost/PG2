@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, RANKED_BANNED, type ModifierCard } from '@pigeon-chess/game-core';
-import { cantAfford, masteryFor, rankedDraftCards, rankedOutNote, removalBreaksBudget, visibleDraftCards, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
+import { cantAfford, masteryFor, rankedDraftCards, rankedOutNote, searchHitsRankedOut, removalBreaksBudget, visibleDraftCards, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
 
 const card = (id: string, name: string, cost: number, category: string, tier: string) =>
   ({ id, name, cost, category, tier }) as unknown as ModifierCard;
@@ -134,9 +134,9 @@ describe('Ranked draft grid', () => {
     expect(rankedDraftCards(all, { banned: RANKED_BANNED, held: [held] }).map(c => c.id)).toContain(held);
   });
 
-  it('says how many cards are Casual only, and lists them by name', () => {
+  it('says how many cards are not in Ranked, and lists them by name', () => {
     const note = rankedOutNote(all, { banned: RANKED_BANNED, implemented })!;
-    expect(note.summary).toBe(`${RANKED_BANNED.length} cards are Casual only`);
+    expect(note.summary).toBe(`${RANKED_BANNED.length} cards are not in Ranked`);
     expect(note.names).toContain('Bandersnatch Protocol');
     expect(note.names).toHaveLength(RANKED_BANNED.length);
   });
@@ -144,6 +144,18 @@ describe('Ranked draft grid', () => {
   it('counts only built cards, and says nothing when none are left out', () => {
     expect(rankedOutNote(all, { banned: RANKED_BANNED, implemented: new Set() })).toBeNull();
     const one = rankedOutNote(all, { banned: RANKED_BANNED, implemented: new Set([RANKED_BANNED[0]]) })!;
-    expect(one.summary).toBe('1 card is Casual only');
+    expect(one.summary).toBe('1 card is not in Ranked');
+  });
+
+  it('leaves held cards out of the line, since they still show', () => {
+    const [held] = RANKED_BANNED;
+    const note = rankedOutNote(all, { banned: RANKED_BANNED, implemented, held: [held] })!;
+    expect(note.names).toHaveLength(RANKED_BANNED.length - 1);
+  });
+
+  it('knows when a search only finds cards Ranked keeps out', () => {
+    expect(searchHitsRankedOut(all, 'bandersnatch', RANKED_BANNED)).toBe(true);
+    expect(searchHitsRankedOut(all, 'floor is lava', RANKED_BANNED)).toBe(false);
+    expect(searchHitsRankedOut(all, '  ', RANKED_BANNED)).toBe(false);
   });
 });
