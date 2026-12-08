@@ -15,7 +15,7 @@ import {
   slotsFor,
   setsInUse,
   snapshotCosts,
-  snapshotTiers,
+  clientTiers,
   runCosts,
   withCosts,
   isFullCrayon,
@@ -208,7 +208,7 @@ export interface StoryRunStore {
   /**
    * `offerRules`: the offer rules the client knows (an older cached client knows none, or only 2, and must replay its own run).
    * `longMaps`: the client knows map rules 2, the longer maps, for the same reason.
-   * `tiers`: the client replays with the run's own card Tiers, so the server may freeze today's into the run.
+   * `tiers`: the client replays with the run's own card Tiers, so the server freezes today's into the run (else the Tiers an old client knows).
    */
   start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean, treeBonuses?: boolean, npcQuirks?: boolean, npcLoadouts?: NpcLoadoutRules, tiers?: boolean): RunRecord | 'limit';
   /** Buys a Redemption Tree node with the account's Prestige (redemption.ts). */
@@ -416,8 +416,8 @@ export function createStoryRunStore(
         ...(npcQuirks ? { npcQuirks: NPC_QUIRK_RULES } : {}),
         // The opponent loadouts the client asked for (1 or 2), so an old cached client replays its own.
         ...(npcLoadouts ? { npcLoadouts } : {}),
-        // Today's card Tiers, only for a client that replays with them (an old cached client reads its own).
-        ...(tiersOk ? { tiers: snapshotTiers(row.implemented) } : {}),
+        // The card Tiers, always: today's for a client that replays with them, else the ones an old cached client knows (tiers.ts).
+        tiers: clientTiers(row.implemented, tiersOk, costs),
       };
       // The Redemption Tree nodes this account owns now, frozen into the run (only a client that knows them gets them).
       const bonuses = treeBonusesOk ? treeBonuses(tower, progress(userId).tree ?? []) : {};

@@ -7,7 +7,7 @@ import { snapshotCosts } from './costs';
 import { cardRewardOffer } from './roost';
 import { newSession, recordContext, replayRun, stepRun, type RunRecord, type RunSession } from './session';
 import { simulateStoryRun } from './simulate';
-import { cardTier, isTierTable, runTiers, snapshotTiers, withTiers } from './tiers';
+import { cardTier, clientTiers, isTierTable, runTiers, snapshotTiers, TIERS_BEFORE_KEPT, withTiers } from './tiers';
 import { verifyStoryRun } from './verify';
 
 const built = modifierRegistry.getAll().map(def => def.id);
@@ -141,12 +141,44 @@ describe('a run recorded before Tiers were kept', () => {
     expect(bOnly(undefined)).toContain(OH);
   });
 
-  it('a Tower 5 run recorded before Tiers or costs were kept replays and verifies', () => {
-    const record: RunRecord = { version: 2, id: 'legacy-t5', tower: 5, seed: 17, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
+  // Played with an explicit table of the Tiers the game had before they were kept (Overseas Hire A),
+  // then read without it: the legacy reading must give exactly the same offers. Seeds where the
+  // old Tiers change the offers, so a wrong guess fails.
+  it('a run with costs but no Tiers (after #854) replays with Overseas Hire A and Hopscotch A', () => {
+    const before = { ...snapshotTiers(built), [OH]: 'A' as const };
+    const record: RunRecord = { version: 2, id: 'legacy-costs', tower: 5, seed: 1, teachingMap: false, bonuses: {}, implemented: built, costs: snapshotCosts(built), tiers: before, actions: [] };
     const played = simulateStoryRun(record, 14).record;
-    expect(played.tiers).toBeUndefined();
-    expect(replayRun(played).error).toBeNull();
-    const checked = verifyStoryRun(played);
+    const { tiers: _tiers, ...tierless } = played;
+    expect(offersOf(tierless)).toEqual(offersOf(played));
+    // The old Tiers matter on this seed: today's would show other offers.
+    expect(offersOf({ ...played, tiers: snapshotTiers(built) })).not.toEqual(offersOf(played));
+    const checked = verifyStoryRun(tierless);
     expect(checked.ok ? null : checked.reason).toBeNull();
   }, 120_000);
+
+  it('a run with no costs and no Tiers (before #854) replays with Overseas Hire A and Hopscotch B', () => {
+    const before = { ...snapshotTiers(built), [OH]: 'A' as const, [HOP]: 'B' as const };
+    const record: RunRecord = { version: 2, id: 'legacy-none', tower: 5, seed: 17, teachingMap: false, bonuses: {}, implemented: built, tiers: before, actions: [] };
+    const played = simulateStoryRun(record, 14).record;
+    const { tiers: _tiers, ...tierless } = played;
+    expect(tierless.costs).toBeUndefined();
+    expect(offersOf(tierless)).toEqual(offersOf(played));
+    expect(offersOf({ ...played, tiers: snapshotTiers(built) })).not.toEqual(offersOf(played));
+    const checked = verifyStoryRun(tierless);
+    expect(checked.ok ? null : checked.reason).toBeNull();
+  }, 120_000);
+
+  it('the frozen table is the game\'s Tiers before they were kept: today\'s, with Overseas Hire still A', () => {
+    expect(TIERS_BEFORE_KEPT).toEqual({ ...snapshotTiers(ALL_MODIFIERS.map(c => c.id)), [OH]: 'A' });
+  });
+
+  it('the server freezes Tiers into every new run: today\'s for a client that asks, else the ones an old client knows', () => {
+    const costs = snapshotCosts(built);
+    expect(clientTiers(built, true, costs)).toEqual(snapshotTiers(built));
+    const old = clientTiers(built, false, costs);
+    expect(old[OH]).toBe('A');
+    expect(old[HOP]).toBe('A');
+    // Exactly what that client reads for a record without Tiers.
+    for (const id of built) expect(old[id]).toBe(runTiers({ costs })[id]);
+  });
 });

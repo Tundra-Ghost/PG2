@@ -18,7 +18,7 @@
 **Overseas Hire to Tier B; Story runs keep their Tiers (2026-12-08)**
 - Overseas Hire (E013) Tier A to B, to match its lower cost (Phase 2 costs). No rule change. Manager approved.
 - Story runs now keep the card Tiers they started with, like their costs (`story/tiers.ts`). Tower 5 draws Roost and reward offers by Tier, and some Tower 5 events give a card of a Tier, so a Tier change would change the offers of a run in progress and its proof would no longer check out.
-- Runs recorded before Tiers were kept play Overseas Hire at Tier A, and Hopscotch at Tier B when they started before it went to A (a record with no costs, or with Hopscotch at its old cost of 2).
+- Runs recorded before Tiers were kept play Overseas Hire at Tier A, and Hopscotch at Tier B when they started before it went to A (a record with no costs, or with Hopscotch at its old cost of 2). New runs always keep Tiers: a run the server starts for an old cached client keeps the Tiers that client knows (Overseas Hire A).
 
 **Balance: Phase 2 curses (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: curses".
@@ -1703,7 +1703,7 @@ Not drafted and not in any pool. They count toward no "N of 100 built" total.
 
 ## Balance summary
 
-Values the game uses today. "Built" cards match the build.
+Values the game uses today. "Built" cards match the build. Story runs keep the costs and Tiers they started with.
 
 | ID | Name | Cat | Tier | Cost | Curse | Scope | Status |
 |---|---|---|---|---|---|---|---|
