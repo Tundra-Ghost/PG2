@@ -1,4 +1,5 @@
 import { MIX_PIECE_TYPES, PIECE_SET_IDS, pieceSetFor, type MixPieceType, type PieceMix, type PieceSetId } from '../../gameCoreLite';
+import { NewTag } from '../NewHere/NewHere';
 import PieceArt from '../Piece/PieceArt';
 import { Picker } from '../ParkUI/Picker';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
@@ -46,7 +47,8 @@ export function withPick(
  * Your own chess set (docs/progression.md section 3): a set per piece type.
  * Colours stay fixed by side in every set, so White and Black always read apart.
  */
-export default function SetBuilder({ owned }: { owned: Record<string, string> }) {
+/** `newIds`: item ids that just arrived ("pieces:park"), tagged New. */
+export default function SetBuilder({ owned, newIds }: { owned: Record<string, string>; newIds?: ReadonlySet<string> }) {
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
 
@@ -91,7 +93,7 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
                   <PieceArt type="pawn" color="black" set={set} className={styles.previewPiece} />
                 </span>
               </span>
-              <span className={styles.wholeName}>{pieceSet(set).name}</span>
+              <span className={styles.wholeName}>{pieceSet(set).name}{newIds?.has(`pieces:${set}`) && <NewTag />}</span>
               <button
                 type="button"
                 className={styles.wholeButton}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { MatchChatEntry } from '../../matchFeed';
+import type { MatchChatEntry } from '../../matchChat';
 import styles from './DialogueBox.module.css';
 import { dockTop } from './dockSpot';
 

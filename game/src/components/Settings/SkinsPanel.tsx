@@ -1,4 +1,5 @@
 import type { Color, PieceType } from '@pigeon-chess/game-core';
+import { NewTag } from '../NewHere/NewHere';
 import PieceArt from '../Piece/PieceArt';
 import { emptyProgression, ownedItems } from '../../gameCoreLite';
 import { readAchievements } from '../../achievements';
@@ -24,8 +25,10 @@ function Strip({ theme, set, pieces }: { theme: BoardThemePack; set: string; pie
   );
 }
 
-function Option({ selected, label, blurb, onPick, children }: {
+function Option({ selected, label, blurb, onPick, children, isNew = false }: {
   selected: boolean;
+  /** Just arrived (unlocks.ts): a New tag by its name. */
+  isNew?: boolean;
   label: string;
   blurb: string;
   onPick: () => void;
@@ -44,7 +47,7 @@ function Option({ selected, label, blurb, onPick, children }: {
     >
       {children}
       <span className={styles.text}>
-        <span className={styles.name}>{label}</span>
+        <span className={styles.name}>{label}{isNew && <NewTag />}</span>
         <span className={styles.blurb}>{blurb}</span>
       </span>
       <span className={styles.tick} aria-hidden="true">{selected ? '✓' : ''}</span>
@@ -72,9 +75,12 @@ export interface SkinsPanelProps {
   withPieces?: boolean;
   /** Opens the Skins page. Left out in a match and on the Skins page itself. */
   onOpenSkins?: () => void;
+  /** Item ids that just arrived ("board:playroom"), tagged New. */
+  newIds?: ReadonlySet<string>;
 }
 
-export default function SkinsPanel({ withPieces = true, onOpenSkins }: SkinsPanelProps) {
+export default function SkinsPanel({ withPieces = true, onOpenSkins, newIds }: SkinsPanelProps) {
+  const isNew = (id: string) => Boolean(newIds?.has(id));
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
   const owned = ownedLookIds();
@@ -135,7 +141,7 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins }: SkinsPane
       <h3 className={styles.heading} id="skins-board">Board</h3>
       <div role="radiogroup" aria-labelledby="skins-board" className={styles.group}>
         {boards.map(board => (
-          <Option key={board.id} selected={choice.board === board.id} label={board.name} blurb={board.blurb} onPick={() => setSkinChoice({ board: board.id })}>
+          <Option key={board.id} selected={choice.board === board.id} isNew={isNew(`board:${board.id}`)} label={board.name} blurb={board.blurb} onPick={() => setSkinChoice({ board: board.id })}>
             <Strip theme={board} set={choice.pieces} pieces={[['rook', 'white'], ['bishop', 'black'], ['pawn', 'white'], ['king', 'black']]} />
           </Option>
         ))}
@@ -146,7 +152,7 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins }: SkinsPane
         {moves.map(effect => {
           const selected = choice.move === effect.id;
           return (
-            <Option key={effect.id} selected={selected} label={effect.name} blurb={effect.blurb} onPick={() => setSkinChoice({ move: effect.id })}>
+            <Option key={effect.id} selected={selected} isNew={isNew(`move:${effect.id}`)} label={effect.name} blurb={effect.blurb} onPick={() => setSkinChoice({ move: effect.id })}>
               {/* The chosen effect plays on a loop; Reduce Motion shows the piece standing still. */}
               <span className={`${styles.strip} ${styles.demo} ${selected ? styles[`fx-${effect.id}`] : ''}`} aria-hidden="true">
                 {[0, 1, 2, 3].map(i => (
@@ -169,7 +175,7 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins }: SkinsPane
           <h3 className={styles.heading} id="skins-gerald">Gerald</h3>
           <div role="radiogroup" aria-labelledby="skins-gerald" className={styles.group}>
             {companions.map(c => (
-              <Option key={c.id} selected={(choice.companion ?? 'gerald') === c.id} label={c.name} blurb={c.blurb} onPick={() => setSkinChoice({ companion: c.id === 'gerald' ? undefined : c.id })}>
+              <Option key={c.id} selected={(choice.companion ?? 'gerald') === c.id} isNew={isNew(`companion:gerald_${c.id}`)} label={c.name} blurb={c.blurb} onPick={() => setSkinChoice({ companion: c.id === 'gerald' ? undefined : c.id })}>
                 <span className={styles.strip} aria-hidden="true">
                   <span className={styles.square} style={{ background: theme.light }}>
                     <img className={styles.bird} src={c.sprite} alt="" />

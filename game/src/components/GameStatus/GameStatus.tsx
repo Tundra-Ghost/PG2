@@ -39,6 +39,8 @@ interface GameStatusProps {
   levelUps?: ReactNode;
   /** Story: the opponent's closing lines, shown on the result card one at a time. */
   closing?: readonly StoryLine[];
+  /** No Reginald review: a Story stalemate that is played again is not a finished result to review. */
+  hideReview?: boolean;
   /** Story: how many closing lines the player has seen so far. */
   onClosingRead?: (count: number) => void;
 }
@@ -60,13 +62,14 @@ export default function GameStatus({
   cardFooter,
   levelUps,
   closing,
+  hideReview = false,
   onClosingRead,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
   // Reginald Beak's one-line review. Seeded by the game, so a replay reads the same.
   const facts = isOver ? gameFacts(state, sides?.you, { boss: bossMatch }) : null;
-  const review = facts ? reginaldReview(facts, `${state.id}:${state.prngSeed}`) : null;
+  const review = facts && !hideReview ? reginaldReview(facts, `${state.id}:${state.prngSeed}`) : null;
   // Night Shift (MOD-D010): the sky shows the time of day.
   const sky = getSky(state);
   // Jump Scare (MOD-D016): the lights.
@@ -233,7 +236,7 @@ export default function GameStatus({
                       .finally(() => setSharing(false));
                   }}
                 >
-                  Share to Discord
+                  {sharing ? 'Sharing...' : 'Share to Discord'}
                 </button>
               )}
               {onDebrief && (

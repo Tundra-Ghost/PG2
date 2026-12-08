@@ -42,6 +42,7 @@ import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage'
 import { attachSocial, type Presence } from './social';
 import { parseTimeControl, statLineFromFacts } from '@pigeon-chess/game-core';
 import { RoomManager, onlineStatKey, type Player, type ReplayBook } from './rooms';
+import { createReplaySharing, type ShareReplayAck } from './sharedReplays';
 import { sharedBotThread } from './botThread';
 import { TeamRoomManager } from './teamRooms';
 import { createFarmGuard, deviceHash, validDeviceId } from './farmGuard';
@@ -66,6 +67,8 @@ export interface ServerOptions {
   disk?: DiskWatch;
   /** Where finished games are kept as replays. In-memory when left out. */
   replays?: ReplayBook;
+  /** Bot, local and Story games players shared (sharedReplays.ts), kept apart from online replays. In-memory when left out. */
+  sharedReplays?: ReplayBook;
   /** Player accounts and profile sync. Left out, the account routes don't exist. */
   accounts?: Accounts;
   /** Account ids allowed into /api/admin (ADMIN_ACCOUNT_IDS). Empty: nobody. */
@@ -120,6 +123,15 @@ function safeAck<T>(ack: unknown): Ack<T> {
   return typeof ack === 'function' ? (ack as Ack<T>) : () => {};
 }
 
+/**
+ * A socket's client address, for rate limits. Behind Fly's proxy (trustProxy on), Fly-Client-IP:
+ * Fly sets it and overwrites a client's value. Otherwise the peer address, which can't be faked.
+ */
+function socketAddress(socket: { handshake: { address: string; headers: Record<string, string | string[] | undefined> } }, behindProxy: boolean): string {
+  const fly = socket.handshake.headers['fly-client-ip'];
+  return behindProxy && typeof fly === 'string' && fly ? fly : socket.handshake.address;
+}
+
 interface SocketSeat {
   roomId: string;
   color: Color;
@@ -137,6 +149,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   rooms.codeTaken = id => teamRooms.get(id) !== undefined;
   teamRooms.codeTaken = id => rooms.has(id);
   rooms.replays = options.replays ?? new MemoryReplays();
+  const sharedReplayBook: ReplayBook = options.sharedReplays ?? new MemoryReplays();
+  const replaySharing = createReplaySharing(sharedReplayBook);
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
     const db = options.accounts.db;
@@ -257,6 +271,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     teamRooms.expireOld();
     try {
       rooms.replays?.prune?.();
+      sharedReplayBook.prune?.();
     } catch (error) {
       console.error('replay prune failed', error);
     }
@@ -720,8 +735,15 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
     socket.on('replay:get', (replayId, rawAck) => {
       const ack = safeAck<ReplayAck>(rawAck);
-      const record = rooms.replay(replayId);
+      // An online game's replay, else a game a player shared.
+      const record = rooms.replay(replayId) ?? (typeof replayId === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(replayId) ? replaySharing.get(replayId) : null);
       ack(record ? { ok: true, record } : { ok: false, reason: 'That replay is gone or the link is wrong.' });
+    });
+
+    // A bot, local or Story game a player shares: kept so its link opens for anyone.
+    socket.on('replay:share', (record, rawAck) => {
+      const ack = safeAck<ShareReplayAck>(rawAck);
+      ack(replaySharing.share(record, socketAddress(socket, Boolean(options.trustProxy))));
     });
 
     socket.on('game:move', (req, rawAck) => {

@@ -14,6 +14,8 @@ import type { SyncState } from './online/useAccount';
 import { setProfileAchievements, type LocalProfile } from './profile';
 
 export interface AchievementControls {
+  /** This player's achievements are here: a guest's at once, an account's once the server answered (or could not). */
+  loaded: boolean;
   progress: AchievementProgress;
   /** Achievements unlocked this session and not yet announced, oldest first. */
   announce: string[];
@@ -54,6 +56,8 @@ export function useAchievements(
   const ownerRef = useRef(state.owner);
   const username = account?.username ?? null;
   const signedIn = username !== null && sync === 'synced';
+  /** The account whose sign-in fetch has finished, either way. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const signedInRef = useRef(signedIn);
   signedInRef.current = signedIn;
 
@@ -78,6 +82,8 @@ export function useAchievements(
       // Untrusted: server-only cards and counts this browser worked out as a guest stay out.
       const merged = mergeProgress(server, progressRef.current, { trusted: false }).progress;
       commit(merged, options);
+      // The server's copy is here: this account's achievements count as loaded.
+      if (ownerRef.current) setLoadedFor(ownerRef.current);
       if (aheadOf(server, merged)) void mergeAchievements(merged).catch(() => {});
     },
     [commit],
@@ -107,13 +113,17 @@ export function useAchievements(
     let stale = false;
     const mine = ownerRef.current === null || ownerRef.current === username;
     ownerRef.current = username;
+    // Loaded again only once this sign-in's answer is here (signing back in to the same account too).
+    setLoadedFor(null);
     const request = mine ? mergeAchievements(progressRef.current) : fetchAchievements();
     request
       .then(saved => {
         if (stale) return;
         if (mine) adoptServer(saved, { quiet: true });
         else commit(normalizeProgress(saved), { quiet: true });
+        setLoadedFor(username);
       })
+      // A failed fetch is not "loaded": a later good answer (a refresh, a game) settles it.
       .catch(() => {});
     return () => {
       stale = true;
@@ -133,17 +143,26 @@ export function useAchievements(
       if (!signedInRef.current) return commit(recordLocalGame(progressRef.current, facts).progress);
       // The server's answer is the account's progress. If it can't be reached,
       // the game counts here and goes up with the next merge.
+      const owner = ownerRef.current;
       sendAchievementGame(facts)
-        .then(saved => adoptServer(saved))
-        .catch(() => commit(recordLocalGame(progressRef.current, facts).progress));
+        .then(saved => {
+          // Signed out or switched account meanwhile: this answer is not for the current copy.
+          if (ownerRef.current === owner) adoptServer(saved);
+        })
+        .catch(() => {
+          if (ownerRef.current === owner) commit(recordLocalGame(progressRef.current, facts).progress);
+        });
     },
     [commit, adoptServer],
   );
 
   const refresh = useCallback(() => {
     if (!signedInRef.current) return;
+    const owner = ownerRef.current;
     fetchAchievements()
-      .then(saved => adoptServer(saved))
+      .then(saved => {
+        if (ownerRef.current === owner) adoptServer(saved);
+      })
       .catch(() => {});
   }, [adoptServer]);
 
@@ -169,6 +188,7 @@ export function useAchievements(
   );
 
   return {
+    loaded: ready && (username === null || loadedFor === username || sync === 'offline'),
     progress: state.progress,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),

@@ -21,8 +21,10 @@ const MAX_PLIES = 240;
 export function simulateStoryMatch(session: RunSession, record: StorySetupRecord): { proof: StoryMatchProof; state: GameState } {
   const found = storyMatchSetup(session, record);
   if (!found) throw new Error('No match is waiting.');
-  const cards = lockedPicks(session.run.loadout);
-  for (const id of session.run.loadout) if (!loadoutBlocker(id, cards, found.input)) cards.push(id);
+  // A stalemate rematch brings the same cards again.
+  const rematch = session.pending.t === 'match' ? session.pending.rematch : undefined;
+  const cards = rematch ? [...rematch.cards] : lockedPicks(session.run.loadout);
+  if (!rematch) for (const id of session.run.loadout) if (!loadoutBlocker(id, cards, found.input)) cards.push(id);
   // The Reflection copies the picks (Tower 4).
   const setup = { ...found, opponentCards: matchOpponentCards(found, cards) };
   const actions: ReplayAction[] = [];
@@ -86,7 +88,9 @@ export function simulateStoryRun(record: RunRecord, stopAfter = Infinity): { rec
         const { proof, state } = simulateStoryMatch(session, record);
         const viktor = storyMatchSetup(session, record)!.viktor;
         const crumbs = crumbFeathers(state, viktor);
-        tryStep({ t: 'match', result: storyMatchResult(state, viktor)!, proof, ...(crumbs ? { crumbs } : {}) });
+        // A run with stalemate rematches says when its draw was a stalemate.
+        const stalemate = record.stalemateRematch !== undefined && state.status === 'draw' && state.drawReason === 'stalemate';
+        tryStep({ t: 'match', result: storyMatchResult(state, viktor)!, proof, ...(crumbs ? { crumbs } : {}), ...(stalemate ? { stalemate: true as const } : {}) });
         break;
       }
       case 'reward':

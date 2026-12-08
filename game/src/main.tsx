@@ -5,8 +5,15 @@ import ErrorBoundary from './components/ErrorScreen/ErrorBoundary';
 import { installErrorReporting } from './errorReport';
 import { watchForReset } from './accountReset';
 import { markUpdateReady, reloadAllowedNow, saveAndReload } from './updateCheck';
+import { registerOffline } from './offline';
 import './styles/global.css';
 import './styles/park-skin.css';
+
+// Screens focus their heading when they open. Before the player has pressed a key, the browser
+// counts that as keyboard focus and draws a ring (opening /replays directly). The ring on those
+// headings waits for a key press (global.css, [data-keyboard]).
+window.addEventListener('keydown', () => document.documentElement.setAttribute('data-keyboard', ''), true);
+window.addEventListener('pointerdown', () => document.documentElement.removeAttribute('data-keyboard'), true);
 
 // A screen's code file failed to load: usually a tab left open across a deploy, so the old
 // file names are gone. Reload once to pick up the new build instead of showing a blank page.
@@ -39,6 +46,7 @@ if (import.meta.env.DEV) {
 
 installErrorReporting();
 watchForReset();
+registerOffline();
 
 function start() {
   ReactDOM.createRoot(document.getElementById('root')!).render(

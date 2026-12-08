@@ -107,6 +107,8 @@ export type RoomAck =
   | { ok: true; roomId: string; color: Color; token: string }
   | { ok: false; reason: string };
 
+export type ShareAck = { ok: true; id: string } | { ok: false; reason: string };
+
 export type ReplayAck = { ok: true; record: MatchRecord } | { ok: false; reason: string };
 
 export type ActionAck = { ok: true } | { ok: false; reason: string };
@@ -246,6 +248,8 @@ export interface ClientToServerEvents {
   'room:list': (seats: SeatRef[], ack: (games: GameSummary[]) => void) => void;
   /** A finished online game to watch again, by its replay id (#274). Anyone with the id may watch. */
   'replay:get': (replayId: string, ack: (res: ReplayAck) => void) => void;
+  /** Keeps a bot, local or Story game so a link can open it for anyone. Answers with its replay id. */
+  'replay:share': (record: MatchRecord, ack: (res: ShareAck) => void) => void;
   'game:move': (req: MoveRequest, ack: (res: ActionAck) => void) => void;
   'game:shoo_gerald': (ack: (res: ActionAck) => void) => void;
   /** MOD-B015: the player selected (touched) a piece and must now move it. */

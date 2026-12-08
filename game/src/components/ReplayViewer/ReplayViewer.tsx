@@ -8,7 +8,8 @@ import { reportReplayWatched } from '../../achievements';
 import { countStat } from '../../online/stats';
 import { REPLAY_SPEEDS, buildReplayView, clockAt, resultLine } from '../../replayView';
 import { formatClock } from '../../gameCoreLite';
-import { shareReplay } from '../../replayList';
+import { shareNote as linkShareNote, shareReplay } from '../../replayList';
+import { isSharedCopy } from '../../replayLinks';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import styles from './ReplayViewer.module.css';
 
@@ -44,7 +45,8 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   const [flipped, setFlipped] = useState(false);
   const [revealAll, setRevealAll] = useState(false);
   const [shareNote, setShareNote] = useState('');
-  const [sharing, setSharing] = useState(false);
+  /** Which share is waiting (a bot game is sent to the server first), or null. */
+  const [sharing, setSharing] = useState<'link' | 'discord' | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const activeStep = useRef<HTMLButtonElement>(null);
   const stepList = useRef<HTMLOListElement>(null);
@@ -74,8 +76,9 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   useEffect(() => {
     if (!view || last === 0 || frame < last || WATCHED.has(record.id)) return;
     WATCHED.add(record.id);
-    if (reportReplayWatched(record.id)) void countStat('replaysWatched');
-  }, [view, frame, last, record.id]);
+    // A shared copy of a bot or local game is not counted: anyone can make new ones.
+    if (!isSharedCopy(record) && reportReplayWatched(record.id)) void countStat('replaysWatched');
+  }, [view, frame, last, record]);
 
   // Keep the current move in view in the list.
   useEffect(() => {
@@ -256,31 +259,31 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
                 {revealAll ? 'Show my view' : 'Reveal all'}
               </button>
             )}
-            {record.kind === 'online' && (
-              <button
-                type="button"
-                className={styles.option}
-                onClick={press(() => {
-                  void shareReplay(record).then(done =>
-                    setShareNote(done === 'copied' ? 'Link copied. Anyone with it can watch this game.' : done === 'failed' ? 'Could not share the link on this device.' : ''),
-                  );
-                })}
-              >
-                Share link
-              </button>
-            )}
             <button
               type="button"
               className={styles.option}
-              disabled={sharing}
+              disabled={sharing !== null}
               onClick={press(() => {
-                setSharing(true);
-                void shareToDiscord(record, end)
-                  .then(done => setShareNote(discordShareNote(done)))
-                  .finally(() => setSharing(false));
+                setSharing('link');
+                void shareReplay(record)
+                  .then(done => setShareNote(linkShareNote(done)))
+                  .finally(() => setSharing(null));
               })}
             >
-              Share to Discord
+              {sharing === 'link' ? 'Sharing...' : 'Share link'}
+            </button>
+            <button
+              type="button"
+              className={styles.option}
+              disabled={sharing !== null}
+              onClick={press(() => {
+                setSharing('discord');
+                void shareToDiscord(record, end)
+                  .then(done => setShareNote(discordShareNote(done)))
+                  .finally(() => setSharing(null));
+              })}
+            >
+              {sharing === 'discord' ? 'Sharing...' : 'Share to Discord'}
             </button>
           </div>
           <p className={styles.hint} role="status">{shareNote}</p>

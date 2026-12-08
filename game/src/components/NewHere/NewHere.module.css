@@ -1,0 +1,16 @@
+/* "New: ..." on a page after an unlock. Same red as the Park's dots; dark text on a light card. */
+.line {
+  display: flex; align-items: flex-start; gap: 8px;
+  margin: 8px 0 12px; padding: 8px 12px;
+  border: 2px solid #b83228; border-radius: 8px;
+  background: #fff8f0; color: #1b1a22;
+  font: 400 15px/1.4 var(--font-body);
+}
+.dot { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: #b83228; }
+.label { color: #9a2219; font-weight: 600; }
+.note { color: #3d3a44; }
+.tag {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
+  background: #b83228; color: #fff8f0;
+  font: 600 11px/16px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle;
+}

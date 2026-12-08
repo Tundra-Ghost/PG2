@@ -9,6 +9,7 @@ import { createGameServer } from './server';
 import { join } from 'node:path';
 import { DiskWatch } from './disk';
 import { FileReplays, FileStore, FileTeamStore } from './store';
+import { SharedReplayFiles } from './sharedReplays';
 import { createAccountMailer } from './accountEmail';
 import { createSurveyMailer, smtpLoginFrom, smtpSendMail, smtpSettingsFrom } from './surveyMail';
 import { vapidFrom } from './push';
@@ -20,6 +21,7 @@ const corsOrigin = process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:517
 const store = process.env.DATA_DIR ? new FileStore(process.env.DATA_DIR) : undefined;
 // Finished online games, kept to watch again (#274).
 const replays = process.env.DATA_DIR ? new FileReplays(join(process.env.DATA_DIR, 'replays')) : undefined;
+const sharedReplays = process.env.DATA_DIR ? new SharedReplayFiles(join(process.env.DATA_DIR, 'shared-replays')) : undefined;
 // 2v1 rooms (#256), in their own folder.
 const teamStore = process.env.DATA_DIR ? new FileTeamStore(join(process.env.DATA_DIR, 'team')) : undefined;
 
@@ -65,6 +67,6 @@ const vapid = vapidFrom(process.env);
 const discordRole = discordRoleSettingsFrom(process.env);
 // Dev-only tools: `pnpm dev:server` passes --dev-tools; never on Fly or in production (devTools.ts).
 const devTools = devToolsOn(process.argv, process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid, devTools, discordRole });
+const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, sharedReplays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid, devTools, discordRole });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

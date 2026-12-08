@@ -1,4 +1,6 @@
 import { storyView } from './storyView';
+import NewHere from '../NewHere/NewHere';
+import type { UnlockNotice } from '../../unlocks';
 import { opponentCardsLine } from './opponentCardsLine';
 import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
@@ -8,6 +10,7 @@ import { SettingsGear } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ALL_MODIFIERS,
+  STALEMATE_REMATCHES,
   RELICS,
   TOWER_1_ARRIVAL,
   TOWER_1_PROLOGUE,
@@ -168,6 +171,13 @@ export interface StoryMatchSpec {
   napkins?: string[];
   /** Card rules versions when the match started (docs/replays.md). Sent with the proof, so the server replays it under them. */
   rules?: RulesVersions;
+  /**
+   * Runs with stalemate rematches (RunRecord.stalemateRematch): rematches played so far for this
+   * match and the cap, so the result card can offer a rematch after a stalemate.
+   */
+  stalemateRematch?: { played: number; cap: number };
+  /** A rematch after a stalemate: the Trinkets and Quirks Viktor brought the first time, kept the same. */
+  rematchKit?: { trinkets: string[]; quirks: string[] };
   boss: boolean;
   /** The run's card costs (story/costs.ts), so achievements judge the draft as the server does. */
   costs?: CardCosts;
@@ -184,6 +194,8 @@ export interface StoryMatchSpec {
 }
 
 interface StoryScreenProps {
+  /** New Rare Napkins since the last visit: a line under the heading. */
+  newHere?: readonly UnlockNotice[];
   onPlayMatch: (spec: StoryMatchSpec) => void;
   onBack: () => void;
   /** Signed in: new runs are started and checked by the server (docs/progression.md section 10). */
@@ -432,7 +444,7 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
 const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
 const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
 
-export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf, quirkMenu, onPickQuirk }: StoryScreenProps) {
+export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf, quirkMenu, onPickQuirk }: StoryScreenProps) {
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
@@ -564,7 +576,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     }
     const shown = visibleLines([...(lines ?? []), ...epilogue], mad);
     if (shown.length) setScene(shown);
-    setNotice(lastMatch.result === 'draw' && run
+    const rematch = session?.pending.t === 'match' ? session.pending.rematch : undefined;
+    // A stalemate rematch is explained by the banner above the cards, so no draw note.
+    setNotice(lastMatch.result === 'draw' && run && lastMatch.drawReason === 'stalemate' && rematch
+      ? null
+      : lastMatch.result === 'draw' && run
       ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist' || npc?.id === 'npc:groundskeeper' || npc?.id === 'npc:diplomat' || npc?.id === 'npc:flock', run.composure, run.status !== 'active')
       : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -573,7 +589,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   // Curses are always brought; start each match with them picked.
   const matchKey = pending?.t === 'match' ? `${pending.node.id}:${pending.seed}` : null;
   useEffect(() => {
-    if (run && matchKey) setPicks(lockedPicks(run.loadout));
+    // A rematch after a stalemate brings the same cards again.
+    if (run && matchKey) setPicks(pending?.t === 'match' && pending.rematch ? [...pending.rematch.cards] : lockedPicks(run.loadout));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchKey]);
 
@@ -933,6 +950,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const limits = setup.input.limits;
         const input = setup.input;
         const viktor = setup.viktor;
+        const rematch = pending.rematch;
         const options = loadoutOptions(picks, input);
         const problems = validateLoadoutPicks(picks, input);
         const left = loadoutPointsLeft(picks, limits, run.relics, input.costs);
@@ -1015,6 +1033,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             }}>
               Hear {npc.name.split(',')[0]} out
             </button>
+            {rematch && (
+              <p className={styles.boonBanner} role="note">
+                <strong>Stalemate. Rematch {rematch.count} of {STALEMATE_REMATCHES}.</strong> You bring the same cards. No Composure lost.
+              </p>
+            )}
             <h3 className={styles.h3}>
               Bring cards ({left} pts left, up to {limits.count})
             </h3>
@@ -1031,12 +1054,13 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                         return { ...host, className: `${host.className} ${option.locked ? styles.locked : ''}` };
                       })()}
                       aria-pressed={on}
-                      disabled={option.locked || (!on && Boolean(option.blocker))}
+                      disabled={option.locked || Boolean(rematch) || (!on && Boolean(option.blocker))}
                       onClick={() => setPicks(on ? picks.filter(p => p !== option.id) : [...picks, option.id])}
                     >
-                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : on ? 'Bringing' : (option.blocker ?? undefined)} />
+                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : rematch ? (on ? 'Bringing again' : 'Not in the rematch') : on ? 'Bringing' : (option.blocker ?? undefined)} />
                     </button>
-                    <QuirkBadge cardId={option.id} menu={quirkMenu?.(option.id) ?? null} onPick={onPickQuirk} />
+                    {/* A rematch keeps its Quirks, so they cannot be switched here. */}
+                    <QuirkBadge cardId={option.id} menu={rematch ? null : quirkMenu?.(option.id) ?? null} onPick={onPickQuirk} />
                     <CardDetails id={option.id} />
                   </li>
                 );
@@ -1073,6 +1097,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   tower,
                   run: { id: save.record!.id, at: save.record!.actions.length },
                   floor: pending.node.floor,
+                  ...(save.record!.stalemateRematch !== undefined ? { stalemateRematch: { played: rematch?.count ?? 0, cap: STALEMATE_REMATCHES } } : {}),
+                  ...(rematch ? { rematchKit: { trinkets: rematch.trinkets, quirks: rematch.quirks } } : {}),
                 })
               }
             >
@@ -1452,6 +1478,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           {save.record && showRunBar ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
         </h1>
+        <NewHere notices={newHere} note={newHere.length ? 'Rare Napkins can now turn up in the shop.' : undefined} />
         {header}
         {hasShop && showRunBar && !scene && !showCredits && session && save.record && (
           <SatchelButton ref={satchelButton} count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />

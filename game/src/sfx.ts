@@ -1,4 +1,4 @@
-import { MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS } from './gameCoreLite';
 import { getSoundOptions, playRecorded } from './sound';
 
 /**

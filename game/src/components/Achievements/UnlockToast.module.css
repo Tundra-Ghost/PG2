@@ -1,0 +1,19 @@
+/* The unlock toast: the achievement popup's card, plus a close button (it sits over the top
+   menu on phones for its 3.5 s, so it can be put away at once). */
+.wrap {
+  position: relative;
+  pointer-events: auto;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+/* Room for the close button, so the name never runs under it. */
+.toast { padding-right: 3.2rem; touch-action: none; }
+.close {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; color: #2f4560;
+  font: 400 24px/1 var(--font-body); cursor: pointer;
+}
+.close:hover { background: rgb(0 0 0 / 0.08); }
+.close:focus-visible { outline: 3px solid var(--ui-gold-light); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) { .wrap { transition: none; } }
+:global(body.reduce-motion) .wrap { transition: none; }

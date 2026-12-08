@@ -1,5 +1,4 @@
 import { dev2v1Outcome } from './online/dev2v1';
-import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, CoachLesson, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
@@ -14,6 +13,8 @@ import { useFavoriteSync } from './favorites';
 import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
+import UnlockToast from './components/Achievements/UnlockToast';
+import { useUnlockNotices } from './useUnlockNotices';
 import UpdateToast from './components/UpdateToast/UpdateToast';
 import Notices from './components/Notices/Notices';
 import ConductNotice from './components/Conduct/ConductNotice';
@@ -43,6 +44,7 @@ import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
 import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
+import LoadingScreen from './components/LoadingScreen/LoadingScreen';
 import { movedYet, shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
@@ -52,7 +54,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import { boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchChat';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -64,7 +66,6 @@ import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
 import { useDiplomatPortrait } from './components/Story/diplomatMotion';
-import ProfileSetup from './components/ProfileSetup/ProfileSetup';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
@@ -100,6 +101,9 @@ const SkinsScreen = lazy(() => import('./components/Skins/SkinsScreen'));
 const PuzzleScreen = lazy(loadPuzzles);
 const CoachScreen = lazy(loadCoach);
 const RoadmapScreen = lazy(() => import('./components/Roadmap/RoadmapScreen'));
+const AdminScreen = lazy(() => import('./components/Admin/AdminScreen'));
+const loadProfileSetup = () => import('./components/ProfileSetup/ProfileSetup');
+const ProfileSetup = lazy(loadProfileSetup);
 // The Park menu is its own chunk with its art. Players who keep the Park (the default) start
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
 const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
@@ -107,7 +111,7 @@ const ParkMenu = lazy(loadParkMenu);
 if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
-preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
+preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles, loadProfileSetup]);
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
@@ -136,6 +140,7 @@ import {
 } from './savedBotGames';
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
+import { recordIdForLink } from './replayLinks';
 import { discordShareNote, shareToDiscord } from './discordShare';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
@@ -154,6 +159,8 @@ const OPENED_DEV_2V1 = dev2v1Outcome(window.location.search, import.meta.env.DEV
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
 /** The online game a turn alert opens, e.g. /play/online?room=ABCDE */
 const OPENED_ROOM = OPENED_ON === 'online' ? roomFromAlertUrl(`online${window.location.search}`) : null;
+/** The shared replay's status while it loads: shows the loading screen. */
+const REPLAY_LOADING = 'Loading the replay...';
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
 /** Set in this tab when a replay is opened from inside the game, so a reload of it is not taken for a shared link. */
@@ -765,6 +772,25 @@ export default function App() {
   const speedrunOn = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));
   const matchTimed = clockControl !== 'untimed' || speedrunOn;
   const matchLive = matchIsLive(screen, prevScreen, matchTimed);
+  // New-unlock toasts and dots (unlocks.ts). Toasts wait out a match in play, a draft, online
+  // play, a bot line on screen and the achievement popup; they show on the result card and menus.
+  const unlockNotices = useUnlockNotices({
+    owner: account.account?.id ?? account.account?.username ?? 'guest',
+    unlockedAchievements: achievements.progress.unlocked,
+    profile,
+    save: progression.save,
+    owned: progression.owned,
+    // The account check, its save and its achievements have all arrived: owned items and titles depend on all three.
+    settled: account.ready && progression.loaded && achievements.loaded,
+    screen: baseScreenNow,
+    hold:
+      pendingDialogue !== null ||
+      achievements.announce.length > 0 ||
+      (baseScreenNow === 'game' && gameState.status === 'active') ||
+      baseScreenNow === 'draft' ||
+      baseScreenNow === 'online' ||
+      baseScreenNow === 'team',
+  });
   useEffect(() => {
     if (!rt && NEEDS_GAME_RUNTIME.has(baseScreenNow)) loadGameRuntime().catch(() => undefined);
   }, [rt, baseScreenNow]);
@@ -962,7 +988,7 @@ export default function App() {
   /** An online replay's id goes in the address, so it can be reloaded or shared. */
   const replayLinkId = useRef<string | null>(OPENED_REPLAY_ID);
   /** Set while a shared link loads, or when it could not. */
-  const [sharedStatus, setSharedStatus] = useState<string | null>(OPENED_REPLAY_ID ? 'Loading the replay...' : null);
+  const [sharedStatus, setSharedStatus] = useState<string | null>(OPENED_REPLAY_ID ? REPLAY_LOADING : null);
   function openReplay(record: MatchRecord) {
     replayLinkId.current = record.kind === 'online' ? record.id : null;
     try {
@@ -981,7 +1007,9 @@ export default function App() {
   // A shared link: this device's copy keeps your seat; otherwise fetch it from the server.
   useEffect(() => {
     if (!OPENED_REPLAY_ID) return;
-    const local = findReplay(OPENED_REPLAY_ID);
+    // The sharer's own link: their copy (kept under its own id) keeps their seat.
+    const ownId = recordIdForLink(OPENED_REPLAY_ID);
+    const local = findReplay(OPENED_REPLAY_ID) ?? (ownId ? findReplay(ownId) : null);
     if (local) {
       setReplayOpen(local);
       setSharedStatus(null);
@@ -1426,7 +1454,7 @@ export default function App() {
   function storyReplayTag(spec: StoryMatchSpec, record: MatchRecord): StoryReplayTag | null {
     if (!spec.run) return null;
     const result = record.winner === 'draw' || record.winner === null ? 'draw' : record.winner === playerSide ? 'win' : 'loss';
-    const facts = gameRuntime().storyRunFactsFor(spec, result);
+    const facts = gameRuntime().storyRunFactsFor(spec, result, undefined, 0, isStalemate(gameState));
     const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
@@ -1474,6 +1502,8 @@ export default function App() {
 
   /** Judges a finished bot or local game for achievements. The player is White. */
   function reportAchievements(state: GameState, result: GameFacts['result']) {
+    // A stalemate that will be played again gives no Mastery XP and no achievements, as on the server.
+    if (storyMatch?.stalemateRematch && isStalemate(state) && storyMatch.stalemateRematch.played < storyMatch.stalemateRematch.cap) return;
     const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
     const seen = clockSeen.current.view;
     const whiteLeft = seen ? Math.max(0, seen.remaining.white - (seen.running === 'white' ? Date.now() - clockSeen.current.at : 0)) : null;
@@ -1482,7 +1512,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide)) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide), isStalemate(state)) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1813,9 +1843,10 @@ export default function App() {
   function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime, chosenQuirks?: string[]) {
     const id = newSaveId();
     // Story is where Trinkets live: they ride with Viktor's match relics.
-    const trinkets = trinketsFor(storySpec.playerCards);
+    // A rematch after a stalemate keeps the Trinkets and Quirks of the first match.
+    const trinkets = storySpec.rematchKit?.trinkets ?? trinketsFor(storySpec.playerCards);
     // A start choice (Tailor's Choice) rides with the Quirks, so the run proof carries it.
-    const quirks = chosenQuirks ?? quirksFor(storySpec.playerCards);
+    const quirks = chosenQuirks ?? storySpec.rematchKit?.quirks ?? quirksFor(storySpec.playerCards);
     // The card rules versions go with the proof, so a run that spans a rules change still replays (docs/replays.md).
     const rules = currentRules([...storySpec.playerCards, ...(storySpec.playerExtra ?? []), ...storySpec.opponentCards]);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}), ...(rules ? { rules } : {}) };
@@ -2005,7 +2036,7 @@ export default function App() {
     const result: 'win' | 'loss' | 'draw' | null = s.status === 'active' ? (s.moveHistory.length > 0 ? 'loss' : null) : finishedResult(s);
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
-      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, runtime.crumbFeathers(s, playerSide));
+      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, runtime.crumbFeathers(s, playerSide), isStalemate(s));
       // Closing lines already read on the result card are not shown again on the Story screen;
       // any the player skipped (left early, or tapped only some) still are.
       const read = storyClosingRead.current;
@@ -2017,6 +2048,16 @@ export default function App() {
     }
     return result;
   }
+
+  /** A finished game drawn by stalemate. */
+  function isStalemate(s: GameState): boolean {
+    return s.status === 'draw' && s.drawReason === 'stalemate';
+  }
+
+  /** Story, a run with rematches: this stalemate is played again (the cap not reached yet). */
+  const storyRematch = storyMatch?.stalemateRematch && isStalemate(gameState) && storyMatch.stalemateRematch.played < storyMatch.stalemateRematch.cap
+    ? storyMatch.stalemateRematch.played + 1
+    : null;
 
   /** The result card's button in a Story match: back to the run. */
   function returnToStory(runtime: GameRuntime) {
@@ -2295,6 +2336,26 @@ export default function App() {
       }}
     />
   );
+  const unlockToast = (
+    <UnlockToast
+      // A fresh popup per unlock, so the next one never starts half faded.
+      key={unlockNotices.toast?.key ?? 'none'}
+      notice={unlockNotices.toast}
+      onDone={unlockNotices.dismiss}
+      onOpen={() => {
+        const notice = unlockNotices.toast;
+        unlockNotices.dismiss();
+        if (!notice || inMatch) return;
+        if (notice.place === 'profile') goToProfile();
+        else if (notice.place === 'skins') goToSkins();
+        else if (notice.place === 'scrapbook') goToScrapbook();
+        else if (notice.place === 'story') {
+          setLastStoryMatch(null);
+          setScreen('story');
+        } else setScreen('coach');
+      }}
+    />
+  );
   const achievementTracker = (
     <AchievementTracker progress={achievements.progress} pins={achievementPins} compact />
   );
@@ -2387,6 +2448,7 @@ export default function App() {
       {settingsLayer}
       {coachPrompt}
       {achievementToast}
+      {unlockToast}
       <UpdateToast ready={updateIsReady && updatePromptAllowed(baseScreenNow)} hold={updateHold} onReload={reloadForUpdate} />
       <Notices
         challenges={social.challenges}
@@ -2407,7 +2469,7 @@ export default function App() {
   );
 
   const viewedProfileOverlay = profileViewer ? (
-    <ProfileSetup
+    <Suspense fallback={null}><ProfileSetup
       parkSkin={false}
       profile={profileViewer.profile}
       editable={profileViewer.editable}
@@ -2417,7 +2479,7 @@ export default function App() {
       heading={profileViewer.heading}
       subtitle={profileViewer.subtitle}
       onBack={() => setProfileViewer(null)}
-    />
+    /></Suspense>
   ) : null;
 
   const baseScreen = screen === 'settings' ? prevScreen : screen;
@@ -2454,6 +2516,7 @@ export default function App() {
               onTutorial={() => setScreen('coach')}
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
+              newDots={unlockNotices.dots}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
@@ -2524,7 +2587,11 @@ export default function App() {
   if (baseScreen === 'replay' && !replayOpen && sharedStatus) {
     return (
       <div onClick={handleUnlock}>
-        <SharedReplayStatus message={sharedStatus} onBack={() => setScreen('menu')} />
+        {sharedStatus === REPLAY_LOADING ? (
+          <LoadingScreen title="Replay" line="Finding that replay…" />
+        ) : (
+          <SharedReplayStatus message={sharedStatus} onBack={() => setScreen('menu')} />
+        )}
         {settingsOverlay}
       </div>
     );
@@ -2584,34 +2651,37 @@ export default function App() {
   if (baseScreen === 'profile') {
     return (
       <div onClick={handleUnlock}>
-        <ProfileSetup
-          profile={profile}
-          editable
-          guest={account.ready && !account.account}
-          onLinkAccount={goToLinkAccount}
-          onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
-          discord={
-            // Signed in only: Link uses the session, so it links this account and never makes a new one.
-            account.features.discord && account.account && account.links
-              ? account.links.discord
-                ? { linked: true, username: account.links.discord.username }
-                : { linked: false, onLink: account.linkDiscord }
-              : undefined
-          }
-          achievements={achievements.progress}
-          onOpenAchievements={() => openAchievements('profile')}
-          pigeon={myPigeon}
-          onEditPigeon={saved => {
-            if (saved) setProfile(saved);
-            setSkinsFrom('profile');
-            setScreen('skins');
-          }}
-          onSave={nextProfile => {
-            setProfile(nextProfile);
-            setScreen('menu');
-          }}
-          onBack={() => setScreen('menu')}
-        />
+        <Suspense fallback={null}>
+          <ProfileSetup
+            newHere={unlockNotices.newHere('profile')}
+            profile={profile}
+            editable
+            guest={account.ready && !account.account}
+            onLinkAccount={goToLinkAccount}
+            onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
+            discord={
+              // Signed in only: Link uses the session, so it links this account and never makes a new one.
+              account.features.discord && account.account && account.links
+                ? account.links.discord
+                  ? { linked: true, username: account.links.discord.username }
+                  : { linked: false, onLink: account.linkDiscord }
+                : undefined
+            }
+            achievements={achievements.progress}
+            onOpenAchievements={() => openAchievements('profile')}
+            pigeon={myPigeon}
+            onEditPigeon={saved => {
+              if (saved) setProfile(saved);
+              setSkinsFrom('profile');
+              setScreen('skins');
+            }}
+            onSave={nextProfile => {
+              setProfile(nextProfile);
+              setScreen('menu');
+            }}
+            onBack={() => setScreen('menu')}
+          />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2620,17 +2690,19 @@ export default function App() {
   if (baseScreen === 'roost') {
     return (
       <div onClick={handleUnlock}>
-        <ProfileSetup
-          profile={profile}
-          editable={false}
-          heading="The Roost"
-          subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
-          serverStats={{ signedIn: Boolean(account.account) }}
-          achievements={achievements.progress}
-          onOpenAchievements={() => openAchievements('roost')}
-          pigeon={myPigeon}
-          onBack={() => setScreen('menu')}
-        />
+        <Suspense fallback={null}>
+          <ProfileSetup
+            profile={profile}
+            editable={false}
+            heading="The Roost"
+            subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
+            serverStats={{ signedIn: Boolean(account.account) }}
+            achievements={achievements.progress}
+            onOpenAchievements={() => openAchievements('roost')}
+            pigeon={myPigeon}
+            onBack={() => setScreen('menu')}
+          />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2674,7 +2746,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         {/* A slow phone connection must never show an empty page while the online screen loads (#366). */}
-        <Suspense fallback={<p className="screen-loading" role="status">Loading the online table…</p>}>
+        <Suspense fallback={<LoadingScreen title="Online" line="Setting up the table…" />}>
         <OnlineMatch
           playerName={playerName}
           playerAvatar={myPigeonSrc}
@@ -2723,7 +2795,7 @@ export default function App() {
   if (baseScreen === 'team') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <TeamMatch
             settings={settings}
             joinRoomId={pendingTeamRoom}
@@ -2745,8 +2817,9 @@ export default function App() {
   if (baseScreen === 'scrapbook') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <Scrapbook
+            newHere={unlockNotices.newHere('scrapbook')}
             save={progression.save}
             owned={progression.owned}
             signedIn={Boolean(account.account)}
@@ -2770,8 +2843,9 @@ export default function App() {
   if (baseScreen === 'skins') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <SkinsScreen
+            newHere={unlockNotices.newHere('skins')}
             save={progression.save}
             owned={progression.owned}
             signedIn={Boolean(account.account)}
@@ -2807,7 +2881,7 @@ export default function App() {
   if (baseScreen === 'admin') {
     return (
       <div onClick={handleUnlock}>
-        <AdminScreen onBack={() => setScreen('menu')} />
+        <Suspense fallback={null}><AdminScreen onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2816,7 +2890,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2825,7 +2899,7 @@ export default function App() {
   if (baseScreen === 'roadmap') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <RoadmapScreen onBack={() => setScreen('menu')} />
         </Suspense>
         {settingsOverlay}
@@ -2836,7 +2910,7 @@ export default function App() {
   if (baseScreen === 'coach') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <CoachScreen
             save={progression.save.coach}
             actions={coach}
@@ -2862,7 +2936,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2940,6 +3014,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <StoryScreen
+          newHere={unlockNotices.newHere('story')}
           // Try again reads the run afresh: another tab may have moved it on.
           key={storyRetry}
           signedIn={Boolean(account.account?.username) && account.sync === 'synced'}
@@ -3176,7 +3251,8 @@ export default function App() {
             <GameStatus
               state={gameState}
               onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}
-              {...(storyMatch ? { actionLabel: 'Back to the tower' } : {})}
+              {...(storyMatch ? { actionLabel: storyRematch ? 'Rematch' : 'Back to the tower' } : {})}
+              {...(storyRematch && storyMatch?.stalemateRematch ? { resultNote: `Stalemate. Rematch? Same cards, no Composure lost (rematch ${storyRematch} of ${storyMatch.stalemateRematch.cap}).` } : {})}
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
               }
@@ -3188,7 +3264,8 @@ export default function App() {
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
-              closing={storyClosing}
+              closing={storyRematch && storyMatch ? [{ id: 'story.rematch', speaker: storyMatch.npcName, text: 'Again. From the top.' }] : storyClosing}
+              hideReview={storyRematch !== null}
               onClosingRead={onClosingRead}
               levelUps={levelUps && levelUps.gameId === gameState.id
                 ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />

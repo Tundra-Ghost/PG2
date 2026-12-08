@@ -30,11 +30,16 @@ describe('local account reset', () => {
       'pigeon-chess-puzzles': '[]',
       'pg2-puzzles-solved:u1': '["p1"]',
       'pg2-replays-watched:guest': '["r1"]',
+      'pg2-unlock-notices:u1': '{"known":["title:x"],"unseen":[]}',
+      'pg2-unlock-notices:guest': '{"known":[],"unseen":[]}',
     });
     expect(resetLocalProgress(store)).toEqual([]);
     // The once-per-player lists go too, so puzzles and replays count again for Stats.
     expect(store.getItem('pg2-puzzles-solved:u1')).toBeNull();
     expect(store.getItem('pg2-replays-watched:guest')).toBeNull();
+    // Unlock notices already shown go too, so unlocks earned again toast again.
+    expect(store.getItem('pg2-unlock-notices:u1')).toBeNull();
+    expect(store.getItem('pg2-unlock-notices:guest')).toBeNull();
     for (const key of ['pg2-profile', 'pg2-achievements', 'pg2-favorite-modifiers', 'pg2-skins', 'pg2-progression', 'pigeon-chess-replays', 'pigeon-chess:story:v1']) {
       expect(store.getItem(key), key).toBeNull();
     }

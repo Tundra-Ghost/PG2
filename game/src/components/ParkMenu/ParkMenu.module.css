@@ -423,14 +423,19 @@ a.plank { text-decoration: none; }
 
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
 @media (max-aspect-ratio: 4/5) {
-  .root { --s: calc(0.44vw); }
+  /* Art follows the width, but rows are a share of the height: on wider, shorter screens the art
+     also follows the height, so the rows keep room between them. Tall phones are unchanged. */
+  .root { --s: min(0.44vw, 0.24vh); }
+  /* The park is the height you can see. On phones that is less than vh while the browser bars
+     show, so use dvh where the browser has it (older browsers keep the line above). */
+  .root { --s: min(0.44vw, 0.24dvh); }
   .root { --back-b: 50%; --seam: 52%; --path-gap: calc(10 * var(--s)); }
   .skyline { bottom: 60%; }
   .ground { height: calc(52% + 40px); object-position: 50% 0; }
   .hedge { display: none; }
 
   .treeA { --l: -6%; --b: 49%; }
-  .treeB { --l: 84%; --b: 49%; }
+  .treeB { --l: 86%; --b: 49%; }
   .fountain { --l: 30%; --b: 29%; --k: 0.65; }
   .lampA { --l: 2%; --b: 29%; }
   .lampB { --l: 91%; --b: 24%; }
@@ -450,6 +455,20 @@ a.plank { text-decoration: none; }
      than the fountain's number to read at the same size as the fountain and the stall. */
   .o_bench { --l: 27%; --b: 17%; --k: 0.85; }
   .root { --bench-l: 27%; --bench-b: 17%; --bench-w: calc(96 * var(--s) * 0.85); }
+  /* Wider portrait screens (tablets, and phones with their browser bars showing): every object follows the width but heights are a share of
+     the screen, so the bench comes up under the fountain. A lower, slightly smaller bench keeps it clear. */
+  @media (min-aspect-ratio: 3/5) {
+    .o_bench { --b: 15%; --k: 0.75; }
+    .root { --bench-b: 15%; --bench-w: calc(96 * var(--s) * 0.75); }
+    /* The same squeeze between rows: a smaller table and a higher stall keep their tap areas apart. */
+    .o_chess { --k: 0.56; }
+    .o_stall { --b: 35%; }
+  }
+  /* Short and wide (a phone with its browser bars showing): the stall a touch higher again. */
+  @media (min-aspect-ratio: 3/5) and (max-height: 700px) {
+    /* .root first: the short-phone block below sets the stall too, and this must win. */
+    .root .o_stall { --b: 36.5%; }
+  }
   /* Short phones (under 700 tall): a smaller table and a higher top row keep the gap. */
   @media (max-height: 700px) {
     .o_chess { --k: 0.56; }
@@ -463,7 +482,8 @@ a.plank { text-decoration: none; }
   :global(body.reduce-motion) .root .walker { bottom: 27%; transform: translateX(8vw); }
   .pecker { left: 27%; bottom: 12%; width: 40px; }
 
-  .sign { font-size: 14px; padding: 5px 8px; }
+  /* Signs grow with the art on bigger screens, never under 14px. */
+  .sign { font-size: clamp(14px, calc(var(--s) * 8), 18px); padding: 5px 8px; }
   /* Play, Story and Online live in the dock; their objects are scenery here (see the end of this file). */
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
@@ -596,6 +616,12 @@ a.plank { text-decoration: none; }
 .o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
 @keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
+/* A new unlock (unlocks.ts): a small dot, like the Coach's, without the pulse. */
+.newDot { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 6px; vertical-align: middle; border: 2px solid #fff8f0; box-sizing: content-box; }
+.meDot { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; }
+.iconPlank { position: relative; }
+.phoneDot { display: none; position: absolute; top: 2px; right: 2px; margin: 0; }
+@media (max-aspect-ratio: 4/5) { .phoneDot { display: inline-block; } }
 :global(body.reduce-motion) .o_coach .badge { animation: none; }
 
 /* Phones in portrait: a tidier lawn (owner note: "the menu on mobile is cluttered again").

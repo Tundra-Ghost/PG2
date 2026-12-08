@@ -11,6 +11,8 @@ import {
   LONG_MAP_RULES,
   NPC_LOADOUT_RULES,
   NPC_QUIRK_RULES,
+  STALEMATE_REMATCH_RULES,
+  storyDropIndex,
   cleanTree,
   treeBlocker,
   treeBonuses,
@@ -41,7 +43,7 @@ import { syncStoryRun } from '../online/account';
 import type { StoryMatchSpec } from '../components/Story/StoryScreen';
 import { isRulesVersions, ruleCandidates } from '@pigeon-chess/game-core';
 import type { SavedAction } from '../savedBotGames';
-import type { MatchChatEntry } from '../matchFeed';
+import type { MatchChatEntry } from '../matchChat';
 import type { StoryVoiceMemory } from './storyVoices';
 
 import { napkinsPlayedBy, recordNapkinsPlayed } from './napkinAlbum';
@@ -140,6 +142,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     npcQuirks: NPC_QUIRK_RULES,
     // Named opponents bring today's loadouts (loadouts 3: 8 points or less after the Phase 2 costs, and no Ctrl+Z, which bots cannot use).
     npcLoadouts: NPC_LOADOUT_RULES,
+    // A stalemate is played again, twice at most, with no Composure lost.
+    stalemateRematch: STALEMATE_REMATCH_RULES,
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.
@@ -201,7 +205,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   }
   // A Story win can drop a Trinket (owner decision 3).
   if (action.t === 'match' && action.result === 'win') {
-    const match = save.record.actions.filter(a => a.t === 'match').length;
+    // The roll skips rematched stalemates, as the server's (storyDropIndex).
+    const match = storyDropIndex(save.record.actions, save.record.actions.filter(a => a.t === 'match').length);
     const drop = storyDrop(save.record.seed, match, save.record.tower);
     if (drop) reportStoryDrop(save.record.seed, match, save.record.tower);
   }
@@ -221,13 +226,15 @@ export function takeEpilogue(save: StorySave, npcId: string | undefined, result:
 }
 
 /** Called by the match screen when a Story match ends. `proof` lets the server play it again. */
-export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): void {
+export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0, stalemate = false): void {
   clearStoryMatch();
   const save = readStorySave();
   const session = save.record ? sessionOf(save.record) : null;
   if (session?.pending.t !== 'match') return;
   // Breadcrumb Trail: the Feathers picked up in the match ride with the result, and the server checks them.
-  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}), ...(crumbs ? { crumbs } : {}) });
+  // A stalemate on a run with rematches says so: the run plays the match again (RunRecord.stalemateRematch).
+  const rematch = stalemate && result === 'draw' && save.record?.stalemateRematch !== undefined;
+  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}), ...(crumbs ? { crumbs } : {}), ...(rematch ? { stalemate: true as const } : {}) });
 }
 
 /**
@@ -235,10 +242,11 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0, stalemate = false): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] }, crumbs);
+  // A stalemate on a run with rematches is stepped as the run steps it (played again, not a draw).
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] }, crumbs, stalemate && result === 'draw' && record.stalemateRematch !== undefined);
 }
 
 let checking: Promise<void> | null = null;
