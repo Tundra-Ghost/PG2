@@ -8,6 +8,7 @@ import type { GameState } from '../engine/types';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import { gameFacts } from './facts';
+import { statLineFromState } from '../stats/line';
 import { moneyballDef } from '../modifiers/definitions/moneyball';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 
@@ -135,6 +136,17 @@ describe('2v1: card events know their seat (#256)', () => {
     const state = { ...base, seats: { ...base.seats!, index: 1 }, turn: 'black' as const };
     const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen, Embrace Knight', message: 'x', squares: ['k4'] });
     expect(next.eventHistory[next.eventHistory.length - 1]?.seat).toBe('B');
+  });
+
+  it('the 2v1 stats line counts card events per friend too, and old events with no seat still load', () => {
+    const state = finished(chessEngine.applyMove(bothFriendsDraft(), { from: 'k4', to: 'j6', playerColor: 'white' }));
+    const line = (seat: 'A' | 'B') =>
+      statLineFromState(state, 'white', { gameKey: 'team:x', kind: 'team', finishedAt: 0, drafted: [REJECT], seat })!;
+    expect(line('B').events[REJECT]).toBe(1);
+    expect(line('A').events[REJECT]).toBeUndefined();
+    // An event saved before seats (no seat) from a card both drafted: neither friend gets it, and nothing throws.
+    const old = { ...state, eventHistory: state.eventHistory.map(({ seat: _seat, ...event }) => event) };
+    expect(statLineFromState(old, 'white', { gameKey: 'team:x', kind: 'team', finishedAt: 0, drafted: [REJECT], seat: 'B' })!.events[REJECT]).toBeUndefined();
   });
 
   it('a normal game has no event seats', () => {

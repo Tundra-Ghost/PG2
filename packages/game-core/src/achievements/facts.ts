@@ -305,7 +305,7 @@ function streakFacts(state: GameState, key: string): Pick<GameFacts, 'bestStreak
  * that seat only. One with no seat counts unless the partner also drafted the
  * card, so two teammates never share each other's credit.
  */
-function eventIsSeats(state: GameState, event: GameEvent, seat: Seat | undefined): boolean {
+export function eventIsSeats(state: GameState, event: GameEvent, seat: Seat | undefined): boolean {
   if (!seat) return true;
   if (event.seat) return event.seat === seat;
   return !state.activeModifiers.some(mod => mod.id === event.modifierId && mod.sourceSeat && mod.sourceSeat !== seat && mod.sourceColor === event.color);
