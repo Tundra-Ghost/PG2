@@ -656,6 +656,13 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const atHub = view.screen === 'hub';
   /** The run's header and Satchel belong to a run in play, or its end card: never the tree or the tower list. */
   const showRunBar = view.runBar;
+  // Going to the tower list removes the button that had focus: land screen readers on the new title.
+  useEffect(() => {
+    if (atHub) heading.current?.focus();
+  }, [atHub]);
+  // A different run loaded: its end card shows first, never the tower list left over from the last.
+  const recordId = save.record?.id;
+  useEffect(() => setShowHub(false), [recordId]);
   const header = run && showRunBar && (
     <div className={styles.stats} aria-label="Run status">
       <span>
@@ -1471,7 +1478,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             )}
           </div>
         )}
-        {accountNote && (
+        {accountNote && showRunBar && (
           <p className={styles.tip} role="note">
             {accountNote}
           </p>
