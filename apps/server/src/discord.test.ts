@@ -187,6 +187,7 @@ describe('Discord on', () => {
   });
 
   it('says the linked role is on only with its settings, and the job gives it after a link', async () => {
+    server!.io.close();
     await server!.app.close();
     const calls: string[] = [];
     vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval'] });

@@ -7,9 +7,9 @@ describe('Discord role line in Settings > Account', () => {
     expect(discordRoleNote(false, false)).toBeNull();
   });
 
-  it('says what linking gives, and what to do when not in the server yet', () => {
-    expect(discordRoleNote(true, false)).toContain('Linked role');
-    expect(discordRoleNote(true, true)).toContain('Join it');
+  it('says what linking gives, and when the role comes', () => {
+    expect(discordRoleNote(true, false)).toContain('a role on our Discord server');
+    expect(discordRoleNote(true, true)).toContain('within a few hours of joining');
   });
 
   it('never names a code host or a repository', () => {

@@ -25,7 +25,7 @@ Last updated: 8 Dec 2026. The manager keeps this file current.
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
 9. Turn on the Discord role for players who link their account (the game only gives an existing role; it never makes roles or posts):
    1. In the Discord Developer Portal, open the Pigeon Chess app (the one used for "Sign in with Discord") > Bot > Reset Token, and copy the token. Under OAuth2 > URL Generator, tick `bot` and the `Manage Roles` permission, open the link, and add the bot to the Pigeon Chess server.
-   2. In the server: Server Settings > Roles > Create Role (for example "Linked"). Drag the bot's own role above it, or Discord refuses to give it.
+   2. In the server: Server Settings > Roles > Create Role (any name, for example "Linked"; the game just says "the linked-player role"). Drag the bot's own role above it, or Discord refuses to give it.
    3. Turn on Developer Mode (User Settings > Advanced). Right-click the server icon > Copy Server ID, and right-click the new role > Copy Role ID.
    4. Run: `fly secrets set -a pigeon-chess-server DISCORD_BOT_TOKEN='token' DISCORD_GUILD_ID='server id' DISCORD_LINKED_ROLE_ID='role id'`
    5. Settings > Account then tells players that linking gives the role. Linked players already in the server get it within 5 minutes; others when they join (checked every few hours).

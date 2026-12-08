@@ -5,6 +5,6 @@
 export function discordRoleNote(roleOn: boolean, linked: boolean): string | null {
   if (!roleOn) return null;
   return linked
-    ? 'You get the Linked role on the Pigeon Chess Discord server. Not in the server yet? Join it and the role comes within a few hours.'
-    : 'Linking also gives you the Linked role on the Pigeon Chess Discord server.';
+    ? 'You get the linked-player role on our Discord server, within a few hours of joining it.'
+    : 'Linking also gives you a role on our Discord server.';
 }

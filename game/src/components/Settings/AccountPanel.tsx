@@ -78,6 +78,7 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
   const [password, setPassword] = useState('');
   const links = controls.links;
   if (!links) return null;
+  const roleNote = discordRoleNote(controls.features.discordRole === true, Boolean(links.discord));
 
   async function run(action: () => Promise<string | null>) {
     playClick();
@@ -105,9 +106,7 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
             <span className={styles.rowSub}>
               {links.discord ? `Linked as ${links.discord.username}. Only you can see this.` : 'Link it to sign in with Discord'}
             </span>
-            {discordRoleNote(controls.features.discordRole === true, Boolean(links.discord)) && (
-              <span className={styles.rowSub}>{discordRoleNote(controls.features.discordRole === true, Boolean(links.discord))}</span>
-            )}
+            {roleNote && <span className={styles.rowSub}>{roleNote}</span>}
           </div>
           {links.discord ? (
             links.hasPassword && (

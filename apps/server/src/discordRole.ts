@@ -27,8 +27,12 @@ export function discordRoleSettingsFrom(env: Record<string, string | undefined>)
 
 /** How long before a player who is not in the server yet is tried again. */
 export const NOT_MEMBER_RETRY_MS = 6 * 60 * 60 * 1000;
+/** How long before a player who has the role is checked again: Discord drops every role when someone leaves the server. */
+export const REGRANT_MS = 24 * 60 * 60 * 1000;
 /** After an unexpected error. */
 const ERROR_RETRY_MS = 30 * 60 * 1000;
+/** Discord's error code for "Unknown Member". Any other 404 (a wrong server or role id) is an error the owner must see. */
+const UNKNOWN_MEMBER = 10007;
 /** Calls per run, well under Discord's per-route limit. */
 const PER_RUN = 20;
 
@@ -47,11 +51,12 @@ export function createRoleGranter(db: DatabaseSync, settings: DiscordRoleSetting
     state TEXT NOT NULL,
     retryAt INTEGER NOT NULL
   )`);
-  // Linked Discord ids (Better Auth's account table) that hold no role yet and are due a try.
+  // Linked Discord ids (Better Auth's account table) that are due a try: new links first, then the
+  // oldest retry. Granted ones come back once a day, in case they left the server and rejoined.
   const due = db.prepare(`SELECT account.accountId AS discordId FROM account
     LEFT JOIN discord_role ON discord_role.discordId = account.accountId
-    WHERE account.providerId = 'discord' AND (discord_role.discordId IS NULL OR (discord_role.state != 'granted' AND discord_role.retryAt <= ?))
-    LIMIT ?`);
+    WHERE account.providerId = 'discord' AND (discord_role.discordId IS NULL OR discord_role.retryAt <= ?)
+    ORDER BY COALESCE(discord_role.retryAt, 0) LIMIT ?`);
   // Roles given to Discord ids that are no longer linked to any account.
   const stale = db.prepare(`SELECT discordId FROM discord_role WHERE state = 'granted'
     AND discordId NOT IN (SELECT accountId FROM account WHERE providerId = 'discord') LIMIT ?`);
@@ -77,37 +82,51 @@ export function createRoleGranter(db: DatabaseSync, settings: DiscordRoleSetting
       running = true;
       try {
         sweep.run();
+        let limited = false;
         for (const { discordId } of stale.all(PER_RUN) as { discordId: string }[]) {
           try {
             const res = await call('DELETE', discordId);
             void res.body?.cancel().catch(() => {});
-            if (res.status === 429) break;
+            if (res.status === 429) {
+              limited = true;
+              break;
+            }
             // Gone from the server, or the role is already off: either way nothing is left to undo.
             if (res.ok || res.status === 404) {
               forget.run(discordId);
               done.removed += 1;
-            } else done.failed += 1;
-          } catch {
+            } else {
+              done.failed += 1;
+              console.error('discord role remove failed', res.status);
+            }
+          } catch (error) {
             done.failed += 1;
+            console.error('discord role remove failed', error);
           }
         }
+        // Discord asked us to slow down: the next run carries on.
+        if (limited) return done;
         for (const { discordId } of due.all(now(), PER_RUN) as { discordId: string }[]) {
-          if (!SNOWFLAKE.test(discordId)) continue;
+          if (!SNOWFLAKE.test(discordId)) {
+            mark.run(discordId, 'error', now() + REGRANT_MS);
+            continue;
+          }
           try {
             const res = await call('PUT', discordId);
-            void res.body?.cancel().catch(() => {});
-            if (res.status === 429) break; // Discord asks us to slow down: the next run carries on.
+            const code = res.status === 404 ? ((await res.json().catch(() => null)) as { code?: unknown } | null)?.code : undefined;
+            if (res.status !== 404) void res.body?.cancel().catch(() => {});
+            if (res.status === 429) break;
             if (res.ok) {
-              mark.run(discordId, 'granted', 0);
+              mark.run(discordId, 'granted', now() + REGRANT_MS);
               done.granted += 1;
-            } else if (res.status === 404) {
+            } else if (code === UNKNOWN_MEMBER) {
               // Not in the server (yet): try again later, when they may have joined.
               mark.run(discordId, 'notMember', now() + NOT_MEMBER_RETRY_MS);
               done.notMember += 1;
             } else {
               mark.run(discordId, 'error', now() + ERROR_RETRY_MS);
               done.failed += 1;
-              console.error('discord role grant failed', res.status);
+              console.error('discord role grant failed', res.status, code ?? '');
             }
           } catch (error) {
             mark.run(discordId, 'error', now() + ERROR_RETRY_MS);

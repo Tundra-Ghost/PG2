@@ -34,8 +34,6 @@ import type { SurveyMailer } from './surveyMail';
 import { registerAccountEmailRoutes, type AccountMailer } from './accountEmail';
 import { createRoleGranter, type DiscordRoleSettings } from './discordRole';
 
-/** How often the Discord role job runs. */
-const DISCORD_ROLE_EVERY_MS = 5 * 60 * 1000;
 import { createModeration } from './moderation';
 import { createConduct, type Conduct } from './conduct';
 import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
@@ -48,6 +46,9 @@ import { TeamRoomManager } from './teamRooms';
 import { createFarmGuard, deviceHash, validDeviceId } from './farmGuard';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
 import { readBuildInfo, versionInfo, type BuildInfo } from './version';
+
+/** How often the Discord role job runs. */
+const DISCORD_ROLE_EVERY_MS = 5 * 60 * 1000;
 
 /** How long after a ranked pairing a player can back out and call the game off, unrated. */
 export const ABORT_WINDOW_MS = 10_000;
