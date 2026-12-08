@@ -17,7 +17,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-B003': 'For your first 5 moves, your clicks are flipped across the board.',
   'MOD-B004': 'Your King must announce its move a turn before making it.',
   'MOD-B005': 'Your move history goes dark for a few moves at a time.',
-  'MOD-B006': 'Late in the game, one of your knights or bishops switches sides.',
+  'MOD-B006': 'Late in the game, a knight, bishop or other light piece of yours switches sides.',
   'MOD-B007': 'One of your pawns refuses to capture.',
   'MOD-B008': 'A pigeon critic reviews every move. No effect on play.',
   'MOD-C001': 'Your King closes a row or column to enemy pieces for 3 turns.',

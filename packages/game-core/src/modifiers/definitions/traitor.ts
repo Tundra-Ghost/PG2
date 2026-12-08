@@ -29,20 +29,23 @@ function label(color: Color): string {
   return color === 'white' ? 'White' : 'Black';
 }
 
-/** Never a traitor in rules version 2: the Queen (an Amazon too), rooks and the pieces that replaced a rook. */
-const HEAVY_TYPES = new Set<PieceType>(['queen', 'rook', 'chancellor', 'cannon', 'grasshopper']);
+/**
+ * Never a traitor in rules version 2: the Queen (an Amazon too), rooks, the pieces
+ * that replaced a rook, and the Bodyguard (a guard, not a light piece).
+ */
+const NEVER_V2 = new Set<PieceType>(['queen', 'rook', 'chancellor', 'cannon', 'grasshopper', 'bodyguard']);
 
 /**
- * Rules version 2 (Phase 2 balance): a random knight or bishop of `color`, or any
- * other light piece (every piece but the King, a heavy piece or a pawn: Pigeons, the
- * Archbishop, Camels, Elephants, Nightriders, the Bodyguard, Royal Guards). If none
- * is left, a random pawn. Version 1: any non-king, non-pawn piece, then a pawn.
+ * Rules version 2 (Phase 2 balance): a random knight, bishop or other light piece of
+ * `color` (every piece but the King, a NEVER_V2 piece or a pawn: Pigeons, the
+ * Archbishop, Camels, Elephants, Nightriders, Royal Guards). If none is left, a
+ * random pawn. Version 1: any non-king, non-pawn piece, then a pawn.
  * Eggs and Ghosts are never picked.
  */
 function pickTraitor(state: GameState, color: Color, prngState: number): [Piece | null, number] {
   const lightOnly = rulesVersion(state, ID) >= 2;
   const own = Array.from(state.pieces.values()).filter(p =>
-    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && HEAVY_TYPES.has(p.type)));
+    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && NEVER_V2.has(p.type)));
   const pieces = own.filter(p => p.type !== 'pawn');
   const candidates = pieces.length > 0 ? pieces : own;
   if (candidates.length === 0) return [null, prngState];

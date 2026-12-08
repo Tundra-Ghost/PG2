@@ -233,16 +233,29 @@ describe('MOD-B006 They Were The Traitor (rules version 2: knights and bishops)'
     expect([...pickedTypes(state)].sort()).toEqual(['bishop', 'knight']);
   });
 
-  it('pieces that replaced a knight or bishop count; rook stand-ins and an Amazon never do', () => {
+  it('other light pieces count; rook stand-ins, an Amazon and the Bodyguard never do', () => {
     const state = minorState([
       makePiece('archbishop', 'white', 'c1'),
       makePiece('pigeon', 'white', 'b1'),
+      makePiece('camel', 'white', 'f1'),
+      makePiece('elephant', 'white', 'g1'),
+      makePiece('nightrider', 'white', 'a3'),
       makePiece('chancellor', 'white', 'b2'),
       makePiece('cannon', 'white', 'c2'),
       makePiece('grasshopper', 'white', 'f2'),
+      makePiece('bodyguard', 'white', 'g3'),
       { ...makePiece('queen', 'white', 'g2'), isAmazon: true },
     ]);
-    expect([...pickedTypes(state)].sort()).toEqual(['archbishop', 'pigeon']);
+    expect([...pickedTypes(state)].sort()).toEqual(['archbishop', 'camel', 'elephant', 'nightrider', 'pigeon']);
+  });
+
+  it('The Bodyguard: never the traitor, even when it is the last non-pawn piece; a pawn goes instead', () => {
+    const state = minorState([makePiece('bodyguard', 'white', 'f1'), makePiece('pawn', 'white', 'a2')]);
+    expect([...pickedTypes(state)]).toEqual(['pawn']);
+    const alone = minorState([makePiece('bodyguard', 'white', 'f1')]);
+    expect(pickedTypes(alone).size).toBe(0);
+    // Old games (rules version 1) could still pick it.
+    expect(pickedTypes({ ...alone, rules: { [TRAITOR]: 1 } }).has('bodyguard')).toBe(true);
   });
 
   it('with no knight or bishop left, a pawn is picked, still never the Queen or a rook', () => {

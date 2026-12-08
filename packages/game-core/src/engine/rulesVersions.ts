@@ -119,7 +119,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.traitor,
     version: 2,
     since: '2026-12-08T10:02:00Z',
-    what: 'The traitor is a knight or bishop (or a piece that replaced one), never the Queen or a rook; a pawn only if none is left. Before, any non-king, non-pawn piece could be picked.',
+    what: 'The traitor is a knight, bishop or other light piece (never the Queen, a rook or the Bodyguard); a pawn only if none is left. Before, any non-king, non-pawn piece could be picked.',
   },
   {
     card: MODIFIER_IDS.mainCharacterSyndrome,

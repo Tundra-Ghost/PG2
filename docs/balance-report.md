@@ -1338,7 +1338,7 @@ The four approved curse changes, checked once with the real code. Same setup as 
 | Card | Change | Cost | W-L-D | Win rate | Sweep | Result |
 |---|---|---|---|---|---|---|
 | Lunch Break (B016) | Rules v2: only the rooks (and rook stand-ins) go to lunch; the Queen keeps working | -2 | 60-80-20 | **43% ±8** | 32% | In band. Harness test copy read 43%. |
-| They Were The Traitor (B006) | Rules v2: the traitor is a knight or bishop (or a stand-in for one), never the Queen or a rook; a pawn only if none is left | -3 | 62-75-23 | **45% ±8** | 34% | In band. Harness test copy read 44%. |
+| They Were The Traitor (B006) | Rules v2: the traitor is a knight, bishop or other light piece, never the Queen, a rook or the Bodyguard; a pawn only if none is left | -3 | 62-75-23 | **45% ±8** | 34% | In band. Harness test copy read 44%. Rerun after the Bodyguard was excluded: the same 160 results (the owner bought The Bodyguard in 7 games; no game changed). |
 | Main Character Syndrome (B010) | Rules v2: the Queen must move every 3 of your moves (was 4) | -1 | 70-64-26 | **52% ±8** | 70% | In band. Harness test copy read 52%. |
 | Peer Pressure (B019) | Cost -2 to -3, no rule change | -3 | 56-88-16 | **39% ±8** | 37% | Still below the band; on the manager's watch list. -3 is the curse table's floor. |
 

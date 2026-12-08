@@ -18,7 +18,7 @@
 **Balance: Phase 2 curses (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: curses".
 - Lunch Break (B016), rules version 2: only the rooks (and the Chancellor, Cannon and Grasshopper, which replaced a rook) go to lunch. The Queen keeps working. Cost stays -2. It read 32%; the harness test and the recheck read 43%.
-- They Were The Traitor (B006), rules version 2: the traitor is a knight or bishop, never the Queen or a rook; a pawn only if none is left, as before. Fairy pieces: the rook stand-ins (Chancellor, Cannon, Grasshopper) and an Amazon never defect; every other non-king, non-pawn piece (Pigeons, the Archbishop, Camels, Elephants, Nightriders, the Bodyguard, Royal Guards) can. Cost stays -3. It read 34%; the harness test read 44%, the recheck 45%.
+- They Were The Traitor (B006), rules version 2: the traitor is a knight, bishop or other light piece (never the Queen, a rook or the Bodyguard); a pawn only if none is left, as before. Fairy pieces: the rook stand-ins (Chancellor, Cannon, Grasshopper), an Amazon and the Bodyguard never defect; the other non-king, non-pawn pieces (Pigeons, the Archbishop, Camels, Elephants, Nightriders, Royal Guards) can. Cost stays -3. It read 34%; the harness test read 44%, the recheck 45%.
 - Main Character Syndrome (B010), rules version 2: the Queen must move at least once every 3 of your moves (was 4). Cost stays -1. It read 70%; the harness test and the recheck read 52%.
 - Peer Pressure (B019): cost -2 to -3. No rule change; curse rating stays 2. It read 37%; 39% at -3. Off the curse pricing table, like Imposter Syndrome and Rubber Banding.
 - Lunch Break and Main Character Syndrome on the same side: the Queen now works through lunch, so a Queen demand on a lunch move binds (only Queen moves).
@@ -521,6 +521,8 @@ A curse should give back about as much as it takes away (Rule 08). Price each cu
 
 Under this method, Distracted Piece is likely under-priced at -2 (Gerald can cost many moves). Keep current prices until the balance test run (see Balance below) gives data.
 
+Priced by the balance run, not this table: YOU DIED, Imposter Syndrome, Rubber Banding, Peer Pressure.
+
 ### MOD-B001 · YOU DIED
 **Subtitle:** But A Piece Did · *Ref: Elden Ring / Dark Souls* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
@@ -580,17 +582,17 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 ### MOD-B006 · They Were The Traitor
 **Subtitle:** 1 Impostor Remains · *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
-From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random knight or bishop of theirs, never the Queen or a rook. If none is left, a random pawn. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
+From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of theirs (never the Queen, a rook or the Bodyguard). If none is left, a random pawn. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
 
 *It does not say sorry.*
 
 - Moneyball ruling: a defected piece that is later captured can be bought back.
 - Changed from v0.2: the 1 in 4 roll replaces "a random turn after turn 10".
 - Changed in balance round 3: the traitor is a random non-king piece, not the most valuable one. Cost stays -3.
-- Ruling: pawns are picked only when no knight or bishop is left, so a home-rank pawn rarely defects one step from promoting. Eggs and Ghosts are never picked.
-- Ruling (rules version 2), fairy pieces: "knight or bishop" means every piece that is not the King, a heavy piece or a pawn. Heavy pieces never defect: the Queen (an Amazon is still a Queen) and rooks, with the pieces that replaced a rook (the Chancellor, the Cannon, the Grasshopper), as for Lunch Break. Everything else can: knights, bishops, Pigeons, the Archbishop, Camels, Elephants, Nightriders, the Bodyguard and Royal Guards. The pick uses the real piece, so under Sus a disguised rook never defects; the warning still names what the opponent sees.
-- Ruling: King safety. The King is never picked. With only the King, heavy pieces and no pawns left, nothing is picked and the search goes on.
-- Changed from design (balance, 2026-12-08, rules version 2): the traitor was any non-king, non-pawn piece, so the Queen or a rook often defected (34% win rate at bot depth 2 with curses spending their points). Now only knights and bishops (and their stand-ins); pawns as before when none is left. The harness test read 44%, the recheck with the built code 45%. Cost stays -3. Games from before the change replay with the old rule (rules version 1).
+- Ruling: pawns are picked only when no knight, bishop or other light piece is left, so a home-rank pawn rarely defects one step from promoting. Eggs and Ghosts are never picked.
+- Ruling (rules version 2), fairy pieces: a "light piece" is every piece that is not the King, a heavy piece, the Bodyguard or a pawn. Heavy pieces never defect: the Queen (an Amazon is still a Queen) and rooks, with the pieces that replaced a rook (the Chancellor, the Cannon, the Grasshopper), as for Lunch Break. The Bodyguard never defects either: it is the King's guard, and its turning would surprise players. Everything else can: knights, bishops, Pigeons, the Archbishop, Camels, Elephants, Nightriders and Royal Guards. The pick uses the real piece, so under Sus a disguised rook never defects; the warning still names what the opponent sees.
+- Ruling: King safety. The King is never picked. With only the King, heavy pieces, the Bodyguard and no pawns left, nothing is picked and the search goes on.
+- Changed from design (balance, 2026-12-08, rules version 2): the traitor was any non-king, non-pawn piece, so the Queen or a rook often defected (34% win rate at bot depth 2 with curses spending their points). Now only knights, bishops and other light pieces (never the Bodyguard); pawns as before when none is left. The harness test read 44%, the recheck with the built code 45%. Cost stays -3. Games from before the change replay with the old rule (rules version 1).
 - Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
 
 ### MOD-B007 · Conscientious Objector
@@ -799,7 +801,7 @@ If one of your pawns can capture, you must make a pawn capture. Your opponent ca
 - Interaction: Crab Rave. A sideways step onto an empty square is not a capture, so it never forces you and never counts as the forced capture.
 - Conflict: Main Character Syndrome. Both demand a piece on the same move, so one side cannot draft both.
 - Conflict: Roll For Initiative. Same reason.
-- Changed from design (balance, 2026-12-08): cost -3, was -2. No rule change. At -2 it read 37% at bot depth 2 with curses spending their points; the recheck at -3 reads 39%, still under the band, so the manager watches it. This is a known break from the curse pricing table, like Imposter Syndrome and Rubber Banding: curse 2 would price at -2, and -3 is the table's floor (the most points a curse can give), so a lower price is off the table. The curse rating stays 2 (Story runs read curse ratings live).
+- Changed from design (balance, 2026-12-08): cost -3, was -2. No rule change. At -2 it read 37% at bot depth 2 with curses spending their points; the recheck at -3 reads 39%, still under the band, so the manager watches it. This is a known break from the curse pricing table, like Imposter Syndrome and Rubber Banding: curse 2 prices at -2; -3 is set by the balance run. The curse rating stays 2 (Story runs read curse ratings live).
 
 ### MOD-B020 · Roll For Initiative
 *Ref: Dungeons & Dragons* · **Tier A** · Cost -3 · Curse 3 · Scope: Owner · Modes: All · **Built**
