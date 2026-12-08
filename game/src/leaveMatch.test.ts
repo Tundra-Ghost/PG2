@@ -27,4 +27,11 @@ describe('asking before leaving a match', () => {
   it('follows the Confirm Before Resign setting', () => {
     expect(shouldAskBeforeLeaving({ ...base, confirmResign: false, state: afterOneMove() })).toBe(false);
   });
+
+  it('as Black, the bot moving first is not your move: no ask until you answer it', () => {
+    const botMoved = afterOneMove();
+    expect(shouldAskBeforeLeaving({ ...base, state: botMoved, you: 'black' })).toBe(false);
+    const youMoved = chessEngine.applyMove(botMoved, { from: 'e7', to: 'e5', playerColor: 'black' });
+    expect(shouldAskBeforeLeaving({ ...base, state: youMoved, you: 'black' })).toBe(true);
+  });
 });

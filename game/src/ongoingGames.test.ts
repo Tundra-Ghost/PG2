@@ -89,6 +89,12 @@ describe('ongoing games rows', () => {
     const untouched = save({ match: { prngSeed: 1, playerModifierIds: [], botModifierIds: [], actions: [] }, summary: { turn: 'white', moves: 0 } });
     const draft = save({ draft: { playerIds: [], botIds: [], turn: 'player', randomLocked: false, seed: 1, draws: 0 } });
     expect(abandonCountsAsLoss(started, true, new Set())).toBe(true);
+    // As Black the bot's opening move is not yours: giving up then is free; after your reply it is a loss.
+    const blackBotMoved = save({ color: 'black', match: { prngSeed: 1, playerModifierIds: [], botModifierIds: [], actions: [] }, summary: { turn: 'black', moves: 1 } });
+    expect(abandonCountsAsLoss(blackBotMoved, true, new Set())).toBe(false);
+    expect(describeSave(blackBotMoved, NOW).abandonIsLoss).toBe(false);
+    const blackReplied = save({ color: 'black', match: { prngSeed: 1, playerModifierIds: [], botModifierIds: [], actions: [] }, summary: { turn: 'white', moves: 2 } });
+    expect(abandonCountsAsLoss(blackReplied, true, new Set())).toBe(true);
     expect(abandonCountsAsLoss(started, false, new Set())).toBe(false);
     expect(abandonCountsAsLoss(started, true, new Set(['g']))).toBe(false);
     expect(abandonCountsAsLoss(untouched, true, new Set())).toBe(false);

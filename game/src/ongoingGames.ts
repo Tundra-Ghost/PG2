@@ -77,7 +77,9 @@ export function abandonCountsAsLoss(
   hasProfile: boolean,
   recordedIds: ReadonlySet<string>,
 ): boolean {
-  return hasProfile && !!save.match && movesPlayed(save) > 0 && !recordedIds.has(save.id);
+  // As Black the bot's opening move is not yours: leaving before you answer it is free.
+  const yours = movesPlayed(save) - (save.color === 'black' ? 1 : 0);
+  return hasProfile && !!save.match && yours > 0 && !recordedIds.has(save.id);
 }
 
 export function describeSave(save: SavedBotGame, now: number = Date.now()): OngoingRow {
@@ -114,7 +116,7 @@ export function describeSave(save: SavedBotGame, now: number = Date.now()): Ongo
     yourMove: turn === you,
     modifiers: modifierLine(playerModifierIds, botModifierIds, opponent),
     lastPlayed,
-    abandonIsLoss: movesPlayed(save) > 0,
+    abandonIsLoss: movesPlayed(save) - (save.color === 'black' ? 1 : 0) > 0,
   };
 }
 

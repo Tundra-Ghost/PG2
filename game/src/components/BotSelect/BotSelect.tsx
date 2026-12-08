@@ -109,7 +109,7 @@ export default function BotSelect({
           )}
 
           {color && onColorChange && (
-            <div className={styles.modeRow} role="radiogroup" aria-label="Your colour">
+            <div className={`${styles.modeRow} ${styles.colorRow}`} role="radiogroup" aria-label="Your colour">
               {BOT_COLOR_CHOICES.map(option => (
                 <button
                   key={option.id}

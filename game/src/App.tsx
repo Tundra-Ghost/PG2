@@ -41,7 +41,7 @@ import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
 import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
-import { shouldAskBeforeLeaving } from './leaveMatch';
+import { movedYet, shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
 import { alertSupport, enableTurnAlerts, fetchTurnAlertKey, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
@@ -310,7 +310,8 @@ export default function App() {
   /** The side this screen plays against a bot: White, or Viktor's seeded colour in a Story match from Tower 2. */
   /** Your side in this bot game (settings.botColor, Random tossed when the bot is picked). Story sets its own. */
   const [botGameColor, setBotGameColor] = useState<Color>('white');
-  const playerSide: Color = storyMatch?.viktor ?? (vsBot ? botGameColor : 'white');
+  // An old Story save has no Viktor colour: White, never a colour left over from a bot game.
+  const playerSide: Color = storyMatch ? (storyMatch.viktor ?? 'white') : vsBot ? botGameColor : 'white';
   const botSide: Color = playerSide === 'white' ? 'black' : 'white';
   /** The Story match that just ended, so the Story screen plays its closing lines. */
   const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string; closingRead?: number } | null>(null);
@@ -1308,6 +1309,7 @@ export default function App() {
       hasProfile: Boolean(profile),
       state: gameState,
       recordedIds: recordedCompletionIds.current,
+      ...(vsBot ? { you: playerSide } : {}),
     });
     if (!ask) return false;
     setLeaveAsk(way);
@@ -1328,7 +1330,7 @@ export default function App() {
   function commitAbandonmentIfNeeded() {
     if (!profile) return;
     if (gameState.status !== 'active') return;
-    if (gameState.moveHistory.length === 0) return;
+    if (!movedYet(gameState, vsBot ? playerSide : undefined)) return;
     if (recordedCompletionIds.current.has(gameState.id)) return;
 
     const nextProfile = recordProfileMatchCompletion(profile, {
@@ -1542,10 +1544,11 @@ export default function App() {
 
   function handleTutorialAction(step: TutorialStep) {
     if (step.action === 'start-match') {
-      // The tour always plays Chick with a modifier draft.
+      // The tour always plays Chick with a modifier draft, as White (its tips say so).
       handleMenuPlay('run');
       setSelectedBot('chick');
       setVsBot(true);
+      setBotGameColor('white');
       openDraft();
     } else if (step.action === 'finish') {
       setTutorialStep(null);
@@ -1566,10 +1569,12 @@ export default function App() {
   function startGraduation(track: CoachTrack) {
     coachMatch.current = { track, gameId: null };
     writeCoachMatch(coachMatch.current);
+    // Graduation matches are played as White, whatever the bot colour setting says.
     if (track === 'modifiers') {
       handleMenuPlay('run');
       setSelectedBot('chick');
       setVsBot(true);
+      setBotGameColor('white');
       openDraft();
       setTutorialStep(1);
     } else {
@@ -1578,7 +1583,7 @@ export default function App() {
         setPendingBotModifierIds([]);
         setActivePlayerModifierIds([]);
         setBotSelectMode('quick');
-        selectBot('chick', runtime, 'quick');
+        selectBot('chick', runtime, 'quick', 'white');
       });
     }
   }
@@ -1599,12 +1604,12 @@ export default function App() {
     withRuntime(runtime => selectBot(botId, runtime));
   }
 
-  function selectBot(botId: BotId, runtime: GameRuntime, mode: BotSelectMode = botSelectMode) {
+  function selectBot(botId: BotId, runtime: GameRuntime, mode: BotSelectMode = botSelectMode, forceColor?: Color) {
     setStoryMatch(null);
     setSelectedBot(botId);
     setVsBot(true);
     // A reopened save below sets its own colour back.
-    const color = resolveBotColor(settings.botColor);
+    const color = forceColor ?? resolveBotColor(settings.botColor);
     setBotGameColor(color);
 
     if (mode === 'run' || mode === 'practice') {
@@ -1961,13 +1966,15 @@ export default function App() {
     // A modifier match starts over at the draft against the same bot, so the
     // next game has modifiers too. Standard chess just resets the board.
     if (vsBot && selectedBot && (botSelectMode === 'run' || botSelectMode === 'practice')) {
+      // Random tosses again for the new game, as in Standard chess.
+      setBotGameColor(coachMatch.current ? 'white' : resolveBotColor(settings.botColor));
       openDraft();
       return;
     }
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
     matchRelics.current = [];
-    const color: Color = vsBot ? resolveBotColor(settings.botColor) : 'white';
+    const color: Color = vsBot && !coachMatch.current ? resolveBotColor(settings.botColor) : 'white';
     if (vsBot) setBotGameColor(color);
     const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], color, [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     if (vsBot) reportUsage('bot_start', id);
