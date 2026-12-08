@@ -41,7 +41,7 @@ export const gottaGoFastDef: ModifierDefinition = {
   id: ID,
   name: 'Gotta Go Fast',
   category: 'C',
-  pointCost: 2,
+  pointCost: 4,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

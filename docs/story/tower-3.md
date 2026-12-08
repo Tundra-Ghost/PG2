@@ -43,9 +43,9 @@ Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, sp
 |---|---|
 | A Board | The Cordyceptic Spread (4), This Is My Swamp (2), Crop Circles (2), The Factory Must Grow (3), The Roomba (2), Minesweeper (3), Shake It Off (4, curse 2), The Birds (2), Monument To Gerald (1) |
 | B Cursed | Bless You (-1, curse 1), MINE! (-2, curse 2), Peer Pressure (-2, curse 2), Commitment Issues (-1, curse 1), Distracted Piece (-2, curse 2, events only) |
-| C Abilities | Get Off My Lawn (3), Dirt Hut (3), YEET (3), Leap Of Faith (3), Wonderbread (2), Retaliatory Swipe (2), Freaky Friday (2) |
+| C Abilities | Get Off My Lawn (3), Dirt Hut (3), YEET (3), Leap Of Faith (3), Wonderbread (3), Retaliatory Swipe (3), Freaky Friday (3) |
 | D Fog | None |
-| E Armies | Hatchery (4), Zerg Rush (3), Stonks (3), Crab Rave (3), Elephant In The Room (-3, curse 1) |
+| E Armies | Hatchery (4), Zerg Rush (4), Stonks (3), Crab Rave (3), Elephant In The Room (-3, curse 1) |
 
 ## 3. Node map
 
@@ -93,7 +93,7 @@ A typical run is 7 or 8 matches, 3 or 4 events, 2 Roosts, 2 Perches and the boss
 | **The Allotment Committee** | Three retirees in one chair. They vote on every move and it takes a while. | Pigeon d1, 10% slips | Crop Circles | 2 | Floor 1, Match |
 | **Petunia Pottage** | Grows the prize marrow. Talks about it. | Pigeon d1, 10% slips | Stonks, Bless You | 2 | Match |
 | **Ferdinand Fungus** | Mushroom forager. Will eat anything once. | Pigeon d1, 5% slips | The Cordyceptic Spread | 4 | Match |
-| **Barry the Beekeeper** | In a full bee suit. Can't see the board well. Doesn't need to. | Pigeon d2, 15% slips | The Birds, Wonderbread | 4 | Match, floor 3+ |
+| **Barry the Beekeeper** | In a full bee suit. Can't see the board well. Doesn't need to. | Pigeon d2, 15% slips | The Birds, Wonderbread | 5 | Match, floor 3+ |
 | **Dr. Lichen** | Botanist. Speaks very slowly. Plays very fast. | Pigeon d2, 10% slips | The Factory Must Grow, Get Off My Lawn | 6 | Match, floor 5+ |
 | **Mortimer Mole** | The mole-catcher. Has never caught a mole. Has dug a great many holes. | Pigeon d2, 5% slips | Minesweeper, Dirt Hut | 6 | Tough Match |
 | **Professor Mycelia Spore** | Mycologist. Believes the fungus is the real player. | Pigeon d2, 5% slips | The Cordyceptic Spread, Leap Of Faith | 7 | Tough Match |

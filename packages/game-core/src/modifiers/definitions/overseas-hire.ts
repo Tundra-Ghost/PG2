@@ -43,7 +43,7 @@ export const overseasHireDef: ModifierDefinition = {
   id: MODIFIER_IDS.overseasHire,
   name: 'Overseas Hire',
   category: 'E',
-  pointCost: 3,
+  pointCost: 1,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',
