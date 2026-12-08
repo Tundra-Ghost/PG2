@@ -80,11 +80,20 @@ export function getHiddenPieceIds(state: GameState, viewer: Color): Set<string> 
   // open line with no check would give it away anyway.
   for (const piece of state.pieces.values()) {
     if (!ids.has(piece.id) || isInCheck(state, piece.color)) continue;
-    const pieces = new Map(state.pieces);
-    pieces.delete(piece.square);
-    if (isInCheck({ ...state, pieces }, piece.color)) ids.delete(piece.id);
+    if (shieldsOwnKing(state, piece)) ids.delete(piece.id);
   }
   return ids;
+}
+
+/**
+ * True when taking this piece off the board would leave its own King in
+ * check: it shields the King from a line attack (or the King is in check
+ * already). Such a piece never hides (getHiddenPieceIds, Camouflage).
+ */
+export function shieldsOwnKing(state: GameState, piece: Piece): boolean {
+  const pieces = new Map(state.pieces);
+  pieces.delete(piece.square);
+  return isInCheck({ ...state, pieces }, piece.color);
 }
 
 /** True when `viewer` cannot see this enemy piece. */

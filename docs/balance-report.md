@@ -1085,7 +1085,7 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 
 **Shared, no cost change.** It's Dark And I'm Scared (D001) 64% ±9 and Let It Go (A012) 60% ±8 are Shared, so the drafter has no edge by design. Dark's 64% is worth a look at why the bot does better as the drafter (it may be how the bot reads the dark). Spoiler Alert (D019) decided only 17 of 160 games (114 capped), so it has no read.
 
-**Bandersnatch Protocol (A008): no read.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After the fix, 160 of 160 games are still draws, now a true 50-move draw at ply 108: the bots stop moving pawns and stop capturing after ply 8. That is the bot, not the card. It needs bot work (for example a small push toward pawn moves when no capture is in sight) before it can be balanced.
+**Bandersnatch Protocol (A008): 46% ±8, in the band.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After that, 160 of 160 games were still 50-move draws at ply 108: the mirror leaves both sides with matching pawn walls, and at depth 2 every push looked like a lost pawn because the recapture was past the search's horizon. The bot now follows captures up to 4 plies past the horizon in Bandersnatch games only (other games are unchanged). Rerun on seeds 7000 to 7159, same setup: 66-78-16, 10% draws (16 capped), 83 plies on average. No cost change. White wins far more often than Black (121 to 23 decided games): moving first is strong under the mirror. Both sides have the card, so that is not a drafter's edge, but it may be worth a look for Story NPCs that play it.
 
 **On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
 
@@ -1116,7 +1116,7 @@ White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Counci
 | MOD-A005 | The Storm Closes In | Shared | 3 | 80 | 31-37-12 | 46% ±12 |
 | MOD-A006 | This Is My Swamp | Shared | 2 | 80 | 30-36-14 | 45% ±12 |
 | MOD-A007 | Gravitational Anomaly | Shared | 5 | 80 | 34-42-4 | 45% ±11 |
-| MOD-A008 | Bandersnatch Protocol | Shared | 3 | 160 (after the fix) | 0-0-160 | no games decided |
+| MOD-A008 | Bandersnatch Protocol | Shared | 3 | 160 (bot fix) | 66-78-16 | 46% ±8 |
 | MOD-A009 | The Birds | Shared | 2 | 80 | 38-31-11 | 55% ±12 |
 | MOD-A010 | The Factory Must Grow | Shared | 3 | 80 | 36-35-9 | 51% ±12 |
 | MOD-A011 | Thinking With Portals | Shared | 2 | 80 | 38-33-9 | 54% ±12 |
@@ -1211,6 +1211,24 @@ White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Counci
 | MOD-E019 | Knight Rider | Owner | 4 | 80 | 40-31-9 | 56% ±12 |
 | MOD-E020 | Elephant In The Room | Owner | -3 | 80 | 35-32-13 | 52% ±12 |
 | MOD-E021 | Respawn | Shared | 2 | 80 | 31-32-17 | 49% ±12 |
+
+### Phase 1 rechecks
+
+#### Hidden-piece cards (Camouflage, Shell Game)
+
+Same setup as the sweep: 160 games, seeds 7000 to 7159, depth 2, cost-aware, curses spend (`LAUNCH_SPEND=1`). Raw: [balance/phase1-rechecks-hidden-2026-12-08.json](balance/phase1-rechecks-hidden-2026-12-08.json). The bot never guesses where a hidden piece is, so both rows still overstate the card against people.
+
+| Card | Change | Cost | W-L-D | Win rate | Sweep | Verdict |
+|---|---|---|---|---|---|---|
+| Camouflage (D015) | Rules version 2, first try: one hidden piece at a time, 4 still moves; it shows when an enemy piece attacks it | 3 | 87-32-41 | **73% ±8** | 99% | Big drop, still above 60%. |
+| Camouflage (D015) | Same rule at cost 5 (manager's run) | 5 | 93-29-38 | **76% ±8** | 99% | Cost did not move it. |
+| Camouflage (D015) | Rules version 2, as shipped: also 6 still moves (was 4); pieces shielding their King never take the slot | 3 | 96-27-37 | **78% ±7** | 99% | Ships. Watch with real-player data. |
+| Shell Game (D014) | Cost 3 to 5 | 5 | 88-35-37 | **72% ±8** | 72% | Ships at 5. Watch with real-player data. |
+
+**Decision (manager, 2026-12-08):** both cards ship as above and are on the watch list for real-player data. Neither cost nor these rules pull the bot rows into the band, because the bot never looks for a hidden piece.
+
+- **Camouflage: watch with real-player data.** The one-piece rule took about 25 points off. After that, neither cost 5 (76%) nor 6 still moves (78%) moved the row; all three version 2 rows are within each other's ± range. The bot never tests a square for a hidden piece, so a single hidden piece wins about as often whatever it costs or however long it takes to hide.
+- **Shell Game: watch with real-player data. The bot reads every cup as a pawn.** Two more points of cost gave the same 72%. The edge is likely not the price: the bot reads every cup as a pawn, so it likely leaves its pieces where the hidden Queen takes them, and trades a minor piece for a cup it thinks is a pawn. People will guess the Queen. Suggestion: hold at 5 and recheck on 320 games against a bot that treats a cup as its most dangerous possible piece, before any rule change. If a rule change is wanted: one decoy instead of two.
 
 ### Phase 1 rechecks: ability cards
 

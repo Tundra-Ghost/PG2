@@ -14,17 +14,21 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * Runs whose record has no costs began before costs were kept. Their costs are
  * today's, except a card made dearer since: it keeps its old, lower cost, so a
  * loadout brought before the change still fits its budget (a lower cost never
- * breaks one). Freaky Friday went from 2 to 3 in #472. Known risk: a run begun
+ * breaks one). Freaky Friday went from 2 to 3 in #472, Hopscotch from 2 to 3 on 8 Dec. Known risk: a run begun
  * in the short window after #472 and before costs were kept played Freaky
  * Friday at 3, so a cost-matched offer or a Roost price for it can differ on
- * replay. Budgets, the common case, never do. Slay Queen went from 5 to 6 and
- * Holy Knight from 4 to 5 on 2026-12-08 (docs/balance-report.md, "Phase 1
- * rechecks: piece cards").
+ * replay. Budgets, the common case, never do. Shell Game went from 3 to 5 on
+ * 8 Dec 2026 (balance), long after costs were kept; it is listed too, so a
+ * very old run that still holds it fits its budget. Slay Queen went from 5 to 6
+ * and Holy Knight from 4 to 5 the same day (docs/balance-report.md, "Phase 1
+ * rechecks").
  */
 const LEGACY_LOWER: Readonly<Record<string, number>> = {
   'MOD-C012': 2,
+  'MOD-D014': 3,
   'MOD-E009': 5,
   'MOD-E010': 4,
+  'MOD-E012': 2,
   // Balance sweep of 2026-12-08: Moneyball 4 to 6 (docs/balance-report.md, "Phase 1 rechecks: ability cards").
   'MOD-E008': 4,
 };

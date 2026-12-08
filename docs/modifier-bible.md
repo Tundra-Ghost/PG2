@@ -22,6 +22,11 @@
 - Did I Do That? (C003), rules version 2: the rook move lands only on an empty square, so it can no longer capture. Cost stays 3. It read 76%; cost 6 alone still read 71%; with the rule it reads 57% at cost 3.
 - Replays: games played before this change play Rubber Banding, Moneyball and Did I Do That? under the old rules (rules version 1, `docs/replays.md`).
 
+**Hidden-piece cards (2026-12-08)**
+- Camouflage, rules version 2: only one of your pieces is hidden at a time, a piece must stand still for 6 of your moves (was 4), and a hidden piece also shows when an enemy piece you can see attacks it. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King) blends in; a tie is a seeded random pick. Cost stays 3. The full 1v1 sweep read 99%. Older replays keep version 1.
+- Shell Game cost 3 to 5. No rule change. The full 1v1 sweep read 72%.
+- Rechecks (160 games): Camouflage 78% as shipped (6 still moves; 73% with 4; was 99%), Shell Game 72% at cost 5 (was 72% at 3). Both still above 60% against a bot that never looks for hidden pieces; the manager ships both and watches them with real-player data. Numbers: `docs/balance-report.md`, "Phase 1 rechecks".
+
 **Balance: piece cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`, "Full 1v1 sweep of every live card (2026-12-08)"), manager approved. Rechecks: "Phase 1 rechecks: piece cards".
 - Yeah, There Are Three Of Them (E003), rules version 2: the owner keeps their Queen and gets one Royal Guard on their third rank (e3/e6, or the nearest free square to the centre). Before, the Queen became a Guard and a second Guard was added. Win rate was 5%. New conflict (same player): The Small Council, which fills the third rank.
@@ -1162,7 +1167,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Bots: bots play with the same blindness, so it works against them too.
 - Conflict: Camouflage. One player may not draft both.
 - Changed from design: the piece is picked at random (seeded) from the owner's knights, bishops and rooks (or another minor piece in a changed army, never the Queen; with none of those, any non-King piece but an Egg), not chosen. The base card picks at random; the Tailor's Choice Quirk lets the owner pick.
-- Built: the opponent sees an empty square and is offered moves as if it were empty. A move that the hidden piece blocks (a slide through it, a pawn push into it, a move it pins) is a bump: the piece is revealed with a "Bump!" event and the same player moves again, so no move is lost. A move that lands on the hidden piece captures it. The cloak ends when the piece captures, gives check, promotes, uses an ability, or after 10 rounds. Its moves read "moves in the dark" in the opponent's log and leave no last-move highlight. The owner sees a ○ badge on it. If the opponent has no move on the board they see, every hidden piece is revealed, so no turn is ever stuck.
+- Built: the opponent sees an empty square and is offered moves as if it were empty. A move that the hidden piece blocks (a slide through it, a pawn push into it, a move it pins) is a bump: the piece is revealed with a "Bump!" event and the same player moves again, so no move is lost. A move that lands on the hidden piece captures it. The cloak ends when the piece captures, gives check, promotes, uses an ability, or after 10 rounds. Its moves read "moves in the dark" in the opponent's log and leave no last-move highlight. The owner sees a small hollow circle badge (○) on it. If the opponent has no move on the board they see, every hidden piece is revealed, so no turn is ever stuck.
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
@@ -1216,7 +1221,7 @@ Your opponent's move log shows only the squares your pieces moved to, not which 
 - Changed from design: there is no captured-pieces tray in this build, so there is nothing else to hide. If a tray is added, it must hide the owner's captures from the opponent.
 
 ### MOD-D014 · Shell Game
-*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
+*Ref: The cups and ball trick* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 Your Queen and two of your pawns look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.
 
@@ -1227,20 +1232,25 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 - Changed from design: the two decoys are random pieces (seeded) from the Queen's own rank, not pawns, so her back-rank square never gives her away. With too few, pawns fill in.
 - Built: a cup is lifted, with an event naming the piece, when its piece moves or is moved by any card, gives check, or an enemy piece the owner can see attacks its square (checked after every move and at every turn start). The opponent's move dots can still trace the Queen's lines (squares their King may not enter). Captures and checks follow the real piece. Bots read a cup as a pawn. The owner sees a "U" badge on their cups. Built on the Sus disguise code (getShownType reads a cup as a pawn). Tells and Big Beak never give a cup away; a few other cards' feed lines may call a cup a pawn just before it is lifted.
 - Interaction: Death And Taxes. A cup is never taxed while it is a cup.
+- Changed (2026-12-08): cost 3 to 5 (balance). The full 1v1 sweep read 72% at cost 3. No rule change.
 - Conflict: Sus (it could disguise the same piece), Yeah, There Are Three Of Them (kept from rules version 1, when it had no Queen), Main Character Syndrome, Imposter Syndrome and BOY. (they mark the Queen in plain sight). One player may not draft Shell Game with any of them.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D015 · Camouflage
 *Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
-Any of your non-King pieces that stays still for 4 of your moves blends in and turns invisible to your opponent. It reappears when it moves, gives check, or is touched by an enemy move.
+One of your non-King pieces at a time can blend in: after it stays still for 6 of your moves, it turns invisible to your opponent. It reappears when it moves, gives check, is attacked, or is touched by an enemy move.
 
 *The rook has been very still. The rook is part of the board now. The rook has achieved peace.*
 
 - Ruling: enemy moves still bump into hidden pieces, revealing them.
 - Skill: rewards patient, planned ambushes.
-- Built: uses the shared hidden-piece rules of Invisibility Cloak. Pawns count. A piece moved by any card counts as moved. After it shows (a move, a check, a bump, Big Beak, blocking a check on the enemy King, or the enemy having no move it can see) it must stay still for 4 more of your moves.
-- Ruling: a piece that shields its own King from a line attack never hides (for both hiding cards), so the opponent never sees an open line with no check. The owner sees a ○ badge on hidden pieces.
+- Built: uses the shared hidden-piece rules of Invisibility Cloak. Pawns count. A piece moved by any card counts as moved. After it shows (a move, a check, a bump, Big Beak, blocking a check on the enemy King, or the enemy having no move it can see) it must stay still for 6 more of your moves (4 under rules version 1).
+- Ruling: a piece that shields its own King from a line attack never hides (for both hiding cards), so the opponent never sees an open line with no check. The owner sees a small hollow circle badge (○) on hidden pieces.
+- Ruling (rules version 2): only one of your pieces is hidden at a time. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King from a line attack) blends in; on a tie the game picks one with the seeded generator. The others keep counting and wait: when the hidden piece shows, the next one blends in at the end of your next move (or of the same move, when the hidden piece is the one you moved). In 2v1 each friend who drafted it has their own one piece.
+- Ruling (rules version 2): the shield check uses the true board, like the engine's shared shield rule. So a still piece pinned by an attacker its owner cannot see (cloaked or in fog) does not blend in, which can hint that an unseen line attacker is there. A hidden piece that comes to shield its King (an enemy opens the line) is shown by the engine and no longer holds the slot: if another still piece blends in at the end of your move, it loses its hidden mark and its still-time starts again.
+- Ruling (rules version 2): a hidden piece shows, with an event, when an enemy piece attacks its square (checked after every move and at every turn start), and a piece under attack does not blend in. Only enemy pieces the owner can see count, so a reveal never gives away a hidden or fogged enemy. Like any reveal, the piece must then stay still for 6 more of your moves. Since a slide that would run into a hidden piece already attacks it, bumps now come mostly from pawn pushes and castling paths.
+- Changed (2026-12-08): rules version 2 (balance). Before, every piece that stood still for 4 moves hid, and attacks did not show them; the full 1v1 sweep read 99%. Version 2 also needs 6 still moves (manager's decision after the first recheck read 73% with 4). Cost stays 3. Older replays and Story proofs play version 1 (`docs/replays.md`).
 - Conflict: Invisibility Cloak. Both hide your pieces, so one player may not draft both.
 
 ### MOD-D016 · Jump Scare
@@ -1734,7 +1744,7 @@ Values the game uses today. "Built" cards match the build.
 | D011 | Footprints | D | B | 1 | 0 | Owner | Built |
 | D012 | Flashlight | D | B | 2 | 0 | Owner | Built |
 | D013 | Poker Face | D | B | 1 | 0 | Owner | Built |
-| D014 | Shell Game | D | A | 3 | 0 | Owner | Built |
+| D014 | Shell Game | D | A | 5 | 0 | Owner | Built |
 | D015 | Camouflage | D | A | 3 | 0 | Owner | Built |
 | D016 | Jump Scare | D | B | 2 | 1 | Shared | Built |
 | D017 | Crystal Ball | D | B | 1 | 0 | Owner | Built |

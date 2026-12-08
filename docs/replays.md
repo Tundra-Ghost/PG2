@@ -32,6 +32,7 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Holy Knight (MOD-E010) | 2 | 8 Dec 2026 | The Archbishop's knight move lands only on an empty square: it never captures or gives check. Under fog it jumps only to squares it can see. |
 | BOY. (MOD-E006) | 2 | 8 Dec 2026 | The Berserker's extra capture never takes a King the rules protect (in 2v1: the bot's King or a friend's last King; a spare King can still be taken). Before, it could take the enemy King when the first capture gave check. |
 | Hopscotch (MOD-E012) | 2 | 8 Dec 2026 | The Grasshopper keeps its rook moves and can also hop. This Is My Swamp, The Cordyceptic Spread and Monument To Gerald treat its rook moves like a rook's. Moving Day can castle with it. |
+| Camouflage (MOD-D015) | 2 | 8 Dec 2026 | Only one of your pieces is hidden at a time, after 6 still moves, and a hidden piece shows when an enemy piece attacks it. Before, every piece that stood still for 4 moves hid, and attacks did not show it. |
 | Rubber Banding (MOD-B018) | 2 | 8 Dec 2026 | The lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of the owner's pieces free to take when it would not be if the move stood; that lag is then skipped. |
 | Moneyball (MOD-E008) | 2 | 8 Dec 2026 | At most 2 drops a game. After the second drop, no more Mercenary Tokens. |
 | Did I Do That? (MOD-C003) | 2 | 8 Dec 2026 | The rook move lands only on an empty square: it can no longer capture. |
