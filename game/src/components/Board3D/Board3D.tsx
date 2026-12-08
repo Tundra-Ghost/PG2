@@ -376,6 +376,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let renders = 0;
     let lastPrint = '';
     let lastView = '';
+    let flashTick = false;
+    let tableStale = false;
     const frame = () => {
       const now = performance.now();
       const dt = now - last;
@@ -406,17 +408,26 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       }
       // Only redraw when something changed: pieces, camera, a running animation, or a fresh position.
       const viewKey = `${cur.azimuth},${cur.tilt}`;
-      const busy = flatScene.isAnimating() || now < dirtyUntil.current;
-      const flatChanged = busy || print !== lastPrint;
-      // Flying bits need a fresh frame, but not a fresh table top.
+      // The table top picture is sent to the GPU only when the flat board changed: a fresh
+      // position at once, a flash or fade on the table every other frame (sending it is the
+      // costliest step on a phone, and a half-second flash reads the same at 30 fps), and
+      // once more after it ends so its last frame is never left behind. Flying bits and the
+      // camera need no new picture. A piece change still sends one: a redraw after a piece
+      // image loads swaps a glyph drawn on the table for a standing sprite.
+      const fresh = now < dirtyUntil.current || print !== lastPrint;
+      const flashing = flatScene.isAnimating();
+      if (flashing) flashTick = !flashTick;
+      const upload = fresh || (flashing ? flashTick : tableStale);
+      // Any flash frame leaves the table owing one more picture: the flash's last step
+      // is drawn after it stops counting as moving.
+      tableStale = flashing || (tableStale && !upload);
       const flying = bits.length > 0;
       if (flying) stepBits(now, dt);
-      if (!flatChanged && !flying && viewKey === lastView) return;
+      if (!upload && !flying && print === lastPrint && viewKey === lastView) return;
       lastPrint = print;
       lastView = viewKey;
       place(cur);
-      // Turning the camera alone needs no new table top picture.
-      if (flatChanged) top.needsUpdate = true;
+      if (upload) top.needsUpdate = true;
       renderer.render(scene, camera);
       renders++;
     };
