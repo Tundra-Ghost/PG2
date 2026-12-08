@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173/';
 // 360x560 is a 360x640 phone with its browser bars showing.
-const SIZES = [[360, 740], [375, 667], [390, 844], [412, 915], [360, 560], [768, 1024]];
+const SIZES = [[360, 740], [375, 667], [390, 844], [412, 915], [360, 560], [375, 553], [414, 715], [540, 720], [768, 1024]];
 const GAP = 8;
 const MIN = 44;
 
