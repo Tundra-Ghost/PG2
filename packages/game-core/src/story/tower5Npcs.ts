@@ -86,7 +86,7 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:doug', name: 'Doug', who: 'Three pigeons in a trench coat and a hat, presenting as one tall man called Doug. Everyone calls him Doug and asks after his wife.', bot: 'pigeon', depth: 2, slip: 0.1,
-    cards: [MODIFIER_IDS.threeKings, MODIFIER_IDS.sus], gimmick: 'Three Kings, no Queen. One of his pieces is not what it looks like.',
+    cards: [MODIFIER_IDS.threeKings, MODIFIER_IDS.sus], gimmick: 'A King, a Queen and a Royal Guard. One of his pieces is not what it looks like.',
     intro: [
       line('doug.1', null, 'A tall figure in a trench coat and a hat. Three beaks show above the collar. One of them is eating a chip.'),
       coo('doug.2', 'Doug', '(middle) Coo. (top) Coo. (bottom, muffled) Coo.', 'Doug. Doug. Doug.'),

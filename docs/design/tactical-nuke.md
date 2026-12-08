@@ -114,7 +114,7 @@ To reach 25, the **enemy** needs more pieces to lose. Your own new pieces help y
 | Hatchery (E016) | 1 Egg, which hatches into a Pigeon | +1 | A little |
 | Yeah, There Are Three Of Them (E003) | A second Royal Guard | +1 | A little |
 | Moneyball (E008) | Buys back 1 lost piece per Token (max 1 Token, refills on each loss) | +1 per drop, no hard cap | Yes, the main engine today |
-| The Small Council (E002) | 12 pawns, no knights or bishops | 15, same as normal | No |
+| The Small Council (E002) | 10 pawns, no knights | 15, same as normal | No |
 | Stonks (E015) | 1 knight for 2 pawns | 14, one fewer | No, it hurts |
 | Zerg Rush (E018) | Nothing. Faster pawns. | 15 | No |
 | Equivalent Exchange (E004) | Nothing. A rook becomes a Chancellor. | 15 | No. It only makes a better hunter. |

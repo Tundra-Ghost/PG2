@@ -1002,7 +1002,7 @@ export default function App() {
     setStoryMatch(null);
     let state: GameState | null = null;
     if (save.match) {
-      state = runtime.rebuildMatch(save.id, save.match);
+      state = runtime.rebuildMatch(save.id, save.match, save.startedAt);
       matchRelics.current = save.match.relics ?? [];
       if (!state || state.status !== 'active') {
         removeSavedGame(save.id);

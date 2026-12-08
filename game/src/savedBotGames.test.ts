@@ -95,6 +95,22 @@ describe('saved bot games', () => {
     expect(snapshot(rebuilt!)).toEqual(snapshot(state));
   });
 
+  it('rebuilds a save with no rules versions under the rules in force when it started', () => {
+    // A Three Of Them game saved before 8 Dec 2026: the Queen was a Royal Guard then (rules version 1).
+    const match = {
+      prngSeed: 9,
+      playerModifierIds: [MODIFIER_IDS.threeKings],
+      botModifierIds: [],
+      actions: [{ t: 'move' as const, move: { from: 'd2' as const, to: 'd4' as const, playerColor: 'white' as const } }],
+    };
+    const old = rebuildMatch('three', match, '2026-12-05T10:00:00.000Z');
+    expect(old?.pieces.get('d1')?.type).toBe('royal_guard');
+    expect(old?.pieces.get('e3')?.type).toBe('royal_guard');
+    // A save that records its versions plays them: today's rules keep the Queen.
+    const now = rebuildMatch('three', { ...match, rules: { [MODIFIER_IDS.threeKings]: 2 } }, '2026-12-09T10:00:00.000Z');
+    expect(now?.pieces.get('d1')?.type).toBe('queen');
+  });
+
   it('rebuilds a match with a Ctrl+Z undo in its actions', () => {
     const mods = [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.floorIsLava];
     const start = startMatchState('undo', 777, mods, []);

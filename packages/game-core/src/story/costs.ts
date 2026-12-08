@@ -17,9 +17,11 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * breaks one). Freaky Friday went from 2 to 3 in #472. Known risk: a run begun
  * in the short window after #472 and before costs were kept played Freaky
  * Friday at 3, so a cost-matched offer or a Roost price for it can differ on
- * replay. Budgets, the common case, never do.
+ * replay. Budgets, the common case, never do. Slay Queen went from 5 to 6 and
+ * Holy Knight from 4 to 5 on 2026-12-08 (docs/balance-report.md, "Phase 1
+ * rechecks: piece cards").
  */
-const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2 };
+const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2, 'MOD-E009': 5, 'MOD-E010': 4 };
 
 /** The run being stepped or checked right now (set by `withCosts`). */
 let scoped: CardCosts | undefined;

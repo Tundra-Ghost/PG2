@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 5 pts.
+102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 6 pts (Slay Queen; a card never costs more than the 8-point draft budget).
 
 | Code | Category | What it does |
 |---|---|---|
@@ -14,6 +14,16 @@
 | E | Asymmetric Armies | Non-standard piece configurations |
 
 ## Change log
+
+**Balance: piece cards (2026-12-08)**
+- From the full 1v1 sweep (`docs/balance-report.md`, "Full 1v1 sweep of every live card (2026-12-08)"), manager approved. Rechecks: "Phase 1 rechecks: piece cards".
+- Yeah, There Are Three Of Them (E003), rules version 2: the owner keeps their Queen and gets one Royal Guard on their third rank (e3/e6, or the nearest free square to the centre). Before, the Queen became a Guard and a second Guard was added. Win rate was 5%. New conflict (same player): The Small Council, which fills the third rank.
+- The Small Council (E002), rules version 2: the owner keeps their bishops; only the knights go. 10 pawns: 8 on the third rank and 2 behind them on b and g. Before, knights and bishops went, for 12 pawns. Win rate was 14%.
+- Slay Queen (E009), rules version 2: the Amazon's knight jump only lands on an empty square. It never captures and never gives check. Cost 5 to 6. Win rate was 79%.
+- Holy Knight (E010), rules version 2: the Archbishop's knight move only lands on an empty square. It never captures and never gives check, like Slay Queen. Cost 4 to 5. Win rate was 76% (72% at cost 7 with the old rule, so cost alone could not fix it).
+- Older replays, saves and Story proofs keep version 1 of each changed card (`docs/replays.md`). Story runs keep the costs they started with; runs recorded before costs were kept play Slay Queen at 5 and Holy Knight at 4.
+- Rechecks (160 games each): Three Of Them 53%, The Small Council 44%, Slay Queen 45% at cost 6, Holy Knight 53% at cost 5 with its new rule, all in band. Holy Knight first read 72% at cost 7 with no rule change, so the manager approved the Slay Queen rule for it and cost 5.
+- Fix: a Berserker (BOY.) chain could take the enemy King when its first capture gave check. A chain never takes a King the rules protect now (rules version 2 of BOY.; in 2v1 a friend's spare King can still be taken, as before). Older replays keep version 1.
 
 **Hopscotch keeps the rook (2026-12-08)**
 - Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). The 1v1 row read 72% at cost 2, so its cost goes 2 to 3 and its tier B to A, like Overseas Hire (59% at cost 3). Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
@@ -218,7 +228,7 @@ Ranks 1 to 3 and 6 to 8 are Frozen. A piece that enters a Frozen zone from ranks
 *The cold is very real.*
 
 - Synergy: Heavy Is The Crown. A slow King in the cold is nearly stuck.
-- Conflict: The Small Council. 12 pawns on home rows risk gridlock.
+- Conflict: The Small Council. 10 pawns on home rows risk gridlock.
 - Changed from v0.2: only pieces entering from the middle ranks freeze. Pieces that start in the zone are free. "Pawns freeze before promoting" is dropped.
 
 ### MOD-A005 · The Storm Closes In
@@ -597,7 +607,7 @@ Your Queen must move at least once every 4 of your moves. If you skip her too lo
 - Several queens: any of your queens moving counts.
 - Conflict: Peer Pressure. Both demand a piece on the same move, so one side cannot draft both.
 - Conflict: Roll For Initiative. Same reason.
-- Conflict: Yeah, There Are Three Of Them. No Queen, so the curse would be free points.
+- Conflict: Yeah, There Are Three Of Them. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Interaction: Commitment Issues. While she is owed and has a move, only a Queen can be touched.
 - Interaction: Lunch Break wins. At lunch she cannot move, so the demand waits (see Move rules below).
 - Conflict: Shell Game. Her forced moves would give the cup away, so one side cannot draft both.
@@ -646,7 +656,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Built: the warning is always posted on tax day while you have pawns, even when none can be taken yet (for example, you are in check).
 - Built: the tax is removal, not a capture, so it never feeds capture cards such as Moneyball.
 - Interaction: MINE!. Both may hit on your 40th move: the seagull moves first, then the tax is taken.
-- Conflict: The Small Council (one side). Its 12 pawns would make the curse cheap.
+- Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
 
 ### MOD-B014 · Imposter Syndrome
@@ -664,7 +674,7 @@ After your Queen captures, she doubts herself. Her next move can only be one squ
 - Ruling: a Freaky Friday swap is an ability, so it does not count as her move; she keeps her doubt. Her doubt follows her if another card moves her (a Berserker chain, a vent).
 - Ruling: only a Queen that was a Queen when she captured. A pawn that captures and promotes to a Queen does not doubt.
 - Ruling: under Sus, a disguised Queen never shows the badge to the opponent, and her doubt is not announced in the feed.
-- Conflict: Yeah, There Are Three Of Them (one side). There is no Queen to doubt.
+- Conflict: Yeah, There Are Three Of Them (one side). Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Conflict: Shell Game (one side). Her doubt would mark the cup.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
@@ -716,7 +726,7 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 - Built: if the 8th move is a pass or skipped turn (shooing Gerald, no legal move), the seagull comes right after your next real move instead, so passing never dodges it.
 - Built: a pawn carried back to its start rank may double-step again.
 - Built: "pawn" means what your opponent sees. Under Sus, a pawn disguised as another piece is skipped, and if a piece disguised as a pawn is in the lead, the seagull does nothing that time. Either way the disguise is never given away.
-- Conflict: The Small Council (one side). Its 12 pawns would make the curse cheap.
+- Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Lore: the seagull is not a pigeon. The pigeons are embarrassed for it.
 
 ### MOD-B018 · Rubber Banding
@@ -825,7 +835,7 @@ The knight moves like a rook this move and can capture (not the King). It cannot
 The pawn captures one square diagonally backwards (never the King). No promotion from this capture.
 
 - Conflict: Conscientious Objector cannot use it.
-- Synergy: The Small Council. 12 pawns with backward capture.
+- Synergy: The Small Council. 10 pawns with backward capture.
 
 ### MOD-C005 · Quiet Quitting
 **Subtitle:** Zone Of Control · *Ref: Quiet quitting trend* · **Tier S** · Cost 5 · Curse 0 · Queen · Cooldown 10 · Modes: All · **Built**
@@ -902,7 +912,7 @@ Your bishop jumps over the first piece on one of its diagonals and lands on the 
 - Ruling: a bishop that starts in the Swamp cannot leap; a leap is always at least 2 squares.
 - Ruling: the move list names only squares (c1↷e3), so a Sus disguise is not given away by the letter.
 - Interaction: Twin Telepathy. The twin bishop mirrors the leap as a normal slide in the same direction, stopping before any piece.
-- Conflict: The Small Council and Elephant In The Room. Your army has no bishops with either, so one side cannot draft both.
+- Conflict: The Small Council and Elephant In The Room. Elephant In The Room leaves no bishops, so one side cannot draft both. The Small Council: kept from rules version 1, when the card took the bishops; they now stay, so this can be reviewed.
 - Trinket: Running Start makes the cooldown 4. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C011 · GET OVER HERE!
@@ -919,7 +929,7 @@ Your Queen pulls the first enemy piece on one of her lines to the square next to
 - Ruling: under fog, the whole line up to the piece must be in view, so the button reveals nothing.
 - Ruling: the Queen acts from a distance and enters no square. Quiet Quitting does not stop the pull, but a piece is never pulled into a zone of the other side.
 - Ruling: a rook pulled out of its corner has moved, so castling on that side ends.
-- Conflict: Yeah, There Are Three Of Them (one side). It turns the Queen into Royal Guards, so the pull would have no Queen.
+- Conflict: Yeah, There Are Three Of Them (one side). Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Ruling: the Queen then waits 8 of your moves (the cooldown on the card).
 - Trinket: Short Chain makes the cooldown 7. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
@@ -1039,7 +1049,7 @@ An enemy pawn next to your Queen accepts a bribe and joins your side. It must be
 - Built: an ability (Queen · Cooldown 12). Select your Queen, press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It changes colour where it stands, keeps its id, and moves as your pawn from then on. The bribe may not put either King in check (discovered checks count), and like any move it may not leave your own King in check. It resets the 50-move clock and clears en passant. A pawn you cannot see (fog, hidden), a Sus pawn shown as another type and a Shell Game cup cannot be bribed. A Sus piece shown as a pawn can be picked: it refuses, its disguise drops, and the move and the cooldown are spent. A bribed pawn's Camouflage still-time starts again at 0. Bots may use it.
 - Interaction: Zerg Rush. If the briber has it, a pawn could double-step to promote, so only a pawn on rank 4 (White) or 5 (Black) can be bribed.
 - Changed from design: a pawn on its own second rank (rank 2 for White, 7 for Black) cannot be bribed. A pawn changes direction when it changes sides, so from there it would promote on the next move, which the balance note rules out. The design gave no cooldown; the build uses 12 of your turns.
-- Conflict: Yeah, There Are Three Of Them has no Queen, so one player may not draft both.
+- Conflict: Yeah, There Are Three Of Them, so one player may not draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Conflict: Masquerade. A refused bribe would name a masked piece's type, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-C020 · Gotta Go Fast
@@ -1205,7 +1215,7 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 - Changed from design: the two decoys are random pieces (seeded) from the Queen's own rank, not pawns, so her back-rank square never gives her away. With too few, pawns fill in.
 - Built: a cup is lifted, with an event naming the piece, when its piece moves or is moved by any card, gives check, or an enemy piece the owner can see attacks its square (checked after every move and at every turn start). The opponent's move dots can still trace the Queen's lines (squares their King may not enter). Captures and checks follow the real piece. Bots read a cup as a pawn. The owner sees a "U" badge on their cups. Built on the Sus disguise code (getShownType reads a cup as a pawn). Tells and Big Beak never give a cup away; a few other cards' feed lines may call a cup a pawn just before it is lifted.
 - Interaction: Death And Taxes. A cup is never taxed while it is a cup.
-- Conflict: Sus (it could disguise the same piece), Yeah, There Are Three Of Them (no Queen), Main Character Syndrome, Imposter Syndrome and BOY. (they mark the Queen in plain sight). One player may not draft Shell Game with any of them.
+- Conflict: Sus (it could disguise the same piece), Yeah, There Are Three Of Them (kept from rules version 1, when it had no Queen), Main Character Syndrome, Imposter Syndrome and BOY. (they mark the Queen in plain sight). One player may not draft Shell Game with any of them.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D015 · Camouflage
@@ -1305,34 +1315,40 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
-The owner has no knights or bishops. They start with 8 pawns on their third rank and 4 more behind them on b, c, f and g (12 pawns total). Pawns on the third rank cannot double step.
+The owner has no knights. They keep their bishops, and start with 8 pawns on their third rank and 2 more behind them on b and g, the files the knights left (10 pawns total). Pawns on the third rank cannot double step.
 
-- Conflict: The Storm Closes In. Crowded endgame.
+- Setup (White; Black mirrors): King e1, Queen d1, Rooks a1 and h1, Bishops c1 and f1, pawns a3 to h3 and b2, g2. b1, g1 and the rest of rank 2 are empty.
+- Changed (2026-12-08, rules version 2): the bishops stay and only the knights go, for 10 pawns instead of 12. Before, the card also took the bishops and put 4 pawns behind the line on b, c, f and g (14% win rate). Games played before keep the old setup in replays.
 - Changed from v0.2: 8 pawns on rank 3 and 4 behind, instead of all 12 on rank 3.
-- Conflict: Holy Knight. One side cannot draft both.
-- Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
+- Conflict: The Storm Closes In. Crowded endgame.
+- Conflict: Holy Knight. One side cannot draft both. Kept from rules version 1, when the card took the bishops; they now stay, so this can be reviewed.
+- Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both. Kept from rules version 1, when the card took the bishops; they now stay, so this can be reviewed.
 - Conflict: Lawrence Of Arabia. It turns every knight into a Camel, so one side cannot draft both.
 - Conflict: Knight Rider. It turns every knight into a Nightrider, so one side cannot draft both.
 - Conflict: Stonks. Both rebuild your army, so one side cannot draft both.
 - Conflict: Hatchery. Its pawns fill the third rank, leaving no nest, so one side cannot draft both.
-- Conflict: Leap Of Faith. There are no bishops to leap, so one side cannot draft both.
+- Conflict: Leap Of Faith. One side cannot draft both. Kept from rules version 1, when the card took the bishops; they now stay, so this can be reviewed.
 - Conflict: The Bodyguard. This card rebuilds the pawns, so whether the Bodyguard survives would depend on which card goes first. One side cannot draft both.
-- Conflict: MINE!. Its 12 pawns would make the curse cheap, so one side cannot draft both.
-- Conflict: Death And Taxes. Its 12 pawns would make the curse cheap, so one side cannot draft both.
+- Conflict: MINE!. Its 10 pawns would make the curse cheap, so one side cannot draft both.
+- Conflict: Death And Taxes. Its 10 pawns would make the curse cheap, so one side cannot draft both.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
+- Conflict: Yeah, There Are Three Of Them. Its pawns fill your third rank, leaving no square for the Guard, so one side cannot draft both.
 
 ### MOD-E003 · Yeah, There Are Three Of Them
 **Subtitle:** Royal Guard · *Ref: John Wick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
-The owner's queen becomes a Royal Guard and a second Guard stands on their third rank. Guards step one square like a King and never castle. They can be captured like any piece. Only the real King matters for check.
+The owner keeps their Queen and gets one Royal Guard on their third rank. The Guard steps one square like a King and never castles. It can be captured like any piece. Only the real King matters for check.
 
+- Built: the Guard starts on e3 (e6 for Black). If that square is taken, it takes the nearest free square to the centre of that rank: d, f, c, g, b, h, then a. If the whole rank is full, there is no Guard (the draft keeps The Small Council, which fills it, off the same side). The Guard writes G in the move list.
+- Changed (2026-12-08, rules version 2): the Queen stays and one Guard is added. Before, the Queen became a Guard and a second Guard was added (5% win rate). Games played before keep the old setup in replays.
 - Changed from v0.2: Guards are captured normally instead of being "checkmated".
-- Conflict: Slay Queen. One side cannot draft both.
-- Conflict: Main Character Syndrome. There is no Queen to demand, so one side cannot draft both.
-- Conflict: GET OVER HERE!. There is no Queen to pull with, so one side cannot draft both.
-- Conflict: Everyone Has A Price. There is no Queen to bribe with, so one side cannot draft both.
-- Conflict: Imposter Syndrome. There is no Queen to doubt, so one side cannot draft both.
-- Conflict: Shell Game. There is no Queen to hide, so one side cannot draft both.
+- Conflict: Slay Queen. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: Main Character Syndrome. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: GET OVER HERE!. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: Everyone Has A Price. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: Imposter Syndrome. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: Shell Game. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
+- Conflict: The Small Council. It fills your third rank, leaving no square for the Guard, so one side cannot draft both.
 
 ### MOD-E004 · Equivalent Exchange
 **Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
@@ -1358,6 +1374,7 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: The Floor Is Lava. A chain cannot land on Lava.
 - Changed from v0.2: one extra capture, not an endless chain.
 - Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
+- Ruling (rules version 2, 2026-12-08): the extra capture never takes a King the rules protect, even when the first capture gave check. In 2v1 a friend's spare King is an ordinary piece and can be taken; the bot's King and a friend's last King cannot. Older replays keep version 1.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-E007 · Reject Queen, Embrace Knight
@@ -1378,25 +1395,27 @@ Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (cos
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
 
 ### MOD-E009 · Slay Queen
-**Subtitle:** The Amazon · *Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
+**Subtitle:** The Amazon · *Ref: Fairy chess Amazon* · **Tier S** · Cost 6 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
-Your Queen can also move like a knight.
+Your Queen can also jump like a knight, but only to an empty square.
 
 *She can go anywhere. She has decided to go everywhere.*
 
-- Built: the Amazon wears a ♞ badge (A is taken by the Archbishop in the move list). Her knight jumps leap over pieces and give check like a knight.
+- Built: the Amazon wears a ♞ badge (A is taken by the Archbishop in the move list). Her knight jumps leap over pieces but land only on empty squares: a jump never captures, never gives check and threatens no square, so an enemy King may stand on a square she could only jump to. Her queen moves capture and give check as usual. Under fog (Smoke Cloud, Known Unknowns and the like) she jumps only to squares she can see, so a jump never shows whether a hidden square is empty.
+- Changed (2026-12-08, rules version 2): the knight jump cannot capture. Cost 5 to 6. Before, the jump captured and gave check like a knight (79% win rate). Games played before keep the old rule in replays.
 - Ruling: only your starting Queen is the Amazon. A queen you promote or buy back later is a normal queen.
-- Conflict: Yeah, There Are Three Of Them. It turns your Queen into a Royal Guard, so one side cannot draft both.
+- Conflict: Yeah, There Are Three Of Them. One side cannot draft both. Kept from rules version 1, when the Queen became a Guard; the Queen now stays, so this can be reviewed.
 - Interaction: They Were The Traitor. If the Amazon defects, she stays an Amazon for her new side.
 - Interaction: This Is My Swamp. In the Swamp she moves one square like any queen, with no knight jump.
 - Interaction: The Cordyceptic Spread. Infection slows her like any queen. A knight jump counts as 2 squares, so at 1 square of reach she cannot jump.
 - Interaction: Sus. A piece disguised as a queen wears the ♞ badge too, so the badge never gives the disguise away.
+- Interaction: BOY. A Berserker Amazon chains only with queen moves, never with a knight jump.
 - Balance: the strongest piece in fairy chess. Full cost, no discount.
 
 ### MOD-E010 · Holy Knight
-**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; not in 2v1 for now (balance hold) · **Built**
+**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; not in 2v1 for now (balance hold) · **Built**
 
-One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.
+One of your bishops becomes an Archbishop. Each move, it moves like a bishop or jumps like a knight to an empty square.
 
 *The bishop prayed for more options. The prayer was answered. The answer had a horse in it.*
 
@@ -1405,8 +1424,9 @@ One of your bishops becomes an Archbishop. Each move, it moves like a bishop or 
 - Ruling: it never picks a Ghost bishop (I'm Literally Right Here).
 - Interaction: The Cordyceptic Spread. Infection slows it like a bishop. A knight jump counts as 2 squares, so at 1 square of reach it cannot jump.
 - Interaction: This Is My Swamp. In the Swamp it moves one square, with no knight jump. It is not stuck the way a knight is.
-- Conflict: The Small Council. It has no bishops, so one side cannot draft both.
+- Conflict: The Small Council. One side cannot draft both. Kept from rules version 1, when the card took the bishops; they now stay, so this can be reviewed.
 - Pair: the bishop-side twin of Equivalent Exchange.
+- Changed (2026-12-08, rules version 2): the knight move lands only on an empty square. It never captures, never gives check and threatens no square; its bishop moves capture as usual. Under fog it jumps only to squares it can see. Cost 4 to 5. Before, it read 76% at cost 4 and still 72% at cost 7. Games played before keep the old rule in replays.
 - Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
 
 ### MOD-E011 · Lawrence Of Arabia
@@ -1576,7 +1596,7 @@ Your bishops become Elephants. An Elephant moves one or two squares diagonally. 
 - Ruling: an Elephant is not a bishop for other cards. Twin Telepathy does not move it and it does not clear infection. Infection does not slow it.
 - Interaction: This Is My Swamp. Since balance round 3 an Elephant can step 1 square, so the Swamp does not trap it. In the Swamp it moves only 1 square, like other pieces.
 - Ruling: Ghost bishops (I'm Literally Right Here) become Ghost Elephants, so they still look like the rest of your army.
-- Conflict: Holy Knight, The Small Council, Forgive Me, For I Have Moved and Leap Of Faith. Each needs a bishop, so one side cannot draft them with this card.
+- Conflict: Holy Knight, The Small Council, Forgive Me, For I Have Moved and Leap Of Faith. Each needs a bishop, so one side cannot draft them with this card. (The Small Council keeps its bishops since rules version 2; the conflict is kept for now.)
 - Interaction: Sus. A disguise never shows a bishop, since you have none. It shows an Elephant instead.
 - Note: an Elephant stays on its colour and reaches only the 32 squares of that colour, so it can never give mate alone.
 - Changed in balance round 2: cost -1 to -3. It won 11% of harness games at -1 (#150).
@@ -1597,7 +1617,7 @@ Every 8 rounds, each side that has lost a pawn gets one back. It appears on the 
 - Why Shared: it adds targets for both sides equally, so it is fair at a glance.
 - Conflict: Death And Taxes. Respawn would hand back the taxed pawns and make the curse cheap, so the two may not be in the same match, whoever drafts them.
 - Ranked: not offered in a Ranked room's draft. A room that turns casual (a guest sits down) offers it again.
-- Interaction: The Small Council. Its pawns fill the second and third ranks, so a lost pawn comes back on any gap in the second rank.
+- Interaction: The Small Council. Its pawns fill the third rank and b and g of the second, so a lost pawn comes back on any gap in the second rank.
 - Ruling: the server works out the shown squares at the start of each turn, from the real board. Online, a player only sees the marks on squares they can see.
 - Balance: not yet run through the harness. Cost 2 is the design price until the balance analyst checks it.
 - Rules check: King untouched (Rule 04). Cannot stop the game ending, since the cap of 4 stops endless respawns (Rule 06). Shown a round ahead (Rule 03).
@@ -1707,8 +1727,8 @@ Values the game uses today. "Built" cards match the build.
 | D018 | Tells | D | B | 1 | 0 | Owner | Built |
 | D019 | Spoiler Alert | D | A | 3 | 1 | Shared | Built |
 | D020 | Masquerade | D | S | 4 | 2 | Shared | Built |
-| E009 | Slay Queen | E | S | 5 | 0 | Owner | Built |
-| E010 | Holy Knight | E | A | 4 | 0 | Owner | Built |
+| E009 | Slay Queen | E | S | 6 | 0 | Owner | Built |
+| E010 | Holy Knight | E | A | 5 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
 | E012 | Hopscotch | E | A | 3 | 0 | Owner | Built |
 | E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |
