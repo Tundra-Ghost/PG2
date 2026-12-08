@@ -202,8 +202,20 @@ describe('server-checked Story runs', () => {
     expect(asked.npcLoadouts).toBe(2);
     const played = simulateStoryRun(asked);
     expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
-    const unknown = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 3 } })).body.record as RunRecord;
+    const unknown = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 4 } })).body.record as RunRecord;
     expect(unknown.npcLoadouts).toBeUndefined();
+  }, 120_000);
+
+  it('a client that knows the loadouts without Ctrl+Z gets them (npcLoadouts 3); 1 and 2 are still granted as asked', async () => {
+    const token = await signUp('loadoutthreeviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 3 } })).body.record as RunRecord;
+    expect(asked.npcLoadouts).toBe(3);
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    for (const version of [1, 2] as const) {
+      const older = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: version } })).body.record as RunRecord;
+      expect(older.npcLoadouts).toBe(version);
+    }
   }, 120_000);
 
   it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {
