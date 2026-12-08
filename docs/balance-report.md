@@ -1035,6 +1035,25 @@ The Story loadout Crab Rave + Hopscotch + Twin Telepathy lost badly to Wren. A p
 - **Cost 2 to 3, Tier B to A**, like Overseas Hire. Cost 3 is the lowest in band; 4 reads the same.
 - Bots value the Grasshopper at 550 (`botPieceValue`). Cards and Story house rules keep 250, so old games and Story proofs replay the same.
 
+## Hopscotch v2 in Story: NPC slips (2026-12-08)
+
+Rules v2 made Hopscotch a rook that can also hop, so the three Story opponents that bring it got much harder. The old hop-only Grasshopper was weaker than a rook, so they had been easier only because Hopscotch handicapped them. Fix: more slips for each, so Viktor wins about as often as before.
+
+**Setup.** House harness (`balance:house`), Viktor with the typical shop preset, 100 games a row on seeds 0 to 99 unless marked 200. New env options, off by default: `HOUSE_CARD_RULES=MOD-E012=1` (old Hopscotch), `HOUSE_SWAP_CARD`, `HOUSE_NPC_SLIP`.
+
+| Opponent | v1 | v2 | v2, fixed | Slip |
+|---|---|---|---|---|
+| Street Pigeon (T1 Tough) | 47% | 30% | 43% | none to 6% |
+| Hedge Maze gatekeeper, Perennial (T3) | 53% | 29% | 52% (200) | none to 8% |
+| Hedge Maze gatekeeper, no House Rule | 46% | 22% | 52% (200) | none to 8% |
+| Ruy Lopeck (T5 Match) | 58% | 40% | 59% (200) | 5% to 14% |
+
+- **Card swaps do not help.** Leap Of Faith in place of Hopscotch (same cost 3): Street 27%, gatekeeper 26% / 34%, Ruy 47%. The gatekeeper without Lawrence Of Arabia (its 8 Dec loadout): 24% / 22%.
+- **Gatekeeper.** Every new run's House Rule pool includes Perennial, so the live gatekeeper always brings it; that row is the target. The no-rule row only covers runs from before House Rules. The gatekeeper rows are on his 8 Dec loadout (no Lawrence).
+- **Ruy Lopeck.** 10% read 46%, 12% read 53% (200), 15% read 68%; 14% is 59% (200).
+- **Proofs.** Slip changes no Story proof check: matches replay both sides' recorded moves.
+- **Perennial "0 effects".** Earlier House Rule runs showed 0 effects for Perennial and Graft because they never counted a use. Their feed lines show they fire (Perennial in 91 of 100 gatekeeper games on v1). A grown sapling or hedge now counts a use, and the summary also shows feed lines a game. Diplomatic Immunity and No Tricks are standing rules, so read their feed lines.
+
 ## Full 1v1 sweep of every live card (2026-12-08)
 
 Every card in the registry, 1v1, with today's bot and harness. Costs are unchanged; this is a list for the manager and owner to decide on.
@@ -1085,7 +1104,16 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 
 **Shared, no cost change.** It's Dark And I'm Scared (D001) 64% ±9 and Let It Go (A012) 60% ±8 are Shared, so the drafter has no edge by design. Dark's 64% is worth a look at why the bot does better as the drafter (it may be how the bot reads the dark). Spoiler Alert (D019) decided only 17 of 160 games (114 capped), so it has no read.
 
-**Bandersnatch Protocol (A008): 46% ±8, in the band.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After that, 160 of 160 games were still 50-move draws at ply 108: the mirror leaves both sides with matching pawn walls, and at depth 2 every push looked like a lost pawn because the recapture was past the search's horizon. The bot now follows captures up to 4 plies past the horizon in Bandersnatch games only (other games are unchanged). Rerun on seeds 7000 to 7159, same setup: 66-78-16, 10% draws (16 capped), 83 plies on average. No cost change. White wins far more often than Black (121 to 23 decided games): moving first is strong under the mirror. Both sides have the card, so that is not a drafter's edge, but it may be worth a look for Story NPCs that play it.
+**Bandersnatch Protocol (A008): 46% ±8, in the band.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After that, 160 of 160 games were still 50-move draws at ply 108: the mirror leaves both sides with matching pawn walls, and at depth 2 every push looked like a lost pawn because the recapture was past the search's horizon. The bot now follows captures up to 4 plies past the horizon in Bandersnatch games only (other games are unchanged). Rerun on seeds 7000 to 7159, same setup: 66-78-16, 10% draws (16 capped), 83 plies on average. No cost change. White wins far more often than Black (121 to 23 decided games): moving first is strong under the mirror. Both sides have the card, so that is not a drafter's edge. **Online (Casual and Ranked) it is a colour edge:** whoever draws White in a Bandersnatch game wins about 5 decided games in 6 in the bot runs (121 to 23; plain chess on the same harness and seeds is even, White 70, Black 74, 16 draws). Players get colours at random, so it is fair across games but lopsided in each one. The bible lists the card for Casual and Story only; since 8 Dec the Ranked draft keeps it out too, so the edge no longer reaches rated games. Options if casual players notice: draw colours again when it is in an online match, or give Black the first mirrored move. Story: see "Bandersnatch in Story (the Reflets)" below.
+
+**Bandersnatch in Story (the Reflets).** Tower 4 Match against Monsieur and Monsieur Reflet (Bandersnatch Protocol and Twin Telepathy, Pigeon depth 2, 15% slips) with the decent-player Viktor (Pigeon depth 2, 5% random moves, typical shop: two match Boons and the Umbrella Napkin). 200 games (harness game numbers 0 to 199; match seeds 5000 + game), colour alternating so 100 a colour, 200-ply cap, no Quirk or House Rule. Run with `HOUSE_TOWER=4 HOUSE_NPC=npc:reflet-twins:match HOUSE_ROWS=npc-reflet-twins-base HOUSE_GAMES=200 pnpm --filter @pigeon-chess/game-core balance:house` (it was run as two halves of 100, HOUSE_SEED=0 and HOUSE_SEED=100).
+
+| Viktor plays | W-L-D | Win rate |
+|---|---|---|
+| White | 77-11-12 | 77% ±8 |
+| Black | 72-17-11 | 72% ±9 |
+
+The Tower 4 target for Matches is 60 to 70% (tower-4.md section 14). Viktor as Black is inside the noise of the top of that range, not below it, so no fix is needed: the Reflets' slips and Viktor's Boons hide most of the White edge. Both colours read a little above the target, which is worth a recheck if more Tower 4 Matches read high.
 
 **On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
 
@@ -1229,6 +1257,26 @@ Same setup as the sweep: 160 games, seeds 7000 to 7159, depth 2, cost-aware, cur
 
 - **Camouflage: watch with real-player data.** The one-piece rule took about 25 points off. After that, neither cost 5 (76%) nor 6 still moves (78%) moved the row; all three version 2 rows are within each other's ± range. The bot never tests a square for a hidden piece, so a single hidden piece wins about as often whatever it costs or however long it takes to hide.
 - **Shell Game: watch with real-player data. The bot reads every cup as a pawn.** Two more points of cost gave the same 72%. The edge is likely not the price: the bot reads every cup as a pawn, so it likely leaves its pieces where the hidden Queen takes them, and trades a minor piece for a cup it thinks is a pawn. People will guess the Queen. Suggestion: hold at 5 and recheck on 320 games against a bot that treats a cup as its most dangerous possible piece, before any rule change. If a rule change is wanted: one decoy instead of two.
+
+### Phase 1 rechecks: ability cards
+
+Same setup as the sweep: depth 2, cost-aware, curses spend their points (`LAUNCH_SPEND=1`), cap 160 plies, card side alternating, seeds 7000 to 7159 (160 games). Win rate is W/(W+L). Raw: [balance/phase1-ability-cards-2026-12-08.json](balance/phase1-ability-cards-2026-12-08.json).
+
+| Card | Rule | Cost | W-L-D | Win rate | Before |
+|---|---|---|---|---|---|
+| Moneyball (E008) | At most 2 drops a game, then no Tokens | 5 | 73-48-39 | 60% (60.3) | 90% at 4 |
+| **Moneyball (E008), built** | Same | **6** | 64-65-31 | **50%** ±9 | |
+| Rubber Banding (B018), draft | Every 12th; no snap if any piece is free after it; that lag waits | -2 | 47-87-26 | 35% ±8 | 14% |
+| Rubber Banding (B018), draft | Same; that lag waits | -3 (test) | 59-75-26 | 44% ±8 | |
+| Rubber Banding (B018), draft | Same; that lag is skipped | -2 | 57-81-22 | 41% ±8 | |
+| Rubber Banding (B018) | Every 12th; no snap only if the snap itself leaves a piece free; that lag is skipped | -2 | 47-95-18 | 33% ±8 | |
+| **Rubber Banding (B018), built** | Same | **-3** | 63-69-28 | **48%** ±9 | |
+| Did I Do That? (C003) | Cost only (rook move captures) | 6 | 96-40-24 | 71% ±8 | 76% at 3 |
+| **Did I Do That? (C003), built** | Rook move to an empty square only | **3** | 67-50-43 | **57%** ±9 | |
+
+- **Moneyball: in band at cost 6.** The cap works (the bot now drops 2 times a game, was about 7), but at cost 5 it sat just over the line, so it took the one extra point the manager allowed. Cost 6 lands at 50%.
+- **Did I Do That?: in band at cost 3 with the new rule.** Three points of cost alone moved it only 5 points (71% at 6). With the rook move unable to capture it reads 57% at its old cost 3, so the cost goes back to 3 and Story needs no legacy cost for it. It stays on the 2v1 bot hold until a 2v1 recheck.
+- **Rubber Banding: below the band at -2 (33%).** The first draft skipped the snap whenever any piece was free after it (41%), but that let a player dodge the lag by leaving an unrelated piece hanging. The built rule skips the snap only for a piece the snap itself leaves free, as the rules-keeper and reviewer asked, and it reads 33%. The draft rows sit inside each other's noise (±8), so the true drop may be smaller. At -3 the built rule reads 48%. **Decision (manager):** cost -2 to -3, curse rating stays 2. A known break from the curse pricing table (curse 2 would price at -2), priced by the balance run like Imposter Syndrome and YOU DIED. A cheaper curse needs no Story legacy cost: an old run keeps the lower of its old and new cost, and -3 is lower.
 
 ## Card table
 

@@ -44,7 +44,7 @@ describe('run-number relics', () => {
     expect(loadoutPointsLeft([crab], limits, ['lunchbox'])).toBe(6);
     expect(loadoutPointsLeft([MODIFIER_IDS.blessYou], limits, ['lunchbox'])).toBe(9);
     // Lava 3 + Crab 3 leaves 2; with the Lunchbox 3, so a 3-point card fits.
-    const did = MODIFIER_IDS.didIDoThat;
+    const did = MODIFIER_IDS.yeet;
     const input = { loadout: [MODIFIER_IDS.floorIsLava, crab, did], opponentIds: [], limits, implementedIds: built };
     expect(loadoutBlocker(did, [MODIFIER_IDS.floorIsLava, crab], input)).toMatch(/Over budget/);
     expect(loadoutBlocker(did, [MODIFIER_IDS.floorIsLava, crab], { ...input, relics: ['lunchbox'] })).toBeNull();
@@ -113,7 +113,7 @@ describe('relic edge cases', () => {
     const limits = TOWERS[1].limits;
     const zero = ALL_MODIFIERS.find(c => c.cost === 0 && built.has(c.id) && !isCurse(c.id))!.id;
     expect(loadoutPointsLeft([zero, MODIFIER_IDS.crabRave], limits, ['lunchbox'])).toBe(6);
-    const picks = [MODIFIER_IDS.floorIsLava, MODIFIER_IDS.crabRave, MODIFIER_IDS.didIDoThat];
+    const picks = [MODIFIER_IDS.floorIsLava, MODIFIER_IDS.crabRave, MODIFIER_IDS.yeet];
     const input = { loadout: picks, opponentIds: [], limits, implementedIds: built };
     expect(validateLoadoutPicks(picks, input).length).toBeGreaterThan(0);
     expect(validateLoadoutPicks(picks, { ...input, relics: ['lunchbox'] })).toEqual([]);

@@ -106,8 +106,11 @@ export const TOWER_3_NPCS: readonly StoryNpc[] = [
     onWin: [line('spore.win', 'Spore', 'The network thanks you for your contribution.')],
   },
   {
-    id: 'npc:hedge-maze-pigeon', name: 'Pigeon, Street Theory Grandmaster', short: 'Pigeon', who: 'Gatekeeper of the Hedge Maze. He followed Viktor from the bell tower. Nobody knows how.', bot: 'pigeon', depth: 2, slip: 0,
-    cards: [MODIFIER_IDS.theBirds, MODIFIER_IDS.hopscotch, MODIFIER_IDS.lawrenceOfArabia, MODIFIER_IDS.yeet], gimmick: 'The gatekeeper. Pigeons everywhere. Pays 2 extra Prestige.',
+    id: 'npc:hedge-maze-pigeon', name: 'Pigeon, Street Theory Grandmaster', short: 'Pigeon', who: 'Gatekeeper of the Hedge Maze. He followed Viktor from the bell tower. Nobody knows how.', bot: 'pigeon', depth: 2, slip: 0.08,
+    cards: [MODIFIER_IDS.theBirds, MODIFIER_IDS.hopscotch, MODIFIER_IDS.yeet], gimmick: 'The gatekeeper. Pigeons everywhere. Pays 2 extra Prestige.',
+    // 8 Dec 2026: Lawrence Of Arabia left, so he fits 8 points after Hopscotch went to 3. Older runs keep it.
+    // 8 Dec 2026: 8% slips (was none). Hopscotch keeping the rook made him about 24 points harder (balance-report.md).
+    before: { cards: [MODIFIER_IDS.theBirds, MODIFIER_IDS.hopscotch, MODIFIER_IDS.lawrenceOfArabia, MODIFIER_IDS.yeet], gimmick: 'The gatekeeper. Pigeons everywhere. Pays 2 extra Prestige.' },
     intro: [
       line('hedgepigeon.1', null, 'The centre of the hedge maze. A stone table. Pigeon in his flat cap, setting up pieces without looking.'),
       line('hedgepigeon.2', 'Viktor', 'You were in the bell tower.'),

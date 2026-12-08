@@ -617,27 +617,32 @@
             }
           ],
           "lines": [
-            "Did I Do That? is a knight ability. For one move, the knight moves like a rook, and can capture.",
-            "Never the King. Then that knight waits 6 of your turns.",
-            "Pick the knight, then the ability, then the rook on b7."
+            "Did I Do That? is a knight ability. For one move, the knight slides like a rook to an empty square. It cannot capture.",
+            "It lands only on an empty square. Then that knight waits 6 of your turns.",
+            "Pick the knight, then the ability, then b6, right under the rook."
           ],
-          "goalText": "Take the rook on b7 with the knight.",
+          "goalText": "Slide the knight to b6.",
           "goals": [
             {
-              "type": "capture",
-              "square": "b7"
+              "type": "use-ability",
+              "card": "MOD-C003"
+            },
+            {
+              "type": "reach",
+              "square": "b6",
+              "piece": "knight"
             }
           ],
           "solution": [
-            "!MOD-C003:b1b7"
+            "!MOD-C003:b1b6"
           ],
           "strict": true,
-          "wrongLine": "A knight cannot reach b7. Use the ability.",
+          "wrongLine": "A knight cannot reach b6 in one jump. Use the ability.",
           "hint": "b1",
-          "praise": "Oops. The rook is gone."
+          "praise": "Oops. Straight up the file. The rook is still there: this move never captures."
         }
       ],
-      "done": "That is Did I Do That? A knight with a rook's reach, once in a while."
+      "done": "That is Did I Do That? A knight with a rook's reach to an empty square, once in a while."
     },
     {
       "card": "MOD-E009",
@@ -1649,7 +1654,7 @@
             }
           ],
           "lines": [
-            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1.",
+            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1, and drop at most 2 a game.",
             "Your King spends it to drop a lost piece on an empty square in your first three ranks. It costs your turn and may not check.",
             "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
           ],
@@ -2226,8 +2231,9 @@
             }
           ],
           "lines": [
-            "Rubber Banding is a curse. Your 7th, 14th, 21st move and so on lags: the piece moves, then snaps back. The turn still passes.",
-            "Captures, castling, promotions, abilities and moves in check never lag. This is your 7th move. Move your rook to a5."
+            "Rubber Banding is a curse. Your 12th, 24th, 36th move and so on lags: the piece moves, then snaps back. The turn still passes.",
+            "Captures, castling, promotions, abilities and moves in check never lag. It never snaps back into a piece left free to take.",
+            "This is your 12th move. Move your rook to a5."
           ],
           "goalText": "Move the rook to a5 and watch it snap back.",
           "goals": [
@@ -2249,11 +2255,11 @@
           "hint": "a1",
           "wrongLine": "Move the rook from a1 to a5.",
           "praise": "Lag. Back on a1, and the turn is gone. A capture only puts the lag off. Spend it on a move you do not need.",
-          "round": 7,
+          "round": 12,
           "strict": true
         }
       ],
-      "done": "That is Rubber Banding. Count to 7 and pick a safe move."
+      "done": "That is Rubber Banding. Count to 12 and pick a safe move."
     },
     {
       "card": "MOD-B013",

@@ -22,6 +22,7 @@ import { BOSS_HOUSE_RULES, ELITE_HOUSE_RULES, GATEKEEPER_HOUSE_RULES } from '../
 import { HOUSE_RULE_IDS } from '../src/story/shopIds';
 import { getHouseState } from '../src/story/house/framework';
 import type { TowerId } from '../src/story/towers';
+import { currentRules, type RulesVersions } from '../src/engine/rulesVersions';
 
 /**
  * House Rule balance run (docs/design/story-run-shop.md section 7, item 16;
@@ -38,7 +39,15 @@ import type { TowerId } from '../src/story/towers';
  *
  * Settings (environment): HOUSE_TOWER (1 to 5), HOUSE_GAMES (per row), HOUSE_SEED,
  * HOUSE_PLIES (cap, counted a draw), HOUSE_ROWS (comma list of row names to run),
- * HOUSE_OUT (JSON lines). Run:
+ * HOUSE_NPC (comma list of npc:<id>:<match|tough>, extra named-opponent rows; from Tower 2, even games Viktor is White),
+ * HOUSE_OUT (JSON lines). Off unless set: HOUSE_CARD_RULES plays every row on older
+ * card rules (`MOD-E012=1`, engine/rulesVersions.ts), HOUSE_SWAP_CARD swaps one of the
+ * opponent's cards for another (`MOD-E012=MOD-C010`) or drops it (`MOD-E011=`), and
+ * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning).
+ * "House Rule effects" counts uses: a timed rule or ability used (an announced
+ * effect that cannot happen counts too), a Graft hedge or Perennial sapling grown.
+ * Standing rules (Diplomatic Immunity, No Tricks) have none, so read their feed
+ * lines instead. Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 
@@ -79,6 +88,14 @@ function rows(tower: TowerId): Row[] {
     out.push({ name: `npc-${short}-base`, kind: 'npc', rule: null, npc: { id, type, quirk: false } });
     out.push({ name: `npc-${short}-quirk`, kind: 'npc', rule: null, npc: { id, type, quirk: true } });
   }
+  // HOUSE_NPC=npc:reflet-twins:match,...: any named opponent, without Quirk or House Rule (colour alternates by game).
+  for (const entry of (process.env.HOUSE_NPC ?? '').split(',').filter(Boolean)) {
+    const [prefix, short, type = 'match'] = entry.split(':');
+    if (prefix !== 'npc' || !short || (type !== 'match' && type !== 'tough')) throw new Error(`HOUSE_NPC entry "${entry}": write npc:<id>:<match|tough>`);
+    const name = `npc-${short}-base`;
+    if (out.some(row => row.name === name)) continue;
+    out.push({ name, kind: 'npc', rule: null, npc: { id: `npc:${short}`, type, quirk: false } });
+  }
   out.push({ name: 'boss-none', kind: 'boss', rule: null });
   out.push({ name: 'boss-house', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+') });
   out.push({ name: 'boss-house-noshop', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+'), shop: false });
@@ -115,6 +132,39 @@ function setupFor(tower: TowerId, row: Row, g: number): StoryMatchSetup | null {
   return storyMatchSetup(at, record);
 }
 
+/** A number setting, or undefined when unset or empty; anything else that is not a number stops the run. */
+function envNumber(name: string): number | undefined {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new Error(`${name}="${raw}" is not a number`);
+  return value;
+}
+
+/** A `key=value` pair from a comma list setting; a pair without `=` stops the run. */
+function envPair(name: string, pair: string): [string, string] {
+  const at = pair.indexOf('=');
+  if (at <= 0) throw new Error(`${name} entry "${pair}": write <card>=<value>`);
+  return [pair.slice(0, at), pair.slice(at + 1)];
+}
+
+/**
+ * HOUSE_CARD_RULES (`MOD-E012=1,MOD-B001=1`): older card rules for every game.
+ * Other changed cards in the game stay on today's rules.
+ */
+const CARD_RULES: RulesVersions | undefined = process.env.HOUSE_CARD_RULES?.trim()
+  ? Object.fromEntries(process.env.HOUSE_CARD_RULES.split(',').map(pair => {
+    const [card, version] = envPair('HOUSE_CARD_RULES', pair);
+    if (!/^[1-9]\d*$/.test(version)) throw new Error(`HOUSE_CARD_RULES entry "${pair}": the version must be a whole number from 1`);
+    return [card, Number(version)];
+  }))
+  : undefined;
+
+/** The card rules a game plays on: today's, with HOUSE_CARD_RULES on top. */
+function gameCardRules(cards: readonly string[]): RulesVersions | undefined {
+  return CARD_RULES ? { ...(currentRules(cards) ?? {}), ...CARD_RULES } : undefined;
+}
+
 /** Umbrella on Viktor's most valuable attacked piece (worth 3 or more), once a match. */
 function napkinPlay(state: GameState, viktor: Color): GameState | null {
   if (napkinBlocker(state)) return null;
@@ -125,18 +175,23 @@ function napkinPlay(state: GameState, viktor: Color): GameState | null {
   return target ? playMatchNapkin(state, MATCH_NAPKINS.umbrella, [target.square]) : null;
 }
 
+/** HOUSE_SWAP_CARD (`MOD-E012=MOD-C010`): the opponent brings the second card instead of the first. */
+const SWAP = process.env.HOUSE_SWAP_CARD?.trim() ? envPair('HOUSE_SWAP_CARD', process.env.HOUSE_SWAP_CARD) : undefined;
+
 function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
+  // An empty second card (`MOD-E011=`) drops the first.
+  if (SWAP) setup = { ...setup, opponentCards: setup.opponentCards.map(id => (id === SWAP[0] ? SWAP[1] : id)).filter(id => id !== '') };
   const viktor = setup.viktor;
   const boss = setup.kind === 'boss';
   // Match Boons are off in boss fights (section 1.2, owner answer 1).
   const boons = boss ? [] : [{ id: MATCH_BOONS.picnicBlanket }, { id: MATCH_BOONS.pawnHelmet, target: 'e2' as const }];
   const relics = { [viktor]: [...setup.relics], ...(setup.opponentRelics?.length ? { [viktor === 'white' ? 'black' : 'white']: [...setup.opponentRelics] } : {}) };
   let state = viktor === 'white'
-    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), undefined, { white: boons })
-    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), undefined, { black: boons });
+    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { white: boons })
+    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { black: boons });
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
-  const slip = setup.npc.bot === 'magnus' && process.env.HOUSE_MAGNUS_SLIP !== undefined ? Number(process.env.HOUSE_MAGNUS_SLIP) : setup.npc.slip;
+  const slip = envNumber('HOUSE_NPC_SLIP') ?? (setup.npc.bot === 'magnus' ? envNumber('HOUSE_MAGNUS_SLIP') : undefined) ?? setup.npc.slip;
   const enemy = { bot: setup.npc.bot, depth: setup.npc.depth ?? (setup.npc.bot === 'magnus' ? MAGNUS_DEPTH : undefined), slip, timeBudgetMs: Infinity };
   let napkins = 0;
   let steps = 0;
@@ -190,7 +245,7 @@ it('runs the House Rule balance harness', () => {
   const summary: string[] = [];
   for (const row of rows(tower)) {
     if (only && !only.includes(row.name)) continue;
-    const tally = { win: 0, loss: 0, draw: 0, capped: 0, uses: 0, napkins: 0, ms: 0 };
+    const tally = { win: 0, loss: 0, draw: 0, capped: 0, uses: 0, lines: 0, napkins: 0, ms: 0 };
     for (let i = 0; i < games; i++) {
       const g = seed0 + i;
       const setup = setupFor(tower, row, g);
@@ -201,13 +256,14 @@ it('runs the House Rule balance harness', () => {
       tally[r.result as 'win' | 'loss' | 'draw']++;
       if (r.plies >= cap) tally.capped++;
       tally.uses += Object.values(r.house).reduce((n, h) => n + h.uses, 0);
+      tally.lines += Object.values(r.house).reduce((n, h) => n + h.lines, 0);
       tally.napkins += r.napkins;
       tally.ms += ms;
       appendFileSync(out, `${JSON.stringify({ tower, row: row.name, game: g, ...r, ms })}\n`);
     }
     const n = tally.win + tally.loss + tally.draw;
     const pct = (k: number) => `${Math.round((100 * k) / Math.max(1, n))}%`;
-    const line = `T${tower} ${row.name}: ${n} games, win ${pct(tally.win)}, loss ${pct(tally.loss)}, draw ${pct(tally.draw)}, capped ${tally.capped}, House Rule effects ${(tally.uses / Math.max(1, n)).toFixed(2)}/game, Napkins ${(tally.napkins / Math.max(1, n)).toFixed(2)}/game, ${(tally.ms / Math.max(1, n) / 1000).toFixed(1)} s/game`;
+    const line = `T${tower} ${row.name}: ${n} games, win ${pct(tally.win)}, loss ${pct(tally.loss)}, draw ${pct(tally.draw)}, capped ${tally.capped}, House Rule effects ${(tally.uses / Math.max(1, n)).toFixed(2)}/game (feed lines ${(tally.lines / Math.max(1, n)).toFixed(2)}), Napkins ${(tally.napkins / Math.max(1, n)).toFixed(2)}/game, ${(tally.ms / Math.max(1, n) / 1000).toFixed(1)} s/game`;
     summary.push(line);
     console.log(line);
     appendFileSync(`${out}.summary.txt`, `${line}\n`);

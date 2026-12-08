@@ -67,6 +67,12 @@ export interface StoryNpc {
   onWin?: StoryLine[];
   /** A gentler version for the first run ever (the teaching map). */
   firstRun?: Pick<StoryNpc, 'cards' | 'gimmick'> & { depth?: number; slip?: number };
+  /**
+   * The loadout before the 8 Dec 2026 change, for runs started before it
+   * (RunRecord.npcLoadouts unset): they keep it for the whole run, so they replay
+   * and verify as played. See npcForRun.
+   */
+  before?: Pick<StoryNpc, 'cards' | 'gimmick'>;
 }
 
 const line = (id: string, speaker: string | null, text: string): StoryLine => ({ id, speaker, text });
@@ -147,8 +153,9 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
     onWin: [line('plover.win', 'Coach Plover', "Deep breaths. You'll get there.")],
   },
   {
-    id: 'npc:street-pigeon', name: 'Pigeon', who: 'Street Theory Grandmaster. Came in through the window. Nobody stopped him.', bot: 'pigeon', depth: 2,
+    id: 'npc:street-pigeon', name: 'Pigeon', who: 'Street Theory Grandmaster. Came in through the window. Nobody stopped him.', bot: 'pigeon', depth: 2, slip: 0.06,
     cards: [MODIFIER_IDS.theBirds, MODIFIER_IDS.hopscotch, MODIFIER_IDS.lawrenceOfArabia], gimmick: 'Flocks land on the board.',
+    // 8 Dec 2026: 6% slips since Hopscotch keeps the rook (rules v2), which made him about 17 points harder (balance-report.md).
     intro: [
       line('street.1', null, 'A pigeon in a flat cap walks in through the window and sits at the board.'),
       line('street.2', 'Viktor', 'No.'),
@@ -207,8 +214,20 @@ export function storyNpc(id: string): StoryNpc | undefined {
 /** The opponent as met on the first run ever: its gentler version, if it has one. */
 export function firstRunNpc(npc: StoryNpc): StoryNpc {
   if (!npc.firstRun) return npc;
-  const { firstRun, ...rest } = npc;
+  const { firstRun, before: _before, ...rest } = npc;
   return { ...rest, ...firstRun };
+}
+
+/**
+ * The opponent as a run meets it: a run started before the 8 Dec 2026 loadouts
+ * (no `npcLoadouts` in its state) keeps the opponent's old cards and gimmick.
+ */
+export function npcForRun(npc: StoryNpc, run: { npcLoadouts?: true }): StoryNpc;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true }): StoryNpc | null;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true }): StoryNpc | null {
+  if (!npc?.before || run.npcLoadouts) return npc;
+  const { before, ...rest } = npc;
+  return { ...rest, ...before };
 }
 
 /** True for a boss opponent's hidden card, which the Draft screen does not list. */

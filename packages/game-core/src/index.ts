@@ -115,6 +115,7 @@ export {
   pickBlocker,
   pickRandomCard,
   pickRandomLegal,
+  RANKED_BANNED,
   runRandomDraft,
   STANDARD_LIMITS,
   TWO_VS_ONE_BALANCE_HOLDS,

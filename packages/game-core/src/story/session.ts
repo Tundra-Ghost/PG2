@@ -30,6 +30,7 @@ import { HEDGE_PIGEON_ID } from './tower3Npcs';
 import { overgrownCard, overgrownFeathers } from './overgrown';
 import { ALL_TOWER_4_EVENTS, CLOAKROOM_TICKET_EVENT, PASSAGE_FLAG, TOWER_4_EVENTS } from './tower4Events';
 import { REFLECTION_ID, tower4Opponent } from './tower4Npcs';
+import { npcForRun } from './tower1Npcs';
 import { FULL_FLOCK_FEATHERS } from './fullFlock';
 import { ALL_TOWER_5_EVENTS, BREAD_AT_DOOR_EVENT, MARGARET_ON_MAP_FLAG, TOWER_5_EVENTS, WAS_THERE_FLAG } from './tower5Events';
 import {
@@ -197,11 +198,19 @@ export interface RunRecord {
    * Unset on older records, whose opponents play base cards so they rebuild as played.
    */
   npcQuirks?: typeof NPC_QUIRK_RULES;
+  /**
+   * 1: named opponents bring the 8 Dec 2026 loadouts, which fit 8 points at that day's costs.
+   * Unset on older records, whose opponents keep their old loadouts (StoryNpc.before) for the whole run.
+   */
+  npcLoadouts?: typeof NPC_LOADOUT_RULES;
   actions: RunAction[];
 }
 
 /** RunRecord.npcQuirks for runs whose named opponents bring their fixed Quirk. */
 export const NPC_QUIRK_RULES = 1;
+
+/** RunRecord.npcLoadouts for runs whose named opponents bring the 8 Dec 2026 loadouts. */
+export const NPC_LOADOUT_RULES = 1;
 
 /** RunRecord.offerRules for runs whose offers avoid repeats. */
 export const FRESH_OFFER_RULES = 2;
@@ -290,7 +299,7 @@ export const MASKED_FEATHERS = 15;
 function twoFacedOffer(s: RunSession, node: MapNode, offer: string[], ctx: RunContext): [string[], RunState] {
   const run = s.run;
   if (run.tower !== 4 || !run.relics.includes(RELIC_IDS.twoFacedCoin) || !offer.length) return [offer, run];
-  const npc = tower4Opponent(node, run.seed, s.map.floors[node.floor - 1] ?? []);
+  const npc = npcForRun(tower4Opponent(node, run.seed, s.map.floors[node.floor - 1] ?? []), run);
   const theirs = (npc?.cards ?? []).filter(id => ctx.implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !offer.includes(id));
   if (!theirs.length) return [offer, run];
   const [f, next] = runRandom(run);
@@ -318,11 +327,11 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
   return [out, state];
 }
 
-export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules'>>, ctx: RunContext): RunSession {
+export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts'>>, ctx: RunContext): RunSession {
   return withCosts(ctx.costs, () => newSessionWith(record, ctx));
 }
 
-function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules'>>, ctx: RunContext): RunSession {
+function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts'>>, ctx: RunContext): RunSession {
   const teaching = record.teachingMap && record.tower === 1;
   const long = !teaching && record.mapRules === LONG_MAP_RULES;
   const map = teaching ? tower1TeachingMap() : generateMap(record.tower, record.seed, long);
@@ -341,6 +350,8 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
   if (long) started = { ...started, longMap: true };
+  // Opponents bring today's loadouts only on runs started with them (older runs replay as played).
+  if (record.npcLoadouts === NPC_LOADOUT_RULES) started = { ...started, npcLoadouts: true };
   // Fresh offers: rewards remember what they showed, so the next ones show new cards first.
   if (isOfferRules(record.offerRules)) started = { ...started, offered: [] };
   // Offer rules 3: the Roost's card shelf is drawn the same way (#812).
@@ -459,7 +470,7 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
         if (kind === 'boss' || !hasBoon(s.run, BOON_IDS.breadcrumbTrail) || !Number.isInteger(c) || c < 0 || c > CRUMB_COUNT * CRUMB_FEATHERS || c % CRUMB_FEATHERS !== 0) return fail('Those crumbs were not on the board.');
         run = changeFeathers(run, c);
       }
-      const t5 = s.run.tower === 5 && kind !== 'boss' ? tower5Opponent(p.node, s.run.seed, s.map) : null;
+      const t5 = s.run.tower === 5 && kind !== 'boss' ? npcForRun(tower5Opponent(p.node, s.run.seed, s.map), s.run) : null;
       const oldFriend = t5 !== null && isOldFriend(t5.id);
       if (t5 && run.status === 'active') {
         // Margaret's Name Tag: after an Old Friends match, win or lose, recover 1 Composure.

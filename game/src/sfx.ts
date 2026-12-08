@@ -350,8 +350,14 @@ export const REPEAT_GAP = 6;
 /** Events that arrived together never play more than this many sounds. */
 export const MAX_SOUNDS = 2;
 
+/** Card events that stay silent although the card has a sound, by event title: a skipped Rubber Banding lag is not a snap. */
+const SILENT_TITLES: Readonly<Record<string, readonly string[]>> = {
+  [M.rubberBanding]: ['LAG SKIPPED'],
+};
+
 /** The sound for a card's event, or null for a silent one. Unknown ids (engine notices) chime. */
-export function getEventSound(modifierId: string): SfxName | null {
+export function getEventSound(modifierId: string, title?: string): SfxName | null {
+  if (title && SILENT_TITLES[modifierId]?.includes(title)) return null;
   return modifierId in EVENT_SOUNDS ? EVENT_SOUNDS[modifierId] : 'chime';
 }
 
@@ -361,12 +367,12 @@ export function getEventSound(modifierId: string): SfxName | null {
  * kind, big moments first, at most MAX_SOUNDS in all.
  */
 export function pickEventSounds(
-  events: readonly { modifierId: string; ply: number }[],
+  events: readonly { modifierId: string; ply: number; title?: string }[],
   lastPly: Map<string, number>,
 ): SfxName[] {
   const picked: SfxName[] = [];
   for (const event of events) {
-    const sound = getEventSound(event.modifierId);
+    const sound = getEventSound(event.modifierId, event.title);
     if (!sound) continue;
     const last = lastPly.get(event.modifierId);
     const tooSoon = last !== undefined && event.ply >= last && event.ply - last < REPEAT_GAP;
@@ -393,7 +399,7 @@ export function createSoundTracker(): SoundTracker {
 export interface SoundUpdate {
   gameId: string;
   plies: number;
-  events: readonly { id: string; modifierId: string; ply: number }[];
+  events: readonly { id: string; modifierId: string; ply: number; title?: string }[];
   /** Either side is in check now. */
   inCheck: boolean;
   active: boolean;

@@ -99,7 +99,8 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     onWin: [coo('doug.win', 'Doug', '(all three, in harmony) Coo.', 'Doug.')],
   },
   {
-    id: 'npc:ruy-lopeck', name: 'Ruy Lopeck', who: 'Coos only in chess notation. All of it: greetings, feelings, the weather.', bot: 'pigeon', depth: 2, slip: 0.05,
+    id: 'npc:ruy-lopeck', name: 'Ruy Lopeck', who: 'Coos only in chess notation. All of it: greetings, feelings, the weather.', bot: 'pigeon', depth: 2, slip: 0.14,
+    // 8 Dec 2026: 14% slips (was 5%). Hopscotch keeping the rook made him about 18 points harder (balance-report.md).
     cards: [MODIFIER_IDS.hopscotch, MODIFIER_IDS.bankedEnPassant, MODIFIER_IDS.pokerFace], gimmick: 'His pawns hop. He loves en passant. Your log does not say which of his pieces moved.',
     intro: [
       coo('ruy.1', 'Ruy Lopeck', 'Coo. Coo.', '1. e4.'),
@@ -188,7 +189,10 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: WAS_THERE_ID, name: 'The Pigeon Who Was There', short: 'The Pigeon', who: "One bent feather. Carries a folded score sheet. Claims to have been Viktor's real World Championship opponent. Makes no sound; taps the sheet.", bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.slayQueen, MODIFIER_IDS.moneyball, MODIFIER_IDS.youDied], gimmick: "It plays Viktor's own World Championship game back at him. Win: the Ballot Box relic.",
+    cards: [MODIFIER_IDS.slayQueen, MODIFIER_IDS.everyoneHasAPrice, MODIFIER_IDS.youDied], gimmick: "It plays Viktor's own World Championship game back at him. Win: the Ballot Box relic.",
+    // 8 Dec 2026: Everyone Has A Price for Moneyball. The manager approved Moneyball at 6 in the pending Phase 1
+    // balance change, which would put the old loadout at 9; swapped now so it stays at 8 either way. Older runs keep Moneyball.
+    before: { cards: [MODIFIER_IDS.slayQueen, MODIFIER_IDS.moneyball, MODIFIER_IDS.youDied], gimmick: "It plays Viktor's own World Championship game back at him. Win: the Ballot Box relic." },
     intro: [
       line('there.1', null, "The scruffy pigeon with the bent feather. It sets the pieces up in the exact position of Viktor's last World Championship game, move 41."),
       line('there.2', 'Viktor', '(to himself) ...How does it know this position.'),
