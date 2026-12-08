@@ -118,10 +118,10 @@ This backlog is ordered against the current repo state and the intended GDD/TDD 
 
 ## Priority 4: Expand Playable Surface Area
 
-- [ ] Add more bot tiers beyond `Chick`
+- [x] Add more bot tiers beyond `Chick` (Egg, Chick, Pigeon, Magnus)
   - [x] Pigeon (medium): 3-ply alpha-beta through the full rules, so it sees lava and abilities; 900ms time budget
   - [x] Bots think in a Web Worker (board never freezes) and the banner shows "Thinking…"
-  - [ ] Magnus (hard, TDD says Phase 2)
+  - [x] Magnus (hard): Magnus Carl-seed in the opponent list and in Story
 - [x] Route New Run through bot select before draft and show bot-owned draft picks
 - [x] Scope drafted curses to the side that selected them while preserving true shared modifiers
 - [x] Add a local-only player profile flow for the current serverless prototype
@@ -130,11 +130,11 @@ This backlog is ordered against the current repo state and the intended GDD/TDD 
 - [x] Turn The Roost into a real local records/profile destination
 - [x] Rework Story draft into alternating player-first picks with early finish support
 - [x] Classify prototype modifiers by draft scope so owned effects can be drafted by both sides
-- [ ] Build `VS Bots` as a complete menu-to-match flow
+- [x] Build `VS Bots` as a complete menu-to-match flow
   - [x] Play > Choose Opponent offers Modifier draft or Standard chess (standard was unreachable from the menu)
   - [x] Practice mode (GDD sandbox): no draft limits, you pick for both sides, picks can be removed
 - [x] Expose a read-only Modifier Vault sourced from the modifier bible/data set
-- [ ] Track run state if Story Mode is meant to be more than a one-match draft
+- [x] Track run state if Story Mode is meant to be more than a one-match draft (Story towers, saved runs)
 
 ## Priority 4A: UI, VFX, And SFX Readability
 
@@ -163,7 +163,7 @@ This backlog is ordered against the current repo state and the intended GDD/TDD 
 - [x] GDD UI: restructure the main menu into a hub layout that scales consistently across desktop resolutions
 - [x] GDD UI: establish named art-slot regions in the main menu for future illustration drops
 - [ ] GDD UI: add a shared icon set for modifier categories, settings controls, and board hazards
-- [ ] GDD SFX: add distinct one-shot sounds for lava death, Gerald interference, freeze block, pacifist refusal, and berserker chain
+- [x] GDD SFX: add distinct one-shot sounds for lava death, Gerald interference, freeze block, pacifist refusal, and berserker chain (game/src/sfx.ts, every card has an entry)
 - [ ] GDD SFX: add subtle UI sounds for draft select/deselect, disabled-card hover, modal open/close, and settings toggles
 - [ ] GDD polish: review current emoji and placeholder symbols in the app shell against the art-direction doc and replace where needed
 - [x] GDD UI: establish a mobile-responsive baseline for the landing page and playable prototype
@@ -176,7 +176,7 @@ This backlog is ordered against the current repo state and the intended GDD/TDD 
 
 - [ ] Art guide 2.4: storm in slate, Tier C badge in grey, cost shown with +/- icon instead of gold/green
 - [ ] Art guide 7.3: authored icons for piece status badges (replace G, O, B, ! letters)
-- [ ] Art guide 14: wire the made modifier sounds (lava, Gerald, freeze, cannon, storm, vent, traitor, gong)
+- [x] Art guide 14: wire the made modifier sounds (lava, Gerald, freeze, cannon, storm, vent, traitor, gong)
 - [x] Art guide 9/13: Reduce Motion setting (Settings > Accessibility, also follows the device setting); event banners and notices already use role="status"
 - [x] Bible D006: only offer Cat Mode once It's Dark And I'm Scared is drafted
 - [x] TDD 4: move bot tie-breaks and runRandomDraft to the seeded PRNG
