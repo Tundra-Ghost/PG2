@@ -41,7 +41,7 @@ import { syncStoryRun } from '../online/account';
 import type { StoryMatchSpec } from '../components/Story/StoryScreen';
 import { isRulesVersions, ruleCandidates } from '@pigeon-chess/game-core';
 import type { SavedAction } from '../savedBotGames';
-import type { MatchChatEntry } from '../matchFeed';
+import type { MatchChatEntry } from '../matchChat';
 import type { StoryVoiceMemory } from './storyVoices';
 
 import { napkinsPlayedBy, recordNapkinsPlayed } from './napkinAlbum';

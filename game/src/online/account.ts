@@ -1,4 +1,4 @@
-import { FRESH_OFFER_RULES, LONG_MAP_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES } from '@pigeon-chess/game-core';
+import { FRESH_OFFER_RULES, LONG_MAP_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES } from '../gameCoreLite';
 import { appBase, pathFor } from '../routes';
 import { SERVER_URL } from './serverUrl';
 import { clearTeamSeats } from './teamSeatStore';

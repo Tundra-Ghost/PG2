@@ -1,5 +1,4 @@
 import { dev2v1Outcome } from './online/dev2v1';
-import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, CoachLesson, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
@@ -52,7 +51,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import { boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchChat';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -64,7 +63,6 @@ import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
 import { useDiplomatPortrait } from './components/Story/diplomatMotion';
-import ProfileSetup from './components/ProfileSetup/ProfileSetup';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
@@ -100,6 +98,9 @@ const SkinsScreen = lazy(() => import('./components/Skins/SkinsScreen'));
 const PuzzleScreen = lazy(loadPuzzles);
 const CoachScreen = lazy(loadCoach);
 const RoadmapScreen = lazy(() => import('./components/Roadmap/RoadmapScreen'));
+const AdminScreen = lazy(() => import('./components/Admin/AdminScreen'));
+const loadProfileSetup = () => import('./components/ProfileSetup/ProfileSetup');
+const ProfileSetup = lazy(loadProfileSetup);
 // The Park menu is its own chunk with its art. Players who keep the Park (the default) start
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
 const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
@@ -107,7 +108,7 @@ const ParkMenu = lazy(loadParkMenu);
 if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
-preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
+preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles, loadProfileSetup]);
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
@@ -2407,7 +2408,7 @@ export default function App() {
   );
 
   const viewedProfileOverlay = profileViewer ? (
-    <ProfileSetup
+    <Suspense fallback={null}><ProfileSetup
       parkSkin={false}
       profile={profileViewer.profile}
       editable={profileViewer.editable}
@@ -2417,7 +2418,7 @@ export default function App() {
       heading={profileViewer.heading}
       subtitle={profileViewer.subtitle}
       onBack={() => setProfileViewer(null)}
-    />
+    /></Suspense>
   ) : null;
 
   const baseScreen = screen === 'settings' ? prevScreen : screen;
@@ -2584,34 +2585,36 @@ export default function App() {
   if (baseScreen === 'profile') {
     return (
       <div onClick={handleUnlock}>
-        <ProfileSetup
-          profile={profile}
-          editable
-          guest={account.ready && !account.account}
-          onLinkAccount={goToLinkAccount}
-          onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
-          discord={
-            // Signed in only: Link uses the session, so it links this account and never makes a new one.
-            account.features.discord && account.account && account.links
-              ? account.links.discord
-                ? { linked: true, username: account.links.discord.username }
-                : { linked: false, onLink: account.linkDiscord }
-              : undefined
-          }
-          achievements={achievements.progress}
-          onOpenAchievements={() => openAchievements('profile')}
-          pigeon={myPigeon}
-          onEditPigeon={saved => {
-            if (saved) setProfile(saved);
-            setSkinsFrom('profile');
-            setScreen('skins');
-          }}
-          onSave={nextProfile => {
-            setProfile(nextProfile);
-            setScreen('menu');
-          }}
-          onBack={() => setScreen('menu')}
-        />
+        <Suspense fallback={null}>
+          <ProfileSetup
+            profile={profile}
+            editable
+            guest={account.ready && !account.account}
+            onLinkAccount={goToLinkAccount}
+            onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
+            discord={
+              // Signed in only: Link uses the session, so it links this account and never makes a new one.
+              account.features.discord && account.account && account.links
+                ? account.links.discord
+                  ? { linked: true, username: account.links.discord.username }
+                  : { linked: false, onLink: account.linkDiscord }
+                : undefined
+            }
+            achievements={achievements.progress}
+            onOpenAchievements={() => openAchievements('profile')}
+            pigeon={myPigeon}
+            onEditPigeon={saved => {
+              if (saved) setProfile(saved);
+              setSkinsFrom('profile');
+              setScreen('skins');
+            }}
+            onSave={nextProfile => {
+              setProfile(nextProfile);
+              setScreen('menu');
+            }}
+            onBack={() => setScreen('menu')}
+          />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2620,17 +2623,19 @@ export default function App() {
   if (baseScreen === 'roost') {
     return (
       <div onClick={handleUnlock}>
-        <ProfileSetup
-          profile={profile}
-          editable={false}
-          heading="The Roost"
-          subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
-          serverStats={{ signedIn: Boolean(account.account) }}
-          achievements={achievements.progress}
-          onOpenAchievements={() => openAchievements('roost')}
-          pigeon={myPigeon}
-          onBack={() => setScreen('menu')}
-        />
+        <Suspense fallback={null}>
+          <ProfileSetup
+            profile={profile}
+            editable={false}
+            heading="The Roost"
+            subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
+            serverStats={{ signedIn: Boolean(account.account) }}
+            achievements={achievements.progress}
+            onOpenAchievements={() => openAchievements('roost')}
+            pigeon={myPigeon}
+            onBack={() => setScreen('menu')}
+          />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2807,7 +2812,7 @@ export default function App() {
   if (baseScreen === 'admin') {
     return (
       <div onClick={handleUnlock}>
-        <AdminScreen onBack={() => setScreen('menu')} />
+        <Suspense fallback={null}><AdminScreen onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );

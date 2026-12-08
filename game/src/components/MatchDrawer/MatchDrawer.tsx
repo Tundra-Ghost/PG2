@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MatchChatEntry } from '../../matchFeed';
+import type { MatchChatEntry } from '../../matchChat';
 import { playClick } from '../../sound';
 import styles from './MatchDrawer.module.css';
 
