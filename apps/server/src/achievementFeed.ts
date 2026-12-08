@@ -47,7 +47,10 @@ async function retryAfterMs(res: Response): Promise<number | null> {
   } catch {
     // Not JSON: fall back to the header.
   }
-  const header = Number(res.headers.get('retry-after'));
+  // A missing or empty header is no answer (Number would read it as 0 and retry at once).
+  const raw = res.headers.get('retry-after');
+  if (raw === null || raw.trim() === '') return null;
+  const header = Number(raw);
   return Number.isFinite(header) && header >= 0 ? header * 1000 : null;
 }
 
@@ -75,13 +78,17 @@ export function makeWebhookPoster(deps: { fetch?: typeof fetch; sleep?: (ms: num
           signal: AbortSignal.timeout(10_000),
         });
         if (res.ok) return;
+        // Let go of the reply's body, so a retry never holds the connection open.
+        const drop = () => void res.body?.cancel().catch(() => {});
         if (res.status === 429) delay = (await retryAfterMs(res)) ?? FEED_BACKOFF_MS * 2 ** (attempt - 1);
         else if (res.status >= 500) delay = FEED_BACKOFF_MS * 2 ** (attempt - 1);
         else {
           // Another 4xx (a bad or deleted webhook): retrying would only fail again.
           console.error('achievement feed post failed', res.status);
+          drop();
           return;
         }
+        drop();
         if (attempt === FEED_MAX_TRIES) console.error('achievement feed post failed', res.status, `after ${FEED_MAX_TRIES} tries`);
       } catch (error) {
         delay = FEED_BACKOFF_MS * 2 ** (attempt - 1);

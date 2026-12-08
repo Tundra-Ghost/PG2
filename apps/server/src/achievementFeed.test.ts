@@ -216,6 +216,13 @@ describe('webhook poster: a rate limit is retried, never dropped (BUGS.md known 
     expect(waits).toEqual([2500]);
   });
 
+  it('a 429 that names no wait backs off instead of retrying at once', async () => {
+    const { post, sent, waits } = poster([reply(429), reply(429, undefined, { 'retry-after': '' }), reply(204)]);
+    await post('https://discord.com/api/webhooks/1/x', { content: 'line' });
+    expect(sent).toHaveLength(3);
+    expect(waits).toEqual([1000, 2000]);
+  });
+
   it('reads the Retry-After header when the body has no retry_after', async () => {
     const { post, waits } = poster([reply(429, undefined, { 'retry-after': '3' }), reply(204)]);
     await post('https://discord.com/api/webhooks/1/x', { content: 'line' });
@@ -242,7 +249,7 @@ describe('webhook poster: a rate limit is retried, never dropped (BUGS.md known 
   it('never throws, and the feed does not wait for it: the game goes on', async () => {
     let release!: () => void;
     const stuck = new Promise<void>(resolve => (release = resolve));
-    const { post } = poster([reply(429, { retry_after: 1 })]);
+    const { post } = poster([reply(429, { retry_after: 1 }), reply(500), reply(500)]);
     await expect(post('https://discord.com/api/webhooks/1/x', {})).resolves.toBeUndefined();
     // The feed fires the post and returns at once, even while a post is still waiting on Discord.
     let calls = 0;
