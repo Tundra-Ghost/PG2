@@ -23,6 +23,9 @@ import { HOUSE_RULE_IDS } from '../src/story/shopIds';
 import { getHouseState } from '../src/story/house/framework';
 import type { TowerId } from '../src/story/towers';
 import { currentRules, type RulesVersions } from '../src/engine/rulesVersions';
+import { quirkChoicesNeeded, withQuirkChoice } from '../src/engine/quirkChoices';
+import { CLOAK_QUIRKS } from '../src/modifiers/definitions/invisibility-cloak';
+import { tailorsChoicePick } from '../src/balance/quirkBot';
 
 /**
  * House Rule balance run (docs/design/story-run-shop.md section 7, item 16;
@@ -43,7 +46,9 @@ import { currentRules, type RulesVersions } from '../src/engine/rulesVersions';
  * HOUSE_OUT (JSON lines). Off unless set: HOUSE_CARD_RULES plays every row on older
  * card rules (`MOD-E012=1`, engine/rulesVersions.ts), HOUSE_SWAP_CARD swaps one of the
  * opponent's cards for another (`MOD-E012=MOD-C010`) or drops it (`MOD-E011=`), and
- * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning).
+ * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning), and
+ * HOUSE_NPC_QUIRK gives every opponent this Quirk instead of its own (`none`: no Quirk;
+ * a start choice is made as the bot makes it).
  * "House Rule effects" counts uses: a timed rule or ability used (an announced
  * effect that cannot happen counts too), a Graft hedge or Perennial sapling grown.
  * Standing rules (Diplomatic Immunity, No Tricks) have none, so read their feed
@@ -185,10 +190,24 @@ function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
   const boss = setup.kind === 'boss';
   // Match Boons are off in boss fights (section 1.2, owner answer 1).
   const boons = boss ? [] : [{ id: MATCH_BOONS.picnicBlanket }, { id: MATCH_BOONS.pawnHelmet, target: 'e2' as const }];
-  const relics = { [viktor]: [...setup.relics], ...(setup.opponentRelics?.length ? { [viktor === 'white' ? 'black' : 'white']: [...setup.opponentRelics] } : {}) };
-  let state = viktor === 'white'
-    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { white: boons })
-    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { black: boons });
+  const foe: Color = viktor === 'white' ? 'black' : 'white';
+  // HOUSE_NPC_QUIRK: the opponent brings this Quirk instead of its own (none: no Quirk).
+  const npcQuirk = process.env.HOUSE_NPC_QUIRK?.trim();
+  const foeRelics = npcQuirk === undefined || npcQuirk === ''
+    ? [...(setup.opponentRelics ?? [])]
+    : [...(setup.opponentRelics ?? []).filter(id => !id.startsWith('quirk:')), ...(npcQuirk === 'none' ? [] : [npcQuirk])];
+  const build = (foeList: string[]) => {
+    const relics = { [viktor]: [...setup.relics], ...(foeList.length ? { [foe]: foeList } : {}) };
+    return viktor === 'white'
+      ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { white: boons })
+      : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { black: boons });
+  };
+  let state = build(foeRelics);
+  // A Quirk with a start choice (Tailor's Choice): the opponent picks as the bot does, then the start is built again.
+  for (const quirk of quirkChoicesNeeded(state, foe)) {
+    const pick = quirk === CLOAK_QUIRKS.tailorsChoice ? tailorsChoicePick(state, foe) : null;
+    if (pick) state = build(withQuirkChoice(foeRelics, quirk, pick));
+  }
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
   const slip = envNumber('HOUSE_NPC_SLIP') ?? (setup.npc.bot === 'magnus' ? envNumber('HOUSE_MAGNUS_SLIP') : undefined) ?? setup.npc.slip;
