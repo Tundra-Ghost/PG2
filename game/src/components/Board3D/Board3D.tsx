@@ -8,7 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, labelTexture, type Look } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
 import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -168,7 +168,6 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene: flatScene,
     });
     sceneRef.current = flatScene;
-    flatScene.setStandUp(true);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -192,6 +191,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     // The wooden frame and the table under the squares (look3d.ts).
     const look = buildLook(scene, { files, ranks });
     lookRef.current = look;
+    // Tall things leave the flat picture only once the look stands them up itself.
+    flatScene.setStandUp(look.standsUp);
     look.updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
@@ -332,8 +333,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         // data (in squares) raises the piece off the table, e.g. a hop's arc.
         const lift = Number(img.getData(LIFT_KEY) ?? 0) || 0;
         // Standing on something tall (the statue's plinth) lifts it to that thing's top (look3d.ts).
-        const standOn = held ? 0 : (look.standHeight(groundToCell(at.x, at.z, files, ranks) ?? -1));
-        sprite.position.set(at.x, (held ? HELD_Y : 0) + lift + standOn, at.z);
+        // The flat board draws the statue a little up its square; on the plinth it stands centred.
+        const standCell = held ? null : groundToCell(at.x, at.z, files, ranks);
+        const standOn = standCell === null ? 0 : look.standHeight(standCell);
+        const spot = standOn > 0 && standCell !== null ? cellToWorld(standCell, files, ranks) : at;
+        sprite.position.set(spot.x, (held ? HELD_Y : 0) + lift + standOn, spot.z);
         // Pieces shrink a little as the board tilts (15% at the steepest), so a back
         // rank piece still shows over the piece in front of it.
         const shrink = 1 - 0.15 * Math.min(1, Math.max(0, cur.tilt / MAX_TILT));
@@ -343,7 +347,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         sprite.visible = img.visible && img.alpha > 0.01;
         print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
-        shadow.position.set(at.x, 0.003, at.z);
+        shadow.position.set(spot.x, standOn + 0.003, spot.z);
         shadow.visible = sprite.visible;
       }
       for (const [img, stand] of stands) {
