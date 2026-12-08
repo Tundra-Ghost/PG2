@@ -90,7 +90,7 @@ async function openMap(page, jump) {
     }
     const shown = await within(3000, page.evaluate(() => document.body.innerText.slice(0, 200)), 'Reading the page').catch(() => null);
     // A crash shows the error screen (and is a page error too); only an empty page is the hiccup.
-    // What went wrong while loading: requests that failed or are still open, and console errors.
+    // What went wrong while loading: failed requests, error responses and console errors.
     const seen = trouble.splice(0).slice(-12).join('\n  ');
     const why = seen ? `\n  ${seen}` : '';
     if (shown !== null && shown.trim() !== '') throw new Error(`${jump}: the map never showed (${reason}). Page text: ${JSON.stringify(shown)}${why}`);
@@ -150,7 +150,11 @@ async function settle(page, jump) {
     if (old) await old.close();
     const page = await context.newPage();
     // For a page that does not load: what failed on the way (printed with the failure).
-    page.on('requestfailed', request => trouble.push(`request failed: ${request.url().replace(BASE, '/')} (${request.failure()?.errorText})`));
+    // A new page load cancels the last page's open requests (net::ERR_ABORTED): not this map's trouble.
+    page.on('requestfailed', request => {
+      const why = request.failure()?.errorText ?? '';
+      if (!why.includes('ERR_ABORTED')) trouble.push(`request failed: ${request.url().replace(BASE, '/')} (${why})`);
+    });
     page.on('response', response => { if (response.status() >= 400) trouble.push(`HTTP ${response.status()}: ${response.url().replace(BASE, '/')}`); });
     page.on('console', message => { if (message.type() === 'error') trouble.push(`console error: ${message.text().slice(0, 200)}`); });
     // A page error is a failure, so no retry or random run can hide a crash.
@@ -160,8 +164,8 @@ async function settle(page, jump) {
   let page = null;
   for (const jump of JUMPS) {
     for (let load = 0; load < LOADS; load++) {
-      current = jump;
       page = await freshPage(page);
+      current = jump;
       await openMap(page, jump);
       await settle(page, jump);
       for (const p of [...new Set(await within(10000, page.evaluate(brokenWords, MIN_CARD_PX), 'Measuring'))]) problems.push(`${jump}: ${p}`);

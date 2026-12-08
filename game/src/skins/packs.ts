@@ -45,6 +45,11 @@ export interface PiecePalette {
   glyphDim?: string;
   /** Phosphor: colour bands that roll through the glyphs, each [shaded, lit]. */
   phosphor?: [string, string][];
+  /**
+   * The outline's width on the board (the art's own is 2 of 48). A light side drawn small on a
+   * light square needs a slightly bolder outline to keep its shape. Icons in the page keep the art's.
+   */
+  boardStrokeWidth?: string;
 }
 
 export interface PieceSetPack {
@@ -96,7 +101,8 @@ export interface MoveEffectPack {
 }
 
 const CLASSIC_PALETTE: Record<Color, PiecePalette> = {
-  white: { stroke: '#18120a', fill: '#f2ead8', hatch: 'rgba(24,18,10,0.85)', xhatch: '0' },
+  // White: a bolder outline on the board, so the cream pieces keep 3:1 when drawn small (3D, phones).
+  white: { stroke: '#18120a', fill: '#f2ead8', hatch: 'rgba(24,18,10,0.85)', xhatch: '0', boardStrokeWidth: '2.6' },
   black: { stroke: '#c8a870', fill: '#4a3420', hatch: 'rgba(18,12,5,0.7)', xhatch: '1' },
 };
 
