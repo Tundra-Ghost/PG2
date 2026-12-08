@@ -4,6 +4,7 @@ import '../src/modifiers/index';
 import type { Color, GameState } from '../src/engine/types';
 import { chessEngine } from '../src/engine/ChessEngine';
 import { botSlipMove, getPigeonBotMove, listBotMoves } from '../src/engine/bot';
+import { PIECE_VALUE } from '../src/engine/pieceValue';
 import { seededRandom } from '../src/engine/prng';
 import { MODIFIER_IDS as M } from '../src/modifiers/ids';
 import { startReplayState } from '../src/replay/replay';
@@ -24,6 +25,10 @@ import { WREN_SLIP } from '../src/story/tower1Npcs';
  * BOSS_TUNE (JSON: { every: [p1,p2,p3], first, phase2: [lost, round],
  * phase3: [lost, round], hops: [p1,p2,p3] plies, decks: [[...],[...],[...]] })
  * to try numbers without editing prodigyData.ts.
+ * Diagnostics (off by default, existing runs unchanged): BOSS_CARDS (comma-separated
+ * modifier ids, replaces the loadout's cards), BOSS_TRACE=1 (adds Viktor's card-use
+ * counts and the draw reason to each line), BOSS_VIKTOR_GH (Grasshopper value in
+ * centipawns for Viktor's search only).
  *
  * Run: BOSS_OUT=/tmp/x.jsonl pnpm --filter @pigeon-chess/game-core balance:boss
  */
@@ -76,6 +81,8 @@ interface RuleLog { rule: string; start: number; end: number; swing: number }
   // Wren's own small mistakes, as in the app (WREN_SLIP). BOSS_WREN_SLIP=0 turns them off.
   const wrenSlip = Number(env.BOSS_WREN_SLIP ?? WREN_SLIP);
   const loadout = env.BOSS_LOADOUT ?? 'none';
+  // BOSS_CARDS (comma-separated modifier ids) replaces the named loadout, for one-card-out checks.
+  if (env.BOSS_CARDS !== undefined) LOADOUTS[loadout] = env.BOSS_CARDS ? env.BOSS_CARDS.split(',') : [];
   const relics = env.BOSS_RELICS ? env.BOSS_RELICS.split(',') : [];
   const rules = env.BOSS_RULES !== '0';
   const out = env.BOSS_OUT ?? 'boss-balance.jsonl';
@@ -97,6 +104,10 @@ interface RuleLog { rule: string; start: number; end: number; swing: number }
     let hop: { start: number; bal: number } | null = null;
     let before = balance(state);
     const started = Date.now();
+    // BOSS_TRACE=1: count how Viktor (White) uses the armies cards. Extra JSON fields only.
+    const trace = env.BOSS_TRACE === '1';
+    const tr = { vMoves: 0, crabSide: 0, crabUndo: 0, ghMoves: 0, ghCaps: 0, ghLostPly: -1, vBishop: 0, wTwin: 0, bTwin: 0, sideFirst20: 0 };
+    let lastSide: { from: string; to: string } | null = null;
     while (state.status === 'active' && state.moveHistory.length < cap && steps < cap * 2) {
       steps++;
       const color = state.turn;
@@ -107,7 +118,26 @@ interface RuleLog { rule: string; start: number; end: number; swing: number }
         if (move) slips++;
       } else {
         move = color === 'black' ? botSlipMove(state, color, wrenSlip) : null;
-        move ??= getPigeonBotMove(state, color, { depth: color === 'white' ? viktorDepth : wrenDepth, timeBudgetMs: Infinity });
+        // BOSS_VIKTOR_GH: the Grasshopper's value (centipawns) in Viktor's search only. Wren keeps the shared table.
+        const ghBase = PIECE_VALUE.grasshopper;
+        if (color === 'white' && env.BOSS_VIKTOR_GH) PIECE_VALUE.grasshopper = Number(env.BOSS_VIKTOR_GH);
+        try {
+          move ??= getPigeonBotMove(state, color, { depth: color === 'white' ? viktorDepth : wrenDepth, timeBudgetMs: Infinity });
+        } finally {
+          PIECE_VALUE.grasshopper = ghBase;
+        }
+      }
+      if (trace && move && color === 'white') {
+        const mover = state.pieces.get(move.from);
+        tr.vMoves++;
+        if (mover?.type === 'pawn' && move.from[1] === move.to[1] && !move.ability) {
+          tr.crabSide++;
+          if (state.moveHistory.length < 40) tr.sideFirst20++;
+          if (lastSide && lastSide.to === move.from && lastSide.from === move.to) tr.crabUndo++;
+          lastSide = { from: move.from, to: move.to };
+        } else lastSide = null;
+        if (mover?.type === 'grasshopper') { tr.ghMoves++; if (state.pieces.has(move.to)) tr.ghCaps++; }
+        if (mover?.type === 'bishop') tr.vBishop++;
       }
       if (move) state = chessEngine.applyMove(state, move);
       else if (chessEngine.canShooGerald(state)) { state = chessEngine.shooGerald(state); skipped++; }
@@ -133,7 +163,9 @@ interface RuleLog { rule: string; start: number; end: number; swing: number }
         hop = null;
       }
       before = balance(state);
+      if (trace && tr.ghLostPly < 0 && ![...state.pieces.values()].some(p => p.type === 'grasshopper' && p.color === 'white') && LOADOUTS[loadout].includes(M.hopscotch)) tr.ghLostPly = ply;
     }
+    if (trace) for (const e of state.eventHistory) if (e.title === 'Twin Telepathy') { if (e.message.includes('white')) tr.wTwin++; else tr.bTwin++; }
     if (hop) ruleLog.push({ rule: 'margaret', start: hop.start, end: state.moveHistory.length, swing: balance(state) - hop.bal });
     if (open) ruleLog.push({ rule: open.rule, start: open.start, end: state.moveHistory.length, swing: balance(state) - open.bal });
     // Every Pretend Rule announcement and start, read from the match's event log.
@@ -149,6 +181,7 @@ interface RuleLog { rule: string; start: number; end: number; swing: number }
       seed, loadout, relics, wrenDepth, viktorDepth, slip, wrenSlip, rules, drop: env.BOSS_DROP ?? null, tune: env.BOSS_TUNE ?? null,
       winner, status: state.status, plies: state.moveHistory.length, capped: state.status === 'active', skipped, slips,
       finalPhase: s?.phase ?? 0, ruleEvents, phases, ruleLog, finalBalance: balance(state), ms: Date.now() - started,
+      ...(trace ? { trace: tr, drawReason: state.drawReason ?? null, viktorGh: env.BOSS_VIKTOR_GH ?? null } : {}),
     }) + '\n');
   }
 });
