@@ -4,6 +4,7 @@ import { getEggBotMove } from '../engine/bot';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import {
   RULE_CHANGES,
+  completeRules,
   currentRules,
   gameRules,
   isRulesVersions,
@@ -140,6 +141,12 @@ describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
     const state = startReplayState('g', 77, [BANDER], [], {}, undefined, { [YOU_DIED]: 2 });
     expect(rulesVersion(state, BANDER)).toBe(1);
     expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(2);
+  });
+
+  it('a Story proof that leaves Bandersnatch out of its map counts as older rules in a run started after the change', () => {
+    const afterChange = Date.parse('2026-12-09T00:00:00Z');
+    expect(rulesOlderThanAt(completeRules({ [YOU_DIED]: 2 }, [BANDER, YOU_DIED]), afterChange)).toBe(true);
+    expect(rulesOlderThanAt(completeRules({ [YOU_DIED]: 2, [BANDER]: 2 }, [BANDER, YOU_DIED]), afterChange)).toBe(false);
   });
 
   it('a game recorded on today\'s rules ticks once for a move and its echo', () => {

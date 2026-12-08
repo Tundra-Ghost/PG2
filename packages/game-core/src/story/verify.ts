@@ -11,7 +11,7 @@ import { storyDrop } from '../collection/drops';
 import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
-import { isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
+import { completeRules, isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
 import { isOfferRules, newSession, NPC_QUIRK_RULES, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
@@ -432,9 +432,12 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       const quirks = proof.quirks ?? [];
       if (quirks.length > 0 && !options.quirksAllowed?.(proof.cards, quirks)) return fail('A match brought Quirks that are not unlocked.', i);
       const opponentCards = matchOpponentCards(setup, proof.cards);
-      if (proof.rules && options.startedAt !== undefined && rulesOlderThanAt(proof.rules, options.startedAt)) return fail('A match used card rules older than the run.', i);
+      const cards = [...proof.cards, ...(setup.viktorExtra ?? []), ...opponentCards];
+      // A map that leaves out a changed card plays it on version 1, so check the filled-in map.
+      const rules = completeRules(proof.rules, cards);
+      if (rules && options.startedAt !== undefined && rulesOlderThanAt(rules, options.startedAt)) return fail('A match used card rules older than the run.', i);
       // A proof from before rules versions: the match may have used older rules (docs/replays.md).
-      const tries = proof.rules ? [proof.rules] : ruleCandidates([...proof.cards, ...(setup.viktorExtra ?? []), ...opponentCards], options.startedAt !== undefined ? [options.startedAt] : []);
+      const tries = rules ? [rules] : ruleCandidates(cards, options.startedAt !== undefined ? [options.startedAt] : []);
       let state: GameState | null = null;
       for (const rules of tries) {
         state = replayStoryMatch({ ...setup, opponentCards }, rules ? { ...proof, rules } : proof, `${record.id}:${matches.length}`);
