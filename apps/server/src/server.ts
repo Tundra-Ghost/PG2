@@ -120,6 +120,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   /** 2v1 rooms (#256): two friends against the server's bot. */
   const teamRooms = new TeamRoomManager(options.teamStore);
   teamRooms.devTools = options.devTools === true;
+  rooms.devTools = options.devTools === true;
   teamRooms.onChange = roomId => broadcastTeam(roomId);
   // 1v1 and 2v1 codes never clash, so the Online code box can tell them apart.
   rooms.codeTaken = id => teamRooms.get(id) !== undefined;
@@ -327,6 +328,15 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   if (!options.accounts) registerPushRoutes(app, null, null, null);
   const build = options.build ?? readBuildInfo();
   app.get('/api/version', async () => versionInfo(build));
+  // Dev server only (devTools.ts): end an abandoned online game now, e.g. /api/dev/expire-room?code=ABCDE.
+  // The route does not exist at all on the live server.
+  if (options.devTools === true) {
+    app.get('/api/dev/expire-room', async (request, reply) => {
+      const code = String((request.query as { code?: unknown }).code ?? '');
+      const res = rooms.devExpire(code);
+      return res.ok ? res : reply.status(404).send(res);
+    });
+  }
 
   if (options.accounts) {
     // Sessions travel in the Authorization header, so the browser needs CORS

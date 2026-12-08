@@ -39,9 +39,16 @@ function start() {
   );
 }
 
+/** Dev builds only: `?devMastery=CARD:LEVEL` sets a card's Mastery in this browser's save first (devMastery.ts). */
+const devReady: Promise<unknown> =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).has('devMastery')
+    ? import('./devMastery').then(m => m.applyDevMastery()).catch(error => console.error('[dev] Mastery shortcut failed', error))
+    : Promise.resolve();
+
 // Dev builds only: `?story=5:boss` jumps to any Tower floor or boss for playtests (story/devStory.ts).
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('story')) {
-  void import('./story/devStory')
+  void devReady
+    .then(() => import('./story/devStory'))
     .then(m => {
       const story = m.applyDevStoryJump();
       if (story) window.location.replace(story);
@@ -52,5 +59,5 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('stor
       start();
     });
 } else {
-  start();
+  void devReady.then(start);
 }
