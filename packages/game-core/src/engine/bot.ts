@@ -9,6 +9,8 @@ import { withBotSpoiler } from '../modifiers/definitions/spoiler-alert';
 import { redactForViewer } from '../net/redact';
 import { botRandom, seededRandom } from './prng';
 import { MODIFIER_IDS } from '../modifiers/ids';
+import { captureMoves } from './search';
+import { isInCheck } from './moveGenerator';
 
 /**
  * Chick Bot — depth-1 material evaluator.
@@ -262,18 +264,22 @@ function followsCaptures(state: GameState): boolean {
   return state.activeModifiers.some(mod => mod.id === MODIFIER_IDS.bandersnatch);
 }
 
-/** Captures and promotions only, from the side to move. Standing pat is always allowed. */
+/**
+ * Captures only (en passant and capturing promotions included), from the side to move.
+ * Standing pat is allowed unless the side to move is in check: then every reply is searched one ply.
+ */
 function captureSearch(state: GameState, color: Color, plies: number, ply: number, alpha: number, beta: number, deadline: number): number {
   if (Date.now() > deadline) throw new OutOfTime();
+  if (state.status !== 'active') return evaluate(state, color, ply);
+  if (isInCheck(state, state.turn)) return search(state, color, 1, ply, alpha, beta, deadline, false);
   const standPat = evaluate(state, color, ply);
-  if (plies === 0 || state.status !== 'active') return standPat;
+  if (plies === 0) return standPat;
   const maximizing = state.turn === color;
   if (maximizing ? standPat >= beta : standPat <= alpha) return standPat;
   if (maximizing) alpha = Math.max(alpha, standPat);
   else beta = Math.min(beta, standPat);
   let best = standPat;
-  const loud = listBotMoves(state, state.turn).filter(move => !move.ability && (state.pieces.has(move.to) || move.promotion));
-  for (const move of orderMoves(state, loud)) {
+  for (const move of orderMoves(state, captureMoves(state))) {
     const score = captureSearch(chessEngine.applyMove(state, move), color, plies - 1, ply + 1, alpha, beta, deadline);
     if (maximizing) {
       best = Math.max(best, score);
@@ -298,9 +304,11 @@ function search(
   alpha: number,
   beta: number,
   deadline: number,
+  /** False for the cheap depth-1 pass that must always finish: leaves are scored as they stand. */
+  follow = true,
 ): number {
   if (Date.now() > deadline) throw new OutOfTime();
-  if (depth === 0 && state.status === 'active' && followsCaptures(state)) return captureSearch(state, color, ECHO_CAPTURE_PLIES, ply, alpha, beta, deadline);
+  if (depth === 0 && follow && state.status === 'active' && followsCaptures(state)) return captureSearch(state, color, ECHO_CAPTURE_PLIES, ply, alpha, beta, deadline);
   if (depth === 0 || state.status !== 'active') return evaluate(state, color, ply);
   const moves = listBotMoves(state, state.turn);
   if (moves.length === 0) return evaluate(state, color, ply);
@@ -310,7 +318,7 @@ function search(
   const maximizing = state.turn === color;
   let best = maximizing ? -Infinity : Infinity;
   for (const move of orderMoves(state, moves)) {
-    const score = search(chessEngine.applyMove(state, move), color, depth - 1, ply + 1, alpha, beta, deadline);
+    const score = search(chessEngine.applyMove(state, move), color, depth - 1, ply + 1, alpha, beta, deadline, follow);
     if (maximizing) {
       best = Math.max(best, score);
       alpha = Math.max(alpha, score);
@@ -324,12 +332,12 @@ function search(
 }
 
 /** The best root moves at one depth, all tied on score. */
-function bestRootMoves(state: GameState, color: Color, moves: Move[], depth: number, deadline: number): Move[] {
+function bestRootMoves(state: GameState, color: Color, moves: Move[], depth: number, deadline: number, follow = true): Move[] {
   let bestScore = -Infinity;
   const best: Move[] = [];
   for (const move of moves) {
     // Each root move gets a window just under the best so equal moves tie and the pick varies.
-    const score = search(chessEngine.applyMove(state, move), color, depth - 1, 1, bestScore - 1, Infinity, deadline);
+    const score = search(chessEngine.applyMove(state, move), color, depth - 1, 1, bestScore - 1, Infinity, deadline, follow);
     if (score > bestScore) {
       bestScore = score;
       best.length = 0;
@@ -370,8 +378,8 @@ export function getPigeonBotMove(state: GameState, color: Color, options: Pigeon
 }
 
 /** Every root move with its exact score at `depth` (no window, so near-best moves are scored too). */
-function scoredRootMoves(state: GameState, color: Color, moves: Move[], depth: number, deadline: number): { move: Move; score: number }[] {
-  return moves.map(move => ({ move, score: search(chessEngine.applyMove(state, move), color, depth - 1, 1, -Infinity, Infinity, deadline) }));
+function scoredRootMoves(state: GameState, color: Color, moves: Move[], depth: number, deadline: number, follow = true): { move: Move; score: number }[] {
+  return moves.map(move => ({ move, score: search(chessEngine.applyMove(state, move), color, depth - 1, 1, -Infinity, Infinity, deadline, follow) }));
 }
 
 function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): Move | null {
@@ -380,8 +388,9 @@ function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): 
   if (moves.length === 0) return null;
   const deadline = Date.now() + timeBudgetMs;
   if (options.lean) return leanMove(state, color, moves, depth, deadline, options.lean, options.leanMargin ?? DEFAULT_LEAN_MARGIN, random);
-  let best = bestRootMoves(state, color, moves, 1, Infinity);
-  for (let d = 2; d <= depth; d++) {
+  // Depth 1 without following captures always finishes; with Bandersnatch, depth 1 with them is tried in the budget.
+  let best = bestRootMoves(state, color, moves, 1, Infinity, false);
+  for (let d = followsCaptures(state) ? 1 : 2; d <= depth; d++) {
     try {
       best = bestRootMoves(state, color, moves, d, deadline);
     } catch (error) {
@@ -393,8 +402,8 @@ function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): 
 }
 
 function leanMove(state: GameState, color: Color, moves: Move[], depth: number, deadline: number, lean: NonNullable<PigeonBotOptions['lean']>, margin: number, random: () => number): Move | null {
-  let scored = scoredRootMoves(state, color, moves, 1, Infinity);
-  for (let d = 2; d <= depth; d++) {
+  let scored = scoredRootMoves(state, color, moves, 1, Infinity, false);
+  for (let d = followsCaptures(state) ? 1 : 2; d <= depth; d++) {
     try {
       scored = scoredRootMoves(state, color, moves, d, deadline);
     } catch (error) {
