@@ -568,7 +568,9 @@ export class BoardScene extends Phaser.Scene {
     const standing = new Set<unknown>(this.standingSprites());
     return this.tweens.getTweens().some(t => {
       if (t === this.pulseTween) return this.pulseLayer.commandBuffer.length > 0;
-      return !t.targets.every(target => standing.has(target));
+      // A counter tween has no targets and may drive anything: it counts.
+      const targets = (t.targets ?? []) as unknown[];
+      return targets.length === 0 || !targets.every(target => standing.has(target));
     });
   }
 

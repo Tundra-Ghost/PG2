@@ -681,9 +681,17 @@
   height: calc(var(--board-size) * 0.8);
 }
 
+/* The hit squares sit over their squares on the tilted board (Board3D sets the
+   numbers), so tooltips and tutorial spotlights line up. Taps go to the 3D view. */
 .board[data-board3d] > [data-square] {
-  opacity: 0;
+  position: absolute;
+  left: var(--sq-x, 0);
+  top: var(--sq-y, 0);
+  width: var(--sq-w, 0);
+  height: var(--sq-h, 0);
+  aspect-ratio: auto;
   pointer-events: none;
+  z-index: 4;
 }
 
 .view3dBar {
@@ -711,6 +719,7 @@
 .view3dBar button[aria-pressed='true'] {
   background: var(--board-label, #c4defb);
   color: var(--board-frame, #102542);
+  font-weight: 700;
 }
 
 .view3dHint {

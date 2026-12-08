@@ -14,6 +14,8 @@ export interface AppSettings {
   autoQueen: boolean;
   confirmResign: boolean;
   showCoordinates: boolean;
+  /** 3D board (beta): the board tilts, and a drag around it turns it. Off by default; the flat board stays the default. */
+  board3d: boolean;
   // Accessibility / Display
   highContrast: boolean;
   /** Turn off animations, even when the device does not ask for it. */
@@ -50,6 +52,7 @@ const DEFAULTS: AppSettings = {
   autoQueen: false,
   confirmResign: true,
   showCoordinates: true,
+  board3d: false,
   highContrast: false,
   reduceMotion: false,
   subtitles: false,

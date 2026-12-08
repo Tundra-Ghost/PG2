@@ -328,6 +328,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.showCoordinates}
                 onChange={v => update({ showCoordinates: v })}
               />
+              <Toggle
+                label="3D Board (beta)"
+                sub="Tilt the board and drag around it to turn it"
+                value={s.board3d}
+                onChange={v => update({ board3d: v })}
+              />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
               <SkinsPanel onOpenSkins={onSkins} />
               <Toggle

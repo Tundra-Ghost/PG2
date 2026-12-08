@@ -2,6 +2,7 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import type { SquareView } from '../Board/boardView';
+import type { BoardArrow } from '../Board/Board';
 import { passedThreshold } from '../Board/drag';
 import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
@@ -31,6 +32,10 @@ interface Board3DProps {
   picker: MutableRefObject<Picker3D | null>;
   /** A tap (no drag) on a cell. */
   onTap: (cell: number) => void;
+  /** Numbered arrows, drawn on the table (same look as the flat board's). */
+  arrows?: readonly BoardArrow[];
+  /** A cell held (touch, 400 ms) or hovered (mouse), so its tooltip shows; null when let go. */
+  onHold?: (cell: number | null) => void;
 }
 
 const NO_LOOKS: CardLooks = {};
@@ -47,6 +52,61 @@ const TILT_PER_PX = 0.3;
 const GLIDE_MS = 90;
 /** Phaser's depth for a held piece (BoardScene DEPTH.held). */
 const HELD_DEPTH = 7;
+/** Sprite data key (Phaser data manager) a flat-board tween can set to lift a piece in 3D, in squares. */
+export const LIFT_KEY = 'lift3d';
+/** File and rank labels: this big, in squares. */
+const LABEL = 0.46;
+/** A touch held this long reads the square (its tooltip) and never taps, as on the flat board. */
+const HOLD_MS = 400;
+
+/** The flat board's arrows (Board.module.css .arrow), drawn into a picture that lies on the table. */
+function drawArrows(canvas: HTMLCanvasElement, arrows: readonly BoardArrow[], squares: string[], columns: number) {
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const at = (sq: string) => {
+    const i = squares.indexOf(sq);
+    return i < 0 ? null : { x: ((i % columns) + 0.5) * CELL, y: (Math.floor(i / columns) + 0.5) * CELL };
+  };
+  for (const arrow of arrows) {
+    const a = at(arrow.from);
+    const b = at(arrow.to);
+    if (!a || !b) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // Stop short of the centre so the label sits on the target square.
+    const end = { x: b.x - (dx / len) * 0.25 * CELL, y: b.y - (dy / len) * 0.25 * CELL };
+    const ink = arrow.dashed ? '#4a5868' : '#1d4f91';
+    ctx.save();
+    ctx.globalAlpha = arrow.done ? 0.35 : 1;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.1 * CELL;
+    ctx.lineCap = 'round';
+    ctx.setLineDash(arrow.dashed ? [0.12 * CELL, 0.1 * CELL] : []);
+    ctx.globalAlpha *= 0.85;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+    ctx.globalAlpha = arrow.done ? 0.35 : 1;
+    if (arrow.label) {
+      ctx.setLineDash([]);
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.04 * CELL;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 0.22 * CELL, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.round(0.26 * CELL)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arrow.label, b.x, b.y + 1);
+    }
+    ctx.restore();
+  }
+}
 
 function cssVar(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -55,34 +115,34 @@ function cssVar(name: string, fallback: string): string {
 
 function labelTexture(text: string, color: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = color;
-  ctx.font = '600 46px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 92px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 32, 34);
+  ctx.fillText(text, 64, 68);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 /**
- * Dev prototype (?board3d=1): the board on a tilted, turnable 3D table.
+ * 3D board (beta, Settings > Display): the board on a tilted, turnable 3D table.
  * The flat Phaser board still draws every square, tile and highlight into
  * a hidden canvas; that picture is the table top. Pieces stand up as
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
-  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap });
-  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap };
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -131,10 +191,65 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     slab.position.y = -0.112;
     scene.add(slab);
 
-    // File and rank labels lie on the table and turn with it, but each stays upright to read.
+    // Arrows lie on the table, under the standing pieces.
+    const arrowCanvas = document.createElement('canvas');
+    arrowCanvas.width = CELL * files;
+    arrowCanvas.height = CELL * ranks;
+    const arrowTex = new THREE.CanvasTexture(arrowCanvas);
+    arrowTex.colorSpace = THREE.SRGBColorSpace;
+    arrowTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const arrowPlane = new THREE.Mesh(new THREE.PlaneGeometry(files, ranks), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false }));
+    arrowPlane.rotation.x = -Math.PI / 2;
+    arrowPlane.position.y = 0.004;
+    arrowPlane.visible = false;
+    scene.add(arrowPlane);
+    let arrowKey = '';
+    /** True when the arrows changed and were drawn again. */
+    const syncArrows = (): boolean => {
+      const list = latest.current.arrows ?? [];
+      const squares = latest.current.views.map(v => v.square);
+      const key = JSON.stringify(list) + squares.join(',');
+      if (key === arrowKey) return false;
+      arrowKey = key;
+      drawArrows(arrowCanvas, list, squares, files);
+      arrowPlane.visible = list.length > 0;
+      arrowTex.needsUpdate = true;
+      return true;
+    };
+
+    // The board's hit squares sit over their squares on screen, so tooltips (and
+    // tutorial spotlights) line up with the tilted board. They take no pointer events.
+    const boardEl = wrap.parentElement;
+    const layoutSquares = () => {
+      if (!boardEl) return;
+      const els = new Map<string, HTMLElement>();
+      for (const el of boardEl.querySelectorAll<HTMLElement>(':scope > [data-square]')) els.set(el.dataset.square ?? '', el);
+      latest.current.views.forEach((v, cell) => {
+        const el = els.get(v.square);
+        if (!el) return;
+        const cx = (cell % files) - files / 2;
+        const cz = Math.floor(cell / files) - ranks / 2;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const [ox, oz] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+          ndc.set(cx + ox, 0, cz + oz).project(camera);
+          const px = ((ndc.x + 1) / 2) * size.w;
+          const py = ((1 - ndc.y) / 2) * size.h;
+          minX = Math.min(minX, px);
+          maxX = Math.max(maxX, px);
+          minY = Math.min(minY, py);
+          maxY = Math.max(maxY, py);
+        }
+        el.style.setProperty('--sq-x', `${minX.toFixed(1)}px`);
+        el.style.setProperty('--sq-y', `${minY.toFixed(1)}px`);
+        el.style.setProperty('--sq-w', `${(maxX - minX).toFixed(1)}px`);
+        el.style.setProperty('--sq-h', `${(maxY - minY).toFixed(1)}px`);
+      });
+    };
+
+    // File and rank labels sit beside the board and turn with it. Each faces the
+    // camera, so a tilt never squashes it (flat labels washed out at 55°).
     const labelColor = getComputedStyle(wrap).color || '#1b2a41';
-    const labelGeo = new THREE.PlaneGeometry(0.56, 0.56);
-    const labelMeshes: THREE.Mesh[] = [];
+    const labelMeshes: THREE.Sprite[] = [];
     let labelKey = '';
     const syncLabels = () => {
       const squares = latest.current.views.map(v => v.square);
@@ -143,18 +258,17 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       labelKey = key;
       for (const m of labelMeshes) {
         scene.remove(m);
-        const mat = m.material as THREE.MeshBasicMaterial;
-        mat.map?.dispose();
-        mat.dispose();
+        m.material.map?.dispose();
+        m.material.dispose();
       }
       labelMeshes.length = 0;
       for (const l of edgeLabels(squares, files, ranks)) {
-        const mesh = new THREE.Mesh(labelGeo, new THREE.MeshBasicMaterial({ map: labelTexture(l.text, labelColor), transparent: true, depthWrite: false }));
-        mesh.position.set(l.x, 0.002, l.z);
-        mesh.rotation.order = 'YXZ';
-        mesh.rotation.x = -Math.PI / 2;
-        scene.add(mesh);
-        labelMeshes.push(mesh);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(l.text, labelColor), transparent: true, depthWrite: false, depthTest: false }));
+        sprite.position.set(l.x, 0, l.z);
+        sprite.scale.set(LABEL, LABEL, 1);
+        sprite.renderOrder = 2;
+        scene.add(sprite);
+        labelMeshes.push(sprite);
       }
     };
 
@@ -210,12 +324,15 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         map.offset.set(frame.cutX / w + (img.flipX ? frame.cutWidth / w : 0), 1 - (frame.cutY + frame.cutHeight) / h);
         const at = sceneToGround(img.x, img.y, files, ranks, CELL);
         const held = img.depth >= HELD_DEPTH;
-        sprite.position.set(at.x, held ? HELD_Y : 0, at.z);
+        // Motion hook for the animator: a flat-board tween on the sprite's 'lift3d'
+        // data (in squares) raises the piece off the table, e.g. a hop's arc.
+        const lift = Number(img.getData(LIFT_KEY) ?? 0) || 0;
+        sprite.position.set(at.x, (held ? HELD_Y : 0) + lift, at.z);
         sprite.scale.set(img.displayWidth / CELL, img.displayHeight / CELL, 1);
         sprite.material.rotation = -img.rotation;
         sprite.material.opacity = img.alpha;
         sprite.visible = img.visible && img.alpha > 0.01;
-        print += `${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
+        print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
         shadow.position.set(at.x, 0.003, at.z);
         shadow.visible = sprite.visible;
@@ -279,10 +396,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
       camera.lookAt(target);
       camera.updateMatrixWorld();
-      // Labels stay upright to the reader. On a tilted board the far side's labels
-      // would sit among the back rank's pieces, so only the near and side labels show.
+      // On a tilted board the far side's labels would sit among the back rank's
+      // pieces, so only the near and side labels show.
       for (const m of labelMeshes) {
-        m.rotation.y = (v.azimuth * Math.PI) / 180;
         m.visible = v.tilt < 5 || m.position.x * up.x + m.position.z * up.z < Math.max(files, ranks) / 2;
       }
     };
@@ -301,12 +417,14 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let renders = 0;
     let lastPrint = '';
     let lastView = '';
+    let lastLayout = '';
     const frame = () => {
       const now = performance.now();
       const dt = now - last;
       last = now;
       syncLabels();
       const print = syncStands();
+      const arrowsChanged = syncArrows();
       if (dragView) {
         cur.azimuth = dragView.azimuth;
         cur.tilt = dragView.tilt;
@@ -327,10 +445,16 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       const viewKey = `${cur.azimuth},${cur.tilt}`;
       const busy = flatScene.isAnimating() || now < dirtyUntil.current;
       const flatChanged = busy || print !== lastPrint;
-      if (!flatChanged && viewKey === lastView) return;
+      if (!flatChanged && !arrowsChanged && viewKey === lastView) return;
       lastPrint = print;
       lastView = viewKey;
       place(cur);
+      // Hit squares follow the camera (and a new board order, when it flips).
+      const layoutKey = `${viewKey},${size.w}x${size.h},${latest.current.views[0]?.square}`;
+      if (layoutKey !== lastLayout) {
+        lastLayout = layoutKey;
+        layoutSquares();
+      }
       // Turning the camera alone needs no new table top picture.
       if (flatChanged) top.needsUpdate = true;
       renderer.render(scene, camera);
@@ -387,11 +511,28 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       const cell = onCanvas ? cellAt(e.clientX, e.clientY, true) : null;
       const offBoard = cell === null;
       let turning = false;
+      // Touch: hold to read the square. A hold never counts as a tap.
+      let held = false;
+      const holdTimer = cell !== null && e.pointerType !== 'mouse'
+        ? window.setTimeout(() => {
+            held = true;
+            latest.current.onHold?.(cell);
+          }, HOLD_MS)
+        : null;
+      const letGo = () => {
+        if (holdTimer !== null) window.clearTimeout(holdTimer);
+        if (held) latest.current.onHold?.(null);
+      };
       const from = { ...cur };
       const move = (ev: PointerEvent) => {
         if (ev.pointerId !== start.id) return;
         const dx = ev.clientX - start.x;
         const dy = ev.clientY - start.y;
+        // A finger that slides is dragging, not holding to read.
+        if (passedThreshold(dx, dy, start.type) && holdTimer !== null) {
+          letGo();
+          held = false;
+        }
         if (!turning) {
           if (!offBoard || !passedThreshold(dx, dy, start.type)) return;
           turning = true;
@@ -409,6 +550,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', cancel);
+        letGo();
+        if (held) return;
         if (turning && dragView) {
           const settled = { azimuth: snapAzimuth(dragView.azimuth), tilt: snapTilt(dragView.tilt) };
           cur.azimuth = dragView.azimuth;
@@ -425,6 +568,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', cancel);
+        letGo();
         if (dragView) {
           cur.azimuth = dragView.azimuth;
           cur.tilt = dragView.tilt;
@@ -436,9 +580,23 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       window.addEventListener('pointercancel', cancel);
     };
     frameEl.addEventListener('pointerdown', onDown);
+    // Mouse: hovering a square reads it, as on the flat board.
+    let hovered: number | null = null;
+    const hover = (cell: number | null) => {
+      if (cell === hovered) return;
+      hovered = cell;
+      latest.current.onHold?.(cell);
+    };
+    const onHover = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      hover(e.buttons === 0 ? cellAt(e.clientX, e.clientY, true) : null);
+    };
+    const onLeave = () => hover(null);
+    renderer.domElement.addEventListener('pointermove', onHover);
+    renderer.domElement.addEventListener('pointerleave', onLeave);
 
-    // Dev hooks for the prototype's checks (frame time, tap accuracy).
-    (window as unknown as { __board3d?: unknown }).__board3d = {
+    // Dev builds: hooks for the checks (frame time, tap accuracy, contrast, screenshots).
+    if (import.meta.env.DEV) (window as unknown as { __board3d?: unknown }).__board3d = {
       project: (cell: number) => {
         const c = { x: (cell % files) + 0.5 - files / 2, z: Math.floor(cell / files) + 0.5 - ranks / 2 };
         const r = renderer.domElement.getBoundingClientRect();
@@ -452,27 +610,47 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       view: () => ({ ...cur }),
       renders: () => renders,
       animating: () => flatScene.isAnimating(),
+      /** Each visible label's box on screen, for the contrast check. */
+      labels: () => {
+        const r = renderer.domElement.getBoundingClientRect();
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        const camUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+        // The glyph's box: a bit inside the label's square picture.
+        const half = LABEL * 0.36;
+        return labelMeshes.filter(m => m.visible).map(m => {
+          const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+            const q = m.position.clone().addScaledVector(right, sx * half).addScaledVector(camUp, sy * half).project(camera);
+            return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
+          });
+          const xs = pts.map(p => p.x);
+          const ys = pts.map(p => p.y);
+          return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+        });
+      },
     };
 
     return () => {
       game.events.off(Phaser.Core.Events.POST_RENDER, frame);
       frameEl.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointermove', onHover);
+      renderer.domElement.removeEventListener('pointerleave', onLeave);
+      if (boardEl) for (const el of boardEl.querySelectorAll<HTMLElement>(':scope > [data-square]')) for (const k of ['--sq-x', '--sq-y', '--sq-w', '--sq-h']) el.style.removeProperty(k);
       frameEl.style.touchAction = oldTouchAction;
       ro.disconnect();
       picker.current = null;
       sceneRef.current = null;
       latest.current.onScene?.(null);
-      delete (window as unknown as { __board3d?: unknown }).__board3d;
+      if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
       for (const stand of stands.values()) {
         stand.sprite.material.map?.dispose();
         stand.sprite.material.dispose();
       }
       for (const m of labelMeshes) {
-        const mat = m.material as THREE.MeshBasicMaterial;
-        mat.map?.dispose();
-        mat.dispose();
+        m.material.map?.dispose();
+        m.material.dispose();
       }
       top.dispose();
+      arrowTex.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       game.canvas?.remove();

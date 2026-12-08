@@ -67,6 +67,8 @@ export default defineConfig({
           // The server renderer is only for the online pigeon portrait: it rides in that lazy chunk.
           if (/node_modules\/react-dom\/(cjs\/react-dom-server|server)/.test(id)) return undefined;
           if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          // three.js: only the 3D board (beta) loads it.
+          if (/node_modules\/three\//.test(id)) return 'three';
           if (/node_modules\/(socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser|@socket\.io)\//.test(id)) return 'socket';
           return undefined;
         },

@@ -35,10 +35,11 @@ const SCENE_CELL = 80;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
-// Dev prototype (?board3d=1): a tilted, turnable 3D board. Dev builds only,
-// so a player build never contains it or three.js.
-const Board3D = import.meta.env.DEV ? lazy(() => import('../Board3D/Board3D')) : null;
-const BOARD3D = import.meta.env.DEV && typeof window !== 'undefined' && board3dRequested(window.location.search, storedBoard3d());
+// 3D board (beta, Settings > Display): a tilted, turnable board. It and three.js
+// load in their own chunk, only when the 3D board is on.
+const Board3D = lazy(() => import('../Board3D/Board3D'));
+// Dev builds: ?board3d=1 turns it on for the tab without the setting.
+const BOARD3D_DEV = import.meta.env.DEV && typeof window !== 'undefined' && board3dRequested(window.location.search, storedBoard3d());
 import PromotionModal from '../PromotionModal/PromotionModal';
 import BoardDecor from '../BoardDecor/BoardDecor';
 import ClockFrame from '../ClockFrame/ClockFrame';
@@ -105,6 +106,8 @@ interface BoardProps {
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
+  /** 3D board (beta): draw this board tilted and turnable. Ignored on read-only boards for now. */
+  board3d?: boolean;
   /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
   arrows?: readonly BoardArrow[];
   /** Told which square's piece is picked up (or null), with its legal moves. Story's Stage Whisper reads it. */
@@ -235,6 +238,7 @@ export default function Board({
   showLegalMoves = true,
   autoQueen = false,
   showCoordinates = true,
+  board3d = false,
   arrows,
   onPopupChange,
   readOnly = false,
@@ -821,7 +825,9 @@ export default function Board({
   const boardRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   // 3D prototype: the 3D view turns screen points into cells; the flat board uses the rect.
-  const use3d = BOARD3D && !readOnly && Board3D !== null;
+  const use3d = (board3d || BOARD3D_DEV) && !readOnly;
+  /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
+  const [held3d, setHeld3d] = useState<number | null>(null);
   const [view3d, setView3d] = useState<View3D>(START_VIEW);
   const picker3d = useRef<Picker3D | null>(null);
   const pickCell = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
@@ -1035,7 +1041,7 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              {use3d && Board3D ? (
+              {use3d ? (
                 <Board3D
                   key={`3d-${columns}x${rows}`}
                   views={squareViews}
@@ -1047,6 +1053,8 @@ export default function Board({
                   view={view3d}
                   onViewChange={setView3d}
                   picker={picker3d}
+                  arrows={arrows}
+                  onHold={setHeld3d}
                   onTap={cell => {
                     const sq = dragCtx.current.squareViews[cell]?.square;
                     if (sq) dragCtx.current.handleSquareClick(sq);
@@ -1057,10 +1065,11 @@ export default function Board({
               )}
             </Suspense>
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
-            {squareViews.map(view => (
+            {squareViews.map((view, index) => (
               <SquareComponent
                 key={view.square}
                 {...view}
+                tooltipOpen={use3d ? held3d === index : undefined}
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
                 readOnly={readOnly}
                 grab={canDragFrom(view.square)}
@@ -1092,7 +1101,7 @@ export default function Board({
         )}
 
         {use3d && (
-          <div className={styles.view3dBar} role="group" aria-label="3D board view (dev prototype)">
+          <div className={styles.view3dBar} role="group" aria-label="3D board view">
             {TILTS.map(t => (
               <button key={t} type="button" aria-pressed={view3d.tilt === t} onClick={() => setView3d(v => ({ ...v, tilt: t }))}>
                 {t === 0 ? 'Flat' : `${t}°`}
