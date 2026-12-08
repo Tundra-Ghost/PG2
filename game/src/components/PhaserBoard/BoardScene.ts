@@ -58,6 +58,8 @@ const PROMOTE_MS = 300;
  * board adds this back to find the square and stands the piece this high.
  */
 export const LIFT_KEY = 'lift3d';
+/** 3D board: true while a piece is thrown (YEET), so the 3D view can leave a trail along its arc. */
+export const TRAIL_KEY = 'trail3d';
 /** 3D board: a Knight jumps in a low arc (the flat board just slides it), as high as this share of a square. */
 const KNIGHT_ARC = 0.3;
 /** 3D board: a YEETed piece flies in a high arc for this long (the flat board slides it in MOVE_MS). */
@@ -1431,9 +1433,9 @@ export class BoardScene extends Phaser.Scene {
       y,
       duration: throwing ? THROW_MS : MOVE_MS,
       ease: throwing ? 'Sine.easeInOut' : 'Quad.easeOut',
-      onUpdate: arcHeight ? tween => sprite.setData(LIFT_KEY, Math.sin(Math.PI * tween.progress) * arcHeight) : undefined,
+      onUpdate: arcHeight ? tween => sprite.setData(LIFT_KEY, Math.sin(Math.PI * tween.progress) * arcHeight).setData(TRAIL_KEY, throwing) : undefined,
       onComplete: () => {
-        sprite.setData(LIFT_KEY, 0);
+        sprite.setData(LIFT_KEY, 0).setData(TRAIL_KEY, false);
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
@@ -1527,7 +1529,7 @@ export class BoardScene extends Phaser.Scene {
   /** Stops a sprite's tweens, its hop included (a hop tweens a counter, not the sprite). */
   private stopTweens(sprite: Phaser.GameObjects.Image) {
     this.tweens.killTweensOf(sprite);
-    sprite.setData(LIFT_KEY, 0);
+    sprite.setData(LIFT_KEY, 0).setData(TRAIL_KEY, false);
     const hop = this.hops.get(sprite);
     if (hop) {
       hop.tween.remove();

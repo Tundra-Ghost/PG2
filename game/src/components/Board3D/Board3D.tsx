@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Color } from '@pigeon-chess/game-core';
 import type { SquareView } from '../Board/boardView';
 import { passedThreshold } from '../Board/drag';
-import { BoardScene, CELL, LIFT_KEY, type Fx3D } from '../PhaserBoard/BoardScene';
+import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
@@ -231,6 +231,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         // The shadow stays on the table and shrinks as the piece rises.
         const shrink = 1 / (1 + lift * 1.6);
         shadow.scale.set(shrink, shrink, 1);
+        // A thrown piece leaves a short gold trail along its arc, so the throw reads even on a still.
+        if (img.getData(TRAIL_KEY) && lift > 0.05) trailAt(at.x, lift + sprite.scale.y * 0.35, at.z);
         shadow.visible = sprite.visible;
       }
       for (const [img, stand] of stands) {
@@ -301,8 +303,18 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         b.sprite.position.z += b.vz * s;
         b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * s);
         mat.rotation += b.spin * s;
-        mat.opacity = 1 - t * t;
+        mat.opacity = (b.vy === 0 && b.vx === 0 ? 0.55 : 1) * (1 - t * t);
       }
+    };
+
+    /** One puff of a thrown piece's trail: it stays where the piece passed and fades. */
+    const TRAIL_GOLD = 0xc8973a;
+    const trailAt = (x: number, y: number, z: number) => {
+      const sprite = new THREE.Sprite(bitMat(TRAIL_GOLD).clone());
+      sprite.scale.set(0.1, 0.1, 1);
+      sprite.position.set(x, y, z);
+      scene.add(sprite);
+      bits.push({ sprite, vx: 0, vy: 0, vz: 0, spin: 0, born: performance.now(), life: 240, falls: false });
     };
 
     // Camera: glides to the resting view, or follows a drag.
