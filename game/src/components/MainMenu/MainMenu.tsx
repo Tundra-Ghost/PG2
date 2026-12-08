@@ -46,6 +46,17 @@ interface MainMenuProps {
   pigeon: Partial<Record<string, string>>;
   /** Switches back to the Park menu (the default) and saves that choice. */
   onPark: () => void;
+  /** Places with a new unlock not looked at yet (unlocks.ts), plus the Coach's own new-lesson dot: a dot on each. */
+  newDots?: ReadonlySet<'skins' | 'scrapbook' | 'story' | 'profile' | 'coach'>;
+}
+
+/** The "something new" dot, with words for screen readers. */
+function NewDot({ className }: { className?: string }) {
+  return (
+    <span className={`${styles.newDot} ${className ?? ''}`}>
+      <span className={styles.srOnly}> new</span>
+    </span>
+  );
 }
 
 type CardTone = 'olive' | 'blue' | 'sand' | 'plum' | 'slate' | 'steel';
@@ -60,6 +71,8 @@ interface MenuCard {
   size: CardSize;
   artClass: string;
   action?: () => void;
+  /** Something new inside: a dot by the name. */
+  isNew?: boolean;
 }
 
 function getModifierName(id: string): string {
@@ -95,7 +108,7 @@ function ModeCard({ card }: { card: MenuCard }) {
       }}
     >
       <span className={styles.cardCopy}>
-        <span className={styles.cardLabel}>{card.label}</span>
+        <span className={styles.cardLabel}>{card.label}{card.isNew && <NewDot />}</span>
         <span className={styles.cardDetail}>{card.detail}</span>
         {!isDisabled && (
           <span className={styles.cardArrow} aria-hidden="true">
@@ -142,6 +155,7 @@ export default function MainMenu({
   profile,
   pigeon,
   onPark,
+  newDots,
 }: MainMenuProps) {
   const profileLevel = getProfileLevel(profile);
   const selectedTitle = getSelectedTitle(profile).name;
@@ -169,6 +183,7 @@ export default function MainMenu({
       size: 'standard',
       artClass: 'artStory',
       action: onStory,
+      isNew: newDots?.has('story'),
     },
     {
       id: 'puzzles',
@@ -211,6 +226,7 @@ export default function MainMenu({
             size: 'standard' as const,
             artClass: 'artSkins',
             action: onSkins,
+            isNew: newDots?.has('skins'),
           },
         ]
       : []),
@@ -225,6 +241,7 @@ export default function MainMenu({
             size: 'standard' as const,
             artClass: 'artScrapbook',
             action: onScrapbook,
+            isNew: newDots?.has('scrapbook'),
           },
         ]
       : []),
@@ -272,20 +289,24 @@ export default function MainMenu({
               </svg>
             </button>
           )}
-          <button
-            type="button"
-            className={styles.quickButton}
-            aria-label={`Profile: ${profileName}`}
-            title="Profile"
-            onClick={() => {
-              playClick();
-              onProfile();
-            }}
-          >
-            <span className={styles.quickInitial} aria-hidden="true">
-              <PigeonAvatar parts={pigeon} size={40} className={styles.quickAvatar} />
-            </span>
-          </button>
+          <span className={styles.quickWrap}>
+            <button
+              type="button"
+              className={styles.quickButton}
+              aria-label={`Profile: ${profileName}${newDots?.has('profile') ? ', something new' : ''}`}
+              title="Profile"
+              onClick={() => {
+                playClick();
+                onProfile();
+              }}
+            >
+              <span className={styles.quickInitial} aria-hidden="true">
+                <PigeonAvatar parts={pigeon} size={40} className={styles.quickAvatar} />
+              </span>
+            </button>
+            {/* Outside the round button, which clips what is inside it. */}
+            {newDots?.has('profile') && <span className={`${styles.newDot} ${styles.quickDot}`} aria-hidden="true" />}
+          </span>
           {onAchievements && (
             <button
               type="button"
@@ -418,7 +439,7 @@ export default function MainMenu({
                 onTutorial();
               }}
             >
-              <span>How to play</span>
+              <span>How to play{newDots?.has('coach') && <NewDot />}</span>
               <span className={styles.linkHint}>Guided match vs Chick</span>
             </button>
 
