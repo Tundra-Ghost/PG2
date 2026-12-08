@@ -21,6 +21,13 @@
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
 
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .back {
   align-self: flex-start;
 }
