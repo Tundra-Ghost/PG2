@@ -99,7 +99,8 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     onWin: [coo('doug.win', 'Doug', '(all three, in harmony) Coo.', 'Doug.')],
   },
   {
-    id: 'npc:ruy-lopeck', name: 'Ruy Lopeck', who: 'Coos only in chess notation. All of it: greetings, feelings, the weather.', bot: 'pigeon', depth: 2, slip: 0.05,
+    id: 'npc:ruy-lopeck', name: 'Ruy Lopeck', who: 'Coos only in chess notation. All of it: greetings, feelings, the weather.', bot: 'pigeon', depth: 2, slip: 0.14,
+    // 8 Dec 2026: 14% slips (was 5%). Hopscotch keeping the rook made him about 18 points harder (balance-report.md).
     cards: [MODIFIER_IDS.hopscotch, MODIFIER_IDS.bankedEnPassant, MODIFIER_IDS.pokerFace], gimmick: 'His pawns hop. He loves en passant. Your log does not say which of his pieces moved.',
     intro: [
       coo('ruy.1', 'Ruy Lopeck', 'Coo. Coo.', '1. e4.'),
