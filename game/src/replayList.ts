@@ -41,6 +41,8 @@ export function replayRow(record: MatchRecord, now: number = Date.now()): Replay
     result = `${record.players[winner]} won`;
     tone = 'draw';
   }
+  // A game left until it expired: marked, so it never reads as a normal finish.
+  if (record.status === 'abandoned') result = `${result} · Abandoned`;
   const title = seat ? `vs ${record.players[other(seat)]}` : `${record.players.white} vs ${record.players.black}`;
   const plies = record.actions.filter(action => action.t === 'move').length;
   const when = lastPlayedText(record.finishedAt, now);

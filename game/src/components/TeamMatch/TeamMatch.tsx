@@ -66,8 +66,13 @@ const PHONE_QUERY = '(max-width: 600px)';
 
 export type TeamView = 'left' | 'whole' | 'right';
 
-/** Friend A starts on files a to f, Friend B on g to l: each opens on their own half. */
-export function homeView(seat: TeamSeat | null): TeamView {
+/**
+ * Friend A starts on files a to f, Friend B on g to l: each opens on their own half.
+ * A short landscape phone (#837) opens on the whole board: a half view is sized to the
+ * screen width, so it would be taller than the screen and hide your own pieces.
+ */
+export function homeView(seat: TeamSeat | null, shortLandscape = false): TeamView {
+  if (shortLandscape) return 'whole';
   return seat === 'B' ? 'right' : 'left';
 }
 
@@ -164,17 +169,20 @@ function useLegendHeight(wrapRef: React.RefObject<HTMLDivElement | null>, active
   }, [wrapRef, active]);
 }
 
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches === true);
+/** Short landscape phones (#837): the same query the board's landscape rules use. */
+const SHORT_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 520px)';
+
+function useMedia(media: string): boolean {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(media).matches === true);
   useEffect(() => {
-    const query = window.matchMedia?.(PHONE_QUERY);
+    const query = window.matchMedia?.(media);
     if (!query) return;
-    const update = () => setPhone(query.matches);
+    const update = () => setMatches(query.matches);
     update();
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
-  }, []);
-  return phone;
+  }, [media]);
+  return matches;
 }
 
 const cardNames = (ids: readonly string[]) => ids.map(id => ALL_MODIFIERS.find(card => card.id === id)?.name ?? id).join('; ');
@@ -277,13 +285,48 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
     wasFinished.current = finished;
   }, [finished]);
   const [withDraft, setWithDraft] = useState(true);
-  const phone = usePhone();
+  const phone = useMedia(PHONE_QUERY);
+  const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
   const [view, setView] = useState<TeamView | null>(null);
-  const shownView: TeamView = view ?? homeView(room.seat);
+  const shownView: TeamView = view ?? homeView(room.seat, shortLandscape);
   const zoomed = phone && shownView !== 'whole';
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
   useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
+  // Short landscape phones (#837): the turn line, board and legend must fit one screen.
+  // The view buttons move under the board (CSS), the board's height budget is the screen
+  // less everything from the turn line down to the board, and the game opens scrolled to
+  // the turn line, once. Later scrolling is the player's.
+  const turnRef = useRef<HTMLParagraphElement>(null);
+  const hasState = room.state !== null && room.state !== undefined;
+  useLayoutEffect(() => {
+    const wrap = half.wrapRef.current;
+    const turn = turnRef.current;
+    if (!shortLandscape || !hasState || !wrap || !turn) {
+      wrap?.style.removeProperty('--land-board');
+      return;
+    }
+    const measure = () => {
+      const above = wrap.getBoundingClientRect().top - turn.getBoundingClientRect().top;
+      const next = `${Math.max(160, Math.floor(window.innerHeight - above - 8))}px`;
+      if (wrap.style.getPropertyValue('--land-board') !== next) wrap.style.setProperty('--land-board', next);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // New chips or a wrapped line above the board move it down.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (turn.parentElement) observer?.observe(turn.parentElement);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [shortLandscape, hasState, half.wrapRef]);
+  const scrolledToTurn = useRef(false);
+  useEffect(() => {
+    if (!shortLandscape || !hasState || scrolledToTurn.current) return;
+    scrolledToTurn.current = true;
+    turnRef.current?.scrollIntoView({ block: 'start' });
+  }, [shortLandscape, hasState]);
 
   // The first pan (opening on your half, or coming back from the whole board) jumps;
   // later taps glide unless motion is reduced.
@@ -504,7 +547,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             </div>
           ))}
         </div>
-        <p className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
+        <p ref={turnRef} className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
           {turnLine(state, room.seat, names)}
         </p>
         {/* 2v1: the bot plays Black. Its cards, as the Modifiers drawer lists them. */}

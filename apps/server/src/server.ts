@@ -437,7 +437,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       countedStart.add(roomId);
       usage.count('online_start');
     }
-    if (snapshot.state.status !== 'active' && !countedEnd.has(roomId)) {
+    // An abandoned game is kept only so its players can get the replay; it never counts as played to the end.
+    if (snapshot.state.status !== 'active' && snapshot.state.status !== 'abandoned' && !countedEnd.has(roomId)) {
       countedEnd.add(roomId);
       usage.count('online_end');
     }
