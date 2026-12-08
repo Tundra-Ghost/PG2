@@ -69,7 +69,8 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      // An Escape something else used (the board putting a piece down) is theirs.
+      if (event.key === 'Escape' && !event.defaultPrevented) setOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
