@@ -303,7 +303,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         b.sprite.position.z += b.vz * s;
         b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * s);
         mat.rotation += b.spin * s;
-        mat.opacity = (b.vy === 0 && b.vx === 0 ? 0.55 : 1) * (1 - t * t);
+        mat.opacity = (b.vy === 0 && b.vx === 0 ? 0.75 : 1) * (1 - t * t);
       }
     };
 
