@@ -3202,7 +3202,8 @@ export default function App() {
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
-              closing={storyClosing}
+              closing={storyRematch && storyMatch ? [{ id: 'story.rematch', speaker: storyMatch.npcName, text: 'Again. From the top.' }] : storyClosing}
+              hideReview={storyRematch !== null}
               onClosingRead={onClosingRead}
               levelUps={levelUps && levelUps.gameId === gameState.id
                 ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />
