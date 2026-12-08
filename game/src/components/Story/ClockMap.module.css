@@ -145,6 +145,21 @@
   text-align: center;
 }
 
+/* A quarter-hour floor (#848): the minutes on a second line, at the 9.6px floor. */
+.hourQuarter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.minutes {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+
 .greatClock {
   position: absolute;
   z-index: -1;

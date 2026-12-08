@@ -39,7 +39,7 @@ const SEED_KEY = 'pg2-profile-reset';
 registerLocalResetKeys('achievements', ['pg2-achievements', 'pg2-achievement-pins']);
 registerLocalResetKeys('favorites', ['pg2-favorite-modifiers']);
 registerLocalResetKeys('skins', ['pg2-skins']);
-registerLocalResetKeys('match history', ['pigeon-chess-replays', 'pigeon-chess-replays-fetched', 'pigeon-chess-bot-games']);
+registerLocalResetKeys('match history', ['pigeon-chess-replays', 'pigeon-chess-replays-fetched', 'pigeon-chess-replays-pinned', 'pigeon-chess-bot-games']);
 registerLocalResetKeys('story runs', ['pigeon-chess:story:v1']);
 registerLocalResetKeys('collection', ['pg2-progression']);
 // The once-per-player lists of puzzles solved and replays watched (achievements.ts), so they count again for Stats.

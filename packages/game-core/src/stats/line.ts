@@ -1,9 +1,9 @@
 import type { TimeControlId } from '../clock/clock';
-import type { Color, DrawReason, GameState, MoveRecord, PieceType } from '../engine/types';
+import type { Color, DrawReason, GameState, MoveRecord, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { cardCost } from '../story/costs';
 import type { GameFacts } from '../achievements/facts';
-import { gameResultFor } from '../achievements/facts';
+import { eventIsSeats, gameResultFor } from '../achievements/facts';
 
 /**
  * Player statistics (docs/stats/catalog.md). One finished game, from one
@@ -159,6 +159,8 @@ export interface StatLineContext {
   friendChallenge?: boolean;
   story?: { tower: number; kind: 'match' | 'tough' | 'boss'; cleared: boolean } | null;
   coachTrack?: string | null;
+  /** 2v1: the friend this line is for. Card events count for that friend's seat only (as Mastery does). */
+  seat?: Seat;
 }
 
 /** Game time from both sides' move times, or null when none were kept. */
@@ -278,6 +280,8 @@ export function statLineFromState(state: GameState, color: Color, ctx: StatLineC
   for (const event of state.eventHistory) {
     if (!drafted.includes(event.modifierId)) continue;
     if (event.color && event.color !== color) continue;
+    // 2v1: a teammate who drafted the same card keeps their own events.
+    if (!eventIsSeats(state, event, ctx.seat)) continue;
     events[event.modifierId] = (events[event.modifierId] ?? 0) + 1;
   }
   const cards = state.activeModifiers.map(mod => CARD_BY_ID.get(mod.id));
