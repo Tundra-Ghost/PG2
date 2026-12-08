@@ -41,6 +41,8 @@ import { parseTimeControl, statLineFromFacts } from '@pigeon-chess/game-core';
 import { RoomManager, onlineStatKey, type Player, type ReplayBook } from './rooms';
 import { sharedBotThread } from './botThread';
 import { TeamRoomManager } from './teamRooms';
+import { createFarmGuard, ipHash } from './farmGuard';
+import { socketIp } from './clientIp';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
 import { readBuildInfo, versionInfo, type BuildInfo } from './version';
 
@@ -130,6 +132,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     const db = options.accounts.db;
     rooms.isBlocked = playerId => isBanned(db, playerId);
     rooms.ratings = options.accounts.ratings;
+    // Unstoppable and Tag Team skip wins a second account could farm (farmGuard.ts).
+    const ratings = options.accounts.ratings;
+    const farmGuard = createFarmGuard(db, userId => ratings.games(userId));
+    rooms.farmGuard = farmGuard;
+    teamRooms.farmGuard = farmGuard;
   }
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
@@ -469,6 +476,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const SQUARE = /^[a-l][1-8]$/;
 
   io.on('connection', socket => {
+    /** A one-way hash of this connection's address, for the anti-farming checks. The address itself is never kept. */
+    const connHash = ipHash(socketIp(socket.handshake, Boolean(options.trustProxy)));
     let seat: SocketSeat | null = null;
     /** This socket's 2v1 seat, if it sits in a 2v1 room. */
     let teamSeat: { roomId: string; seat: 'A' | 'B' } | null = null;
@@ -487,6 +496,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       leaveTeamSeat();
       lastMode = 'team';
       teamSeat = { roomId, seat: seatName };
+      teamRooms.setSeatConnection(roomId, seatName, connHash);
       teamRooms.setConnected(roomId, seatName, true);
       void socket.join(teamChannel(roomId));
       socket.emit('chat:history', teamRooms.chatHistory(roomId));
@@ -559,6 +569,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     const takeSeat = (roomId: string, color: Color, fromQueue = false) => {
       lastMode = 'room';
       seat = { roomId, color };
+      rooms.setSeatConnection(roomId, color, connHash);
       queuedAt = fromQueue ? Date.now() : null;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, 1);
       void socket.join([roomId, seatRoom(roomId, color)]);

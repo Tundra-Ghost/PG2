@@ -22,6 +22,14 @@ export function authIpHeadersFor(env: NodeJS.ProcessEnv): string[] | undefined {
   return env.FLY_APP_NAME ? ['fly-client-ip'] : undefined;
 }
 
+/** A socket's address: Fly-Client-IP behind Fly's proxy (trustProxy on), else the peer. */
+export function socketIp(handshake: { address: string; headers: Record<string, string | string[] | undefined> }, trustProxy: boolean): string {
+  // Behind Fly's proxy the socket peer is the proxy; Fly-Client-IP is set by Fly itself.
+  const flyIp = handshake.headers['fly-client-ip'];
+  if (trustProxy && typeof flyIp === 'string' && flyIp) return flyIp;
+  return handshake.address;
+}
+
 /**
  * The visitor's address, for rate limits and visit counts.
  * Behind a trusted proxy, prefer Fly-Client-IP: Fly sets it itself and overwrites any value

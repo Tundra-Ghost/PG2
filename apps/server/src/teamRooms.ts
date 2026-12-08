@@ -39,6 +39,7 @@ import {
 import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
 import { GUEST_OWNED } from './guestOwned';
+import type { FarmGuard } from './farmGuard';
 import { MemoryTeamStore, type QuarantinedRoom, type TeamRoomStore } from './store';
 
 /**
@@ -62,6 +63,8 @@ interface TeamSeatHolder {
   player?: Player;
   /** The skin packs this friend sent (#245). Looks only, never rules. */
   skins?: SkinChoice;
+  /** A one-way hash of the connection that last took this seat (farmGuard.ts ipHash). Memory only, never saved. */
+  connHash?: string;
 }
 
 export interface TeamRoom {
@@ -90,6 +93,15 @@ export class TeamRoomManager {
   private botPending = new Set<string>();
   /** Open sockets per seat, so one closed tab does not show a seat still playing as gone. */
   private sockets = new Map<string, number>();
+
+  /** Anti-farming for Tag Team (farmGuard.ts). Without it, 2v1 wins count as before. */
+  farmGuard: FarmGuard | null = null;
+
+  /** A socket took this seat: remember a hash of its connection (memory only) for farmGuard. */
+  setSeatConnection(roomId: string, seat: TeamSeat, hash: string): void {
+    const holder = this.rooms.get(roomId)?.seats[seat];
+    if (holder) holder.connHash = hash;
+  }
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
@@ -230,6 +242,17 @@ export class TeamRoomManager {
         seat,
       });
       if (!facts) continue;
+      // Tag Team: a win with a possible second account as partner doesn't count (farmGuard.ts).
+      if (this.farmGuard) {
+        const partner: TeamSeat = seat === 'A' ? 'B' : 'A';
+        facts.vetted = this.farmGuard.counts({
+          userId: player.id,
+          otherId: room.seats[partner]?.player?.id ?? null,
+          myHash: room.seats[seat]?.connHash,
+          otherHash: room.seats[partner]?.connHash,
+          win: facts.result === 'win',
+        });
+      }
       try {
         this.achievements?.recordGame(player.id, facts);
       } catch (error) {
