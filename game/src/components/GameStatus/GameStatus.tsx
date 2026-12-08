@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getLights, getMasks, getSky, getWinner, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
+import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
-import { getStatusMessage, turnText, type ResultSides } from './resultText';
+import { getStatusMessage, resultWinner, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import { gameFacts, reginaldReview } from './reginaldReview';
@@ -95,7 +95,7 @@ export default function GameStatus({
     if (!isOver) setSplash(false);
     wasOver.current = isOver;
   }, [isOver, state.id]);
-  const outcome = isOver ? splashOutcome(getWinner(state), sides?.you) : null;
+  const outcome = isOver ? splashOutcome(resultWinner(state), sides?.you) : null;
 
   return (
     <>

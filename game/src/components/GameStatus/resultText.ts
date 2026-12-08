@@ -32,12 +32,21 @@ const DRAW_LABELS: Record<string, string> = {
   'timeout-insufficient': 'time ran out, but no mate was possible',
 };
 
+/**
+ * Who won, as the result card tells it. An online game left until it expired is
+ * abandoned: the side that stopped moving (the side to move) lost it.
+ */
+export function resultWinner(state: GameState): Side | 'draw' | null {
+  if (state.status === 'abandoned') return state.turn === 'white' ? 'black' : 'white';
+  return getWinner(state) as Side | 'draw' | null;
+}
+
 /** The result card's text for a finished game, or null while it is still going. */
 export function getStatusMessage(
   state: GameState,
   sides?: ResultSides,
 ): { emoji: string; headline: string; sub: string } | null {
-  const winner = getWinner(state);
+  const winner = resultWinner(state);
   if (winner && winner !== 'draw') {
     const resigned = state.resignedBy as Side | undefined;
     return {
@@ -48,6 +57,8 @@ export function getStatusMessage(
           ? `by ${PAYOFF_NAME}`
           : state.status === 'timeout'
           ? `${sideName((state.timedOut ?? (winner === 'white' ? 'black' : 'white')) as Side, sides)} ran out of time`
+          : state.status === 'abandoned'
+          ? `${sideName(state.turn as Side, sides)} left the game`
           : state.status === 'resigned'
             ? resigned
               ? `${sideName(resigned, sides)} resigned`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, drawByAgreement, flagOnTime, resign, type GameState } from '@pigeon-chess/game-core';
-import { getStatusMessage, turnText } from './resultText';
+import { getStatusMessage, resultWinner, turnText } from './resultText';
 
 const vsChick = { you: 'white' as const, names: { white: 'Dusty', black: 'Chick' } };
 
@@ -11,6 +11,12 @@ function mated(turn: 'white' | 'black'): GameState {
 describe('getStatusMessage', () => {
   it('is null while the game is still going', () => {
     expect(getStatusMessage(chessEngine.getInitialState(), vsChick)).toBeNull();
+  });
+
+  it('shows an abandoned online game as over: the side that stopped moving left it', () => {
+    const left = { ...chessEngine.getInitialState(), status: 'abandoned' as const, turn: 'black' as const };
+    expect(getStatusMessage(left, vsChick)).toMatchObject({ headline: 'You win', sub: 'Chick left the game' });
+    expect(resultWinner(left)).toBe('white');
   });
 
   it('says You win when the player mates the bot', () => {
