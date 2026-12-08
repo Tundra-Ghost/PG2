@@ -516,10 +516,12 @@
   }
 
   .wide .board {
-    width: min(
+    /* --wide-board-min: a floor only the 2v1 screen sets (it scrolls); the match screen
+       cannot scroll, so its 9 and 10-file boards keep to the height budget. */
+    width: max(var(--wide-board-min, 0px), min(
       calc(100vw - 72px),
       calc((var(--land-board, calc(100dvh - 60px)) - var(--land-extra) - 42px) * var(--board-files) / var(--board-ranks))
-    );
+    ));
   }
 
   /* One row. The 2v1 screen wraps its legend and passes the real height (#828). */
