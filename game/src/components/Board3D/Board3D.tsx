@@ -44,7 +44,7 @@ export interface Board3DProps {
   holdable?: (cell: number) => boolean;
   /** No WebGL here (or it failed): the board shows the flat board instead. */
   onUnavailable?: () => void;
-  /** Fit the camera to these files only, columns from (inclusive) to (exclusive): 2v1's half views on a phone. */
+  /** Fit the camera to these screen columns only, from (inclusive) to (exclusive): 2v1's half views on a phone. Columns as drawn, not files (a flipped board's column 0 is its last file). */
   focus?: { from: number; to: number };
 }
 
@@ -260,6 +260,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           minY = Math.min(minY, py);
           maxY = Math.max(maxY, py);
         }
+        // Kept inside the 3D view: squares outside a focused half (2v1 on a phone) would
+        // otherwise widen the page. One fully outside shrinks to nothing at the edge.
+        minX = Math.min(Math.max(minX, 0), size.w);
+        maxX = Math.min(Math.max(maxX, 0), size.w);
+        minY = Math.min(Math.max(minY, 0), size.h);
+        maxY = Math.min(Math.max(maxY, 0), size.h);
         el.style.setProperty('--sq-x', `${minX.toFixed(1)}px`);
         el.style.setProperty('--sq-y', `${minY.toFixed(1)}px`);
         el.style.setProperty('--sq-w', `${(maxX - minX).toFixed(1)}px`);
