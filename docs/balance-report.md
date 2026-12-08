@@ -901,6 +901,73 @@ The Tough and Flock bots did not change, and their rows match the earlier runs g
 - When Viktor's own search cannot see the Umbrella, the Napkin is neutral (+1). So the harm comes from the proxy's 2-move search trusting the Umbrella: it leaves the covered piece where it is, or uses it to grab material, and finds the trouble one move later, when the cover is gone. A person reads "cannot be captured on the next move" and knows it ends.
 - No rules change. For later balance runs, the proxy should play the Umbrella and then search as if it were not there. The other bosses' shop rows (-5 to +4) may carry the same small error.
 
+## Curses that spend their points, and Quirk choices (2026-12-08)
+
+Two harness changes, then rechecks. Raw rows: [balance/curse-spend-and-quirk-bot-2026-12-08.json](balance/curse-spend-and-quirk-bot-2026-12-08.json).
+
+**Curses spend their points.** A curse grants draft points. Before, the 1v1 harness turned them into extra pawns, and the 2v1 single-card rows dropped them. Now the side buys random legal cards with them, like a player would (`spendGrantedPoints` in `balance/harness.ts`, `spendTwoVsOneGrants` in `balance/twoVsOne.ts`; `LAUNCH_SPEND=1` and `BALANCE_SPEND=1`). It buys cards with a cost above 0 that fit what is left, under the normal draft rules. 1v1 skips Shared cards (their cost is no edge for the drafter). The 2v1 bot picks with its live weights. Points left unspent still become pawns.
+
+**A bot that uses Quirk choices.** Live bots play base cards, so Flag It, Carrier Pigeon and Tailor's Choice were never measured with a real choice. `balance/quirkBot.ts` (harness only, `LAUNCH_QUIRK_BOT=1`) gives the card side a simple use of each, reading only what that side may see:
+- *Flag It:* flag the square a clue points at, when the chance is 1 in 2 or better. Never in check, never instead of a capture. Used 0.99 times a game.
+- *Carrier Pigeon:* when a hop is announced, move it to a square no enemy attacks, nearest the centre, if that beats the announced square. Used 4.2 times a game.
+- *Tailor's Choice:* cloak a bishop, king side first (else a knight, else a rook).
+
+The harness now uses the real built Quirks (`LAUNCH_RELICS`), not the 4 Dec copies. Relics now go on before the cards start, as the server does. Base rows are unchanged: Minesweeper 48%, Hatoful Gambit 45% and Invisibility Cloak 53% match the 4 Dec run game for game.
+
+**Setup.** 1v1: Pigeon depth 2 on both sides, cost-aware, cap 160 moves, card side alternating, seeds 6000 to 6319 (320 games a row). 2v1: the repeatable proxy of 2026-12-07 (depth 2, friends on the bot's search, bot slip 20%), seeds 1 to 100.
+
+### Imposter Syndrome and Elephant In The Room, 1v1
+
+| Card | Cost | Points become | Win rate | W-L-D | Cards bought |
+|---|---|---|---|---|---|
+| Imposter Syndrome | -1 | 1 pawn (old way) | **35%** ±6 | 84-155-81 | |
+| Imposter Syndrome | -1 | 1 random card | **36%** ±6 | 97-173-50 | Lawrence Of Arabia 178, Poker Face 142 |
+| Elephant In The Room | -3 | 3 pawns (old way) | **28%** ±6 | 68-177-75 | |
+| Elephant In The Room | -3 | random cards | 42% ±6 | 120-168-32 | 436 cards, 25 kinds; Poker Face 78, Lawrence Of Arabia 42 |
+
+- **Elephant In The Room is in band when it spends its points (42%).** Three pawns were worth less to the bot than three points of cards. No change.
+- **Imposter Syndrome is out of band either way (35%, 36%).** One point buys only Lawrence Of Arabia or Poker Face, and bots never use Poker Face, so spending changes little. The curse costs the drafter more than 1 point. **Suggestion (needs the manager's OK):** re-rate it to curse 2 (cost -2), then rerun.
+
+### Imposter Syndrome and Elephant In The Room, 2v1
+
+No-card baseline on this proxy: friends 39.5%, bot 50.5%. "Old" is the row without spending (rerun today on the same seeds; it matches the 2026-12-07 table).
+
+| Card | Drafted by | Old: friends / bot / draws | Spend: friends / bot / draws | Drafting side, spend | vs no card |
+|---|---|---|---|---|---|
+| Imposter Syndrome | friend | 35% / 52% / 13% | 33% / 56% / 11% | 33% ⚠ | -6.5 |
+| Imposter Syndrome | bot | 38% / 54% / 8% | 38% / 54% / 8% | 54% | +3.5 |
+| Elephant In The Room | friend | 42% / 49% / 9% | 44% / 46% / 10% | 44% | +4.5 |
+| Elephant In The Room | bot | 45% / 45% / 10% | 46% / 42% / 12% | 42% | -8.5 |
+
+- The bot's Imposter row cannot change: with 1 point, every one of its drafts buys Poker Face, which bots never use.
+- Imposter Syndrome drafted by a friend reads 33%, 6.5 under no cards. Inside the noise on its own, but it agrees with the 1v1 result: the curse is worth more than 1 point.
+- Elephant In The Room stays inside the noise for both drafters.
+
+### Quirk choices with the Quirk bot, 1v1
+
+Same seeds as the base card, so each pair is compared game by game. "Seeded" means the Quirk is on but the side never chooses (the hop square or cloaked piece is the seeded one).
+
+| Card | Quirk | Seeds | Base | With Quirk | Change | Games changed |
+|---|---|---|---|---|---|---|
+| Minesweeper (Shared) | Flag It | 6000-6159 | 46% | 53% | +6 | 101 |
+| | | 6160-6319 | 49% | 53% | +4 | 100 |
+| | | **all 320** | 48% | **53%** | **+5** | 201 |
+| Hatoful Gambit | Carrier Pigeon, seeded | 6000-6159 | 47% | 48% | +2 | 98 |
+| | Carrier Pigeon, bot picks | 6000-6159 | 47% | 50% | +3 | 94 |
+| | | 6160-6319 | 43% | 50% | +7 | 98 |
+| | | **all 320** | 45% | **50%** | **+5** | 192 |
+| Invisibility Cloak | Tailor's Choice, seeded | 6000-6159 | 50% | 52% | +2 | 14 |
+| | Tailor's Choice, bot picks | 6000-6159 | 50% | 55% | +5 | 74 |
+| | | 6160-6319 | 57% | 63% | +5 | 67 |
+| | | **all 320** | 53% | **59%** | **+5** | 141 |
+
+- **All three are in band (50% to 59%).** None is outside 40% to 60%.
+- **All three gain about 5 points**, over the design's 3-point mark. With about 200 changed games the noise on a difference is about ±7, so Flag It and Carrier Pigeon are leads, not verdicts.
+- **Carrier Pigeon at every 8 rounds is fine.** It lifts Hatoful Gambit from 45% to 50%. On 4 Dec the old proxy at every 5 rounds read +12. No change suggested.
+- **Flag It** is the one owner-only edge on a Shared card. Its +5 leaves the drafter at 53%. No change suggested.
+- **Tailor's Choice is the one to watch.** +5 on both seed ranges, and it changes fewer games (141), so the gain is steadier. 59% sits at the top of the band, and 63% on the second range. **Suggestion (needs the manager's OK):** cloak lasts 7 rounds instead of 8, then rerun. Keep it as is if the team prefers to wait for player data.
+- A person may choose better than these simple rules, so treat these as a floor.
+
 ## Card table
 
 Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13. This table is old (depth 1, 40 games, no cost compensation). For the 6 launch cards, use the 2026-12-04 section above.
