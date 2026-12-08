@@ -9,6 +9,8 @@ interface LoadingScreenProps {
   line: string;
   /** Shows nothing for this long, so a quick load does not flash. */
   delay?: number;
+  /** A way out when the wait depends on the server. */
+  onBack?: () => void;
 }
 
 /**
@@ -16,7 +18,7 @@ interface LoadingScreenProps {
  * The pigeon stands still with Reduce Motion (the game's setting or the system's).
  * The app's first paint uses a plain HTML copy of this in index.html.
  */
-export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 300 }: LoadingScreenProps) {
+export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 300, onBack }: LoadingScreenProps) {
   const [shown, setShown] = useState(delay <= 0);
   useEffect(() => {
     if (delay <= 0) return;
@@ -24,9 +26,14 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
     return () => window.clearTimeout(timer);
   }, [delay]);
   return (
-    <div className={styles.root} role="status" aria-live="polite">
+    <div className={styles.root} data-hidden={shown ? undefined : ''}>
+      {shown && onBack && (
+        <button type="button" className={`park-plank park-back ${styles.back}`} onClick={onBack}>
+          &lt;- Back
+        </button>
+      )}
       {shown && (
-        <div className={styles.inner}>
+        <div className={styles.inner} role="status">
           <span className={styles.bird} style={{ backgroundImage: `url(${pigeonPeck})` }} aria-hidden="true" />
           <p className={styles.title}>{title}</p>
           <p className={styles.line}>{line}</p>
