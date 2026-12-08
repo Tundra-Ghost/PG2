@@ -166,6 +166,16 @@ describe('server-checked Story runs', () => {
     expect(synced.progress.prestige).toBe(60 - 35 - 15 + synced.granted.prestige);
   }, 120_000);
 
+  it('named opponents bring their Quirk only on runs a client asked for (npcQuirks 1)', async () => {
+    const token = await signUp('quirkviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcQuirks: 1 } })).body.record as RunRecord;
+    expect(asked.npcQuirks).toBe(1);
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    const old = await startRun(token, false);
+    expect(old.npcQuirks).toBeUndefined();
+  }, 120_000);
+
   it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {
     expect(MAX_RUN_ACTIONS).toBe(RUN_LIMITS.actions);
     expect(MAX_RUN_ACTIONS).toBeGreaterThanOrEqual(380);

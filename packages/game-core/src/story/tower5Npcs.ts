@@ -160,7 +160,7 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:sid', name: 'Sid', who: 'A pigeon who is a seagull. Paper beak, painted yellow. Everyone respects this.', bot: 'pigeon', depth: 2, slip: 0.05,
-    cards: [MODIFIER_IDS.everyoneHasAPrice, MODIFIER_IDS.yeet, MODIFIER_IDS.mine], gimmick: 'He buys your pawns, shoves your pieces and drags pawns back. His own too.',
+    cards: [MODIFIER_IDS.everyoneHasAPrice, MODIFIER_IDS.yeet, MODIFIER_IDS.mine], quirk: 'quirk:yeet_long_throw', gimmick: 'He buys your pawns, shoves your pieces and drags pawns back. His own too.',
     intro: [
       line('sid.1', null, 'A pigeon lands at the board. He wears a paper beak, painted yellow.'),
       coo('sid.2', 'Sid', 'COO.', 'MINE.'),
