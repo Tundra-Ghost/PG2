@@ -42,7 +42,7 @@ import FlockFrame from '../FlockFrame/FlockFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
 import { boardTheme, boardThemeStyle, phosphorScreen, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
-import { cardLooks, type CardStyles } from '../../skins/cardLooks';
+import { cardLooks, type CardMastery, type CardStyles } from '../../skins/cardLooks';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
@@ -124,6 +124,8 @@ interface BoardProps {
   mySeat?: 'A' | 'B' | null;
   /** Each side's card Styles (Mastery 2). Looks only: lava, mines, YEET, cloak and pigeons get the Style's look. */
   cardStyles?: CardStyles;
+  /** Each side's Mastery per card: a Style at Mastery 5 gets its gold accent. */
+  cardMastery?: CardMastery;
   /**
    * Story Napkins: a target pick. The board highlights `squares`, a tap on
    * one calls `onPick`, and nothing moves or drags until the pick ends.
@@ -237,6 +239,7 @@ export default function Board({
   skins: skinsProp,
   mySeat = null,
   cardStyles,
+  cardMastery,
   onSelect,
 }: BoardProps) {
   const ownSkins = useOwnBoardSkins();
@@ -790,7 +793,7 @@ export default function Board({
     ? [...pendingSpoiler.preview.pieces.values()].filter(p => p.color === pendingSpoiler.move.playerColor && spoilerIds.has(p.id)).map(p => p.square)
     : null;
   const looksViewer = seeAll ? null : controlColor ?? state.turn;
-  const looks = useMemo(() => cardLooks(state, cardStyles, looksViewer), [state, cardStyles, looksViewer]);
+  const looks = useMemo(() => cardLooks(state, cardStyles, looksViewer, cardMastery), [state, cardStyles, looksViewer, cardMastery]);
   const squareViews = buildSquareViews({
     state: pendingSpoiler?.preview ?? state,
     orientation,
