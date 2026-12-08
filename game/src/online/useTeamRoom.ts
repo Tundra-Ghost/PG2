@@ -44,6 +44,8 @@ export interface TeamRoom {
   sendChat: (text: string) => void;
   draftPick: (modifierId: string) => void;
   draftFinish: () => void;
+  /** Dev only (online/dev2v1.ts): end the game as a friends win or a bot win. Dev servers only. */
+  devEnd: (outcome: 'win' | 'lose') => void;
   leave: () => void;
 }
 
@@ -215,6 +217,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
     sendChat: text => socketRef.current?.emit('chat:send', { text }, ackError),
     draftPick: modifierId => socketRef.current?.emit('team:draft_pick', { modifierId }, ackError),
     draftFinish: () => socketRef.current?.emit('team:draft_finish', ackError),
+    devEnd: outcome => socketRef.current?.emit('team:dev_end', { outcome }, ackError),
     leave: dropSeat,
   };
 }

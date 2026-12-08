@@ -57,6 +57,8 @@ fly ssh console -C "pnpm --filter @pigeon-chess/server feedback surveys"  # surv
 
 Story shortcut for playtests (dev server only, never in the built site): add `?story=` to the address. `?story=5` opens Tower 5 with Towers 1 to 4 cleared. `?story=5:boss` starts a Tower 5 run standing just before the boss. `?story=3:7` starts a Tower 3 run with floor 7 next. It replaces the saved Story run, then opens the Story screen.
 
+2v1 result shortcut for playtests (dev server only): open the 2v1 screen with `?dev2v1=win` or `?dev2v1=lose` (for example `/two-v-one?dev2v1=win`). Once the game starts, it ends as a friends win (the bot mated) or a bot win, so the result splash can be checked. It needs the local game server started with `pnpm dev:server`, which turns on dev tools; the live server and built site never accept it. A dev end never counts for stats or achievements.
+
 To try online play, run both, open the web app in two tabs, create a room in one and join with the code in the other.
 
 The live site (pigeonchess.app, with the game at /play) is built and published by `.github/workflows/pages.yml` on every merge to main. Online play there connects to the game server on Fly.io at `https://pigeon-chess-server.fly.dev` (`fly.toml`, `apps/server/Dockerfile`). The server deploys itself from `.github/workflows/fly-deploy.yml` when server code reaches main (needs the `FLY_API_TOKEN` repo secret); it can also be run by hand from the Actions tab, or with `fly deploy` from the repo root.
