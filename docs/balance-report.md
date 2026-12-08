@@ -1181,11 +1181,15 @@ Same setup as the sweep: 160 games, seeds 7000 to 7159, depth 2, cost-aware, cur
 
 | Card | Change | Cost | W-L-D | Win rate | Sweep | Verdict |
 |---|---|---|---|---|---|---|
-| Camouflage (D015) | Rules version 2: one hidden piece at a time; it shows when an enemy piece attacks it | 3 | 87-32-41 | **73% ±8** | 99% | Big drop, still above 60%. |
-| Shell Game (D014) | Cost 3 to 5 | 5 | 88-35-37 | **72% ±8** | 72% | Cost did not move it. |
+| Camouflage (D015) | Rules version 2, first try: one hidden piece at a time, 4 still moves; it shows when an enemy piece attacks it | 3 | 87-32-41 | **73% ±8** | 99% | Big drop, still above 60%. |
+| Camouflage (D015) | Same rule at cost 5 (manager's run) | 5 | 93-29-38 | **76% ±8** | 99% | Cost did not move it. |
+| Camouflage (D015) | Rules version 2, as shipped: also 6 still moves (was 4); pieces shielding their King never take the slot | 3 | 96-27-37 | **78% ±7** | 99% | Ships. Watch with real-player data. |
+| Shell Game (D014) | Cost 3 to 5 | 5 | 88-35-37 | **72% ±8** | 72% | Ships at 5. Watch with real-player data. |
 
-- **Camouflage.** The rule took 26 points off. With the cost step of about 6 points per point, cost 3 to 5 would aim near 60%; a stricter rule (6 still moves instead of 4) is the other lever. Not changed here: needs the manager's call.
-- **Shell Game.** Two more points of cost gave the same 72%. The edge is likely not the price: the bot reads every cup as a pawn, so it likely leaves its pieces where the hidden Queen takes them, and trades a minor piece for a cup it thinks is a pawn. People will guess the Queen. Suggestion: hold at 5 and recheck on 320 games against a bot that treats a cup as its most dangerous possible piece, before any rule change. If a rule change is wanted: one decoy instead of two.
+**Decision (manager, 2026-12-08):** both cards ship as above and are on the watch list for real-player data. Neither cost nor these rules pull the bot rows into the band, because the bot never looks for a hidden piece.
+
+- **Camouflage: watch with real-player data.** The one-piece rule took about 25 points off. After that, neither cost 5 (76%) nor 6 still moves (78%) moved the row; all three version 2 rows are within each other's ± range. The bot never tests a square for a hidden piece, so a single hidden piece wins about as often whatever it costs or however long it takes to hide.
+- **Shell Game: watch with real-player data. The bot reads every cup as a pawn.** Two more points of cost gave the same 72%. The edge is likely not the price: the bot reads every cup as a pawn, so it likely leaves its pieces where the hidden Queen takes them, and trades a minor piece for a cup it thinks is a pawn. People will guess the Queen. Suggestion: hold at 5 and recheck on 320 games against a bot that treats a cup as its most dangerous possible piece, before any rule change. If a rule change is wanted: one decoy instead of two.
 
 ## Card table
 

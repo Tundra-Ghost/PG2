@@ -18,7 +18,7 @@
 **Hidden-piece cards (2026-12-08)**
 - Camouflage, rules version 2: only one of your pieces is hidden at a time, a piece must stand still for 6 of your moves (was 4), and a hidden piece also shows when an enemy piece you can see attacks it. At the end of your move, if none is hidden, the piece that has stood still longest (at least 6 of your moves, not under attack, and not shielding your King) blends in; a tie is a seeded random pick. Cost stays 3. The full 1v1 sweep read 99%. Older replays keep version 1.
 - Shell Game cost 3 to 5. No rule change. The full 1v1 sweep read 72%.
-- Rechecks (160 games): Camouflage 73% (was 99%), Shell Game 72% at cost 5 (was 72% at 3). Both still above 60%; next steps for the manager. Numbers: `docs/balance-report.md`, "Phase 1 rechecks".
+- Rechecks (160 games): Camouflage 78% as shipped (6 still moves; 73% with 4; was 99%), Shell Game 72% at cost 5 (was 72% at 3). Both still above 60% against a bot that never looks for hidden pieces; the manager ships both and watches them with real-player data. Numbers: `docs/balance-report.md`, "Phase 1 rechecks".
 
 **Rules fix (2026-12-08)**
 - Bandersnatch Protocol, rules version 2: the mirrored move no longer ticks the 50-move clock a second time. Before, every bot game was drawn by the 50-move rule after about 45 moves in all. It still resets the clock when the echo takes a piece or moves a pawn forward. Older replays keep version 1.
