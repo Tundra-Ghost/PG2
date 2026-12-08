@@ -39,6 +39,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-06T23:00:00Z',
     what: 'A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps.',
   },
+  {
+    card: MODIFIER_IDS.bandersnatch,
+    version: 2,
+    since: '2026-12-08T06:00:00Z',
+    what: 'The mirrored move no longer ticks the 50-move clock a second time, so a game is not drawn after about 25 moves each.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */
