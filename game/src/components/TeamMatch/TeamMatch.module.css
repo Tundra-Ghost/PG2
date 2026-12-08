@@ -122,6 +122,11 @@
     justify-content: center;
   }
 
+  /* #837: never under 240px wide (20px squares), however tall the rows under it get. */
+  .boardWrap {
+    --wide-board-min: 240px;
+  }
+
   /* The match screen keeps the legend on one scrolling line so its height is known.
      This screen scrolls, so the legend wraps inside the frame instead and stays readable. */
   .boardWrap :global([data-board-legend]) {

@@ -516,8 +516,9 @@
   }
 
   .wide .board {
-    /* Never under 240px wide (20px squares on 12 files), however tall the rows under it get. */
-    width: max(240px, min(
+    /* --wide-board-min: a floor only the 2v1 screen sets (it scrolls); the match screen
+       cannot scroll, so its 9 and 10-file boards keep to the height budget. */
+    width: max(var(--wide-board-min, 0px), min(
       calc(100vw - 72px),
       calc((var(--land-board, calc(100dvh - 60px)) - var(--land-extra) - 42px) * var(--board-files) / var(--board-ranks))
     ));
