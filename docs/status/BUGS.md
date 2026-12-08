@@ -27,7 +27,6 @@ Last updated: 8 Dec 2026.
 - Unstoppable (10 ranked wins in a row) and Tag Team could be farmed with a second account.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
-- Replays keep only the newest 40, so two long story runs can push out older games.
 - 2v1: two teammates who drafted the same card share each other's Mastery credit, since card events have no seat.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
 - Abandoned online games get no replay.
