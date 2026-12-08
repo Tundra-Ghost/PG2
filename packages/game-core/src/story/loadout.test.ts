@@ -41,13 +41,13 @@ describe('loadout draft', () => {
     const inp = input([MONUMENT, VENT, SWIPE, CRAB, BLESS_YOU]);
     expect(loadoutBlocker(CRAB, [BLESS_YOU, MONUMENT, VENT, SWIPE], inp)).toBe('You can bring 3 cards.');
     expect(loadoutBlocker(CRAB, [BLESS_YOU, MONUMENT, VENT], inp)).toBeNull();
-    const rich = input([LAVA, CRAB, MODIFIER_IDS.didIDoThat]);
-    expect(loadoutBlocker(MODIFIER_IDS.didIDoThat, [LAVA, CRAB], rich)).toBe('Over budget: 2 pts left.');
+    const rich = input([LAVA, CRAB, MODIFIER_IDS.yeet]);
+    expect(loadoutBlocker(MODIFIER_IDS.yeet, [LAVA, CRAB], rich)).toBe('Over budget: 2 pts left.');
   });
 
   it('caps each category at 2', () => {
-    const inp = input([SWIPE, BREAD, MODIFIER_IDS.didIDoThat]);
-    expect(loadoutBlocker(MODIFIER_IDS.didIDoThat, [SWIPE, BREAD], inp)).toBe('You already bring 2 from this category.');
+    const inp = input([SWIPE, BREAD, MODIFIER_IDS.yeet]);
+    expect(loadoutBlocker(MODIFIER_IDS.yeet, [SWIPE, BREAD], inp)).toBe('You already bring 2 from this category.');
   });
 
   it('greys out a shared card the opponent already has', () => {

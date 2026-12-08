@@ -23,7 +23,15 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * and Holy Knight from 4 to 5 the same day (docs/balance-report.md, "Phase 1
  * rechecks").
  */
-const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2, 'MOD-D014': 3, 'MOD-E009': 5, 'MOD-E010': 4, 'MOD-E012': 2 };
+const LEGACY_LOWER: Readonly<Record<string, number>> = {
+  'MOD-C012': 2,
+  'MOD-D014': 3,
+  'MOD-E009': 5,
+  'MOD-E010': 4,
+  'MOD-E012': 2,
+  // Balance sweep of 2026-12-08: Moneyball 4 to 6 (docs/balance-report.md, "Phase 1 rechecks: ability cards").
+  'MOD-E008': 4,
+};
 
 /** The run being stepped or checked right now (set by `withCosts`). */
 let scoped: CardCosts | undefined;

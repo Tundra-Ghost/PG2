@@ -652,15 +652,15 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Lag · Counter',
-    cost: -2,
+    cost: -3,
     curseLevel: 2,
     tier: 'A',
     scope: 'owned',
     description:
-      'Every 7th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. A ping counter shows when the next lag is due.',
+      'Every 12th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. It never snaps back if the snap would leave one of your pieces free to take. A ping counter shows when the next lag is due.',
     flavor: '"Viktor moved the bishop. The bishop moved back. Viktor blames his internet. Viktor does not have internet."',
     prototypeRules:
-      'Your 7th, 14th, 21st ... move lags: the piece moves, then snaps back to where it started, and the turn still passes. Captures, castling, promotions, abilities and moves made in check never lag; the lag waits for your next move that can. A snap that would leave your King in check does not happen. A piece moved or removed by another card on the way does not snap back. A ping counter under the board shows how many moves until the next lag.',
+      'Your 12th, 24th, 36th ... move lags: the piece moves, then snaps back to where it started, and the turn still passes. Captures, castling, promotions, abilities and moves made in check never lag; the lag waits for your next move that can. A snap that would leave your King in check does not happen; the lag waits. It never snaps back if that would leave one of your pieces free to take (undefended, or attacked by a cheaper piece) that would not be free if the move stood: the move stands, the feed says so, and that lag is skipped (the next one is still on the 24th, 36th ... move). A piece moved or removed by another card on the way does not snap back. A ping counter under the board shows how many moves until the next lag.',
   },
   {
     id: 'MOD-B019',
@@ -756,10 +756,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'This turn, your Knight moves like a Rook — any distance horizontally or vertically. It can capture on this move. The Knight is fully aware this is illegal. It moves anyway.',
+      'This turn, your Knight moves like a Rook — any distance horizontally or vertically, onto an empty square. It cannot capture on this move. The Knight is fully aware this is illegal. It moves anyway.',
     flavor: '"The knight moved in a straight line. It looked around. Nobody stopped it. Viktor pretended this was planned."',
     prototypeRules:
-      'Select a knight (or Pigeon, Camel or Nightrider) and press the ability button. It moves like a rook this turn and can capture (not the King). Then that knight waits 6 of your turns. Cannot start from the Swamp.',
+      'Select a knight (or Pigeon, Camel or Nightrider) and press the ability button. It moves like a rook this turn, onto an empty square only: it cannot capture. Then that knight waits 6 of your turns. Cannot start from the Swamp.',
   },
   {
     id: 'MOD-C004',
@@ -1480,14 +1480,14 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Captured Piece Reuse · Economy',
-    cost: 4,
+    cost: 6,
     curseLevel: 0,
     tier: 'A',
     description:
-      'Each piece you lose generates a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held.',
+      'Each piece you lose generates a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held, 2 drops a game.',
     flavor: '"Viktor lost a bishop. Viktor ran the numbers. Viktor bought the bishop back at a discount."',
     prototypeRules:
-      'Each of your pieces captured earns a Mercenary Token (max 1). Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8.',
+      'Each of your pieces captured earns a Mercenary Token (max 1). Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8. At most 2 drops a game: after the second, you earn no more Tokens.',
   },
 
   // Asymmetric Armies 009-020

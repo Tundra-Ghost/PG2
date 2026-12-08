@@ -26,7 +26,7 @@ describe('modifier catalogue', () => {
   it('keeps every card inside the draft limits: cost -3 up to the draft budget, curse 0 to 3', () => {
     for (const card of ALL_MODIFIERS) {
       expect(card.cost, card.id).toBeGreaterThanOrEqual(-3);
-      // Slay Queen costs 6 since the 2026-12-08 balance pass; no card may cost more than a whole draft.
+      // Slay Queen and Moneyball cost 6 since the 2026-12-08 balance pass; no card may cost more than a whole draft.
       expect(card.cost, card.id).toBeLessThanOrEqual(BUDGET);
       expect(card.curseLevel, card.id).toBeGreaterThanOrEqual(0);
       expect(card.curseLevel, card.id).toBeLessThanOrEqual(3);

@@ -63,21 +63,47 @@ export function leavesPieceHanging(state: GameState, move: Move): boolean {
       }
     }
   }
+  return hasFreePiece(next, me);
+}
+
+/**
+ * Could the opponent take one of `me`'s pieces for free on this board right now?
+ * Free as for `leavesPieceHanging`. Pass a board already cut down to what `me`
+ * can see; `freePieceNow` does that for a live state.
+ */
+function hasFreePiece(next: GameState, me: Color): boolean {
+  return freePieceIds(next, me, true).size > 0;
+}
+
+/** The ids of `me`'s pieces that are free to take on this board (all of them, or just the first with `firstOnly`). */
+function freePieceIds(next: GameState, me: Color, firstOnly = false): Set<string> {
+  const free = new Set<string>();
   const royal = new Set(checkableKings(next, me).map(k => k.id));
   for (const enemy of next.pieces.values()) {
     if (enemy.color === me || isFrozen(next, enemy)) continue;
     for (const sq of pieceAttackSquares(next, enemy)) {
       const target = next.pieces.get(sq);
-      if (!target || target.color !== me || target.isGhost || royal.has(target.id)) continue;
-      if (enemy.type !== 'king' && pieceValue(enemy) < pieceValue(target)) return true;
-      // Defended? Play the capture and see if the mover can take back.
-      const probe = cloneState(next);
-      probe.pieces.delete(enemy.square);
-      probe.pieces.set(sq, { ...enemy, square: sq });
-      if (!isSquareAttacked(probe, sq, me)) return true;
+      if (!target || target.color !== me || target.isGhost || royal.has(target.id) || free.has(target.id)) continue;
+      let taken = enemy.type !== 'king' && pieceValue(enemy) < pieceValue(target);
+      if (!taken) {
+        // Defended? Play the capture and see if the mover can take back.
+        const probe = cloneState(next);
+        probe.pieces.delete(enemy.square);
+        probe.pieces.set(sq, { ...enemy, square: sq });
+        taken = !isSquareAttacked(probe, sq, me);
+      }
+      if (taken) {
+        free.add(target.id);
+        if (firstOnly) return free;
+      }
     }
   }
-  return false;
+  return free;
+}
+
+/** The ids of `me`'s pieces that can be taken for free on this board, judged on what `me` can see (Rubber Banding's snap check). */
+export function freePiecesNow(state: GameState, me: Color): Set<string> {
+  return freePieceIds(cloneState(withoutHiddenPieces(state, me)), me);
 }
 
 /** The moves YOU DIED may pick: those that leave no piece hanging, or every move if none do. */
