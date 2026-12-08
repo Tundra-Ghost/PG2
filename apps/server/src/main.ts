@@ -1,3 +1,4 @@
+import { discordRoleSettingsFrom } from './discordRole';
 import { devToolsOn } from './devTools';
 import { achievementFeedFrom } from './achievementFeed';
 import { createAccounts } from './accounts';
@@ -60,8 +61,10 @@ const trustProxy = trustProxyFor(process.env);
 const achievementFeedWebhook = achievementFeedFrom(process.env);
 // VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are Fly secrets (docs/admin.md). Unset: turn alerts are off.
 const vapid = vapidFrom(process.env);
+// The Discord role for linked players: DISCORD_BOT_TOKEN, DISCORD_GUILD_ID and DISCORD_LINKED_ROLE_ID (Fly secrets). Unset: off.
+const discordRole = discordRoleSettingsFrom(process.env);
 // Dev-only tools: `pnpm dev:server` passes --dev-tools; never on Fly or in production (devTools.ts).
 const devTools = devToolsOn(process.argv, process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid, devTools });
+const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid, devTools, discordRole });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });
