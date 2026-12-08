@@ -24,6 +24,12 @@
 - Lunch Break and Main Character Syndrome on the same side: the Queen now works through lunch, so a Queen demand on a lunch move binds (only Queen moves).
 - Replays: games played before this change play Lunch Break, They Were The Traitor and Main Character Syndrome under the old rules (rules version 1, `docs/replays.md`). Story runs need no old costs: Peer Pressure got cheaper, and runs use the lower of the old and new cost.
 
+**Balance: Phase 2 costs (2026-12-08)**
+- From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Cost changes only, no rule changes. Rechecks (160 games each): "Phase 2 rechecks: costs".
+- Overseas Hire (E013) 3 to 1 (41%). Hatoful Gambit (E001) 5 to 4 (50%). Wonderbread (C013) 2 to 3 (44%). BOY. (E006) 4 to 5 (57%). Gotta Go Fast (C020) 2 to 4 (46%). Zerg Rush (E018) 3 to 4 (57%). Retaliatory Swipe (C004) 2 to 3 (63%, watch: cost 4 read 49% in 1v1 but put 2v1 friends at 36%, under the 38% line; the 2v1 bot pick weight stays).
+- Story: runs keep the costs they started with. Runs recorded before costs were kept play the cards made dearer at their old cost (Wonderbread 2, BOY. 4, Gotta Go Fast 2, Zerg Rush 3, Retaliatory Swipe 2); the cards made cheaper play at today's cost.
+- Story opponents (loadouts 2): The Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (9 points to 7), and "Blitz" Bertrand drops Run, Forrest, Run (9 points to 7). Runs started on earlier loadouts keep the old ones for the whole run.
+
 **Balance: Phase 2 pieces (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: pieces".
 - Equivalent Exchange (E004), rules version 2: the Chancellor's knight move lands only on an empty square. It never captures, never gives check and threatens no square, like Slay Queen's Amazon and Holy Knight's Archbishop. Its rook moves capture as usual. Under fog it jumps only to squares it can see. Cost stays 5. It read 67% at cost 5, and 62% at both 6 and 7, so cost alone could not fix it.
@@ -877,7 +883,7 @@ The knight moves like a rook this move, onto an empty square: it cannot capture.
 - Ruling: King safety. The rook move never lands on the enemy King (it lands only on empty squares) and may not leave your own King in check.
 
 ### MOD-C004 · Retaliatory Swipe
-**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
+**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 3 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
 
 The pawn captures one square diagonally backwards (never the King). No promotion from this capture.
 
@@ -1000,7 +1006,7 @@ Select a piece and press Swap, then pick one of your pieces next to it. The two 
 - Trinket: Quick Change makes the cooldown 6. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C013 · Wonderbread
-*Ref: Wonder Bread / "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
+*Ref: Wonder Bread / "Hold my beer" meme* · **Tier B** · Cost 3 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent's next move. Uses your move.
 
@@ -1102,7 +1108,7 @@ An enemy pawn next to your Queen accepts a bribe and joins your side. It must be
 - Conflict: Masquerade. A refused bribe would name a masked piece's type, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-C020 · Gotta Go Fast
-*Ref: Sonic the Hedgehog* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Sonic the Hedgehog* · **Tier B** · Cost 4 · Curse 0 · Pawn · Cooldown 4 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Select a pawn and press Dash. It moves two squares forward from any rank, if both squares are empty. No capture. Then that pawn waits 4 of your moves.
 
@@ -1352,7 +1358,7 @@ For the first 6 rounds, every piece except the Kings wears the same mask, for bo
 Non-standard piece setups. Both players see both armies before the match.
 
 ### MOD-E001 · Hatoful Gambit
-**Subtitle:** The Flock Army · *Ref: Hatoful Boyfriend / pigeon chess meme* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All · **Built**
+**Subtitle:** The Flock Army · *Ref: Hatoful Boyfriend / pigeon chess meme* · **Tier S** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 rounds each Pigeon announces, one move ahead, a square it will hop to on its own, and then hops there. Hops can capture. Both players see the destination.
 
@@ -1423,7 +1429,7 @@ When a bishop moves, its twin of the same colour slides the same way up to the s
 - Interaction: Leap Of Faith. The twin mirrors a leap as a normal slide in the same direction, stopping before any piece.
 
 ### MOD-E006 · BOY.
-**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The game picks the Berserker, never a King or pawn. After it captures, it takes one more capture automatically if one exists. Never more. It skips any capture that would leave its King in check. If the Berserker is captured, the title passes to a random surviving piece. Chain squares flash red.
 
@@ -1522,7 +1528,7 @@ One of your rooks becomes a Grasshopper. It still moves like a rook. It can also
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E013 · Overseas Hire
-**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
+**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 1 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 One of your rooks becomes a Cannon. It moves like a rook, but captures only by jumping over exactly one piece on its line to take the next one. That side loses castling on the Cannon side.
 
@@ -1607,7 +1613,7 @@ A Bodyguard replaces your g-pawn. It moves like a King. As its move, it may swap
 - Conflict: Heavy Is The Crown. A swap would let the King skip its order step, so one side cannot draft both.
 
 ### MOD-E018 · Zerg Rush
-*Ref: StarCraft* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: StarCraft* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your pawns may move two squares forward from any rank, if both squares are empty. They capture normally.
 
@@ -1715,7 +1721,7 @@ Values the game uses today. "Built" cards match the build.
 | C001 | I Hereby Declare | C | S | 4 | 0 | Owner | Built |
 | C002 | Forgive Me, For I Have Moved | C | A | 3 | 0 | Owner | Built |
 | C003 | Did I Do That? | C | A | 3 | 0 | Owner | Built |
-| C004 | Retaliatory Swipe | C | B | 2 | 0 | Owner | Built |
+| C004 | Retaliatory Swipe | C | B | 3 | 0 | Owner | Built |
 | C005 | Quiet Quitting | C | S | 5 | 0 | Owner | Built |
 | C006 | FOR THE EMPEROR | C | A | 4 | 1 | Owner | Built |
 | C007 | This Is Necessary | C | A | 4 | 0 | Owner | Built |
@@ -1728,12 +1734,12 @@ Values the game uses today. "Built" cards match the build.
 | D006 | Cat Mode | D | B | 1 | 0 | Owner | Built |
 | D007 | Recalculating… | D | A | 3 | 1 | Shared | Built |
 | D008 | Big Beak Is Watching | D | B | 2 | 0 | Shared | Built |
-| E001 | Hatoful Gambit | E | S | 5 | 0 | Owner | Built |
+| E001 | Hatoful Gambit | E | S | 4 | 0 | Owner | Built |
 | E002 | The Small Council | E | A | 3 | 0 | Owner | Built |
 | E003 | Yeah, There Are Three Of Them | E | A | 3 | 0 | Owner | Built |
 | E004 | Equivalent Exchange | E | S | 5 | 0 | Owner | Built |
 | E005 | Twin Telepathy | E | B | 2 | 0 | Shared | Built |
-| E006 | BOY. | E | A | 4 | 0 | Owner | Built |
+| E006 | BOY. | E | A | 5 | 0 | Owner | Built |
 | E007 | Reject Queen, Embrace Knight | E | B | 2 | 1 | Owner | Built |
 | E008 | Moneyball | E | A | 6 | 0 | Owner | Built |
 | A009 | The Birds | A | B | 2 | 0 | Shared | Built |
@@ -1765,14 +1771,14 @@ Values the game uses today. "Built" cards match the build.
 | C010 | Leap Of Faith | C | A | 3 | 0 | Owner | Built |
 | C011 | GET OVER HERE! | C | S | 4 | 0 | Owner | Built |
 | C012 | Freaky Friday | C | B | 3 | 0 | Owner | Built |
-| C013 | Wonderbread | C | B | 2 | 0 | Owner | Built |
+| C013 | Wonderbread | C | B | 3 | 0 | Owner | Built |
 | C014 | Run, Forrest, Run | C | B | 2 | 0 | Owner | Built |
 | C015 | Ctrl+Z | C | S | 4 | 0 | Owner | Built |
 | C016 | Bullet Time | C | A | 4 | 0 | Owner | Built |
 | C017 | Get Off My Lawn | C | B | 3 | 0 | Owner | Built |
 | C018 | Dirt Hut | C | A | 3 | 0 | Owner | Built |
 | C019 | Everyone Has A Price | C | S | 5 | 0 | Owner | Built |
-| C020 | Gotta Go Fast | C | B | 2 | 0 | Owner | Built |
+| C020 | Gotta Go Fast | C | B | 4 | 0 | Owner | Built |
 | D009 | Invisibility Cloak | D | A | 3 | 0 | Owner | Built |
 | D010 | Night Shift | D | A | 3 | 1 | Shared | Built |
 | D011 | Footprints | D | B | 1 | 0 | Owner | Built |
@@ -1789,12 +1795,12 @@ Values the game uses today. "Built" cards match the build.
 | E010 | Holy Knight | E | A | 5 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
 | E012 | Hopscotch | E | A | 3 | 0 | Owner | Built |
-| E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |
+| E013 | Overseas Hire | E | A | 1 | 0 | Owner | Built |
 | E014 | Crab Rave | E | A | 3 | 0 | Owner | Built |
 | E015 | Stonks | E | B | 3 | 0 | Owner | Built |
 | E016 | Hatchery | E | A | 4 | 0 | Owner | Built |
 | E017 | The Bodyguard | E | A | 3 | 0 | Owner | Built |
-| E018 | Zerg Rush | E | A | 3 | 0 | Owner | Built |
+| E018 | Zerg Rush | E | A | 4 | 0 | Owner | Built |
 | E019 | Knight Rider | E | A | 4 | 0 | Owner | Built |
 | E020 | Elephant In The Room | E | B | -3 | 1 | Owner | Built |
 | E021 | Respawn | E | B | 2 | 0 | Shared | Built |

@@ -90,7 +90,9 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
     // Made dearer on 2026-12-08: a loadout brought before still fits its budget.
-    const lowered: Record<string, number> = { [FF]: 2, [MODIFIER_IDS.shellGame]: 3, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2, 'MOD-E008': 4 };
+    const lowered: Record<string, number> = { [FF]: 2, [MODIFIER_IDS.shellGame]: 3, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2, 'MOD-E008': 4,
+      // Phase 2 costs (8 Dec 2026).
+      [MODIFIER_IDS.holdMyBread]: 2, [MODIFIER_IDS.berserker]: 4, [MODIFIER_IDS.gottaGoFast]: 2, [MODIFIER_IDS.zergRush]: 3, [MODIFIER_IDS.retaliatorySwipe]: 2 };
     for (const [id, cost] of Object.entries(lowered)) expect(legacy[id]).toBe(cost);
     // Curses made cheaper keep today's lower cost: every loadout built at -1 or -2 still fits at -2 or -3.
     expect(legacy['MOD-B014']).toBe(cardCost('MOD-B014'));
@@ -105,6 +107,24 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(recordContext(record).costs).toEqual(legacy);
     // A run of its own keeps exactly its own.
     expect(runCosts({ costs: older })).toBe(older);
+  });
+
+  it('a record from before costs were kept plays the Phase 2 cards at the lower of old and today\'s cost', () => {
+    const legacy = runCosts({});
+    // Made dearer: the old cost.
+    expect(cardCost(MODIFIER_IDS.holdMyBread)).toBe(3);
+    expect(legacy[MODIFIER_IDS.holdMyBread]).toBe(2);
+    expect(cardCost(MODIFIER_IDS.berserker)).toBe(5);
+    expect(legacy[MODIFIER_IDS.berserker]).toBe(4);
+    expect(cardCost(MODIFIER_IDS.gottaGoFast)).toBe(4);
+    expect(legacy[MODIFIER_IDS.gottaGoFast]).toBe(2);
+    expect(cardCost(MODIFIER_IDS.zergRush)).toBe(4);
+    expect(legacy[MODIFIER_IDS.zergRush]).toBe(3);
+    expect(cardCost(MODIFIER_IDS.retaliatorySwipe)).toBe(3);
+    expect(legacy[MODIFIER_IDS.retaliatorySwipe]).toBe(2);
+    // Made cheaper: today's lower cost already fits every old loadout.
+    expect(legacy[MODIFIER_IDS.overseasHire]).toBe(1);
+    expect(legacy[MODIFIER_IDS.hatofulGambit]).toBe(4);
   });
 
   it('a record from before costs were kept plays Moneyball at its cost before the 8 Dec balance change', () => {

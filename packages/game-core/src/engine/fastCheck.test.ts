@@ -84,8 +84,9 @@ describe('fast check tests', () => {
       }
       expect(JSON.stringify([...state.pieces], null, 0) + JSON.stringify([...state.tiles]) + JSON.stringify(state.flags)).toBe(before);
     }
-  });
+  }, 20_000);
 
+  // Heavy: every legal move in 42 seeded positions with random drafts. Card costs change which drafts are built, so its time moves with balance changes; it took 3 to 4.5 s on a busy machine and hit the 5 s default on CI.
   it('the bots\' move list matches getLegalMoves then validateMove, cards and all', () => {
     for (const state of [...randomPositions(30), ...twoVsOnePositions(6), ...foggedViews(6)]) {
       const color = state.turn;
@@ -106,5 +107,5 @@ describe('fast check tests', () => {
       const fast = listBotMoves(state, color).filter(m => !m.ability).map(m => `${m.from}${m.to}${m.promotion ?? ''}`);
       expect(fast.sort()).toEqual(slow.sort());
     }
-  });
+  }, 20_000);
 });

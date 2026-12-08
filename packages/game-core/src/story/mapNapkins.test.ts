@@ -133,7 +133,8 @@ describe('Map Napkins N16 to N25', () => {
     const traded = play(s, N.tradeIn, card);
     expect(traded.run.loadout).not.toContain(card);
     expect(traded.run.loadout).toHaveLength(1);
-    expect(cardCost(traded.run.loadout[0])).toBe(cardCost(card));
+    // This record keeps no costs, so the run plays legacy costs (story/costs.ts): compare at the run's own costs.
+    expect(cardCost(traded.run.loadout[0], ctx.costs)).toBe(cardCost(card, ctx.costs));
     expect(traded.run.feathers).toBe(s.run.feathers);
   });
 

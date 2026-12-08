@@ -23,7 +23,13 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * the budget it was built under. Curses made cheaper (Imposter Syndrome -1 to
  * -2, Rubber Banding and Peer Pressure -2 to -3) are not listed: today's lower cost already fits
  * every old loadout, and curses never appear in cost-matched offers or at a
- * Roost price below 1.
+ * Roost price below 1. The Phase 2 cards made cheaper (Overseas Hire 3 to 1,
+ * Hatoful Gambit 5 to 4) are not listed either: a record without costs plays
+ * them at today's lower cost, so no old loadout breaks its budget. Unlike
+ * curses they do appear in Roost prices and cost-matched offers (Trade-In,
+ * Seed Swap), so this is a known risk, like Freaky Friday's: an old run that
+ * bought, was offered or traded either card before the change can replay with
+ * a different price or offer. Budgets never break.
  */
 const LEGACY_COSTS: Readonly<Record<string, number>> = {
   'MOD-C012': 2, // Freaky Friday 2 to 3
@@ -32,6 +38,12 @@ const LEGACY_COSTS: Readonly<Record<string, number>> = {
   'MOD-E009': 5, // Slay Queen 5 to 6
   'MOD-E010': 4, // Holy Knight 4 to 5
   'MOD-E012': 2, // Hopscotch 2 to 3
+  // Phase 2 costs, 8 Dec 2026 (docs/balance-report.md, "Phase 2 rechecks: costs").
+  'MOD-C013': 2, // Wonderbread 2 to 3
+  'MOD-E006': 4, // BOY. 4 to 5
+  'MOD-C020': 2, // Gotta Go Fast 2 to 4
+  'MOD-E018': 3, // Zerg Rush 3 to 4
+  'MOD-C004': 2, // Retaliatory Swipe 2 to 3
 };
 
 /** The run being stepped or checked right now (set by `withCosts`). */

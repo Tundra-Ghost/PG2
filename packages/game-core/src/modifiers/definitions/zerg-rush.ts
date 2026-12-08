@@ -11,7 +11,7 @@ export const zergRushDef: ModifierDefinition = {
   id: MODIFIER_IDS.zergRush,
   name: 'Zerg Rush',
   category: 'E',
-  pointCost: 3,
+  pointCost: 4,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',
