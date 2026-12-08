@@ -43,19 +43,32 @@ interface ModifierDisplay extends ModifierInstance {
   typeLine?: string;
 }
 
+/**
+ * The category colours as the drawer draws them, on its navy panel. Cursed red, Fog purple and
+ * Ability blue are lighter here (same hue) so their icons stay at 3:1 or more down to the panel's
+ * lightest, bottom edge (#1f4d87); on the cards they keep --cat-ink. Board and Army already pass.
+ */
+export const DRAWER_COLORS: Record<ModifierCategory, string> = {
+  ...CATEGORY_COLORS,
+  B: '#f08a7e',
+  C: '#62b3f2',
+  D: '#bb9bf5',
+};
+
 const modifierMeta = new Map(
   ALL_MODIFIERS.map(mod => [
     mod.id,
     {
       category: mod.category,
       categoryName: CATEGORY_NAMES[mod.category],
-      color: CATEGORY_COLORS[mod.category],
+      color: DRAWER_COLORS[mod.category],
       description: mod.description,
       prototypeRules: mod.prototypeRules,
       typeLine: mod.typeLine,
     },
   ]),
 );
+
 
 const CATEGORY_LABELS: Record<ModifierCategory, string> = {
   A: 'Board',

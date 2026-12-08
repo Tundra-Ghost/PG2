@@ -76,6 +76,12 @@ export interface StoryNpc {
    * and verify as played. See npcForRun.
    */
   before?: Pick<StoryNpc, 'cards' | 'gimmick'>;
+  /**
+   * The loadout of opponent loadouts 1 (8 Dec 2026), for runs started with them
+   * (RunRecord.npcLoadouts 1) and, when `before` is unset, for older runs too. Runs on
+   * loadouts 2 (Phase 2 costs, 8 Dec 2026) meet `cards`. See npcForRun.
+   */
+  loadoutV1?: Pick<StoryNpc, 'cards' | 'gimmick'>;
 }
 
 const line = (id: string, speaker: string | null, text: string): StoryLine => ({ id, speaker, text });
@@ -217,20 +223,24 @@ export function storyNpc(id: string): StoryNpc | undefined {
 /** The opponent as met on the first run ever: its gentler version, if it has one. */
 export function firstRunNpc(npc: StoryNpc): StoryNpc {
   if (!npc.firstRun) return npc;
-  const { firstRun, before: _before, ...rest } = npc;
+  const { firstRun, before: _before, loadoutV1: _v1, ...rest } = npc;
   return { ...rest, ...firstRun };
 }
 
 /**
- * The opponent as a run meets it: a run started before the 8 Dec 2026 loadouts
- * (no `npcLoadouts` in its state) keeps the opponent's old cards and gimmick.
+ * The opponent as a run meets it. Runs on opponent loadouts 2 (`npcLoadouts: 2`) meet
+ * today's. Runs on loadouts 1 (`npcLoadouts: true`) keep the loadouts of 8 Dec 2026
+ * (StoryNpc.loadoutV1). Older runs (no `npcLoadouts`) keep the ones before that
+ * (StoryNpc.before, else loadoutV1). Each run keeps its loadouts for the whole run.
  */
-export function npcForRun(npc: StoryNpc, run: { npcLoadouts?: true }): StoryNpc;
-export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true }): StoryNpc | null;
-export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true }): StoryNpc | null {
-  if (!npc?.before || run.npcLoadouts) return npc;
-  const { before, ...rest } = npc;
-  return { ...rest, ...before };
+export function npcForRun(npc: StoryNpc, run: { npcLoadouts?: true | 2 }): StoryNpc;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true | 2 }): StoryNpc | null;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true | 2 }): StoryNpc | null {
+  if (!npc || run.npcLoadouts === 2) return npc;
+  const old = run.npcLoadouts ? npc.loadoutV1 : (npc.before ?? npc.loadoutV1);
+  if (!old) return npc;
+  const { before: _before, loadoutV1: _v1, ...rest } = npc;
+  return { ...rest, ...old };
 }
 
 /** True for a boss opponent's hidden card, which the Draft screen does not list. */
