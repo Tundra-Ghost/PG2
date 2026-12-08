@@ -91,6 +91,9 @@ function problems(list, vw, vh, label) {
     await page.waitForTimeout(600);
     const label = `${w}x${h}`;
     found.push(...problems(await page.evaluate(targets), w, h, `${label} menu`));
+    // The first size loads a cold dev server: wait for the scenery to draw before measuring it.
+    await page.waitForSelector('[class*="o_bench"]', { timeout: 10000 }).catch(() => {});
+    await page.waitForSelector('[class*="fountain"]', { timeout: 10000 }).catch(() => {});
     const benchGap = await page.evaluate(benchClear);
     if (benchGap === null) found.push(`${label}: no bench or fountain found`);
     else if (benchGap < 4) found.push(`${label}: the bench is ${benchGap.toFixed(1)}px from the fountain (overlap if negative), under 4px`);
