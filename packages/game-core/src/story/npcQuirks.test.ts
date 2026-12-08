@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { modifierRegistry } from '../modifiers/registry';
 import { newSession, NPC_QUIRK_RULES, recordContext, type NpcQuirkRules, type RunRecord, type RunSession } from './session';
-import { storyMatchSetup, verifyStoryRun } from './verify';
+import { replayStoryMatch, storyMatchSetup, verifyStoryRun } from './verify';
 import { simulateStoryMatch, simulateStoryRun } from './simulate';
 import { tower3Npc } from './tower3Npcs';
 import { tower4Npc } from './tower4Npcs';
@@ -67,6 +67,19 @@ describe('fixed Quirks for named Story opponents (modifier-upgrades.md section 4
     const elite = { ...s, pending: { ...s.pending, node: { ...(s.pending as { node: object }).node, elite: 'house:updraft' } } } as RunSession;
     expect(storyMatchSetup(elite, rec)?.opponentRelics).toBeUndefined();
   });
+
+  it('a match played with the Quirk replays from its proof as the server rebuilds it', () => {
+    for (const [tower, id, type, quirk] of CASES) {
+      const rec = record(tower, true);
+      const at = facing(rec, id, type);
+      const { proof, state } = simulateStoryMatch(at, rec);
+      const setup = storyMatchSetup(at, rec)!;
+      expect(setup.opponentRelics, id).toEqual([quirk]);
+      const replayed = replayStoryMatch(setup, proof, 'r');
+      expect(replayed?.status, id).toBe(state.status);
+      expect(replayed?.moveHistory.length, id).toBe(state.moveHistory.length);
+    }
+  }, 120_000);
 
   it('a match against each opponent with its Quirk plays to the end', () => {
     for (const [tower, id, type] of CASES) {

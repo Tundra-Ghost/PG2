@@ -1,3 +1,4 @@
+import type { NpcQuirkRules } from './session';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import type { MapNode } from './map';
 import { PRODIGY_ID, prodigyCards } from './boss/prodigy';
@@ -57,7 +58,7 @@ export interface StoryNpc {
    */
   quirk?: string;
   /** The RunRecord.npcQuirks version that brought this Quirk. Missing: 1. Older runs play without it. */
-  quirkRules?: number;
+  quirkRules?: NpcQuirkRules;
   /** The Reflection (Tower 4): its cards are a copy of Viktor's owner cards for the match (tower4Npcs.reflectionCards). */
   mirror?: boolean;
   /** The opponent's gimmick, shown on the Draft screen. */
