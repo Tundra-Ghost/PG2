@@ -71,6 +71,26 @@ export type TeamView = 'left' | 'whole' | 'right';
  * A short landscape phone (#837) opens on the whole board: a half view is sized to the
  * screen width, so it would be taller than the screen and hide your own pieces.
  */
+/**
+ * How the board shows a view on a phone. The flat board zooms and pans the page
+ * to a half; the 3D board instead aims its camera at the half's files (focus3d,
+ * screen columns, from inclusive, to exclusive). Short landscape phones keep the
+ * whole board in 3D: a focused half would be taller than the space there.
+ * `active3d` is whether the 3D board really runs (not just the setting): with no
+ * WebGL the board falls back to flat, and so does the zoom.
+ */
+export function teamBoardView(
+  phone: boolean,
+  shownView: TeamView,
+  active3d: boolean,
+  shortLandscape: boolean,
+): { zoomed: boolean; focus3d?: { from: number; to: number }; viewButtons: boolean } {
+  const halfView = phone && shownView !== 'whole';
+  if (!active3d) return { zoomed: halfView, viewButtons: phone };
+  if (shortLandscape || !halfView) return { zoomed: false, viewButtons: phone && !shortLandscape };
+  return { zoomed: false, focus3d: shownView === 'left' ? { from: 0, to: HALF_FILES } : { from: TEAM_FILES - HALF_FILES, to: TEAM_FILES }, viewButtons: true };
+}
+
 export function homeView(seat: TeamSeat | null, shortLandscape = false): TeamView {
   if (shortLandscape) return 'whole';
   return seat === 'B' ? 'right' : 'left';
@@ -289,7 +309,9 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
   const [view, setView] = useState<TeamView | null>(null);
   const shownView: TeamView = view ?? homeView(room.seat, shortLandscape);
-  const zoomed = phone && shownView !== 'whole';
+  // Whether the 3D board really runs: Board says so (no WebGL falls back to flat).
+  const [active3d, setActive3d] = useState(settings.board3d);
+  const { zoomed, focus3d, viewButtons } = teamBoardView(phone, shownView, active3d, shortLandscape);
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
   useLegendHeight(half.wrapRef, room.state !== null && room.state !== undefined);
@@ -563,7 +585,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             Your pieces wear a solid <span className={`${styles.seatChip} ${styles.seatMine}`}>{room.seat}</span> tag. Your friend's wear a white one.
           </p>
         )}
-        {phone && (
+        {viewButtons && (
           <div className={`${lobby.modeRow} ${styles.viewRow}`} role="radiogroup" aria-label="Board view">
             {([
               { id: 'left', label: 'Files a to h' },
@@ -604,6 +626,8 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
             board3d={settings.board3d}
+            focus3d={focus3d}
+            onBoard3d={setActive3d}
             canRevive={(from, to) => mine && canOfferRevive(state, room.seat, from, to)}
             skins={boardSkins}
           />

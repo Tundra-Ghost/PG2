@@ -681,6 +681,21 @@
   height: calc(var(--board-size) * 0.8);
 }
 
+/* Wide boards (2v1) keep their shape by ratio; tilted, 80% as tall. A focused half
+   (phones) is shaped like the files it shows. */
+.wide .board[data-board3d-tilted] {
+  height: auto;
+  aspect-ratio: var(--board-files) / calc(var(--board-ranks) * 0.8);
+}
+
+.wide .board[data-board3d-focus] {
+  aspect-ratio: var(--board3d-files) / var(--board-ranks);
+}
+
+.wide .board[data-board3d-focus][data-board3d-tilted] {
+  aspect-ratio: var(--board3d-files) / calc(var(--board-ranks) * 0.8);
+}
+
 /* The hit squares sit over their squares on the tilted board (Board3D sets the
    numbers), so tooltips and tutorial spotlights line up. Taps go to the 3D view. */
 .board[data-board3d] > [data-square] {
