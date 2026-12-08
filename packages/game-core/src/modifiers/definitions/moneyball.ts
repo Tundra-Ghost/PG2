@@ -89,7 +89,7 @@ export const moneyballDef: ModifierDefinition = {
   id: ID,
   name: 'Moneyball',
   category: 'E',
-  pointCost: 5,
+  pointCost: 6,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

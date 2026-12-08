@@ -17,9 +17,9 @@
 
 **Balance: ability cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".
-- Moneyball (E008), rules version 2: at most 2 drops a game; after the second, no more Mercenary Tokens. Cost 4 to 5. It read 90%: the bot bought back about 7 pieces a game.
+- Moneyball (E008), rules version 2: at most 2 drops a game; after the second, no more Mercenary Tokens. Cost 4 to 6 (approved 5, plus the one extra point the manager allowed: at 5 it read 60.3%, at 6 it reads 50%). It read 90%: the bot bought back about 7 pieces a game.
 - Rubber Banding (B018), rules version 2: the lag comes every 12th move (was every 7th), and the piece never snaps back if that would leave one of your pieces free to take (YOU DIED's check). The move then stands and the lag waits for your next move. Cost stays -2, curse rating stays 2. It read 14%.
-- Did I Do That? (C003): cost 3 to 6. No rule change. It read 76%. First card above 5 points; the cap is now the draft budget (8).
+- Did I Do That? (C003): cost 3 to 6. No rule change. It read 76%; at 6 it still reads 71%, so it needs a rule change next (see the balance report). With Moneyball, the first cards above 5 points; the cap is now the draft budget (8).
 - Replays: games played before this change play Rubber Banding and Moneyball under the old rules (rules version 1, `docs/replays.md`).
 
 **Rules fix (2026-12-08)**
@@ -1374,7 +1374,7 @@ The owner's pawns promote to knight, bishop or rook only. The promoted piece cha
 - Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
 
 ### MOD-E008 · Moneyball
-**Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+**Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 6 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
 Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
 
@@ -1383,7 +1383,7 @@ Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (cos
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
-- Changed (balance, 2026-12-08): at most 2 drops a game, then no more Tokens, and cost 4 to 5. It read 90% at bot depth 2: the bot bought back about 7 pieces a game. After the second drop the ability shows "no drops left"; lost pieces still go on the list (Back From Lunch reads it). Games from before the change replay with no cap (rules version 1).
+- Changed (balance, 2026-12-08): at most 2 drops a game, then no more Tokens, and cost 4 to 6. It read 90% at bot depth 2: the bot bought back about 7 pieces a game. With the cap it read 60.3% at cost 5 and 50% at cost 6. After the second drop the ability shows "no drops left"; lost pieces still go on the list (Back From Lunch reads it). Games from before the change replay with no cap (rules version 1).
 - Ruling: King safety. A drop is a move like any other: it may not leave your own King in check, so in check only a drop that blocks it is allowed.
 
 ### MOD-E009 · Slay Queen
@@ -1665,7 +1665,7 @@ Values the game uses today. "Built" cards match the build.
 | E005 | Twin Telepathy | E | B | 2 | 0 | Shared | Built |
 | E006 | BOY. | E | A | 4 | 0 | Owner | Built |
 | E007 | Reject Queen, Embrace Knight | E | B | 2 | 1 | Owner | Built |
-| E008 | Moneyball | E | A | 5 | 0 | Owner | Built |
+| E008 | Moneyball | E | A | 6 | 0 | Owner | Built |
 | A009 | The Birds | A | B | 2 | 0 | Shared | Built |
 | A010 | The Factory Must Grow | A | A | 3 | 1 | Shared | Built |
 | A011 | Thinking With Portals | A | B | 2 | 0 | Shared | Built |

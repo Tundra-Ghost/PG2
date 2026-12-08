@@ -1480,7 +1480,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Captured Piece Reuse · Economy',
-    cost: 5,
+    cost: 6,
     curseLevel: 0,
     tier: 'A',
     description:
