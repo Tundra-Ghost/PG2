@@ -45,7 +45,7 @@ Only these cards are offered in Tower 1 (plus Madness 51+ extras, see README sec
 | A Board | Monument To Gerald (1), The Birds (2), Vent Tiles (2), Winter Is Coming (2), This Is My Swamp (2) |
 | B Cursed | Bless You (-1, curse 1), Conscientious Objector (-1, curse 1), Distracted Piece (-2, curse 2, events only) |
 | C Abilities | Retaliatory Swipe (2), I've Been Waiting For This (2), Wonderbread (2), Freaky Friday (2), Did I Do That? (3) |
-| E Armies | Lawrence Of Arabia (1), Hopscotch (2), Twin Telepathy (2), Crab Rave (3), Hatchery (4, Roost and events only) |
+| E Armies | Lawrence Of Arabia (1), Twin Telepathy (2), Hopscotch (3), Crab Rave (3), Hatchery (4, Roost and events only) |
 | D Fog | None |
 
 ## 3. Node map
@@ -99,7 +99,7 @@ All regular opponents play Black. Their cards are fixed. Each has one gimmick, s
 | **Daisy**, age 5 | Taught her pawns to dance. | Chick | Crab Rave | 3 | Match |
 | **Oliver**, age 10 | Has read one chess book. Quotes it. | Pigeon, depth 1 | Did I Do That? | 6 (3 before the 8 Dec 2026 cost change; his match is unchanged) | Match, floor 4+ |
 | **Coach Dorothy Plover** | Runs the club. Kind, firm, unbeatable at snap. | Pigeon, depth 2 (first run: 20% slips) | Winter Is Coming, Retaliatory Swipe, Wonderbread (first run: Winter Is Coming, Wonderbread) | 6 (first run: 4) | Tough Match |
-| **Pigeon**, Street Theory Grandmaster | Came in through the window. Nobody stopped him. | Pigeon, depth 2 | The Birds, Hopscotch, Lawrence Of Arabia | 5 | Tough Match |
+| **Pigeon**, Street Theory Grandmaster | Came in through the window. Nobody stopped him. | Pigeon, depth 2 | The Birds, Hopscotch, Lawrence Of Arabia | 6 | Tough Match |
 
 **First run:** Coach Plover goes easy on the teaching map. She brings only Winter Is Coming and Wonderbread, and about 1 move in 5 is a random legal move. The playtest (#347) lost to her twice on a first run.
 

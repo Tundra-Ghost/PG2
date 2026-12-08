@@ -88,6 +88,7 @@ export function cannonMoves(state: GameState, piece: Piece): Square[] {
  * Grasshopper moves: along any queen line, hop the first piece and land on
  * the square right behind it, capturing an enemy there. With nothing to hop,
  * it cannot move that way. Its moves are also the squares it threatens.
+ * Under Hopscotch rules v2 it also slides like a rook (moveGenerator.ts).
  */
 export function grasshopperMoves(state: GameState, piece: Piece): Square[] {
   const result: Square[] = [];

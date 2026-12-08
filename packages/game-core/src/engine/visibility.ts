@@ -144,8 +144,9 @@ export function unhidePieces(state: GameState, pieceIds: string[]): GameState {
  * past a screen) depends on a square the mover cannot see. Such a move dot
  * would give a hidden piece away, so it is not a legal move. Like Leap
  * Of Faith (MOD-C010), the whole path must be in view: the squares before
- * the screen, the screen and the landing square. Plain slides are not hops
- * and return false.
+ * the screen, the screen and the landing square. Plain slides (a Cannon's,
+ * or a Grasshopper's rook moves under Hopscotch rules v2) are not hops and
+ * return false.
  */
 export function isHopHidden(state: GameState, from: Square, to: Square, visible?: Set<Square> | null): boolean {
   const piece = state.pieces.get(from);
@@ -161,6 +162,7 @@ export function isHopHidden(state: GameState, from: Square, to: Square, visible?
   }
   if (path[path.length - 1] !== to) return false;
   const between = path.slice(0, -1);
-  if (piece.type === 'cannon' && !between.some(sq => state.pieces.has(sq))) return false;
+  // A Cannon or Grasshopper (rules v2) slide has nothing between: it is not a hop.
+  if (!between.some(sq => state.pieces.has(sq))) return false;
   return path.some(sq => !view.has(sq));
 }

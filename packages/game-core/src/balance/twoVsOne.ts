@@ -6,7 +6,7 @@ import { seatToMove } from '../engine/seats';
 import type { GameState, Move, Seat } from '../engine/types';
 import { TWO_VS_ONE_BOT_DEPTH, evaluateTwoVsOne, getTwoVsOneBotMove, twoVsOneBotTimeMs } from '../modes/twoVsOneBot';
 import { iterativeSearch } from '../engine/search';
-import { pieceValue } from '../engine/pieceValue';
+import { botPieceValue as pieceValue } from '../engine/pieceValue';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
 import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, pickTwoVsOneBotCard, type DraftLimits } from '../draft/rules';
 import { cardCost } from './harness';

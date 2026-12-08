@@ -3,6 +3,7 @@ import type { GameState, Move, Square, TileState } from '../../engine/types';
 import { prngPickIndex, prngStep } from '../../engine/prng';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
+import { rulesVersion } from '../../engine/rulesVersions';
 
 const ID = MODIFIER_IDS.cordycepticSpread;
 const FILES = 'abcdefgh';
@@ -60,7 +61,8 @@ export function getInfectedReach(state: GameState, square: Square): number | nul
   const rot = readRot(state)[piece.id] ?? 0;
   if (rot <= 0) return null;
   if (piece.type === 'pawn') return 1;
-  if (SLIDERS.has(piece.type)) return Math.max(1, 7 - rot);
+  // A Grasshopper under Hopscotch rules v2 slides like a rook, so it is slowed like the Cannon.
+  if (SLIDERS.has(piece.type) || (piece.type === 'grasshopper' && rulesVersion(state, MODIFIER_IDS.hopscotch) >= 2)) return Math.max(1, 7 - rot);
   return null;
 }
 

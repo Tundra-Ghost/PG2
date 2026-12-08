@@ -1,5 +1,5 @@
 import type { BoonPick, GameState, StreakRules } from '@pigeon-chess/game-core';
-import { applyReplayAction, replayFrames, ruleCandidates, startReplayState } from '@pigeon-chess/game-core';
+import { applyReplayAction, oldestRules, replayFrames, ruleCandidates, startReplayState } from '@pigeon-chess/game-core';
 import type { SavedAction, SavedMatch } from './savedBotGames';
 
 /**
@@ -40,8 +40,10 @@ export function applyAction(state: GameState, action: SavedAction): GameState | 
  * applies, so a save the rules have moved past is dropped rather than played wrong.
  */
 export function rebuildMatch(id: string, match: SavedMatch): GameState | null {
-  // A save from before rules versions: try today's rules, then the oldest (docs/replays.md).
-  const tries = match.rules ? [match.rules] : ruleCandidates([...match.playerModifierIds, ...match.botModifierIds]);
+  // A save with no versions was made when every card in it was still on version 1
+  // (saves record any changed card), so try the oldest rules first, then today's (docs/replays.md).
+  const cards = [...match.playerModifierIds, ...match.botModifierIds];
+  const tries = match.rules ? [match.rules] : [oldestRules(cards), ...ruleCandidates(cards)];
   for (const rules of tries) {
     const frames = replayFrames(id, match.prngSeed, { white: match.playerModifierIds, black: match.botModifierIds }, match.actions, { white: match.relics ?? [] }, match.streak, rules);
     if (frames) return frames[frames.length - 1];

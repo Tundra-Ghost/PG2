@@ -97,7 +97,7 @@ A typical run is 7 or 8 matches, 3 or 4 events, 2 Roosts, 2 Perches and the boss
 | **Dr. Lichen** | Botanist. Speaks very slowly. Plays very fast. | Pigeon d2, 10% slips | The Factory Must Grow, Get Off My Lawn | 6 | Match, floor 5+ |
 | **Mortimer Mole** | The mole-catcher. Has never caught a mole. Has dug a great many holes. | Pigeon d2, 5% slips | Minesweeper, Dirt Hut | 6 | Tough Match |
 | **Professor Mycelia Spore** | Mycologist. Believes the fungus is the real player. | Pigeon d2, 5% slips | The Cordyceptic Spread, Leap Of Faith | 7 | Tough Match |
-| **Pigeon**, Street Theory Grandmaster | Gatekeeper of the Hedge Maze. He followed Viktor from the bell tower. Nobody knows how. | Pigeon d2, no slips | The Birds, Hopscotch, Lawrence Of Arabia, YEET | 8 | Floor 8 Tough Match only |
+| **Pigeon**, Street Theory Grandmaster | Gatekeeper of the Hedge Maze. He followed Viktor from the bell tower. Nobody knows how. | Pigeon d2, no slips | The Birds, Hopscotch, Lawrence Of Arabia, YEET | 9 | Floor 8 Tough Match only |
 
 **Rewards.** As Tower 2: Matches 20 Feathers and a card pick; Tough Matches 30 Feathers, a card pick and a relic pick (1 of 2); the gatekeeper 40 Feathers, a card, a relic and 2 extra Prestige. Overgrown nodes add 10 Feathers.
 
