@@ -13,8 +13,8 @@ const BLESS_YOU = MODIFIER_IDS.blessYou;
 const LAVA = MODIFIER_IDS.floorIsLava; // shared, 3 pts
 const VENT = MODIFIER_IDS.ventTiles; // A, 2 pts
 const MONUMENT = MODIFIER_IDS.monumentToGerald; // A, 1 pt
-const SWIPE = MODIFIER_IDS.retaliatorySwipe; // C, 2 pts
-const BREAD = MODIFIER_IDS.holdMyBread; // C, 2 pts
+const SWIPE = MODIFIER_IDS.retaliatorySwipe; // C, 3 pts
+const BREAD = MODIFIER_IDS.holdMyBread; // C, 3 pts
 const CRAB = MODIFIER_IDS.crabRave; // E, 3 pts
 const PORTALS = MODIFIER_IDS.thinkingWithPortals; // clashes with Vent Tiles
 
@@ -46,8 +46,9 @@ describe('loadout draft', () => {
   });
 
   it('caps each category at 2', () => {
-    const inp = input([SWIPE, BREAD, MODIFIER_IDS.yeet]);
-    expect(loadoutBlocker(MODIFIER_IDS.yeet, [SWIPE, BREAD], inp)).toBe('You already bring 2 from this category.');
+    // A third ability that fits the budget (3 + 3 + 2 = 8), so the category cap is what blocks it.
+    const inp = input([SWIPE, BREAD, MODIFIER_IDS.bankedEnPassant]);
+    expect(loadoutBlocker(MODIFIER_IDS.bankedEnPassant, [SWIPE, BREAD], inp)).toBe('You already bring 2 from this category.');
   });
 
   it('greys out a shared card the opponent already has', () => {
