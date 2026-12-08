@@ -68,6 +68,15 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(validateLoadoutPicks([HOP], input).length).toBeGreaterThan(0);
   });
 
+  it('a run recorded before costs were kept replays and verifies with the legacy costs', () => {
+    const record: RunRecord = { version: 2, id: 'legacy-run', tower: 1, seed: 13, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
+    const played = simulateStoryRun(record, 30).record;
+    expect(played.costs).toBeUndefined();
+    expect(replayRun(played).error).toBeNull();
+    const checked = verifyStoryRun(played);
+    expect(checked.ok ? null : checked.reason).toBeNull();
+  }, 60_000);
+
   it('rejects a bad cost table', () => {
     expect(isCostTable({ [FF]: 2 }, 400)).toBe(true);
     expect(isCostTable({ [FF]: 2.5 }, 400)).toBe(false);
@@ -77,11 +86,15 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(verifyStoryRun(bad).ok).toBe(false);
   });
 
-  it('a record from before costs were kept: today\'s costs, with Freaky Friday, Slay Queen and Holy Knight at their old ones', () => {
+  it('a record from before costs were kept: today\'s costs, with every card changed since at its old cost', () => {
     const legacy = runCosts({});
     expect(legacy[FF]).toBe(Math.min(2, today));
     // Made dearer on 2026-12-08: a loadout brought before still fits its budget.
     const lowered: Record<string, number> = { [FF]: 2, [MODIFIER_IDS.shellGame]: 3, 'MOD-E009': 5, 'MOD-E010': 4, [HOP]: 2, 'MOD-E008': 4 };
+    for (const [id, cost] of Object.entries(lowered)) expect(legacy[id]).toBe(cost);
+    // Curses made cheaper keep today's lower cost: every loadout built at -1 or -2 still fits at -2 or -3.
+    expect(legacy['MOD-B014']).toBe(cardCost('MOD-B014'));
+    expect(legacy['MOD-B018']).toBe(cardCost('MOD-B018'));
     expect(legacy[MODIFIER_IDS.shellGame]).toBe(3);
     expect(cardCost(MODIFIER_IDS.shellGame)).toBe(5);
     expect(legacy['MOD-E009']).toBe(5);

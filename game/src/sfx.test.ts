@@ -26,6 +26,16 @@ describe('modifier event sounds', () => {
     expect(getEventSound(MODIFIER_IDS.gerald)).toBe('coo');
   });
 
+  it('a skipped Rubber Banding lag makes no snap sound; a real lag still does', () => {
+    expect(getEventSound(MODIFIER_IDS.rubberBanding, 'LAG SKIPPED')).toBeNull();
+    expect(getEventSound(MODIFIER_IDS.rubberBanding, 'LAG')).toBe('boing');
+    expect(pickEventSounds([{ modifierId: MODIFIER_IDS.rubberBanding, ply: 24, title: 'LAG SKIPPED' }], new Map())).toEqual([]);
+    const tracker = createSoundTracker();
+    soundsForUpdate(tracker, { gameId: 'g', plies: 23, events: [], inCheck: false, active: true });
+    const update = { gameId: 'g', plies: 24, events: [{ id: 'e1', modifierId: MODIFIER_IDS.rubberBanding, ply: 24, title: 'LAG SKIPPED' }], inCheck: false, active: true };
+    expect(soundsForUpdate(tracker, update)).toEqual([]);
+  });
+
   it('chimes for engine notices that belong to no card', () => {
     expect(getEventSound('ENGINE')).toBe('chime');
   });
