@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, createTwoVsOneState, isMasqueradeOn, MODIFIER_IDS, getHouseState, saveHouseState, startReplayState } from '@pigeon-chess/game-core';
 import { buildCues, buildSquareViews } from './boardView';
-import { getMarkerLegend } from './interaction';
+import { getMarkerLegend, oldRuleCards } from './interaction';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 
 const base = {
@@ -245,5 +245,21 @@ describe('House Rule square marks', () => {
     const s = getHouseState(state, id)!;
     saveHouseState(state, id, { ...s, plan: { announcedAt: 0, startsAt: 2, squares: ['f3'], pieceIds: [] } } as never);
     expect(at(state, 'f3')?.enemy).toBe('white');
+  });
+  it('says a Chancellor jumps only to empty squares, and keeps the old text in a rules version 1 replay', () => {
+    const chancellor = { id: 'c', type: 'chancellor' as const, color: 'white' as const, square: 'd3' as const, cooldowns: {} };
+    const now = chessEngine.getInitialState();
+    now.pieces.set('d3', chancellor);
+    const at = (state: typeof now) =>
+      buildSquareViews({ ...base, state, orientation: 'white' }).find(v => v.square === 'd3')!;
+    expect(at(now).capturingJump).toBeUndefined();
+    const old = { ...now, rules: { [MODIFIER_IDS.chancellor]: 1 } };
+    expect(at(old).capturingJump).toBe(true);
+
+    const ids = [MODIFIER_IDS.chancellor];
+    expect(oldRuleCards(now, ids)).toEqual([]);
+    expect(oldRuleCards(old, ids)).toEqual(ids);
+    expect(getMarkerLegend(ids, { oldRules: oldRuleCards(now, ids) })[0].label).toContain('empty square');
+    expect(getMarkerLegend(ids, { oldRules: oldRuleCards(old, ids) })[0].label).toBe('Chancellor in the move list (rook + knight)');
   });
 });

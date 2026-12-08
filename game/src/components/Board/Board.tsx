@@ -22,7 +22,7 @@ import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { SPRITES } from '../../characters';
-import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
+import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
@@ -950,6 +950,7 @@ export default function Board({
     flippedMovesLeft: flippedMovesLeft(state, controlColor ?? state.turn),
     touchScreen: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
     viewerModifierIds: viewerModifierIds(state, controlColor ?? state.turn),
+    oldRules: oldRuleCards(state, activeIds),
   });
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
