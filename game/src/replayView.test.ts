@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MODIFIER_IDS, REPLAY_VERSION, type Color, type MatchRecord, type Move, type ReplayAction } from '@pigeon-chess/game-core';
-import { buildReplayView, resultLine } from './replayView';
+import { buildReplayView, clockAt, resultLine } from './replayView';
 
 const mv = (from: string, to: string, playerColor: Color): ReplayAction => ({ t: 'move', move: { from, to, playerColor } as Move });
 
@@ -56,5 +56,15 @@ describe('buildReplayView', () => {
 
   it('refuses a record this build cannot play', () => {
     expect(buildReplayView(record({ actions: [mv('e2', 'e5', 'white')] }))).toBeNull();
+  });
+});
+
+describe('clockAt', () => {
+  it('gives the clocks kept after each action, and none at the start or for replays without clocks', () => {
+    const clocks = [null, { white: 59_000, black: 55_000 }];
+    expect(clockAt({ clocks }, 0)).toBeNull();
+    expect(clockAt({ clocks }, 1)).toBeNull();
+    expect(clockAt({ clocks }, 2)).toEqual({ white: 59_000, black: 55_000 });
+    expect(clockAt({}, 2)).toBeNull();
   });
 });

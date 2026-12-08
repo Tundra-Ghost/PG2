@@ -74,6 +74,32 @@ describe('online replays (#274)', () => {
     expectSameEnd(record, fromWire(rooms.snapshot(id)!.state));
   });
 
+  it('keeps each side\'s clock after every action of a timed game', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const { rooms, id } = room({ timeControl: 'bullet' }, new RoomManager(new MemoryStore(), () => Date.now()));
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    vi.setSystemTime(5_000);
+    rooms.move(id, 'black', { from: 'e7', to: 'e5' });
+    vi.setSystemTime(8_000);
+    rooms.move(id, 'white', { from: 'g1', to: 'f3' });
+    rooms.resign(id, 'black');
+    const record = recordOf(rooms, id);
+    expect(record.clocks).toHaveLength(record.actions.length);
+    // Black thought 5 s and White 3 s; each entry is the time left right after that action.
+    const [, afterBlack, afterWhite] = record.clocks!;
+    expect(afterBlack!.black).toBe(60_000 - 5_000);
+    expect(afterWhite!.white).toBe(afterBlack!.white - 3_000);
+    expect(afterWhite!.black).toBe(afterBlack!.black);
+  });
+
+  it('keeps no clocks for an untimed game', () => {
+    const { rooms, id } = room();
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    rooms.resign(id, 'black');
+    expect(recordOf(rooms, id).clocks).toBeUndefined();
+  });
+
   it('logs a fallen flag in place of the late move', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);

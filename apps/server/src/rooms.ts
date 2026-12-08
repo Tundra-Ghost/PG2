@@ -32,6 +32,7 @@ import {
   redactForViewer,
   toWire,
   advanceClock,
+  clockRemaining,
   clockFlagged,
   clockView,
   createClock,
@@ -64,6 +65,7 @@ import {
   REPLAY_VERSION,
   type MatchRecord,
   type ReplayAction,
+  type ClockStamp,
   gameTimeMs,
   statLineFromState,
   type GameStatLine,
@@ -142,6 +144,8 @@ export interface Room {
    * for rooms from before replays: those games get none.
    */
   log?: ReplayAction[];
+  /** Each side's clock right after each logged action (timed games), for the replay. Missing on older rooms. */
+  clockLog?: (ClockStamp | null)[];
   /** When the room was opened (ms since epoch). */
   startedAt?: number;
   /** Set once the finished game was saved as a replay. Unguessable, so it can be shared. */
@@ -364,7 +368,7 @@ export class RoomManager {
     room.state = flagOnTime(room.state, flagged);
     room.clock = stopClock(room.clock, now);
     room.drawOffer = null;
-    room.log?.push({ t: 'flag', color: flagged });
+    this.logAction(room, { t: 'flag', color: flagged }, now);
     return true;
   }
 
@@ -647,13 +651,13 @@ export class RoomManager {
         room.state = flagOnTime(prev, flagged);
         room.clock = stopClock(room.clock, now);
         room.drawOffer = null;
-        room.log?.push({ t: 'flag', color: flagged });
+        this.logAction(room, { t: 'flag', color: flagged }, now);
         flaggedInstead = true;
       } else {
         room.clock = advanceClock(room.clock, prev, room.state, now);
       }
     }
-    if (action && !flaggedInstead) room.log?.push(action);
+    if (action && !flaggedInstead) this.logAction(room, action, now);
     if (action?.t === 'move' && prev && !flaggedInstead) {
       if (room.lastMoveAt !== undefined) {
         const times = ((room.thinkMs ??= {})[prev.turn] ??= []);
@@ -810,6 +814,8 @@ export class RoomManager {
       modifiers: { white: [...(room.draft?.picks.white ?? [])], black: [...(room.draft?.picks.black ?? [])] },
       ...(room.state.relics ? { relics: { white: [...(room.state.relics.white ?? [])], black: [...(room.state.relics.black ?? [])] } } : {}),
       actions: [...room.log],
+      // Clock times per move, when the game had a clock and every action has its entry.
+      ...(room.clockLog && room.clockLog.length === room.log.length && room.clockLog.some(c => c) ? { clocks: [...room.clockLog] } : {}),
       ...(room.state.streak ? { streak: room.state.streak.rules } : {}),
       // Card rules versions, so the replay plays the same after a card changes (docs/replays.md).
       ...(() => {
@@ -832,6 +838,14 @@ export class RoomManager {
       // A replay must never undo a move or stop the expiry sweep.
       console.error('replay save failed for room', room.id, error);
     }
+  }
+
+  /** Logs an action for the replay, with each side's clock right after it (timed games). */
+  private logAction(room: Room, action: ReplayAction, now: number): void {
+    if (!room.log) return;
+    room.log.push(action);
+    if (!room.clockLog) return;
+    room.clockLog.push(room.clock && room.clock.started ? { white: Math.round(clockRemaining(room.clock, 'white', now)), black: Math.round(clockRemaining(room.clock, 'black', now)) } : null);
   }
 
   /** A finished online game by its replay id, or null. */
@@ -911,6 +925,7 @@ export class RoomManager {
       clock: createClock(timeControl),
       ...(opts.challenge ? { challenge: true } : {}),
       log: [],
+      clockLog: [],
       startedAt: this.now(),
     };
     // A Ranked room's draft leaves out cards kept out of Ranked.
@@ -1171,6 +1186,7 @@ export class RoomManager {
     this.seatStyles(room, 'white');
     this.seatStyles(room, 'black');
     if (room.log) room.log = [];
+    if (room.clockLog) room.clockLog = [];
     // The draft is over and the board is up: White's first move is a turn too.
     if (room.state.status === 'active') this.onTurn?.(room.id, room.state.turn, room.state.moveHistory.length);
   }

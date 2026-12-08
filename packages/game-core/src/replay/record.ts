@@ -76,7 +76,15 @@ export interface MatchRecord {
    * replays the same after a card changes. Missing on records from before versions.
    */
   rules?: RulesVersions;
+  /**
+   * Timed games: each side's clock (ms left) right after each action, one entry per
+   * action (null where no clock ran yet). Missing on older records and untimed games.
+   */
+  clocks?: (ClockStamp | null)[];
 }
+
+/** Each side's time left (ms) at one point of a game. */
+export type ClockStamp = Record<Color, number>;
 
 /** Which Story run and floor a replay comes from. */
 export interface StoryReplayTag {
@@ -172,9 +180,16 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (record.story !== undefined && !isStoryTag(record.story)) return false;
   if (record.streak !== undefined && record.streak !== 'show' && record.streak !== 'on') return false;
   if (record.rules !== undefined && !isRulesVersions(record.rules)) return false;
+  if (record.clocks !== undefined && !isClockLog(record.clocks, record.actions.length)) return false;
   if (!STATUSES.includes(record.status)) return false;
   if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
   return typeof record.timeControl === 'string';
+}
+
+/** One clock entry per action: null, or both sides' time left as whole ms. */
+function isClockLog(value: unknown, actions: number): boolean {
+  if (!Array.isArray(value) || value.length !== actions) return false;
+  return value.every(c => c === null || (typeof c === 'object' && COLORS.every(color => Number.isInteger((c as ClockStamp)[color]) && (c as ClockStamp)[color] >= 0)));
 }
 
 /** Who won a finished game. An abandoned game is lost by the side that stopped moving. Null while it runs. */

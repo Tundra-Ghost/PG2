@@ -164,3 +164,13 @@ export const REPLAY_SPEEDS = [
   { id: 'fast', label: '2x', ms: 500 },
   { id: 'fastest', label: '4x', ms: 250 },
 ] as const;
+
+/**
+ * Each side's clock at a frame of a timed game: the times kept right after that
+ * action. Null at the start, before the clock ran, and for replays without clocks
+ * (older records, untimed games), which play back as before.
+ */
+export function clockAt(record: Pick<MatchRecord, 'clocks'>, frame: number): Record<Color, number> | null {
+  if (!record.clocks || frame <= 0) return null;
+  return record.clocks[frame - 1] ?? null;
+}
