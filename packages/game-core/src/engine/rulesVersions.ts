@@ -39,6 +39,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-06T23:00:00Z',
     what: 'A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps.',
   },
+  {
+    card: MODIFIER_IDS.hopscotch,
+    version: 2,
+    since: '2026-12-08T22:00:00Z',
+    what: 'The Grasshopper keeps its rook moves and can also hop.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */
@@ -115,6 +121,18 @@ export function ruleCandidates(cards: Iterable<string>, times: readonly (string 
 export function rulesOlderThanAt(rules: RulesVersions | undefined, at: number): boolean {
   if (!rules) return false;
   return RULE_CHANGES.some(change => rules[change.card] !== undefined && rules[change.card] < change.version && Date.parse(change.since) <= at);
+}
+
+/**
+ * A recorded map lists every card in the game that had changed when it was
+ * recorded (`currentRules`). So a card in the game but missing from the map was
+ * still on version 1 then, even if it has changed since.
+ */
+export function completeRules(rules: RulesVersions | undefined, cards: Iterable<string>): RulesVersions | undefined {
+  if (!rules) return undefined;
+  const out: RulesVersions = { ...rules };
+  for (const card of new Set(cards)) if (out[card] === undefined && latestRulesVersion(card) > 1) out[card] = 1;
+  return out;
 }
 
 /** Only the versions older than the current ones: what a replayed state needs to carry. */

@@ -196,7 +196,7 @@ export type {
 } from './puzzle/puzzle';
 export * from './achievements/index';
 export { applyReplayAction, recordRuleCandidates, replayFinalState, replayFrames, replayRecord, replayWinner, startReplayState } from './replay/replay';
-export { RULE_CHANGES, currentRules, gameRules, oldestRules, ruleCandidates, rulesOlderThanAt, isRulesVersions, latestRulesVersion, olderRuleChanges, olderRules, rulesAt, rulesKnown, rulesVersion } from './engine/rulesVersions';
+export { RULE_CHANGES, completeRules, currentRules, gameRules, oldestRules, ruleCandidates, rulesOlderThanAt, isRulesVersions, latestRulesVersion, olderRuleChanges, olderRules, rulesAt, rulesKnown, rulesVersion } from './engine/rulesVersions';
 export type { RuleChange, RulesVersions } from './engine/rulesVersions';
 export { MATCH_RELICS, hasRelic, relicReady, withRelics } from './engine/relics';
 export type { MatchRelicId } from './engine/relics';

@@ -1553,10 +1553,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     tier: 'B',
     scope: 'owned',
     description:
-      'One of your rooks becomes a Grasshopper. It moves along any queen line but must hop over exactly one piece and land on the square right behind it, capturing an enemy there. That side loses castling on the Grasshopper side.',
-    flavor: '"It needs something to jump over. It is always looking for something to jump over. It is exhausting."',
+      'One of your rooks becomes a Grasshopper. It still moves like a rook. It can also hop along any queen line: over exactly one piece, landing on the square right behind it and capturing an enemy there. That side loses castling on the Grasshopper side.',
+    flavor: '"It can walk. It just does not want to. It is always looking for something to jump over."',
     prototypeRules:
-      'One random rook becomes a Grasshopper. Along any queen line it hops the first piece of either colour and lands on the square right behind it, capturing an enemy there. With nothing to hop, it cannot move that way. It gives check the same way. That side loses castling on the Grasshopper side. Under fog, a hop needs its whole path in view.',
+      'One random rook becomes a Grasshopper. It keeps all its rook moves. Along any queen line it can also hop the first piece of either colour and land on the square right behind it, capturing an enemy there. It gives check both ways. That side loses castling on the Grasshopper side. Under fog, a hop needs its whole path in view.',
   },
   {
     id: 'MOD-E013',

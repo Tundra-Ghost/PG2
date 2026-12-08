@@ -16,7 +16,9 @@ import {
   oldestRules,
   ruleCandidates,
   rulesOlderThanAt,
+  completeRules,
 } from '../engine/rulesVersions';
+import { chessEngine } from '../engine/ChessEngine';
 import { REPLAY_VERSION, isMatchRecord, type MatchRecord, type ReplayAction } from './record';
 import { applyReplayAction, replayFrames, replayRecord, startReplayState } from './replay';
 import { readProof, replayStoryMatch } from '../story/verify';
@@ -93,6 +95,27 @@ describe('card rules versions (docs/replays.md)', () => {
   it('a game played on an old copy of the game after the change still replays under the old rules', () => {
     const actions = playedUnder({ [YOU_DIED]: 1 });
     expect(replayRecord(record(actions, AFTER))?.older).toEqual({ [YOU_DIED]: 1 });
+  });
+
+  it('a card missing from a recorded map was on version 1 then (Hopscotch, changed after the record)', () => {
+    const HOP = MODIFIER_IDS.hopscotch;
+    expect(latestRulesVersion(HOP)).toBe(2);
+    expect(completeRules({ [YOU_DIED]: 2 }, [YOU_DIED, HOP])).toEqual({ [YOU_DIED]: 2, [HOP]: 1 });
+    expect(completeRules({ [YOU_DIED]: 2, [HOP]: 2 }, [YOU_DIED, HOP])).toEqual({ [YOU_DIED]: 2, [HOP]: 2 });
+    expect(completeRules(undefined, [HOP])).toBeUndefined();
+    // A game recorded with YOU DIED's version but no Hopscotch entry replays with the hop-only Grasshopper.
+    const old = startReplayState('g', 5, [HOP, YOU_DIED], [], {}, undefined, { [YOU_DIED]: 2 });
+    expect(old.rules).toEqual({ [HOP]: 1 });
+    const today = startReplayState('g', 5, [HOP, YOU_DIED], [], {}, undefined, currentRules([HOP, YOU_DIED]));
+    expect(today.rules).toBeUndefined();
+    // Clear the pawn in front of the Grasshopper: only today's rules slide up the open file.
+    const hopper = [...old.pieces.values()].find(p => p.type === 'grasshopper')!;
+    const front = `${hopper.square[0]}2` as typeof hopper.square;
+    old.pieces.delete(front);
+    today.pieces.delete(front);
+    expect(chessEngine.getLegalMoves(old, hopper.square)).not.toContain(front);
+    expect(chessEngine.getLegalMoves(today, hopper.square)).toContain(front);
+    expect(currentRules([HOP])).toEqual({ [HOP]: 2 });
   });
 
   it('lists the versions to try for a game with none, best guess first, with no repeats', () => {

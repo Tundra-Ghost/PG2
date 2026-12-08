@@ -12,7 +12,7 @@ import type { BoonPick } from '../engine/boons';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
 import { playMatchNapkin, withNapkins } from '../engine/napkins';
-import { olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
+import { completeRules, olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
 import type { MatchRecord } from './record';
 
 /** Plays match records and saved games back through the engine (#274). The shape is in `record.ts`. */
@@ -31,7 +31,7 @@ export function startReplayState(
   /** Story match Boons each side brought (engine/boons.ts). */
   boons?: Partial<Record<Color, readonly BoonPick[]>>,
 ): GameState {
-  const older = olderRules(rules);
+  const older = olderRules(completeRules(rules, [...whiteModifierIds, ...blackModifierIds]));
   let state: GameState = withBoons(withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak), boons, { wideBoard: wideBoardReady([...whiteModifierIds, ...blackModifierIds]) });
   if (whiteModifierIds.length > 0 || blackModifierIds.length > 0) {
     state = chessEngine.activateDraftModifiers(state, [
@@ -166,7 +166,7 @@ export function replayRecord(record: MatchRecord): { frames: GameState[]; older?
     if (!rulesKnown(rules)) continue;
     const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules, record.boons, record.napkins);
     if (frames) {
-      const older = olderRules(rules);
+      const older = olderRules(completeRules(rules, [...record.modifiers.white, ...record.modifiers.black]));
       return older ? { frames, older } : { frames };
     }
   }

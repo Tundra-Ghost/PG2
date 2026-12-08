@@ -15,6 +15,10 @@
 
 ## Change log
 
+**Hopscotch keeps the rook (2026-12-08)**
+- Hopscotch (E012): the Grasshopper keeps all its rook moves and can also hop. Before, it could only hop, which made it weaker than the rook it replaced. Manager decision after the Wren probe (`docs/balance/wren-armies-loadout-2026-12-08.jsonl`). Cost stays 2 unless the 1v1 row goes above 60%. Numbers: `docs/balance-report.md`, "Hopscotch keeps the rook".
+- Replays: games played before this change play back under the old rule (rules version 1, `docs/replays.md`).
+
 **Balance (2026-12-08)**
 - Imposter Syndrome cost -1 to -2 (curse rating stays 1). The 1v1 balance run with curses spending their points read 36% at -1 and 42% at -2. Tailor's Choice was tested at 7 rounds (58%, was 59%) and stays at 8. Numbers: `docs/balance-report.md`, "Imposter Syndrome cost and Tailor's Choice length".
 
@@ -1424,15 +1428,16 @@ Your knights become Camels. A Camel leaps three squares one way and one square t
 ### MOD-E012 · Hopscotch
 *Ref: Fairy chess Grasshopper* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
-One of your rooks becomes a Grasshopper. It moves along any queen line but must hop over exactly one piece and land on the square right behind it, capturing an enemy there. That side loses castling on the Grasshopper side.
+One of your rooks becomes a Grasshopper. It still moves like a rook. It can also hop along any queen line: over exactly one piece, landing on the square right behind it and capturing an enemy there. That side loses castling on the Grasshopper side.
 
-*It needs something to jump over. It is always looking for something to jump over. It is exhausting.*
+*It can walk. It just does not want to. It is always looking for something to jump over.*
 
-- Ruling: with nothing to hop over, a Grasshopper cannot move. It still gives check by hopping.
+- Ruling: it gives check both ways, by a rook line or by a hop.
+- Changed (2026-12-08, manager decision): it keeps its rook moves. Before, it could only hop and could not move with nothing to hop over. Rules version 2; games played before replay with the hop-only Grasshopper.
 - Built: one random rook becomes the Grasshopper (seeded). That side loses castling on the Grasshopper side. Ghost rooks are never picked.
 - Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm) and cannot push the Statue.
 - Built: a hop that leaves your King in check is illegal (Core rule 2).
-- Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Check and threats still use the real board.
+- Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Its rook moves follow fog like any rook's. Check and threats still use the real board.
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E013 · Overseas Hire
