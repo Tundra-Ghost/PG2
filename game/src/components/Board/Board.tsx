@@ -996,6 +996,7 @@ export default function Board({
           <div
             ref={boardRef}
             className={styles.board}
+            data-board-grid
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
           >

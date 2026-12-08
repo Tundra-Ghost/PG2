@@ -3,7 +3,7 @@ import type { Friend, SocialAck } from '@pigeon-chess/game-core';
 import TeamInvite from './TeamInvite';
 import { useTimedNotice } from '../../timedNotice';
 import MatchTopBar from '../MatchTopBar/MatchTopBar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
 import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
@@ -46,6 +46,15 @@ export function teamLink(roomId: string, href = window.location.href): string {
   return url.toString();
 }
 
+/** The lobby hint (#813): it points to the invite list only when there is one. */
+export function waitingHint(friendCount: number, signedIn = true): string {
+  if (friendCount > 0) return 'Send the link or code to your friend, or invite one below.';
+  // Guests cannot add friends until they sign in, so they only get the link line.
+  return signedIn
+    ? 'Send the link or code to your friend. Add friends on the Friends screen to invite them here next time.'
+    : 'Send the link or code to your friend.';
+}
+
 /** Phones (#314): the 12-file board is zoomed so about 8 files fill the screen, and pans between halves. */
 const PHONE_QUERY = '(max-width: 600px)';
 
@@ -54,6 +63,76 @@ export type TeamView = 'left' | 'whole' | 'right';
 /** Friend A starts on files a to f, Friend B on g to l: each opens on their own half. */
 export function homeView(seat: TeamSeat | null): TeamView {
   return seat === 'B' ? 'right' : 'left';
+}
+
+/** Files the 2v1 board has, and how many a half view shows. */
+const TEAM_FILES = 12;
+const HALF_FILES = 8;
+
+export interface HalfViewSize {
+  /** Width of the zoomed board, frame included. */
+  width: number;
+  /** How far the board moves left to show files e to l. */
+  pan: number;
+  /** The frame's left and right borders together: the bars under the board sit inside them. */
+  border: number;
+}
+
+/**
+ * Phone half views (#814): the board's width so 8 whole files plus the frame edge
+ * (rank labels and border) fill the screen. `edgeLeft` and `edgeRight` are the frame
+ * widths beside the squares; they do not grow with the board.
+ */
+export function halfViewSize(viewWidth: number, edgeLeft: number, edgeRight: number, border = 0): HalfViewSize {
+  const square = (viewWidth - Math.max(edgeLeft, edgeRight)) / HALF_FILES;
+  const width = square * TEAM_FILES + edgeLeft + edgeRight;
+  return { width, pan: Math.max(0, width - viewWidth), border };
+}
+
+/** The zoomed board's width and pan. The legend and ability bar under it move back by the
+ *  same amount (--pan-undo) and take the screen's width (--pan-view), so they stay in view. */
+function halfViewStyle(size: HalfViewSize, right: boolean): CSSProperties {
+  const pan = right ? size.pan : 0;
+  return {
+    width: `${size.width}px`,
+    transform: `translateX(${-pan}px)`,
+    '--pan-undo': `${pan}px`,
+    '--pan-view': `${size.width - size.pan - size.border}px`,
+  } as CSSProperties;
+}
+
+/** Measures the board's frame edges and the space it has, and sizes the half views from them. */
+function useHalfViewSize(zoomed: boolean) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<HalfViewSize | null>(null);
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!zoomed || !wrap) {
+      setSize(null);
+      return;
+    }
+    const measure = () => {
+      const grid = innerRef.current?.querySelector<HTMLElement>('[data-board-grid]');
+      const frame = grid?.closest<HTMLElement>('[data-board-shape]');
+      if (!grid || !frame) return;
+      // Edges from the frame itself, so a frame narrower than the wrapper does not count as edge.
+      const box = frame.getBoundingClientRect();
+      const squares = grid.getBoundingClientRect();
+      const css = getComputedStyle(frame);
+      const border = parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
+      const next = halfViewSize(wrap.clientWidth, squares.left - box.left, box.right - squares.right, border);
+      setSize(current =>
+        current && Math.abs(current.width - next.width) < 0.5 && Math.abs(current.pan - next.pan) < 0.5 ? current : next,
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [zoomed]);
+  return { wrapRef, innerRef, size };
 }
 
 function usePhone(): boolean {
@@ -173,11 +252,18 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [view, setView] = useState<TeamView | null>(null);
   const shownView: TeamView = view ?? homeView(room.seat);
   const zoomed = phone && shownView !== 'whole';
+  // The board only exists once the game state arrives, so measure from then.
+  const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);
 
-  // The first pan (opening on your half) jumps; later taps glide unless motion is reduced.
+  // The first pan (opening on your half, or coming back from the whole board) jumps;
+  // later taps glide unless motion is reduced.
   const [glide, setGlide] = useState(false);
   useEffect(() => {
-    if (!zoomed || glide) return;
+    if (!zoomed) {
+      setGlide(false);
+      return;
+    }
+    if (glide) return;
     const id = window.requestAnimationFrame(() => setGlide(true));
     return () => window.cancelAnimationFrame(id);
   }, [zoomed, glide]);
@@ -262,7 +348,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
               )}
               <p className={styles.hint}>
                 {waitingForFriend
-                  ? `Send the link or code to your friend, or invite one below. You are Friend ${room.seat}. The game starts when they join.`
+                  ? `${waitingHint(invite?.friends.length ?? 0, account !== null)} You are Friend ${room.seat}. The game starts when they join.`
                   : 'Your friend is here. Getting the table ready…'}
               </p>
               {waitingForFriend && invite && <TeamInvite roomId={room.roomId} friends={invite.friends} send={invite.send} />}
@@ -418,9 +504,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             ))}
           </div>
         )}
-        <div className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
+        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
           <div
-            className={zoomed ? `${styles.zoomInner} ${shownView === 'right' ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}
+            ref={half.innerRef}
+            className={zoomed ? `${styles.zoomInner} ${shownView === 'right' && !half.size ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}
+            style={zoomed && half.size ? halfViewStyle(half.size, shownView === 'right') : undefined}
           >
           <Board
             mySeat={room.seat}

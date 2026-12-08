@@ -156,7 +156,7 @@ Owner away until about 21 Dec. All pending questions approved to the manager's r
 
 ### Modifiers
 
-- Modifier upgrades, part 2: a balance recheck of Flag It, Carrier Pigeon and Tailor's Choice (a chosen piece) with a bot that uses them; let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
+- Modifier upgrades, part 2: let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.

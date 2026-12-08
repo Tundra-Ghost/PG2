@@ -237,6 +237,22 @@
 
 .viewRow button {
   min-height: 44px;
+  /* One line each at 360px wide (#814). */
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* The smallest phones (320px): no letter spacing, so "Files a to h" still fits. */
+@media (max-width: 340px) {
+  .viewRow {
+    padding: 0 8px;
+  }
+
+  .viewRow button {
+    letter-spacing: 0;
+  }
 }
 
 /* Zoomed: the board is 1.5 screens wide, so about 8 of 12 files show at a
@@ -251,6 +267,12 @@
   width: 150%;
 }
 
+/* The frame always fills the zoomed width, also where landscape phones size it by height. */
+.zoomed .zoomInner :global(.pc-board) {
+  width: 100%;
+  max-width: none;
+}
+
 /* Your half: the right third of the wide board (50% of the screen). */
 .panRight {
   transform: translateX(-33.3333%);
@@ -258,15 +280,18 @@
 
 .glide {
   transition: transform 200ms ease-out;
+  --pan-glide: 200ms;
 }
 
 :global(body.reduce-motion) .glide {
   transition: none;
+  --pan-glide: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .glide {
     transition: none;
+    --pan-glide: 0ms;
   }
 }
 

@@ -23,7 +23,8 @@ import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, 
  * BALANCE_FRIEND_SEARCH=1 (friends use the bot's search: on its time budget with BALANCE_BOT_LIVE=1, else at BALANCE_DEPTH), BALANCE_RANK8 / BALANCE_RANK7
  * (12-letter start rows for the bot, '.' is empty), BALANCE_BUDGETS
  * (friend:bot draft points; every seat then drafts at random before each
- * game), BALANCE_LABEL (names the option in each row). BALANCE_CARDS=none
+ * game), BALANCE_LABEL (names the option in each row), BALANCE_SPEND=1 (in
+ * single-card rows, a curse's granted points buy random legal cards). BALANCE_CARDS=none
  * runs the baseline only. The 2v1 balance holds do not apply here, so a held
  * card can still be measured (the default list is the whole 2v1-ready list).
  */
@@ -40,6 +41,7 @@ it('runs the 2v1 balance harness', () => {
   if (env.BALANCE_BOT_QUIET) options.botQuiet = Number(env.BALANCE_BOT_QUIET);
   if (env.BALANCE_BOT_SLIP) options.botSlip = Number(env.BALANCE_BOT_SLIP);
   if (env.BALANCE_FRIEND_SEARCH === '1') options.friendSearch = true;
+  if (env.BALANCE_SPEND === '1') options.spendGrantedPoints = true;
   const rows: Record<number, string> = {};
   if (env.BALANCE_RANK8) rows[8] = env.BALANCE_RANK8;
   if (env.BALANCE_RANK7) rows[7] = env.BALANCE_RANK7;

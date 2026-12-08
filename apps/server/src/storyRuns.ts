@@ -44,6 +44,10 @@ import {
   type OfferRules,
   type RunPools,
   RUN_LIMITS,
+  cleanTree,
+  treeBlocker,
+  treeBonuses,
+  treeNode,
 } from '@pigeon-chess/game-core';
 import type { PlayerStats } from './playerStats';
 import type { Accounts } from './accounts';
@@ -84,6 +88,8 @@ export interface StoryProgress {
    * boss floor). Missing for a Tower never cleared on a checked run.
    */
   bestMadness: Partial<Record<TowerId, number>>;
+  /** Redemption Tree nodes bought (redemption.ts). Missing on older rows: none. */
+  tree?: string[];
 }
 
 /**
@@ -139,14 +145,15 @@ interface RunRow {
 }
 
 function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs' | 'pools'>, actions: RunAction[]): RunRecord {
-  const pools = row.pools ? (JSON.parse(row.pools) as RunPools & { offerRules?: RunRecord['offerRules']; mapRules?: RunRecord['mapRules'] }) : null;
+  const pools = row.pools ? (JSON.parse(row.pools) as RunPools & { offerRules?: RunRecord['offerRules']; mapRules?: RunRecord['mapRules']; bonuses?: RunRecord['bonuses'] }) : null;
   return {
     version: pools ? SHOP_RUN_VERSION : 2,
     id: row.id,
     tower: row.tower as TowerId,
     seed: row.seed,
     teachingMap: row.teachingMap === 1,
-    bonuses: {},
+    // Redemption Tree bonuses the run started with, kept in the pools JSON. Older rows have none.
+    bonuses: pools?.bonuses ?? {},
     implemented: JSON.parse(row.implemented) as string[],
     ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
     ...(pools ? { boonPool: pools.boonPool, napkinPool: pools.napkinPool, housePool: pools.housePool } : {}),
@@ -194,7 +201,9 @@ export interface StoryRunStore {
    * `offerRules`: the offer rules the client knows (an older cached client knows none, or only 2, and must replay its own run).
    * `longMaps`: the client knows map rules 2, the longer maps, for the same reason.
    */
-  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean): RunRecord | 'limit';
+  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules, longMaps?: boolean, treeBonuses?: boolean): RunRecord | 'limit';
+  /** Buys a Redemption Tree node with the account's Prestige (redemption.ts). */
+  buyTree(userId: string, nodeId: string): { ok: true; progress: StoryProgress } | { ok: false; note: string };
   /** True once the player has beaten this Tower's boss. */
   hasCleared(userId: string, tower: TowerId): boolean;
   sync(userId: string, runId: string, actions: unknown): SyncResult | 'missing';
@@ -256,7 +265,7 @@ export function createStoryRunStore(
 
   const progress = (userId: string): StoryProgress => {
     const row = readProgress.get(userId) as { data: string } | undefined;
-    const empty: StoryProgress = { prestige: 0, runsFinished: 0, runsPlayed: 0, cleared: [], bestMadness: {} };
+    const empty: StoryProgress = { prestige: 0, runsFinished: 0, runsPlayed: 0, cleared: [], bestMadness: {}, tree: [] };
     if (!row) return empty;
     try {
       const raw = JSON.parse(row.data) as Partial<StoryProgress>;
@@ -265,6 +274,7 @@ export function createStoryRunStore(
         runsFinished: Number.isInteger(raw.runsFinished) ? raw.runsFinished! : 0,
         runsPlayed: Number.isInteger(raw.runsPlayed) ? raw.runsPlayed! : 0,
         cleared: Array.isArray(raw.cleared) ? raw.cleared.filter((t): t is TowerId => (TOWER_IDS as readonly unknown[]).includes(t)) : [],
+        tree: cleanTree(raw.tree),
         bestMadness: Object.fromEntries(
           TOWER_IDS.flatMap(t => {
             const value = (raw.bestMadness as Record<string, unknown> | undefined)?.[t];
@@ -357,7 +367,26 @@ export function createStoryRunStore(
     hasCleared(userId, tower) {
       return clearedTowers(progress(userId), progression.owned(userId)).includes(tower);
     },
-    start(userId, tower, teachingMap, offerRules, longMaps = false) {
+    buyTree(userId, nodeId) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const current = progress(userId);
+        const owned = current.tree ?? [];
+        const blocker = treeBlocker(owned, current.prestige, nodeId);
+        if (blocker) {
+          db.exec('ROLLBACK');
+          return { ok: false, note: blocker };
+        }
+        const next: StoryProgress = { ...current, prestige: current.prestige - treeNode(nodeId)!.cost, tree: cleanTree([...owned, nodeId]) };
+        writeProgress.run(userId, JSON.stringify(next), Date.now());
+        db.exec('COMMIT');
+        return { ok: true, progress: next };
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+    start(userId, tower, teachingMap, offerRules, longMaps = false, treeBonusesOk = false) {
       const now = Date.now();
       if ((runsSince.get(userId, now - DAY_MS) as { n: number }).n >= MAX_RUNS_PER_DAY) return 'limit';
       // One run per Tower: a new one closes the old.
@@ -373,8 +402,11 @@ export function createStoryRunStore(
       // Rare Napkins this player has unlocked join the pool (story-run-shop.md section 3.5).
       const pools = snapshotRunPools(rareNapkinUnlocks(progress(userId)));
       const rules: Pick<RunRecord, 'offerRules' | 'mapRules'> = { ...(offerRules ? { offerRules } : {}), ...(longMaps ? { mapRules: LONG_MAP_RULES } : {}) };
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify({ ...pools, ...rules }), now, now);
-      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, ...rules, actions: [] };
+      // The Redemption Tree nodes this account owns now, frozen into the run (only a client that knows them gets them).
+      const bonuses = treeBonusesOk ? treeBonuses(tower, progress(userId).tree ?? []) : {};
+      const kept = Object.keys(bonuses).length ? { bonuses } : {};
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify({ ...pools, ...rules, ...kept }), now, now);
+      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses, implemented: row.implemented, costs, ...pools, ...rules, actions: [] };
     },
     sync(userId, runId, raw) {
       const row = readRun.get(runId, userId) as RunRow | undefined;
@@ -481,6 +513,7 @@ export function createStoryRunStore(
         const end = rewards.end;
         granted.prestige = end.prestige;
         next = {
+          ...current,
           prestige: current.prestige + end.prestige,
           runsFinished: current.runsFinished + 1,
           runsPlayed: current.runsPlayed + (runCountsAsFinished(actions) ? 1 : 0),
@@ -498,10 +531,15 @@ export function createStoryRunStore(
       granted.items = items.added;
       save = items.save;
 
-      db.exec('BEGIN');
+      db.exec('BEGIN IMMEDIATE');
       try {
         progression.save(userId, save);
-        if (rewards.end) writeProgress.run(userId, JSON.stringify(next), Date.now());
+        if (rewards.end) {
+          // Re-read inside the write lock: a tree purchase since `current` keeps its spend and its node.
+          const latest = progress(userId);
+          next = { ...next, prestige: next.prestige + latest.prestige - current.prestige, tree: latest.tree ?? [] };
+          writeProgress.run(userId, JSON.stringify(next), Date.now());
+        }
         writeRun.run(JSON.stringify(actions), verified.matches.length, rewards.end ? 'done' : 'open', Date.now(), row.id);
         db.exec('COMMIT');
       } catch (error) {
@@ -522,20 +560,30 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
     return store.progress(userId);
   });
 
+  // Buy a Redemption Tree node with account Prestige (docs/design/story-longer-towers-and-upgrades.md section 2).
+  app.post('/api/story/tree', async (request, reply) => {
+    const userId = await accounts.userIdFor(request.headers);
+    if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
+    const node = (request.body as { node?: unknown } | undefined)?.node;
+    if (typeof node !== 'string') return reply.status(400).send({ error: 'Name an upgrade.' });
+    return store.buyTree(userId, node);
+  });
+
   app.post('/api/story/runs', async (request, reply) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown; offerRules?: unknown; freshRoost?: unknown; mapRules?: unknown };
+    const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown; offerRules?: unknown; freshRoost?: unknown; mapRules?: unknown; tree?: unknown };
     // Tower 1 is open from the start; each later Tower opens once the one before is cleared (README section 1).
     if (body.tower !== 1 && body.tower !== 2 && body.tower !== 3 && body.tower !== 4 && body.tower !== 5) return reply.status(400).send({ error: 'Only Towers 1 to 5 are open.' });
     if (body.tower === 2 && !store.hasCleared(userId, 1)) return reply.status(403).send({ error: 'Clear Tower 1 first.' });
     if (body.tower === 3 && !store.hasCleared(userId, 2)) return reply.status(403).send({ error: 'Clear Tower 2 first.' });
     if (body.tower === 4 && !store.hasCleared(userId, 3)) return reply.status(403).send({ error: 'Clear Tower 3 first.' });
     if (body.tower === 5 && !store.hasCleared(userId, 4)) return reply.status(403).send({ error: 'Clear Tower 4 first.' });
+    // tree: the client knows the Redemption Tree bonuses (an old cached client would replay without them).
     // A client gets the offer rules it asks for, so an old cached client still replays its own run.
     // Clients ask for rules 3 as 2 plus `freshRoost` (#812), so an older server still grants 2.
     const asked = body.offerRules === FRESH_OFFER_RULES && body.freshRoost === true ? FRESH_ROOST_RULES : body.offerRules;
-    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(asked) ? asked : undefined, body.mapRules === LONG_MAP_RULES);
+    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(asked) ? asked : undefined, body.mapRules === LONG_MAP_RULES, body.tree === true);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };
   });

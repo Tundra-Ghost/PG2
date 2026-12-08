@@ -11,8 +11,8 @@
   pointer-events: none;
 }
 
-/* A finished match, on every screen size (#639): the result card comes first. The hidden line
-   still times out and then moves into Moves & Chat. The box comes back if the card is closed. */
+/* A finished match, on every screen size (#639): the result card comes first. App also drops
+   the box once the match is over (boardDialogue), so See board shows the board clean. */
 :global(body:has([data-result-card])) .stage {
   display: none;
 }
