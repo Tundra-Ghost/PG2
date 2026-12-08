@@ -553,6 +553,18 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /**
+   * 3D view: thin marks drawn on squares get thicker (stroke) and stripes wider apart (stripe),
+   * because a tilted board shows far squares at a fraction of their size. 1 and 1 on the flat
+   * board, so the 2D picture is unchanged. Set by the 3D board (look3d.ts TILTED_LOOK).
+   */
+  private tilt = { stroke: 1, stripe: 1 };
+  setTiltLook(look: { stroke: number; stripe: number }) {
+    this.tilt = { ...look };
+    // Before the scene is created there is nothing to redraw; its first draw uses the new look.
+    if (this.squareLayer) this.redraw();
+  }
+
+  /**
    * 3D view (dev prototype): the sprites that stand up on a 3D board. The
    * 3D renderer hides them from this flat picture and draws them itself, so
    * every move, hop and fade here still drives them.
@@ -1165,8 +1177,8 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, x + CELL * 0.3, y + CELL * 0.35, CELL * 0.32, 0x96a0be, 0.55);
       glow(tiles, x + CELL * 0.7, y + CELL * 0.6, CELL * 0.36, 0x7882a5, 0.5);
     } else if (view.storm === 'warning') {
-      pulse.lineStyle(5, 0x788cbe, 0.35);
-      stripes(pulse, x, y, 11, -1);
+      pulse.lineStyle(5 * this.tilt.stroke, 0x788cbe, 0.35);
+      stripes(pulse, x, y, 11 * this.tilt.stripe, -1);
     }
     if (view.isSwamp) {
       tiles.fillStyle(0x5c8c3c, 0.32).fillRect(x, y, CELL, CELL);
@@ -1238,9 +1250,9 @@ export class BoardScene extends Phaser.Scene {
       const look = style ? PIGEON_LOOKS[style] : PIGEON_HOP_LOOK;
       // Mastery 5 gold: the ring keeps its Style colour; a gold star takes the target dot's place.
       const goldHop = Boolean(style && this.looks.gold?.pigeons?.[view.pigeonHop]);
-      this.stamp(`look:hop:${style ?? 'base'}${goldHop ? ':gold' : ''}`, CELL, CELL, g => {
+      this.stamp(`look:hop:${style ?? 'base'}${goldHop ? ':gold' : ''}${this.tilt.stroke === 1 ? '' : `:x${this.tilt.stroke}`}`, CELL, CELL, g => {
         for (const [width, color] of [[6, hex(look.edge)], [3, hex(look.ring)]] as const) {
-          g.lineStyle(width, color, 0.95);
+          g.lineStyle(width * this.tilt.stroke, color, 0.95);
           for (let i = 0; i < steps; i += 2) {
             g.beginPath();
             g.arc(CELL / 2, CELL / 2, CELL * 0.36, (i / steps) * Math.PI * 2, ((i + 1) / steps) * Math.PI * 2);
@@ -1261,7 +1273,7 @@ export class BoardScene extends Phaser.Scene {
       for (let i = 0; i < 4; i++) {
         // Dashed gold frame: two dashes per side.
         const t = (i % 2) * (size / 2);
-        tiles.lineStyle(3, 0xc8902a, 1);
+        tiles.lineStyle(3 * this.tilt.stroke, 0xc8902a, 1);
         tiles.lineBetween(x + inset + t + 4, y + inset, x + inset + t + size / 2 - 4, y + inset);
         tiles.lineBetween(x + inset + t + 4, y + CELL - inset, x + inset + t + size / 2 - 4, y + CELL - inset);
         tiles.lineBetween(x + inset, y + inset + t + 4, x + inset, y + inset + t + size / 2 - 4);
@@ -2242,7 +2254,7 @@ export class BoardScene extends Phaser.Scene {
     const col = index % this.columns;
     const inSpot = (i: number) => i >= 0 && i < this.views.length && this.views[i]?.blindSpot === true;
     const g = this.fogLayer;
-    g.lineStyle(3, 0x9a7ad8, 0.95);
+    g.lineStyle(3 * this.tilt.stroke, 0x9a7ad8, 0.95);
     const dashed = (x1: number, y1: number, x2: number, y2: number) => {
       const steps = 4;
       for (let i = 0; i < steps; i++) {
@@ -2262,9 +2274,9 @@ export class BoardScene extends Phaser.Scene {
     const g = this.fogLayer;
     if (kind === 'warning') {
       // Solid dark stripes and a frame, so it never reads as the faint storm warning.
-      g.lineStyle(4, 0x1f2633, 0.8);
-      stripes(g, x, y, 12, 1);
-      g.lineStyle(3, 0x1f2633, 0.9).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
+      g.lineStyle(4 * this.tilt.stroke, 0x1f2633, 0.8);
+      stripes(g, x, y, 12 * this.tilt.stripe, 1);
+      g.lineStyle(3 * this.tilt.stroke, 0x1f2633, 0.9).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
       return;
     }
     g.fillStyle(0x5a6272, 0.85).fillRect(x, y, CELL, CELL);
@@ -2421,9 +2433,11 @@ export class BoardScene extends Phaser.Scene {
   /** Footprints: two small pale prints, readable over the fog. */
   private drawFootprints(x: number, y: number) {
     const g = this.fogLayer;
+    // Tilted (3D), the prints grow a little, so they stay two prints and not two specks.
+    const k = Math.min(this.tilt.stroke, 1.35);
     for (const [px, py] of [[0.38, 0.62], [0.6, 0.38]] as const) {
-      g.fillStyle(0x14213d, 0.9).fillEllipse(x + CELL * px, y + CELL * py, CELL * 0.16, CELL * 0.24);
-      g.fillStyle(0xe8e2f4, 0.95).fillEllipse(x + CELL * px, y + CELL * py, CELL * 0.11, CELL * 0.19);
+      g.fillStyle(0x14213d, 0.9).fillEllipse(x + CELL * px, y + CELL * py, CELL * 0.16 * k, CELL * 0.24 * k);
+      g.fillStyle(0xe8e2f4, 0.95).fillEllipse(x + CELL * px, y + CELL * py, CELL * 0.11 * k, CELL * 0.19 * k);
     }
   }
 
@@ -2801,7 +2815,7 @@ export class BoardScene extends Phaser.Scene {
     const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
     // Cold Lava adds a dark edge under the dashes, so they read on blue squares too.
     for (const [width, color] of look.nextEdge ? [[5, hex(look.nextEdge)], [3, hex(look.nextLine)]] as const : [[3, hex(look.nextLine)]] as const) {
-      g.lineStyle(width, color, 0.95);
+      g.lineStyle(width * this.tilt.stroke, color, 0.95);
       side(l, t, r, t);
       side(r, t, r, b);
       side(r, b, l, b);
@@ -2813,7 +2827,7 @@ export class BoardScene extends Phaser.Scene {
   private drawIce(x: number, y: number) {
     const g = this.tileLayer;
     g.fillStyle(0xd8eefa, 0.35).fillRect(x, y, CELL, CELL);
-    g.lineStyle(3, 0x0c3a78, 0.45);
+    g.lineStyle(3 * this.tilt.stroke, 0x0c3a78, 0.45);
     g.lineBetween(x + CELL * 0.12, y + CELL * 0.3, x + CELL * 0.3, y + CELL * 0.12);
     g.lineBetween(x + CELL * 0.12, y + CELL * 0.46, x + CELL * 0.46, y + CELL * 0.12);
   }
@@ -2822,7 +2836,7 @@ export class BoardScene extends Phaser.Scene {
   private drawTide(kind: 'warning' | 'active', x: number, y: number) {
     const g = this.tileLayer;
     if (kind === 'active') g.fillStyle(0x1a5fb4, 0.38).fillRect(x, y, CELL, CELL);
-    g.lineStyle(3, 0x0c3a78, kind === 'active' ? 0.9 : 0.75);
+    g.lineStyle(3 * this.tilt.stroke, 0x0c3a78, kind === 'active' ? 0.9 : 0.75);
     for (const row of [0.35, 0.65]) {
       const wy = y + CELL * row;
       g.beginPath();
@@ -2901,8 +2915,8 @@ export class BoardScene extends Phaser.Scene {
     const inset = CELL * 0.08;
     const size = CELL - inset * 2;
     // A solid navy line under the red dashes keeps the frame clear on dark squares too.
-    g.lineStyle(5, 0x14213d, 0.9).strokeRect(x + inset, y + inset, size, size);
-    g.lineStyle(3, 0xe8463c, 1);
+    g.lineStyle(5 * this.tilt.stroke, 0x14213d, 0.9).strokeRect(x + inset, y + inset, size, size);
+    g.lineStyle(3 * this.tilt.stroke, 0xe8463c, 1);
     const steps = 4;
     const side = (x1: number, y1: number, x2: number, y2: number) => {
       for (let i = 0; i < steps; i++) {
@@ -2926,13 +2940,14 @@ export class BoardScene extends Phaser.Scene {
     const g = this.fogLayer;
     const r = CELL * 0.3;
     // Navy under white keeps it clear on light and dark squares.
-    g.lineStyle(7, 0x14213d, 0.9).strokeCircle(cx, cy, r);
-    g.lineStyle(3, 0xffffff, 1).strokeCircle(cx, cy, r);
+    const k = this.tilt.stroke;
+    g.lineStyle(7 * k, 0x14213d, 0.9).strokeCircle(cx, cy, r);
+    g.lineStyle(3 * k, 0xffffff, 1).strokeCircle(cx, cy, r);
     const arm = CELL * 0.13;
-    g.lineStyle(7, 0x14213d, 0.9);
+    g.lineStyle(7 * k, 0x14213d, 0.9);
     g.lineBetween(cx - arm, cy, cx + arm, cy);
     g.lineBetween(cx, cy - arm, cx, cy + arm);
-    g.lineStyle(3, 0xffffff, 1);
+    g.lineStyle(3 * k, 0xffffff, 1);
     g.lineBetween(cx - arm, cy, cx + arm, cy);
     g.lineBetween(cx, cy - arm, cx, cy + arm);
   }

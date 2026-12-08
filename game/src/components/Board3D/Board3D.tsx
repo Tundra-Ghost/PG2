@@ -8,7 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, tallLayer, updateTall } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, disposeLook, labelTexture, tallLayer, updateTall } from './look3d';
 import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -167,6 +167,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     });
     sceneRef.current = flatScene;
     flatScene.setStandUp(true);
+    // Thin marks on squares drawn thicker for a tilted board (look3d.ts).
+    flatScene.setTiltLook(TILTED_LOOK);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -646,6 +648,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       refresh: () => {
         dirtyUntil.current = performance.now() + 600;
       },
+      // For the tile sheet (game/scripts/board3d-tile-sheet.cjs): draw made-up squares on the flat board.
+      flat: flatScene,
+      flatCanvas: game.canvas,
       /** Each visible label's box on screen, for the contrast check. */
       labels: () => {
         const r = renderer.domElement.getBoundingClientRect();
