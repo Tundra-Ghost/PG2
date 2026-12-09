@@ -1,7 +1,8 @@
 // Contrast check for the 3D board (?board3d=1). Start the game first (`pnpm dev`), then:
 //   node game/scripts/board3d-contrast-check.cjs            (BASE_URL to test another address)
 //   SHOTS=dir node game/scripts/board3d-contrast-check.cjs  (also saves each view)
-// At 360x740 it starts a bot game and looks at the board at 35° and 55°, as dealt and turned a
+// At 360x740 it starts a bot game and looks at the board at each tilt the board offers (35° and its
+// steep preset, 40° on a phone), as dealt and turned a
 // quarter. For each thing standing on the board or lying on the table it renders the scene twice,
 // with and without that kind of thing, so it knows which pixels are the thing and what is behind each.
 // - Pieces (and anything else standing up): the most contrasting tenth of a piece (its outline and
@@ -282,7 +283,10 @@ async function turnQuarter(page) {
   const found = [];
   const summary = [];
   await startGame(page);
-  for (const tilt of ['35°', '55°']) {
+  // The tilt buttons the board shows at this size (the steep one is smaller on a phone).
+  const tilts = (await page.getByRole('button').allInnerTexts()).map(t => t.trim()).filter(t => /^\d+°$/.test(t));
+  if (tilts.length < 2) throw new Error(`expected two tilt buttons, found: ${tilts.join(', ') || 'none'}`);
+  for (const tilt of tilts) {
     await page.getByRole('button', { name: tilt, exact: true }).click();
     await settle(page);
     for (const turned of [false, true]) {
@@ -312,5 +316,5 @@ async function turnQuarter(page) {
     for (const line of found) console.log(line);
     process.exit(1);
   }
-  console.log('3D board contrast: pieces reach 3:1 and labels 4.5:1 at 35° and 55°, dealt and turned.');
+  console.log(`3D board contrast: pieces reach 3:1 and labels 4.5:1 at ${tilts.join(' and ')}, dealt and turned.`);
 })();
