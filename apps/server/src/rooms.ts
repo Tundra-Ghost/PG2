@@ -77,6 +77,7 @@ import {
   quirkChoicesNeeded,
   withQuirkChoice,
 } from '@pigeon-chess/game-core';
+import { DEV_ROOM_SCENARIOS, devRoomScenarioState, isDevRoomScenario, type DevRoomScenario } from './devRoomScenarios';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
 import type { FarmGuard } from './farmGuard';
@@ -628,6 +629,40 @@ export class RoomManager {
     room.updatedAt = this.now() - ROOM_EXPIRY_MS - 1;
     this.expireOld();
     return { ok: true, result: 'abandoned' };
+  }
+
+  /**
+   * Dev only: puts a running room into a playtest position (devRoomScenarios.ts), so a rare card
+   * state can be checked live by two players. Refused unless dev tools are on.
+   */
+  devScenario(roomId: string, scenario: unknown): { ok: true; scenario: DevRoomScenario } | { ok: false; reason: string } {
+    if (!this.devTools) return { ok: false, reason: 'Not available.' };
+    if (!isDevRoomScenario(scenario)) return { ok: false, reason: `Unknown scenario. Try: ${DEV_ROOM_SCENARIOS.join(', ')}.` };
+    const room = this.rooms.get(roomId.trim().toUpperCase());
+    if (!room) return { ok: false, reason: 'No room with that code.' };
+    if (room.state.status !== 'active' || !room.seats.white || !room.seats.black) {
+      return { ok: false, reason: 'Only a game with both players seated that is still going.' };
+    }
+    // Only a plain casual room: no clock to hand over, no draft whose picks the new board would
+    // contradict (or rebuild over it), nothing rated.
+    if (kindOf(room) !== 'casual' || room.clock || room.draft) {
+      return { ok: false, reason: 'Only a casual, untimed room without a draft.' };
+    }
+    room.state = devRoomScenarioState(scenario);
+    room.drawOffer = null;
+    // Events from the old board say nothing about this one.
+    delete room.eventShown;
+    // The old game's moves and timings are not this game's: no replay (it could not be played
+    // back), no think times, and the result is not counted anywhere.
+    delete room.log;
+    delete room.clockLog;
+    delete room.thinkMs;
+    delete room.lastMoveAt;
+    room.statsRecorded = true;
+    room.achievementsRecorded = true;
+    room.resultRecorded = true;
+    this.touch(room);
+    return { ok: true, scenario };
   }
 
   /**

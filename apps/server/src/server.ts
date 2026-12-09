@@ -375,6 +375,15 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const res = rooms.devExpire(code);
       return res.ok ? res : reply.status(404).send(res);
     });
+    // e.g. /api/dev/room-scenario?code=ABCDE&scenario=tax-dark (devRoomScenarios.ts): both seats get the new board.
+    app.get('/api/dev/room-scenario', async (request, reply) => {
+      const query = request.query as { code?: unknown; scenario?: unknown };
+      const code = String(query.code ?? '').trim().toUpperCase();
+      const res = rooms.devScenario(code, query.scenario);
+      if (!res.ok) return reply.status(404).send(res);
+      broadcast(code);
+      return res;
+    });
   }
 
   if (options.accounts) {
