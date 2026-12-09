@@ -19,8 +19,6 @@ export interface LevelUpRow {
   id: string;
   name: string;
   gained: number;
-  /** The card's total Mastery XP after this match (the bar fills up to it from `xp - gained`). */
-  xp: number;
   level: number;
   /** True when this match took the card to a new level. */
   leveledUp: boolean;
@@ -31,6 +29,8 @@ export interface LevelUpRow {
    * next needs, and how much of `into` this match added (all of it on a level-up). Null at Mastery 5.
    */
   progress: { into: number; need: number; gainedHere: number } | null;
+  /** The card's total Mastery XP after this match (before it: xp - gained), for the bar's fill animation. */
+  xp: number;
 }
 
 /** The list for one match: `gained` from the Mastery update, `mastery` the save after it. */
@@ -48,16 +48,30 @@ export function levelUpRows(gained: Record<string, number>, mastery: MasterySave
     if (before < QUIRK_LEVEL && level >= QUIRK_LEVEL && quirksFor(id).some(quirk => quirkReady(quirk.id))) unlocked.push('quirk');
     const bar = masteryProgress(after);
     const progress = bar ? { into: bar.into, need: bar.need, gainedHere: Math.min(xp, bar.into) } : null;
-    rows.push({ id, name: card.name, gained: xp, xp: after, level, leveledUp: level > before, unlocked, progress });
+    rows.push({ id, name: card.name, gained: xp, level, leveledUp: level > before, unlocked, progress, xp: after });
   }
   // New picks first, then level-ups, then the most XP.
   return rows.sort((a, b) => b.unlocked.length - a.unlocked.length || Number(b.leveledUp) - Number(a.leveledUp) || b.gained - a.gained || a.name.localeCompare(b.name));
 }
 
-/** One line for a row, such as "+6 XP · Mastery 4 · Quirk open". */
+/** One line for a row, such as "+6 XP · Mastery 4 · pick a Quirk", or "+5 XP · Mastery 5 · Max" at the top. */
 export function levelUpLine(row: LevelUpRow): string {
   const parts = [`+${row.gained} XP`, row.leveledUp ? `Mastery ${row.level}!` : `Mastery ${row.level}`];
+  // The top level: the full bar reads as done.
+  if (row.progress === null) parts.push('Max');
   if (row.unlocked.includes('style')) parts.push('pick a Style');
   if (row.unlocked.includes('quirk')) parts.push('pick a Quirk');
   return parts.join(' · ');
+}
+
+/**
+ * The bar for a row while its XP counts up (the animator's shownXp; row.xp when still): the level shown,
+ * XP into it and what it needs, and how much of that was there before this match. Null at Mastery 5.
+ */
+export function masteryBarAt(row: Pick<LevelUpRow, 'xp' | 'gained'>, shownXp = row.xp): { level: number; into: number; need: number; beforeInto: number } | null {
+  const p = masteryProgress(shownXp);
+  if (!p) return null;
+  const levelStart = shownXp - p.into;
+  const beforeInto = Math.max(0, Math.min(p.into, row.xp - row.gained - levelStart));
+  return { level: p.level, into: p.into, need: p.need, beforeInto };
 }

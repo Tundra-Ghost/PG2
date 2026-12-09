@@ -277,8 +277,11 @@
 .handCards,
 .youTag {
   padding: 0 0.2rem;
-  border-radius: 6px;
-  background: rgb(255 252 243 / 0.88);
+  /* A paper-coloured halo, not a box: the writing stays clear of the crayon lines and the
+     notebook rules show around it. */
+  text-shadow:
+    0 0 1px var(--paper), 0 0 1px var(--paper), 0 0 1px var(--paper),
+    0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
 }
 
 .handName {

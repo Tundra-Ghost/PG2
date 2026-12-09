@@ -1,7 +1,7 @@
 import { playClick } from '../../sound';
 import type { CSSProperties } from 'react';
-import { levelUpLine, type LevelUpRow } from '../../levelUps';
-import { barAt, useMasteryFill } from './masteryFill';
+import { levelUpLine, masteryBarAt, type LevelUpRow } from '../../levelUps';
+import { useMasteryFill } from './masteryFill';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './GameStatus.module.css';
 
@@ -36,7 +36,7 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
             <ModifierIcon id={row.id} size={32} className={styles.levelUpIcon} />
             <span className={styles.levelUpText}>
               <span className={styles.levelUpName}>{row.name}</span>
-              <MasteryBar row={row} index={index} />
+              <FillingMastery row={row} index={index} />
             </span>
             {row.unlocked.length > 0 && (
               <button
@@ -72,40 +72,51 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
 }
 
 /**
- * The row's line and the bar to the next Mastery (the Scrapbook's data): what the card had before
- * this match, then what this match added, striped. The bar fills from the old XP to the new
- * (useMasteryFill); on a level-up it flashes, starts again from empty and the level ticks up.
- * The progressbar's values are the final ones throughout, so a screen reader hears the result.
+ * The row's line and bar, filling from the card's old XP to its new (useMasteryFill): on a
+ * level-up the bar flashes, starts again from empty and the level in the line ticks up. Until the
+ * fill reaches the final level the line shows no pick and is hidden from screen readers (the bar
+ * carries the values). Reduce Motion: the final row at once.
  */
-function MasteryBar({ row, index }: { row: LevelUpRow; index: number }) {
-  const start = Math.max(0, row.xp - row.gained);
-  const fill = useMasteryFill(start, row.xp, index, `${row.id}:${row.xp}`);
-  const bar = barAt(start, fill.xp);
-  const shownLevel = Math.min(bar.level, row.level);
-  // Until the bar reaches the final level, the line shows the old one (hidden from screen readers,
-  // which hear the final values on the bar).
+function FillingMastery({ row, index }: { row: LevelUpRow; index: number }) {
+  const fill = useMasteryFill(Math.max(0, row.xp - row.gained), row.xp, index, `${row.id}:${row.xp}`);
+  const shownLevel = Math.min(masteryBarAt(row, fill.xp)?.level ?? row.level, row.level);
   const filling = shownLevel < row.level;
-  const p = row.progress;
   return (
     <>
       <span className={styles.levelUpLine} aria-hidden={filling || undefined}>
-        {filling ? levelUpLine({ ...row, level: shownLevel, leveledUp: false, unlocked: [] }) : levelUpLine(row)}
+        {filling ? `+${row.gained} XP · Mastery ${shownLevel}` : levelUpLine(row)}
       </span>
-      <span
-        className={styles.levelUpBar}
-        data-mastery-bar=""
-        data-flash={fill.flash ? '' : undefined}
-        style={{ '--mastery-from': bar.from, '--mastery-to': bar.to } as CSSProperties}
-        role="progressbar"
-        aria-label={`${row.name} Mastery`}
-        aria-valuemin={0}
-        aria-valuemax={p?.need ?? 1}
-        aria-valuenow={p?.into ?? 1}
-        aria-valuetext={p ? `${p.into} of ${p.need} XP to Mastery ${row.level + 1}, ${p.gainedHere} from this game` : 'Mastered'}
-      >
-        <span className={styles.levelUpFill} />
-        <span className={styles.levelUpGain} />
-      </span>
+      <MasteryBar row={row} shownXp={fill.xp} flash={fill.flash} />
     </>
+  );
+}
+
+/**
+ * The bar to the next Mastery (the Scrapbook's data): what the card had before this match, then what
+ * this match added, striped. It draws from a running XP total, so the animator can count `shownXp` up
+ * from the old total to `row.xp` (the bar wraps and the level ticks up on its own) and set `flash` when
+ * it crosses a level. The track carries data-mastery-bar, data-flash, and the CSS properties
+ * --mastery-from and --mastery-to (percents of the bar).
+ */
+export function MasteryBar({ row, shownXp = row.xp, flash = false }: { row: LevelUpRow; shownXp?: number; flash?: boolean }) {
+  const bar = masteryBarAt(row, shownXp);
+  const to = bar ? (bar.into / bar.need) * 100 : 100;
+  const from = bar ? (bar.beforeInto / bar.need) * 100 : 100;
+  return (
+    <span
+      className={styles.levelUpBar}
+      data-mastery-bar=""
+      {...(flash ? { 'data-flash': '' } : {})}
+      style={{ '--mastery-from': from, '--mastery-to': to } as CSSProperties}
+      role="progressbar"
+      aria-label={`${row.name} Mastery`}
+      aria-valuemin={0}
+      aria-valuemax={bar?.need ?? 1}
+      aria-valuenow={bar?.into ?? 1}
+      aria-valuetext={bar ? `${bar.into} of ${bar.need} XP to Mastery ${bar.level + 1}, ${row.leveledUp && bar.level === row.level ? `Mastery ${row.level} reached this game` : `${bar.into - bar.beforeInto} from this game`}` : 'Mastered'}
+    >
+      <span className={styles.levelUpFill} />
+      <span className={styles.levelUpGain} />
+    </span>
   );
 }

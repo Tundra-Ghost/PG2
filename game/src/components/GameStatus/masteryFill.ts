@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { masteryLevel, masteryProgress } from '@pigeon-chess/game-core';
+import { masteryLevel } from '@pigeon-chess/game-core';
 import { motionScale, prefersCalm } from '../../settings';
 
 /** How long one row's bar takes to fill at Normal speed. */
@@ -21,20 +21,6 @@ export function fillXp(fromXp: number, toXp: number, t: number): number {
 /** Did the shown XP cross into a new Mastery level between two frames? */
 export function crossedLevel(prevXp: number, xp: number): boolean {
   return masteryLevel(xp) > masteryLevel(prevXp);
-}
-
-/**
- * The bar for `xp` shown so far, filling from `startXp`: `from` and `to` are percents of the bar
- * (the old XP, then this game's gain). Once the fill passes a level the whole bar is new, so
- * `from` is 0. Full at Mastery 5.
- */
-export function barAt(startXp: number, xp: number): { from: number; to: number; level: number } {
-  const level = masteryLevel(xp);
-  const p = masteryProgress(xp);
-  if (!p) return { from: 100, to: 100, level };
-  const to = (p.into / p.need) * 100;
-  const from = level > masteryLevel(startXp) ? 0 : (Math.max(0, p.into - (xp - startXp)) / p.need) * 100;
-  return { from, to, level };
 }
 
 /** Fills already shown, so coming back from "See board" does not replay a level-up. */

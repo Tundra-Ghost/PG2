@@ -108,7 +108,7 @@
 
 .unlocked {
   border-color: var(--ui-gold);
-  background: #e3edf9;
+  background: linear-gradient(rgb(var(--gold-rgb) / 0.1), rgb(var(--gold-rgb) / 0.1)), var(--ui-surface);
 }
 
 .badge {
@@ -149,7 +149,7 @@
   font-family: var(--font-body);
   font-size: 0.84rem;
   line-height: 1.4;
-  color: #2f4560;
+  color: var(--ui-muted);
 }
 
 .meta,
@@ -173,7 +173,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: 4px;
-  background: #d3deeb;
+  background: rgb(var(--gold-rgb) / 0.18);
 }
 
 .totalBar {
