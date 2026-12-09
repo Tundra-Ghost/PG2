@@ -26,7 +26,7 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
     return () => window.clearTimeout(timer);
   }, [delay]);
   return (
-    <div className={styles.root} data-hidden={shown ? undefined : ''}>
+    <div className={styles.root} data-hidden={shown ? undefined : ''} data-loading-screen="">
       {shown && onBack && (
         <button type="button" className={`park-plank park-back ${styles.back}`} onClick={onBack}>
           &lt;- Back

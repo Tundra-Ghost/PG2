@@ -1,5 +1,7 @@
 import { dev2v1Outcome } from './online/dev2v1';
 import { reportUsage } from './online/usage';
+import { flushSync } from 'react-dom';
+import { changeScreen, endScreenTransition, navDirection, screenTransitionsOn } from './screenTransition';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, CoachLesson, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
 import type { BoardArrow, BoardPick } from './components/Board/Board';
@@ -262,7 +264,23 @@ function storyMeta(spec: StoryMatchSpec): string {
 const STORY_PLACES: Readonly<Record<number, string>> = { 1: 'Saturday Juniors', 2: 'The Clocktower', 3: 'The Old Palm House', 4: 'The Mirror Palace', 5: 'The Pigeon Sanctum' };
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(initialScreen);
+  const [screen, setScreenNow] = useState<Screen>(initialScreen);
+  const shownScreen = useRef(screen);
+  shownScreen.current = screen;
+  /**
+   * Changes the screen. Between menus the panels lift in, or sink out going Back
+   * (screenTransition.ts); otherwise, or under Reduce Motion, it is a plain change.
+   */
+  const setScreen = useCallback((to: Screen) => {
+    const direction = navDirection(shownScreen.current, to);
+    if (!direction || !screenTransitionsOn()) {
+      endScreenTransition();
+      setScreenNow(to);
+      return;
+    }
+    shownScreen.current = to;
+    changeScreen(direction, () => flushSync(() => setScreenNow(to)));
+  }, []);
   const flockSweep = useFlockSweep(screen);
   /** Today's tour of the draft and match screens, as an index into TUTORIAL_STEPS. It runs in the Coach's M10 graduation match. */
   const [tutorialStep, setTutorialStep] = useState<number | null>(null);

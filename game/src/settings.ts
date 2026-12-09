@@ -103,6 +103,8 @@ export function saveSettings(s: AppSettings): void {
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
   speed = s.animationSpeed;
+  // Menu motion (screen changes, sheets) reads the speed in CSS: calc(180ms * var(--motion-scale)).
+  document.documentElement?.style.setProperty('--motion-scale', String(SPEED_SCALE[speed]));
 }
 
 /** Apply settings at startup (sync sound + CSS without a save event). */
@@ -110,7 +112,7 @@ export function applySettings(s: AppSettings): void {
   saveSettings(s);
 }
 
-/** Animation Speed: Relaxed takes 1.4x as long, Fast 0.6x. Board motion only (pieces, captures, card events). */
+/** Animation Speed: Relaxed takes 1.4x as long, Fast 0.6x. Board motion (pieces, captures, card events) and menu screen changes. */
 export type AnimationSpeed = 'relaxed' | 'normal' | 'fast';
 export const ANIMATION_SPEEDS: readonly AnimationSpeed[] = ['relaxed', 'normal', 'fast'];
 const SPEED_SCALE: Record<AnimationSpeed, number> = { relaxed: 1.4, normal: 1, fast: 0.6 };

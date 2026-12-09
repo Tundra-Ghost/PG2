@@ -1,0 +1,104 @@
+/* Screen changes between menus (screenTransition.ts). The page itself swaps at once, so the
+   park behind never moves; only the panels the code names take part. Forward: the new panels lift
+   in (fade and an 8 px rise) while the old ones fade. Back: the old panels sink out. Phones: a
+   dialog sheet slides up from the bottom and back down. 180 ms at Normal; --motion-scale is
+   Animation Speed. Reduce Motion never starts one. */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: calc(180ms * var(--motion-scale, 1));
+}
+
+/* Forward: in lifts, out fades. */
+html[data-nav='forward']::view-transition-new(park-in-0),
+html[data-nav='forward']::view-transition-new(park-in-1),
+html[data-nav='forward']::view-transition-new(park-in-2),
+html[data-nav='forward']::view-transition-new(park-in-3),
+html[data-nav='forward']::view-transition-new(park-in-4),
+html[data-nav='forward']::view-transition-new(park-in-5),
+html[data-nav='forward']::view-transition-new(park-in-6),
+html[data-nav='forward']::view-transition-new(park-in-7),
+html[data-nav='forward']::view-transition-new(park-sheet-in) {
+  animation: park-lift-in calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+html[data-nav='forward']::view-transition-old(park-out-0),
+html[data-nav='forward']::view-transition-old(park-out-1),
+html[data-nav='forward']::view-transition-old(park-out-2),
+html[data-nav='forward']::view-transition-old(park-out-3),
+html[data-nav='forward']::view-transition-old(park-out-4),
+html[data-nav='forward']::view-transition-old(park-out-5),
+html[data-nav='forward']::view-transition-old(park-out-6),
+html[data-nav='forward']::view-transition-old(park-out-7),
+html[data-nav='forward']::view-transition-old(park-sheet-out) {
+  animation: park-fade-out calc(120ms * var(--motion-scale, 1)) ease-out both;
+}
+
+/* Back: out sinks, in fades. */
+html[data-nav='back']::view-transition-old(park-out-0),
+html[data-nav='back']::view-transition-old(park-out-1),
+html[data-nav='back']::view-transition-old(park-out-2),
+html[data-nav='back']::view-transition-old(park-out-3),
+html[data-nav='back']::view-transition-old(park-out-4),
+html[data-nav='back']::view-transition-old(park-out-5),
+html[data-nav='back']::view-transition-old(park-out-6),
+html[data-nav='back']::view-transition-old(park-out-7),
+html[data-nav='back']::view-transition-old(park-sheet-out) {
+  animation: park-sink-out calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.4, 0, 0.8, 0.4) both;
+}
+
+html[data-nav='back']::view-transition-new(park-in-0),
+html[data-nav='back']::view-transition-new(park-in-1),
+html[data-nav='back']::view-transition-new(park-in-2),
+html[data-nav='back']::view-transition-new(park-in-3),
+html[data-nav='back']::view-transition-new(park-in-4),
+html[data-nav='back']::view-transition-new(park-in-5),
+html[data-nav='back']::view-transition-new(park-in-6),
+html[data-nav='back']::view-transition-new(park-in-7),
+html[data-nav='back']::view-transition-new(park-sheet-in) {
+  animation: park-fade-in calc(120ms * var(--motion-scale, 1)) ease-out both;
+}
+
+/* Phones: a dialog sheet (Settings) leaves down off the bottom. */
+@media (max-width: 520px) {
+  html[data-nav='back']::view-transition-old(park-sheet-out) {
+    animation: park-sheet-down calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.4, 0, 0.8, 0.4) both;
+  }
+}
+
+@keyframes park-lift-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes park-sink-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes park-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes park-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes park-sheet-down {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(40px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

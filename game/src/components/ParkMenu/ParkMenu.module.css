@@ -658,7 +658,7 @@ a.plank { text-decoration: none; }
   border: 2px solid #2a1608; border-bottom: 0; border-radius: 10px 10px 0 0;
   box-shadow: 0 0 0 3px #6e4220, 0 -10px 30px rgb(10 6 2 / 0.4);
   color: #2e1c0c;
-  animation: sheetUp 200ms ease-out;
+  animation: sheetUp calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
