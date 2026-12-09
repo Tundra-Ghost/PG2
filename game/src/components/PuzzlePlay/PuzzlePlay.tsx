@@ -16,6 +16,7 @@ import { rememberPuzzleDone, reportPuzzleSolved } from '../../achievements';
 import { countStat } from '../../online/stats';
 import { builtInPuzzleId } from '../../puzzles/starterPuzzles';
 import styles from './PuzzlePlay.module.css';
+import SolvedFeathers from './SolvedFeathers';
 
 /** The defender. Pigeon searches a few plies deep, so it finds real defences. */
 const DEFENDER_BOT = 'pigeon';
@@ -158,6 +159,7 @@ export default function PuzzlePlay({
           {solved ? (
             <>
               <span className={styles.solvedKicker}>Solved</span>
+              <SolvedFeathers />
               <h2 ref={solvedHeading} tabIndex={-1} className={styles.solvedTitle}>
                 {puzzle.title}
               </h2>

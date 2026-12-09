@@ -148,6 +148,7 @@
 /* The solved panel (#970). Motion is the animator's: hook on .puzzle-solved, the screen's
    [data-solved], or the pigeon:puzzle-solved event (PuzzlePlay.tsx). */
 .solvedPanel {
+  position: relative;
   gap: 0.7rem;
   border: 2px solid #7fb850;
   border-left-width: 6px;
@@ -232,4 +233,83 @@
   .boardShell {
     padding: 0.4rem;
   }
+}
+
+/* Solved celebration (#970): the panel slides up into place and feathers burst from the
+   "Solved" kicker (SolvedFeathers.tsx), all inside 900 ms. Reduce Motion: none of it. */
+.solvedPanel {
+  animation: solvedIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes solvedIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Out of the grid: the middle of the "Solved" kicker. */
+.featherBurst {
+  position: absolute;
+  left: 3.6rem;
+  top: 1.25rem;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.solvedFeather {
+  position: absolute;
+  left: -3px;
+  top: -7px;
+  width: 6px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: #7fb850;
+  opacity: 0;
+  animation: featherFly var(--feather-ms, 780ms) cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+.solvedFeather:nth-child(3n) {
+  background: #2f6b00;
+}
+
+.solvedFeather:nth-child(3n + 1) {
+  background: #c9e3b0;
+}
+
+@keyframes featherFly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.5);
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--spin) * 0.6)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 40px)) rotate(var(--spin)) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solvedPanel {
+    animation: none;
+  }
+
+  .featherBurst {
+    display: none;
+  }
+}
+
+:global(body.reduce-motion) .solvedPanel {
+  animation: none;
 }
