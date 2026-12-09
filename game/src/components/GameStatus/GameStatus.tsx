@@ -175,7 +175,10 @@ export default function GameStatus({
           headline={msg!.headline}
           sub={msg!.sub}
           actionLabel={actionLabel}
-          onAction={onNewGame}
+          onAction={() => {
+            playClick();
+            onNewGame();
+          }}
           onSeeBoard={() => setSeeBoard(true)}
           links={
             <>

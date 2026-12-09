@@ -18,6 +18,7 @@ import { useTeamRoom } from '../../online/useTeamRoom';
 import { SkyChips } from '../GameStatus/SkyChips';
 import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, teamResult, turnLine } from '../../online/teamView';
 import ResultCard from '../GameStatus/ResultCard';
+import cardStyles from '../GameStatus/GameStatus.module.css';
 import Board from '../Board/Board';
 import { useSkinChoice } from '../../skins/choice';
 import { teamSkins } from '../../skins/packs';
@@ -309,9 +310,17 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   }, [finished]);
   // After the splash, the same result card as a 1v1 match. "See board" tucks it away.
   const [seeBoard, setSeeBoard] = useState(false);
+  const chatInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (finished !== true) setSeeBoard(false);
+    // A friend typing in team chat as the game ends keeps the chat in view: the card waits behind Show result.
+    else if (document.activeElement === chatInput.current && chatInput.current) setSeeBoard(true);
   }, [finished]);
+  /** From the result card: the board and team chat, with the cursor in the chat. */
+  const openChat = () => {
+    setSeeBoard(true);
+    window.setTimeout(() => chatInput.current?.focus(), 0);
+  };
   const [withDraft, setWithDraft] = useState(true);
   const phone = useMedia(PHONE_QUERY);
   const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
@@ -546,7 +555,18 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
       {!splash && !seeBoard && (() => {
         const result = teamResult(state, room.seat, names);
         return result ? (
-          <ResultCard fixed {...result} actionLabel="Leave Room" onAction={leave} onSeeBoard={() => setSeeBoard(true)} />
+          <ResultCard
+            fixed
+            {...result}
+            actionLabel="Leave Room"
+            onAction={leave}
+            onSeeBoard={() => setSeeBoard(true)}
+            links={
+              <button type="button" className={cardStyles.overlayLink} onClick={() => { playClick(); openChat(); }}>
+                Team chat
+              </button>
+            }
+          />
         ) : null;
       })()}
       <main className={`${appStyles.main} ${styles.main}`}>
@@ -686,7 +706,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
               setChatText('');
             }}
           >
-            <input className={`${lobby.input} ${styles.chatInput}`} value={chatText} onChange={event => setChatText(event.target.value)} placeholder="Message your friend" aria-label="Chat message" maxLength={MAX_CHAT_CHARS} />
+            <input ref={chatInput} className={`${lobby.input} ${styles.chatInput}`} value={chatText} onChange={event => setChatText(event.target.value)} placeholder="Message your friend" aria-label="Chat message" maxLength={MAX_CHAT_CHARS} />
             <button className={lobby.secondary} type="submit" disabled={!chatText.trim()}>Send</button>
           </form>
         </section>

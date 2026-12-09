@@ -40,6 +40,11 @@ describe('2v1 view', () => {
     expect(teamResult(state, 'A')).toBeNull();
     expect(teamResult({ ...state, status: 'checkmate', turn: 'black' }, 'A')).toEqual({ emoji: '♔', headline: 'You win', sub: 'The bot is mated.' });
     expect(teamResult({ ...state, status: 'checkmate', turn: 'white' }, 'A')).toEqual({ emoji: '♚', headline: 'The bot wins', sub: 'Both friends are out.' });
+    expect(teamResult({ ...state, status: 'draw' }, 'A')).toEqual({ emoji: '🕊️', headline: 'Draw', sub: 'Nobody wins this one.' });
+    // The streak payoff: the bot resigns, and the line names who called it in.
+    const payoff = teamResult({ ...state, status: 'resigned', resignedBy: 'black', streak: { ...state.streak!, calledBy: 'B' } } as GameState, 'A', { B: 'pidge' });
+    expect(payoff?.headline).toBe('You win');
+    expect(payoff?.sub).toMatch(/^pidge called in the .+\.$/);
     expect(teamResult({ ...state, status: 'resigned', resignedBy: 'white' }, 'A')).toEqual({ emoji: '♚', headline: 'The bot wins', sub: 'The team resigned.' });
   });
 

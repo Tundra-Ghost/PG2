@@ -8,7 +8,7 @@ interface ResultCardProps {
   sub: string;
   /** Lines and blocks between the result and the main button: the ELO note, a review, level-ups. */
   children?: ReactNode;
-  /** The main button: New Game, or Leave room online. */
+  /** The main button: New Game, or Leave room online. `onAction` plays the click sound itself. */
   actionLabel: string;
   onAction: () => void;
   /** Tucks the card away so the final position shows. */
@@ -30,13 +30,7 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
         <div id="game-result" className={styles.overlayHeadline}>{headline}</div>
         <div className={styles.overlaySub}>{sub}</div>
         {children}
-        <button
-          className={styles.newGameBtn}
-          onClick={() => {
-            playClick();
-            onAction();
-          }}
-        >
+        <button className={styles.newGameBtn} onClick={onAction}>
           {actionLabel}
         </button>
         <div className={styles.overlayLinks}>
