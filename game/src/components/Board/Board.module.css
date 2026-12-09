@@ -752,15 +752,18 @@
   color: var(--board-label, #c4defb);
 }
 
-/* A new board waits, hidden, until its first picture has the pieces, then fades in (#967):
-   never empty squares. Reduce Motion: it appears at once. */
+/* A new board shows its squares at once, and its pieces (the Phaser picture) fade onto them once
+   the first picture has every piece (#967): never empty squares followed by a pop. No taps until
+   then. Reduce Motion: the pieces appear at once. */
 .board[data-board-waiting] {
-  opacity: 0;
-  /* No taps on squares nobody can see yet. */
   pointer-events: none;
 }
 
-.board:not([data-board-waiting]) {
+.board[data-board-waiting] > [data-board-renderer] {
+  opacity: 0;
+}
+
+.board:not([data-board-waiting]) > [data-board-renderer] {
   animation: boardReveal 180ms ease-out;
 }
 
@@ -770,11 +773,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board:not([data-board-waiting]) {
+  .board:not([data-board-waiting]) > [data-board-renderer] {
     animation: none;
   }
 }
 
-:global(body.reduce-motion) .board:not([data-board-waiting]) {
+:global(body.reduce-motion) .board:not([data-board-waiting]) > [data-board-renderer] {
   animation: none;
 }
