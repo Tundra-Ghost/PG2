@@ -17,6 +17,7 @@ import {
   type SectionId,
 } from './statsView';
 import styles from './PlayerStats.module.css';
+import { playClick } from '../../sound';
 
 /**
  * The Stats screen's server half (docs/stats/catalog.md): the player's own
@@ -115,10 +116,10 @@ export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boole
 
   const tabs = (
     <div className={styles.switch} role="group" aria-label="Stats pages">
-      <button type="button" aria-pressed={view === 'mine'} className={view === 'mine' ? styles.switchOn : styles.switchOff} onClick={() => setView('mine')}>
+      <button type="button" aria-pressed={view === 'mine'} className={view === 'mine' ? styles.switchOn : styles.switchOff} onClick={() => { playClick(); setView('mine'); }}>
         My stats
       </button>
-      <button type="button" aria-pressed={view === 'records'} className={view === 'records' ? styles.switchOn : styles.switchOff} onClick={() => setView('records')}>
+      <button type="button" aria-pressed={view === 'records'} className={view === 'records' ? styles.switchOn : styles.switchOff} onClick={() => { playClick(); setView('records'); }}>
         Records and firsts
       </button>
     </div>

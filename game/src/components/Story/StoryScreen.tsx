@@ -139,6 +139,7 @@ import { visitedNodes } from './towerMapTheme';
 import Credits from '../Credits/Credits';
 import { devLongCards, longestCardIds } from '../../story/devLongCards';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
+import { playClick } from '../../sound';
 
 /** What the app needs to start a Story match. */
 export interface StoryMatchSpec {
@@ -400,11 +401,11 @@ function Scene({ lines: raw, onDone, doneLabel = 'Continue' }: { lines: readonly
         </div>
       </div>
       <div className={styles.row}>
-        <button type="button" className={styles.primary} onClick={() => (last ? onDone() : setAt(at + 1))}>
+        <button type="button" className={styles.primary} onClick={() => { playClick(); (last ? onDone() : setAt(at + 1)); }}>
           {last ? doneLabel : 'Next'}
         </button>
         {!last && (
-          <button type="button" className={styles.ghost} onClick={onDone}>
+          <button type="button" className={styles.ghost} onClick={() => { playClick(); onDone(); }}>
             Skip
           </button>
         )}
@@ -738,19 +739,19 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           <Tip show={save.runsFinished === 0} id="start" />
           <p className={styles.meta}>{signedIn ? "Prestige Tokens on this device (your account's are on the Upgrades screen)" : 'Prestige Tokens'}: {save.prestige}</p>
           {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
-            <button type="button" className={styles.ghost} onClick={openTree}>
+            <button type="button" className={styles.ghost} onClick={() => { playClick(); openTree(); }}>
               Upgrades: Redemption Tree
             </button>
           )}
           {save.epilogueSeen && (
-            <button type="button" className={styles.ghost} onClick={openCredits}>
+            <button type="button" className={styles.ghost} onClick={() => { playClick(); openCredits(); }}>
               Watch the credits
             </button>
           )}
           {openTowers(save.cleared).map(t => (
             <div key={t} className={styles.section}>
               <p className={styles.lede}>{TOWER_INTRO[t].lede}</p>
-              <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(t)}>
+              <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(t); }}>
                 Start Tower {t}
               </button>
             </div>
@@ -889,7 +890,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
               overgrownCardOf={nodeOvergrownCard}
               maskedShown={maskedShown(run)}
               cardName={cardName}
-              onGo={nodeId => act({ t: 'go', nodeId })}
+              onGo={nodeId => { playClick(); act({ t: 'go', nodeId }); }}
             />
             {showCards && tower === 2 && run.floor >= floors[0][0].floor - 1 && (
               <div className={styles.tip} role="note" aria-label="Scouting report">
@@ -1324,7 +1325,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
                 </div>
               </>
             )}
-            <button type="button" className={styles.primary} onClick={() => act({ t: 'leave' })}>
+            <button type="button" className={styles.primary} onClick={() => { playClick(); act({ t: 'leave' }); }}>
               Leave {intro.shop.name.replace(/^The /, 'the ')}
             </button>
           </div>
@@ -1425,32 +1426,32 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
               <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
                 Replay the last scene
               </button>
-              <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(run.tower)}>
+              <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(run.tower); }}>
                 New run
               </button>
-              <button type="button" className={styles.ghost} onClick={openTree}>
+              <button type="button" className={styles.ghost} onClick={() => { playClick(); openTree(); }}>
                 Upgrades
               </button>
-              <button type="button" className={styles.ghost} onClick={() => setShowHub(true)}>
+              <button type="button" className={styles.ghost} onClick={() => { playClick(); setShowHub(true); }}>
                 Back to the towers
               </button>
               {run.tower === 1 && won && openTowers(save.cleared).includes(2) && (
-                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(2)}>
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(2); }}>
                   Climb Tower 2
                 </button>
               )}
               {run.tower === 2 && won && openTowers(save.cleared).includes(3) && (
-                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(3)}>
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(3); }}>
                   Climb Tower 3
                 </button>
               )}
               {run.tower === 3 && won && openTowers(save.cleared).includes(4) && (
-                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(4)}>
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(4); }}>
                   Climb Tower 4
                 </button>
               )}
               {run.tower === 4 && won && openTowers(save.cleared).includes(5) && (
-                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(5)}>
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(5); }}>
                   Climb Tower 5
                 </button>
               )}
@@ -1466,7 +1467,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
       <div className={`park-panel ${styles.card}`}>
         {/* The gear sits in the panel's top row, so it never floats over the panel on a phone (#818). */}
         <div className={styles.topRow}>
-          <button type="button" className={`park-plank park-back ${styles.back}`} aria-label="Back to the menu" onClick={onBack}>
+          <button type="button" className={`park-plank park-back ${styles.back}`} aria-label="Back to the menu" onClick={() => { playClick(); onBack(); }}>
             <span aria-hidden="true">&lt;-</span> Menu
           </button>
           <SettingsGear inline />

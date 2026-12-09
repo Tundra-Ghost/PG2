@@ -8,6 +8,7 @@ import coachPigeon from '../../assets/characters/pigeon/south-west.png';
 import defaultFrame from '../../assets/park/default-frame.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
+import { startIdleLoop } from './idleLoop';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
 import PigeonAvatar, { pigeonLayers } from '../PigeonAvatar/PigeonAvatar';
@@ -226,6 +227,8 @@ export default function ParkMenu(props: ParkMenuProps) {
     closeSheet(fn);
   };
 
+  /** The Coach's pigeon, for his idle moves (below). */
+  const coachRef = useRef<HTMLSpanElement>(null);
   const objects: ParkObject[] = [
     { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
     { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true, dot: props.newDots?.has('story') },
@@ -247,7 +250,12 @@ export default function ParkMenu(props: ParkMenuProps) {
       art: (
         <span className={styles.coachArt}>
           <span className={styles.chalkboard} />
-          <img src={coachPigeon} alt="" className={styles.coachBird} decoding="async" />
+          {/* His idle moves (idleLoop.ts): the sunglasses catch the light, or a small head bob. */}
+          <span ref={coachRef} className={styles.coachBird}>
+            <img src={coachPigeon} alt="" decoding="async" />
+            <span className={`${styles.glint} ${styles.glintL}`} />
+            <span className={`${styles.glint} ${styles.glintR}`} />
+          </span>
         </span>
       ),
       action: go(props.onTutorial),
@@ -255,6 +263,12 @@ export default function ParkMenu(props: ParkMenuProps) {
     },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false), phoneMore: true },
   ];
+
+  // The Coach's idle moves: a sunglasses glint or a head bob every few seconds, never under Reduce Motion.
+  useEffect(() => {
+    const el = coachRef.current;
+    return el ? startIdleLoop(el) : undefined;
+  }, []);
 
   // Gerald walks at about 30px a second on any screen, so his steps match the ground he covers.
   useEffect(() => {

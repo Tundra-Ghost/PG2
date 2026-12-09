@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import pigeonPeck from '../../assets/park/pigeon-peck.webp';
 import styles from './LoadingScreen.module.css';
+import { playClick } from '../../sound';
 
 interface LoadingScreenProps {
   /** The wood sign: the screen's name. */
@@ -28,7 +29,7 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
   return (
     <div className={styles.root} data-hidden={shown ? undefined : ''}>
       {shown && onBack && (
-        <button type="button" className={`park-plank park-back ${styles.back}`} onClick={onBack}>
+        <button type="button" className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); onBack(); }}>
           &lt;- Back
         </button>
       )}

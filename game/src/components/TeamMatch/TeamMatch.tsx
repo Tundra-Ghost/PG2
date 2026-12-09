@@ -18,6 +18,8 @@ import { useTeamRoom } from '../../online/useTeamRoom';
 import { SkyChips } from '../GameStatus/SkyChips';
 import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, teamResult, turnLine } from '../../online/teamView';
 import ResultCard from '../GameStatus/ResultCard';
+import LevelUpList from '../GameStatus/LevelUpList';
+import { useOnlineLevelUps } from '../../onlineLevelUps';
 import cardStyles from '../GameStatus/GameStatus.module.css';
 import Board from '../Board/Board';
 import { useSkinChoice } from '../../skins/choice';
@@ -31,6 +33,8 @@ import { webglAvailable } from '../Board3D/webgl';
 
 interface TeamMatchProps {
   settings: AppSettings;
+  /** From the result card's Card Mastery rows: the card's page in the Scrapbook, to pick its Style or Quirk. */
+  onCardPick?: (cardId: string) => void;
   /** A room code from a shared link: join it once connected. */
   joinRoomId?: string | null;
   onJoined?: () => void;
@@ -275,9 +279,10 @@ function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, on
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome = null, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome = null, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite, onCardPick }: TeamMatchProps) {
   // A tab opening a room joins it, and takes back another tab's seat only in that room (#815).
   const room = useTeamRoom(joinRoomId ?? null);
+  const levelUps = useOnlineLevelUps(room.masteryGain, room.roomId && room.state ? `${room.roomId}:${room.state.id}` : null);
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
   const ownSkins = useSkinChoice();
   const friendsKey = JSON.stringify(room.skins);
@@ -567,7 +572,9 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
                 Team chat
               </button>
             }
-          />
+          >
+            {levelUps.rows.length > 0 && <LevelUpList rows={levelUps.rows} onPick={id => onCardPick?.(id)} onLater={levelUps.later} />}
+          </ResultCard>
         ) : null;
       })()}
       <main className={`${appStyles.main} ${styles.main}`}>

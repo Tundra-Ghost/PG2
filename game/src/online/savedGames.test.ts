@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgetSeat, keepSeats, MAX_SAVED, MISSING_GRACE_MS, readSavedSeats, rememberSeat } from './savedGames';
+import { clearOnlineSeats, forgetSeat, keepSeats, SEAT_KEY, MAX_SAVED, MISSING_GRACE_MS, readSavedSeats, rememberSeat } from './savedGames';
 
 function memoryStore() {
   const data = new Map<string, string>();
@@ -56,5 +56,22 @@ describe('saved online seats', () => {
     const store = memoryStore();
     store.setItem('pigeon-chess-online-games', '{oops');
     expect(readSavedSeats(store)).toEqual([]);
+  });
+});
+
+describe('a new account on this browser (#990)', () => {
+  it('forgets the tab\'s 1v1 seat and the saved games, so nobody rejoins another player\'s room', () => {
+    const memory = () => {
+      const data = new Map<string, string>();
+      return { data, store: { removeItem: (key: string) => void data.delete(key) } };
+    };
+    const session = memory();
+    const local = memory();
+    session.data.set(SEAT_KEY, '{"roomId":"ABCDE","token":"t"}');
+    local.data.set('pigeon-chess-online-games', '[]');
+    local.data.set('other', 'kept');
+    clearOnlineSeats(() => session.store, () => local.store);
+    expect([...session.data.keys()]).toEqual([]);
+    expect([...local.data.keys()]).toEqual(['other']);
   });
 });

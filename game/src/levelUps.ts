@@ -9,6 +9,7 @@ import {
   stylesFor,
   type MasterySave,
 } from './gameCoreLite';
+import type { MasteryGainView } from '@pigeon-chess/game-core';
 
 /**
  * The level-up list on the result card (docs/design/modifier-upgrades.md 6.1):
@@ -52,6 +53,16 @@ export function levelUpRows(gained: Record<string, number>, mastery: MasterySave
   }
   // New picks first, then level-ups, then the most XP.
   return rows.sort((a, b) => b.unlocked.length - a.unlocked.length || Number(b.leveledUp) - Number(a.leveledUp) || b.gained - a.gained || a.name.localeCompare(b.name));
+}
+
+/**
+ * The list for an online or 2v1 match, from the server's view of this seat's gain (#990).
+ * None from an older server that does not send it.
+ */
+export function levelUpRowsFromGain(gain: MasteryGainView | null | undefined): LevelUpRow[] {
+  if (!gain) return [];
+  const cards = Object.fromEntries(Object.entries(gain.xp).map(([id, xp]) => [id, { xp, day: '', dayXp: 0 }]));
+  return levelUpRows(gain.gained, { cards, recentGames: [], challenges: { day: '', count: 0 } });
 }
 
 /** One line for a row, such as "+6 XP · Mastery 4 · pick a Quirk", or "+5 XP · Mastery 5 · Max" at the top. */
