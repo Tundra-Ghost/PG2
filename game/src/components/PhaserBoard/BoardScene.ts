@@ -4,6 +4,7 @@ import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
+import { LANDING_WAIT_MS, landingDelay } from './landing';
 import { motionScale, prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, HOME_FACING, type Facing, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
@@ -62,16 +63,6 @@ export const LIFT_KEY = 'lift3d';
 export const TRAIL_KEY = 'trail3d';
 /** 3D board: a Knight jumps in a low arc (the flat board just slides it), as high as this share of a square. */
 const KNIGHT_ARC = 0.3;
-/** The longest a new position waits for a piece that is still landing. */
-const LANDING_WAIT_MS = 500;
-
-/** Which piece stands where, so a new position that moves pieces can be told from one that only highlights. */
-function placementKey(views: readonly SquareView[]): string {
-  let key = '';
-  for (const v of views) if (v.piece) key += `${v.piece.id}@${v.square};`;
-  return key;
-}
-
 /** 3D board: a YEETed piece flies in a high arc for this long (the flat board slides it in MOVE_MS). */
 const THROW_MS = 280;
 
@@ -246,10 +237,20 @@ export class BoardScene extends Phaser.Scene {
   private get calm(): boolean {
     return prefersCalm() || this.snapping;
   }
-  /** Where each piece stood in the last drawn position (placementKey), to tell a move from a highlight. */
-  private drawnPlacement = '';
-  /** When a position started waiting for a landing (setBoard), or null. */
-  private heldSince: number | null = null;
+  /** How long a piece setting off in this redraw waits for a landing (tween time; see landingDelay). */
+  private startDelay = 0;
+
+  /** Each moving piece's time left until it is down (tween time), its hop's landing squash included. */
+  private landingsLeft(): number[] {
+    const left: number[] = [];
+    for (const sprite of this.pieceSprites.values()) {
+      const hop = this.hops.get(sprite);
+      if (hop) left.push(Math.max(0, hop.tween.totalDuration - hop.tween.totalElapsed) + HOP_SQUASH_MS);
+      for (const t of this.tweens.getTweensOf(sprite)) left.push(Math.max(0, t.totalDuration - t.totalElapsed));
+    }
+    return left;
+  }
+
   /** True during a redraw that places everything at once (the 3D board turns the camera instead). */
   private snapping = false;
   private pulseTween: Phaser.Tweens.Tween | null = null;
@@ -668,28 +669,12 @@ export class BoardScene extends Phaser.Scene {
     this.views = views;
     this.columns = columns;
     if (!this.ready) return;
-    // A reply that moves pieces while a piece is still landing (a bot answering in 350 ms while a
-    // Relaxed hop and squash take 462) waits for the landing, so it is never cut short. At most
-    // LANDING_WAIT_MS; a tap or a highlight (no piece moves) draws at once.
-    if (!snap && !this.calm && placementKey(views) !== this.drawnPlacement && this.piecesMoving()) {
-      if (this.heldSince === null) this.heldSince = this.time.now;
-      return;
-    }
-    this.heldSince = null;
     this.snapping = snap;
     try {
       this.redraw();
     } finally {
       this.snapping = false;
     }
-  }
-
-  /** A position held while a piece lands (setBoard): drawn once nothing moves, or after LANDING_WAIT_MS. */
-  update() {
-    if (this.heldSince === null) return;
-    if (this.piecesMoving() && this.time.now - this.heldSince < LANDING_WAIT_MS) return;
-    this.heldSince = null;
-    this.redraw();
   }
 
   /**
@@ -836,12 +821,11 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private redraw() {
-    this.drawnPlacement = placementKey(this.views);
-    this.heldSince = null;
     // Animation Speed (Settings): every tween on this board runs at this rate. Timers that are
     // not motion (idle loops, the dropped-piece hold) keep their own time, and so does the
     // warning pulse (its own timeScale cancels the board's, so it breathes as the page's does).
     this.tweens.timeScale = 1 / motionScale();
+    this.startDelay = landingDelay(this.landingsLeft(), LANDING_WAIT_MS);
     this.syncPulse();
     if (this.pulseTween) this.pulseTween.timeScale = motionScale();
     this.syncScreen();
@@ -1080,7 +1064,7 @@ export class BoardScene extends Phaser.Scene {
             if (this.calm) bird.setPosition(bx, by);
             // A hop, or on the 3D board any move that lifts (a Knight's arc, a throw): he rides it.
             else if (mount && (this.hops.has(mount) || (this.threeD && this.isMoving(mount)))) this.rideHop(bird, mount, cx, cy, bx - cx, by - cy);
-            else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
+            else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, delay: this.startDelay, ease: 'Quad.easeOut' });
           }
         }
       }
@@ -1477,6 +1461,13 @@ export class BoardScene extends Phaser.Scene {
     // A redraw while a Pigeon is mid-hop to this same square lets the hop finish: restarting it would jump twice.
     const flying = this.hops.get(sprite);
     if (flying && flying.x === x && flying.y === y && flying.texture === texture && !this.calm) return;
+    // A piece that sets off while another is still landing (a bot answering during a Relaxed hop)
+    // waits for that landing before it moves, so the landing is never cut short. One already on
+    // its way keeps going. The board itself (highlights, taps) is drawn at once.
+    const delay = this.isMoving(sprite) ? 0 : this.startDelay;
+    // Already on this square and still settling (a hop's landing squash): let it finish, so a
+    // redraw (the opponent's reply, a tap) never cuts the landing short.
+    if (!this.calm && sprite.x === x && sprite.y === y && sprite.texture.key === texture && this.tweens.isTweening(sprite)) return;
     this.stopTweens(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
@@ -1504,7 +1495,7 @@ export class BoardScene extends Phaser.Scene {
     if (effect === 'ascii_trail') this.playTypedTrail(sprite.x, sprite.y, x, y, color);
     // A dragged Pigeon was already carried there by hand, so it only hops when it moves on its own or by a tap.
     if (hop && fromSquare) {
-      this.hopSprite(sprite, x, y, texture, () => {
+      this.hopSprite(sprite, x, y, texture, delay, () => {
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
@@ -1523,6 +1514,7 @@ export class BoardScene extends Phaser.Scene {
       x,
       y,
       duration: throwing ? THROW_MS : MOVE_MS,
+      delay,
       ease: throwing ? 'Sine.easeInOut' : 'Quad.easeOut',
       onUpdate: arcHeight ? tween => sprite.setData(LIFT_KEY, (Math.sin(Math.PI * tween.progress) * arcHeight) / CELL).setData(TRAIL_KEY, throwing) : undefined,
       onComplete: () => {
@@ -1542,7 +1534,7 @@ export class BoardScene extends Phaser.Scene {
    * 90 ms squash, transform only. Skipped with Reduce Motion (placeSprite
    * never tweens then). Input never waits for it: a new move kills the tween.
    */
-  private hopSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, landed: () => void) {
+  private hopSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, delay: number, landed: () => void) {
     const fromX = sprite.x;
     const fromY = sprite.y;
     const sx = sprite.scaleX;
@@ -1555,6 +1547,7 @@ export class BoardScene extends Phaser.Scene {
       from: 0,
       to: 1,
       duration: HOP_MS,
+      delay,
       onUpdate: tween => {
         if (!sprite.active) return;
         const t = tween.getValue() ?? 0;
@@ -1995,7 +1988,7 @@ export class BoardScene extends Phaser.Scene {
         this.stopTweens(sprite);
         sprite.setDepth(DEPTH.pieces + 0.6);
         const side = sideSkinFor(this.skins, piece.color, piece.seat);
-        this.hopSprite(sprite, cx, cy, sprite.texture.key, () => {
+        this.hopSprite(sprite, cx, cy, sprite.texture.key, this.startDelay, () => {
           sprite.setDepth(DEPTH.pieces);
           // The landing the glide would have had.
           if (side.move === 'ripple' && sprite.active) this.playRipple(cx, cy, piece.color, side.pieces);
