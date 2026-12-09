@@ -31,6 +31,6 @@ describe('ResultSplash', () => {
     const html = renderToStaticMarkup(createElement(ResultSplash, { outcome: 'win', line: 'You win by checkmate', onDone: () => {} }));
     expect(html).toContain('data-result-splash="win"');
     expect(html).toContain('>Victory<');
-    expect(html).toContain('aria-label="Victory. You win by checkmate. Tap to continue."');
+    expect(html).toContain('aria-label="Victory. You win by checkmate. Continue."');
   });
 });

@@ -3094,7 +3094,7 @@ export default function App() {
   }
 
   return (
-    <div className={styles.app} onClick={handleUnlock}>
+    <div className={`${styles.app} ${styles.matchIn}`} onClick={handleUnlock}>
       <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings} />
 
       <main className={styles.main}>

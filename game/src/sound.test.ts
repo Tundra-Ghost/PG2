@@ -153,6 +153,23 @@ describe('recorded sound effects', () => {
     expect(played[0].volume).toBe(0.5);
   });
 
+  it('plays UI taps at half the effects volume', async () => {
+    const sound = await loadSound();
+    sound.setSoundOptions({ sfxVolume: 0.8 });
+    sound.playClick();
+    const played = audios.filter(a => !a.paused);
+    expect(played).toHaveLength(1);
+    expect(played[0].src).toBe(sound.soundUrl('click'));
+    expect(played[0].volume).toBeCloseTo(0.4);
+  });
+
+  it('keeps UI taps silent when effects are muted', async () => {
+    const sound = await loadSound();
+    sound.setSoundOptions({ sfxEnabled: false });
+    sound.playClick();
+    expect(audios.filter(a => !a.paused)).toHaveLength(0);
+  });
+
   it('stays quiet with effects off, and says so for a sound with no file', async () => {
     const sound = await loadSound();
     expect(sound.playRecorded('coo')).toBe(false);

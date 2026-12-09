@@ -477,6 +477,28 @@
   }
 }
 
+/* Puzzle screens: the toast sits at the bottom, so it slides up from below (#970). */
+.toastRegionBottom .toast {
+  animation-name: toastInUp;
+}
+
+@keyframes toastInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toastRegionBottom .toast {
+    animation: none;
+  }
+}
+
 /* Phones: the toast stays at the top while the result card is up (#407). The card's
    actions sit at its foot, and the bottom of the screen holds the Moves & Chat bar,
    so the top is the one place the toast covers only the card's heading for a moment. */
@@ -521,5 +543,16 @@
 
   .grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .root {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .page {
+    max-width: var(--menu-panel-wide);
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import pigeonPeck from '../../assets/park/pigeon-peck.webp';
 import styles from './LoadingScreen.module.css';
 import { BackButton } from '../ParkUI/ParkUI';
+import { playClick } from '../../sound';
 
 interface LoadingScreenProps {
   /** The wood sign: the screen's name. */
@@ -29,7 +30,7 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
   return (
     <div className={styles.root} data-hidden={shown ? undefined : ''}>
       {shown && onBack && (
-        <BackButton className={styles.back} onClick={onBack} />
+        <BackButton className={styles.back} onClick={() => { playClick(); onBack(); }} />
       )}
       {/* The live region is always there, and holds only the sign and line (not Back), so a
           screen reader reads just those when they appear. */}

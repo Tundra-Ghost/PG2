@@ -77,19 +77,6 @@
   color: var(--ui-muted);
 }
 
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ui-muted);
-}
-
-.stats strong {
-  color: var(--ui-parchment);
-}
-
 .section {
   display: flex;
   flex-direction: column;

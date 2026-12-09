@@ -244,7 +244,7 @@ export function SharedReplayStatus({ message, onBack }: { message: string; onBac
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <ParkTopBar onBack={onBack} backLabel="Menu" />
+        <ParkTopBar onBack={() => { playClick(); onBack(); }} backLabel="Menu" />
         <h1 className={styles.title}>Replay</h1>
         <p className={styles.lede} role="status">{message}</p>
       </div>
