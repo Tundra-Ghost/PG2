@@ -42,7 +42,10 @@ describe('park idle loop', () => {
     vi.advanceTimersByTime(3000);
     expect(el.dataset.idle).toBe('glint');
     expect(vars['--idle-ms']).toBe(`${IDLE_MS.glint}ms`);
+    // The right lens starts 15% late, so the glint holds until it has crossed too.
     vi.advanceTimersByTime(IDLE_MS.glint);
+    expect(el.dataset.idle).toBe('glint');
+    vi.advanceTimersByTime(Math.round(IDLE_MS.glint * 0.15));
     expect(el.dataset.idle).toBeUndefined();
     stop();
   });

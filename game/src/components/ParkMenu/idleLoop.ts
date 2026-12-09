@@ -16,6 +16,11 @@ export function nextIdle(random: () => number, scale: number): { gap: number; mo
   return { gap, move, ms: IDLE_MS[move] * scale };
 }
 
+/** How long a move holds data-idle: a glint waits for its late right lens to finish. */
+export function holdFor(move: IdleMove, ms: number): number {
+  return move === 'glint' ? Math.round(ms * 1.15) : ms;
+}
+
 /**
  * Plays idle moves on an element: sets data-idle (the move) and --idle-ms for its CSS, then clears them.
  * Nothing plays under Reduce Motion or while the tab is hidden. Returns a stop function.
@@ -31,10 +36,11 @@ export function startIdleLoop(el: HTMLElement, random: () => number = Math.rando
       }
       el.style.setProperty('--idle-ms', `${Math.round(next.ms)}ms`);
       el.dataset.idle = next.move;
+      // A glint's right lens starts 15% late (ParkMenu.module.css): hold the move until it has crossed too.
       timer = window.setTimeout(() => {
         delete el.dataset.idle;
         run();
-      }, next.ms);
+      }, holdFor(next.move, next.ms));
     }, next.gap);
   };
   run();
