@@ -167,7 +167,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const sinking = useRef<{ thing: TallThing; from: number; start: number; dispose: () => void }[]>([]);
   /** The game and move number the tall things were last updated for. */
   const shownGame = useRef<ShownGame | null>(null);
-  /** Squares that had a tall thing after the last update; null until the board's first position. */
+  /** Squares that held a tall thing that rises (not a counter) after the last update; null until the board's first position. */
   const tallSeen = useRef<Set<string> | null>(null);
   /** Walls, hedges and the rest follow the squares: new ones rise, ones that go sink. */
   const syncTall = (views: SquareView[]) => {
