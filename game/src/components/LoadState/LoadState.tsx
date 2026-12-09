@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'react';
+import styles from './LoadState.module.css';
+
+/**
+ * Loading and failed states for screens that wait on the server (polish round 16).
+ *
+ * `Skeleton` draws soft bars shaped like the content that is coming, so the screen does
+ * not sit blank or jump when it arrives. The shimmer stops under Reduce Motion (the
+ * device setting or Settings > Accessibility). `LoadError` says what failed, says so
+ * plainly when the device is offline, and offers Retry.
+ */
+
+export type SkeletonShape = 'lines' | 'list' | 'tiles';
+
+interface SkeletonProps {
+  /** Read by screen readers, e.g. "Loading your stats". */
+  label: string;
+  /** lines: a block of text; list: rows with an avatar; tiles: a grid of number cards. */
+  shape?: SkeletonShape;
+  /** How many lines, rows or tiles. */
+  count?: number;
+}
+
+/** Widths for text lines, so a block looks like text, not a ladder. */
+const LINE_WIDTHS = ['92%', '78%', '85%', '64%', '88%', '70%'];
+
+export function Skeleton({ label, shape = 'lines', count = 3 }: SkeletonProps) {
+  const items = Array.from({ length: count }, (_, i) => i);
+  return (
+    <div className={`${styles.skeleton} load-skeleton`} role="status" aria-live="polite" aria-busy="true">
+      <span className={styles.hidden}>{label}…</span>
+      {shape === 'lines' &&
+        items.map(i => <span key={i} aria-hidden="true" className={styles.bar} style={{ width: LINE_WIDTHS[i % LINE_WIDTHS.length] }} />)}
+      {shape === 'list' &&
+        items.map(i => (
+          <span key={i} aria-hidden="true" className={styles.row}>
+            <span className={`${styles.bar} ${styles.avatar}`} />
+            <span className={styles.rowText}>
+              <span className={styles.bar} style={{ width: LINE_WIDTHS[i % LINE_WIDTHS.length] }} />
+              <span className={`${styles.bar} ${styles.thin}`} style={{ width: '45%' }} />
+            </span>
+          </span>
+        ))}
+      {shape === 'tiles' && (
+        <span aria-hidden="true" className={styles.tiles}>
+          {items.map(i => (
+            <span key={i} className={`${styles.bar} ${styles.tile}`} />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Whether the device says it is offline, kept up to date. */
+export function useOffline(): boolean {
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const update = () => setOffline(navigator.onLine === false);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return offline;
+}
+
+interface LoadErrorProps {
+  /** What failed, as the start of a sentence: "Your stats", "Friends". */
+  what: string;
+  onRetry: () => void;
+  /** A message from the server to show instead, e.g. "That replay was not found." */
+  message?: string | null;
+}
+
+/** The text a failed load shows: offline first, then the server's own message, then a general one. */
+export function loadErrorText(what: string, offline: boolean, message?: string | null): string {
+  if (offline) return "You're offline. Connect to the internet, then try again.";
+  return message || `${what} couldn't load. The server may be busy for a moment.`;
+}
+
+export function LoadError({ what, onRetry, message }: LoadErrorProps) {
+  const offline = useOffline();
+  return (
+    <div className={`${styles.error} load-error`} role="alert">
+      <p className={styles.errorText}>{loadErrorText(what, offline, message)}</p>
+      <button type="button" className={`park-plank ${styles.retry}`} onClick={onRetry}>
+        Retry
+      </button>
+    </div>
+  );
+}

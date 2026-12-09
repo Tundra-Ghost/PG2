@@ -32,6 +32,7 @@ import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
+import { LoadError, Skeleton } from '../LoadState/LoadState';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
@@ -337,7 +338,7 @@ export default function OnlineMatch({
           )}
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
-          <ConnectionLine connection={room.connection} />
+          <ConnectionLine connection={room.connection} onRetry={room.reconnect} />
           <p className={styles.hint}>
             {account
               ? `Signed in as ${account}. Your games follow you to any device.`
@@ -906,12 +907,17 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   );
 }
 
-function ConnectionLine({ connection }: { connection: 'connecting' | 'online' | 'offline' }) {
+function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
   if (connection === 'online') return <p className={styles.online}>Connected to the game server.</p>;
-  if (connection === 'connecting') return <p className={styles.hint}>Connecting to the game server...</p>;
+  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
   return (
-    <p className={styles.error}>
-      Can't reach the game server. It is not hosted yet. To test locally, run <code>pnpm dev:server</code>.
-    </p>
+    <>
+      <LoadError what="The game server" message="Can't reach the game server right now. It keeps trying in the background." onRetry={onRetry} />
+      {import.meta.env.DEV && (
+        <p className={styles.hint}>
+          Local test: run <code>pnpm dev:server</code>.
+        </p>
+      )}
+    </>
   );
 }

@@ -66,6 +66,8 @@ export type Connection = 'connecting' | 'online' | 'offline';
 
 export interface OnlineRoom {
   connection: Connection;
+  /** Tries to reach the server again now (the Retry button); the socket also retries by itself. */
+  reconnect(): void;
   /** The finished game on screen, once its replay is on this device (#274). */
   replay: MatchRecord | null;
   roomId: string | null;
@@ -346,6 +348,13 @@ export function useOnlineRoom(
 
   return {
     connection,
+    reconnect() {
+      const socket = socketRef.current;
+      if (!socket || socket.connected) return;
+      setConnection('connecting');
+      socket.disconnect();
+      socket.connect();
+    },
     replay,
     roomId,
     color,

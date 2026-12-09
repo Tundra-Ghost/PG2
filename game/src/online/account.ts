@@ -126,6 +126,8 @@ export async function apiCall(path: string, init: { method?: string; body?: unkn
       return res;
     }
   } catch {
+    // Offline: waking the server cannot work, so fail now and let the screen say so.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
     // Unreachable: most often the server is asleep. Fall through and wake it.
   }
   awake = false;
