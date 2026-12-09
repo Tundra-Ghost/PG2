@@ -28,7 +28,7 @@ const LINE_WIDTHS = ['92%', '78%', '85%', '64%', '88%', '70%'];
 export function Skeleton({ label, shape = 'lines', count = 3 }: SkeletonProps) {
   const items = Array.from({ length: count }, (_, i) => i);
   return (
-    <div className={`${styles.skeleton} load-skeleton`} role="status" aria-live="polite" aria-busy="true">
+    <div className={`${styles.skeleton} load-skeleton`} role="status" aria-live="polite">
       <span className={styles.hidden}>{label}…</span>
       {shape === 'lines' &&
         items.map(i => <span key={i} aria-hidden="true" className={styles.bar} style={{ width: LINE_WIDTHS[i % LINE_WIDTHS.length] }} />)}

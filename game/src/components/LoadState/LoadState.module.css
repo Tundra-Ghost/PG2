@@ -19,6 +19,8 @@
   display: block;
   height: 0.85rem;
   border-radius: 4px;
+  /* Older browsers without color-mix(): a plain grey that reads on light and dark panels. */
+  background-color: rgba(127, 127, 127, 0.18);
   background-color: color-mix(in srgb, currentColor 12%, transparent);
   background-image: linear-gradient(
     90deg,
@@ -94,6 +96,7 @@
   align-items: center;
   gap: 0.6rem 1rem;
   padding: 0.75rem 0.9rem;
+  border: 1px dashed rgba(127, 127, 127, 0.5);
   border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 6px;
 }

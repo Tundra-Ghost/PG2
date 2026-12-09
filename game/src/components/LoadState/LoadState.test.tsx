@@ -8,7 +8,6 @@ describe('loading skeletons', () => {
   it('tell screen readers what is loading and hide the bars from them', () => {
     const html = renderToStaticMarkup(createElement(Skeleton, { label: 'Loading your stats', shape: 'tiles', count: 4 }));
     expect(html).toContain('role="status"');
-    expect(html).toContain('aria-busy="true"');
     expect(html).toContain('Loading your stats…');
     expect(html.match(/aria-hidden="true"/g)).toHaveLength(1);
   });

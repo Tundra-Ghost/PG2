@@ -15,6 +15,9 @@ type SocialSocket = Socket<SocialServerEvents, SocialClientEvents>;
 
 const EMPTY: FriendList = { friends: [], incoming: [], outgoing: [] };
 
+/** Failed connection tries in a row before Friends shows "couldn't load" (a waking server fails the first). */
+export const FAILURES_BEFORE_ERROR = 3;
+
 /** A challenge was accepted or declined: it and its unread message stop showing. */
 export function answered(list: FriendList, username: string): FriendList {
   return {
@@ -89,7 +92,11 @@ export function useSocial(account: string | null): SocialControls {
       auth: callback => callback({ token: readToken() }),
     });
     socketRef.current = socket;
+    // A cold server refuses the first tries while it wakes (Fly answers 503), so only
+    // several failures in a row count as "can't connect"; until then the skeleton shows.
+    let failures = 0;
     socket.on('connect', () => {
+      failures = 0;
       setConnected(true);
       setFailed(false);
       refresh();
@@ -97,7 +104,8 @@ export function useSocial(account: string | null): SocialControls {
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => {
       setConnected(false);
-      setFailed(true);
+      failures += 1;
+      if (failures >= FAILURES_BEFORE_ERROR) setFailed(true);
     });
     socket.on('friends:changed', refresh);
     socket.on('friend:status', ({ username, status }) =>

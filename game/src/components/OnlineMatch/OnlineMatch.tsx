@@ -913,7 +913,7 @@ function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'o
   if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
   return (
     <>
-      <LoadError what="The game server" message="Can't reach the game server right now. It keeps trying in the background." onRetry={onRetry} />
+      <LoadError what="The game server" message="Can't reach the game server right now." onRetry={onRetry} />
       {import.meta.env.DEV && (
         <p className={styles.hint}>
           Local test: run <code>pnpm dev:server</code>.
