@@ -24,7 +24,7 @@
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--ui-muted);
+  color: #3d5470;
 }
 
 .nodes {
@@ -44,9 +44,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.1rem;
-  background: var(--ui-surface-2);
+  background: #f6f9fd;
   border: 1px solid rgb(var(--gold-rgb) / 0.2);
-  color: var(--ui-muted);
+  color: #3d5470;
   cursor: default;
   text-align: center;
 }
@@ -57,20 +57,19 @@
 
 .reachable {
   cursor: pointer;
-  background: var(--ui-surface);
+  background: #ffffff;
   border: 2px solid var(--ui-gold);
-  color: var(--ui-parchment);
+  color: #112032;
 }
 
 .reachable:hover {
-  background: linear-gradient(rgb(var(--gold-rgb) / 0.08), rgb(var(--gold-rgb) / 0.08)), var(--ui-surface);
+  background: #eef4fb;
 }
 
-/* You are here: filled, so it stands apart from the outlined squares you can go to. */
 .here {
-  background: var(--ui-gold);
-  border: 2px solid var(--ui-gold-pale);
-  color: var(--ui-ink);
+  background: #dbe8f7;
+  border: 2px solid #112032;
+  color: #112032;
   opacity: 1;
 }
 
