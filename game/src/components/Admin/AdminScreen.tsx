@@ -11,6 +11,7 @@ import AchievementStatsPanel from './AchievementStatsPanel';
 import ErrorsPanel from './ErrorsPanel';
 import FairPlayPanel from './FairPlayPanel';
 import FeedbackPanel from './FeedbackPanel';
+import { BackButton } from '../ParkUI/ParkUI';
 
 type Tab = 'overview' | 'stats' | 'modifiers' | 'achievements' | 'surveys' | 'feedback' | 'errors' | 'moderation';
 
@@ -131,16 +132,13 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className={styles.root}>
       <div className={styles.card}>
-        <button
-          type="button"
+        <BackButton
           className={styles.back}
           onClick={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<-'} Back
-        </button>
+        />
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           {allowed === false ? 'Not found' : role === 'moderator' ? 'Moderation' : 'Admin'}
         </h1>

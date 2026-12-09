@@ -163,6 +163,27 @@
 /* In a tight header (the draft) the plank is just the arrow, 44px square. */
 :root .park-plank.park-back[aria-label] { padding: 0 10px; }
 
+/* ── Back button and top bar (#968) ───────────────────
+   <BackButton>: one wooden plank with a drawn arrow. <ParkTopBar>: Back on the left and the gear
+   on the right, on the first row inside the panel, on every menu screen. */
+.park-back-arrow {
+  display: block;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(1px 1px 0 var(--park-wood-dark));
+}
+:root .park-plank.park-back { gap: 6px; padding-left: 10px; }
+.park-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+.park-topbar > .park-back { margin: 0; flex-shrink: 0; }
+.park-topbar > .park-topbar-gear { margin-left: auto; }
+
 /* An empty list (ParkEmpty): Gerald, a line of text and one button, centred on a soft card. */
 .park-empty {
   display: flex;

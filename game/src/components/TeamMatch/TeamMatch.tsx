@@ -7,7 +7,7 @@ import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
-import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
+import { ParkPanel, ParkScreen, Plank, WoodSign, ParkTopBar } from '../ParkUI/ParkUI';
 import OpponentCards from '../OpponentCards/OpponentCards';
 import { opponentCardRows } from '../OpponentCards/opponentCards';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
@@ -440,7 +440,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
     return (
       <ParkScreen as="div" className={`${styles.lobbyRoot} menu-theme`}>
         <ParkPanel className={styles.lobby}>
-          <Plank className={`park-back ${styles.lobbyBack}`} onClick={leave}>&lt;- Back</Plank>
+          <ParkTopBar onBack={leave} />
           <span className={styles.kicker}>You and a friend</span>
           <WoodSign className={styles.lobbyTitle}>2v1 vs the Bot</WoodSign>
           <p className={styles.lede}>
