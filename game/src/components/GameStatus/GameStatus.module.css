@@ -65,7 +65,7 @@
 .moveNum {
   font-family: var(--font-mono);
   font-size: 0.65rem;
-  color: rgba(45, 108, 179, 0.5);
+  color: #1f5590;
   letter-spacing: 0.1em;
 }
 
@@ -213,14 +213,16 @@
 }
 
 @media (max-width: 720px) {
+  /* One row: the turn line, and New Game beside it. A short card keeps the button
+     above the Moves & Chat bar instead of half under it. */
   .wrapper {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
     gap: 0.45rem;
     padding: 0.5rem 0.75rem;
   }
 
   .turnIndicator {
+    flex: 1 1 0;
     flex-wrap: wrap;
     row-gap: 0.25rem;
   }
@@ -230,8 +232,15 @@
     display: none;
   }
 
+  /* A message takes its own row under the turn line. With none, no empty row. */
   .centerStatus {
+    order: 3;
+    flex-basis: 100%;
     justify-content: flex-start;
+  }
+
+  .centerStatus:not(:has(.infoPill)) {
+    display: none;
   }
 
   .turnText {
@@ -243,9 +252,17 @@
     text-align: center;
   }
 
+  /* A solid button, so it never reads as a disabled field. */
   .newGameBtnSmall {
-    width: 100%;
+    flex: 0 0 auto;
+    min-height: 40px;
     padding-block: 0.35rem;
+    background: #ffffff;
+    border-color: var(--ui-gold);
+  }
+
+  .resultActions {
+    flex-basis: 100%;
   }
 
   .resultActions .newGameBtnSmall {
