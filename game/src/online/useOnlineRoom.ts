@@ -23,6 +23,7 @@ import {
   type Square,
   type ServerToClientEvents,
   type RoomKind,
+  type MasteryGainView,
 } from '@pigeon-chess/game-core';
 
 import { readToken } from './account';
@@ -85,6 +86,8 @@ export interface OnlineRoom {
   upgraded: Record<Color, boolean> | null;
   /** Each seat's Mastery level per drafted card (flair), null for a guest. */
   mastery: Record<Color, Record<string, number> | null> | null;
+  /** This seat's own Card Mastery from the finished game (#990). Null before it ends, for a guest, or from an older server. */
+  masteryGain: MasteryGainView | null;
   /** Each account's Style per drafted card (looks only). */
   styles: Record<Color, Record<string, string> | null> | null;
   /** Each seat's Quirk per drafted card, where Quirks are on in this room. */
@@ -358,6 +361,7 @@ export function useOnlineRoom(
     kind: snapshot?.kind ?? null,
     upgraded: snapshot?.upgraded ?? null,
     mastery: snapshot?.mastery ?? null,
+    masteryGain: snapshot?.masteryGain ?? null,
     styles: snapshot?.styles ?? null,
     quirks: snapshot?.quirks ?? null,
     avatars: snapshot?.avatars ?? null,

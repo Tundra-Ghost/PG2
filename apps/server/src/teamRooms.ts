@@ -35,6 +35,7 @@ import {
   type TeamSeat,
   statLineFromState,
   type GameStatLine,
+  type MasteryGainView,
 } from '@pigeon-chess/game-core';
 import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
@@ -63,6 +64,8 @@ interface TeamSeatHolder {
   player?: Player;
   /** The skin packs this friend sent (#245). Looks only, never rules. */
   skins?: SkinChoice;
+  /** The Card Mastery the finished game gave this friend's account (#990). Sent to this seat only. */
+  masteryGain?: MasteryGainView;
 }
 
 export interface TeamRoom {
@@ -97,6 +100,8 @@ export class TeamRoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** The Card Mastery this game just gave an account (masteryGains.ts), read once for its seat's result card (#990). */
+  masteryGain: ((userId: string, gameId: string) => MasteryGainView | null) | null = null;
   /** Adds a finished game to an account's stats (playerStats.ts). */
   playerStats: { record(userId: string, line: GameStatLine): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
@@ -246,6 +251,8 @@ export class TeamRoomManager {
       }
       try {
         this.achievements?.recordGame(player.id, facts);
+        const gain = this.masteryGain?.(player.id, facts.gameId);
+        if (gain) room.seats[seat]!.masteryGain = gain;
       } catch (error) {
         console.error('achievements failed for 2v1 room', room.id, error);
       }
@@ -424,7 +431,7 @@ export class TeamRoomManager {
    * What a friend sees. Both friends get the same view: hidden information
    * is redacted per team (the friends play white), never per seat.
    */
-  snapshot(roomId: string): TeamRoomSnapshot | null {
+  snapshot(roomId: string, viewer?: TeamSeat): TeamRoomSnapshot | null {
     const room = this.rooms.get(roomId);
     if (!room) return null;
     const status = (seat: TeamSeat) => {
@@ -440,6 +447,8 @@ export class TeamRoomManager {
         : null,
       draft: room.draft,
       skins: { A: room.seats.A?.skins ?? null, B: room.seats.B?.skins ?? null },
+      // Each friend's own Mastery only, never the partner's (#990).
+      ...(viewer && room.seats[viewer]?.masteryGain ? { masteryGain: room.seats[viewer]!.masteryGain } : {}),
     };
   }
 

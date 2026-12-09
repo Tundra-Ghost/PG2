@@ -13,6 +13,7 @@ import {
   type TeamDraft,
   type TeamRoomAck,
   type TeamSeat,
+  type MasteryGainView,
 } from '@pigeon-chess/game-core';
 import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
@@ -32,6 +33,8 @@ export interface TeamRoom {
   draft: TeamDraft | null;
   /** Each friend's skin packs (#245), or null before they arrive. */
   skins: Record<TeamSeat, SkinChoice | null> | null;
+  /** This friend's own Card Mastery from the finished game (#990). Null before it ends, for a guest, or from an older server. */
+  masteryGain: MasteryGainView | null;
   chat: ChatMessage[];
   error: string | null;
   /** True while the seat this tab holds is being taken back after connecting. */
@@ -83,6 +86,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
   const [state, setState] = useState<GameState | null>(null);
   const [draft, setDraft] = useState<TeamDraft | null>(null);
   const [skins, setSkins] = useState<Record<TeamSeat, SkinChoice | null> | null>(null);
+  const [masteryGain, setMasteryGain] = useState<MasteryGainView | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [resuming, setResuming] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
@@ -156,6 +160,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
       setNames(snapshot.names);
       setDraft(snapshot.draft);
       setSkins(snapshot.skins ?? null);
+      setMasteryGain(snapshot.masteryGain ?? null);
       setState(snapshot.state ? fromWire(snapshot.state) : null);
     });
     socket.on('chat:history', messages => setChat(messages));
@@ -189,6 +194,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
     state,
     draft,
     skins,
+    masteryGain,
     chat,
     error,
     resuming,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMastery, MASTERY_LEVELS } from './gameCoreLite';
-import { levelUpLine, levelUpRows, masteryBarAt } from './levelUps';
+import { levelUpLine, levelUpRows, levelUpRowsFromGain, masteryBarAt } from './levelUps';
 
 const at = (cards: Record<string, number>) => ({ ...emptyMastery(), cards: Object.fromEntries(Object.entries(cards).map(([id, xp]) => [id, { xp, day: '', dayXp: 0 }])) });
 
@@ -49,5 +49,21 @@ describe('level-up list', () => {
     const [yeet] = levelUpRows({ 'MOD-C009': 6 }, at({ 'MOD-C009': 47 }));
     expect(masteryBarAt(yeet!, 43)).toMatchObject({ level: 2, into: 28, beforeInto: 26 });
     expect(masteryBarAt(yeet!, 47)).toMatchObject({ level: 3, into: 2, beforeInto: 0 });
+  });
+});
+
+describe('Card Mastery from an online or 2v1 game (#990)', () => {
+  it('builds the same rows as a bot match from the server\'s view', () => {
+    const save = { ...emptyMastery(), cards: { 'MOD-C001': { xp: MASTERY_LEVELS[1] + 1, day: '', dayXp: 0 } } };
+    expect(levelUpRowsFromGain({ gained: { 'MOD-C001': 4 }, xp: { 'MOD-C001': MASTERY_LEVELS[1] + 1 } })).toEqual(levelUpRows({ 'MOD-C001': 4 }, save));
+  });
+
+  it('new client, old server: no gain sent means no rows, and nothing breaks', () => {
+    expect(levelUpRowsFromGain(undefined)).toEqual([]);
+    expect(levelUpRowsFromGain(null)).toEqual([]);
+  });
+
+  it('skips a card this client does not know (a newer server\'s card)', () => {
+    expect(levelUpRowsFromGain({ gained: { 'MOD-NOT-YET': 5 }, xp: { 'MOD-NOT-YET': 5 } })).toEqual([]);
   });
 });

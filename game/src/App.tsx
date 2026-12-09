@@ -2751,6 +2751,7 @@ export default function App() {
         {/* A slow phone connection must never show an empty page while the online screen loads (#366). */}
         <Suspense fallback={<LoadingScreen title="Online" line="Setting up the table…" />}>
         <OnlineMatch
+          onCardPick={openCardPick}
           playerName={playerName}
           playerAvatar={myPigeonSrc}
           pigeon={myPigeon}
@@ -2800,6 +2801,7 @@ export default function App() {
       <div onClick={handleUnlock}>
         <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <TeamMatch
+            onCardPick={openCardPick}
             settings={settings}
             joinRoomId={pendingTeamRoom}
             devOutcome={OPENED_DEV_2V1}
