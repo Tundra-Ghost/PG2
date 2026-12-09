@@ -11,6 +11,7 @@ import DraftLesson from './DraftLesson';
 import ScreenLesson from './ScreenLesson';
 import CardLessons from './CardLessons';
 import styles from './Coach.module.css';
+import { ParkPanel, ParkScreen, ParkTopBar } from '../ParkUI/ParkUI';
 
 const TRACK_NAMES: Record<ListTrack, string> = { modifiers: 'Modifier School', basics: 'Chess Basics', tactics: 'Tactics' };
 type Tab = ListTrack | 'cards' | 'more';
@@ -125,8 +126,10 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
   const upNext = track ? nextLesson(save, track) : null;
   const doneCount = lessons.filter(lesson => save.lessons[lesson.id]?.state === 'done').length;
 
+  // The lesson list is a menu screen, so it wears the park skin like the others (#969). A lesson
+  // itself stays blue, like a match.
   return (
-    <div className={styles.screen}>
+    <ParkScreen as="div" className={`${styles.listRoot} menu-theme`}>
       {graduating?.kind === 'match' && (
         <CoachPrompt
           label={`${graduating.id} ${graduating.title}`}
@@ -138,13 +141,12 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
           ]}
         />
       )}
-      <header className={styles.topBar}>
-        <button type="button" className={styles.barButton} onClick={() => { playClick(); if (returnTo) returnTo.onPick(); else onBack(); }}>
-          <span aria-hidden="true">‹</span> {returnTo ? returnTo.short : 'Park'}
-        </button>
-        <h1 className={styles.lessonTitle}>Coach</h1>
-        <span className={styles.barSpacer} />
-      </header>
+      <ParkPanel className={styles.listPanel}>
+      <ParkTopBar
+        onBack={() => { playClick(); if (returnTo) returnTo.onPick(); else onBack(); }}
+        backLabel={returnTo ? returnTo.short : 'Park'}
+      />
+      <h1 className={styles.listTitle}>Coach</h1>
 
       <div className={styles.intro}>
         <CoachPortrait size={64} />
@@ -205,9 +207,9 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
                     <span className={styles.rowMin}>{lesson.minutes} min</span>
                     <span
                       className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}
-                      aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'new'}
+                      aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'not started'}
                     >
-                      {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : 'New'}
+                      {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}
                     </span>
                   </button>
                 </li>
@@ -251,9 +253,9 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
                   <span className={styles.rowMin}>{lesson.minutes} min</span>
                   <span
                     className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}
-                    aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'new'}
+                    aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'not started'}
                   >
-                    {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : 'New'}
+                    {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}
                   </span>
                 </button>
               </li>
@@ -261,6 +263,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
           })}
         </ol>
       )}
-    </div>
+      </ParkPanel>
+    </ParkScreen>
   );
 }

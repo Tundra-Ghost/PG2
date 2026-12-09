@@ -8,6 +8,7 @@ import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
+import { BackButton } from '../ParkUI/ParkUI';
 
 type Phase = { kind: 'talk'; line: number } | { kind: 'task' } | { kind: 'praise' } | { kind: 'done' };
 
@@ -137,9 +138,7 @@ export default function ScreenLesson({
   return (
     <div className={styles.lesson}>
       <header className={styles.topBar}>
-        <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
-          <span aria-hidden="true">‹</span> Lessons
-        </button>
+        <BackButton label="Lessons" onClick={() => { playClick(); onBack(); }} />
         <h1 className={styles.lessonTitle}>
           <span className={styles.lessonId}>{lesson.id}</span> {lesson.title}
         </h1>
