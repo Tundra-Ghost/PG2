@@ -1,6 +1,7 @@
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { parseTimeControl } from './gameCoreLite';
 import { setSoundOptions } from './sound';
+import { setHapticsEnabled } from './haptics';
 import { parseBotColor, type BotColorChoice } from './botColor';
 
 export interface AppSettings {
@@ -43,6 +44,8 @@ export interface AppSettings {
   turnAlerts: boolean;
   /** The one-time "Want a notice?" question was answered. */
   turnAlertsAsked: boolean;
+  /** Short vibrations on phones for moves, captures, check and the result (haptics.ts). On by default; only shown where the device can vibrate. */
+  vibration: boolean;
 }
 
 const DEFAULTS: AppSettings = {
@@ -68,6 +71,7 @@ const DEFAULTS: AppSettings = {
   coachNudges: true,
   turnAlerts: false,
   turnAlertsAsked: false,
+  vibration: true,
 };
 
 const KEY = 'pg2-settings';
@@ -103,6 +107,7 @@ export function saveSettings(s: AppSettings): void {
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
   speed = s.animationSpeed;
+  setHapticsEnabled(s.vibration);
 }
 
 /** Apply settings at startup (sync sound + CSS without a save event). */

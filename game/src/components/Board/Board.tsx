@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
-import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
+import { chessEngine, getWinner, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
 import StreakHud from '../../streak/StreakHud';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
@@ -21,6 +21,8 @@ import {
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
+import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
+import { prefersCalm } from '../../settings';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -351,6 +353,22 @@ export default function Board({
     // Fire and forget: a state change right after (a bot reply, a clock tick)
     // must not cut a sound off, and each one is under 1.5 seconds.
     sounds.forEach((sound, i) => window.setTimeout(() => playSynth(sound), 90 + i * 220));
+  }, [state, plies, silent, controlColor]);
+
+  // Light haptics on phones (haptics.ts): your move, a capture, check, the result. Never on replays.
+  const hapticTracker = useRef(createHapticTracker());
+  useEffect(() => {
+    const last = state.moveHistory[state.moveHistory.length - 1];
+    const haptic = hapticFor(hapticTracker.current, {
+      gameId: state.id,
+      plies,
+      lastMove: last ? { color: last.pieceMoved.color, captured: Boolean(last.pieceCaptured) } : null,
+      me: controlColor ?? null,
+      inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
+      winner: getWinner(state),
+      silent,
+    });
+    if (haptic !== null) vibrate(haptic, prefersCalm());
   }, [state, plies, silent, controlColor]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
