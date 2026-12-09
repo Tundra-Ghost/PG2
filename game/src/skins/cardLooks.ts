@@ -181,6 +181,9 @@ export const MINES_LOOKS: Record<MinesLook, { disc: string; petal: string; blast
   flowers: { disc: '#3a1230', petal: '#f9a8d4', blast: ['#9d174d', '#ec4899', '#fde2f0'], bit: '#f9a8d4', petals: true },
 };
 
+/** Minesweeper clue colours by count, light enough to read on the dark disc (flat and 3D boards). */
+export const MINE_COLORS: Record<number, string> = { 0: '#c8d2e6', 1: '#8ec5ff', 2: '#8fe08f', 3: '#ff9a8a', 4: '#d7a8ff' };
+
 export const YEET_LOOKS: Record<YeetLook, { trail: string; edge: string }> = {
   windup: { trail: '#93c5fd', edge: '#1e3a8a' },
   barge: { trail: '#fcd34d', edge: '#78350f' },
