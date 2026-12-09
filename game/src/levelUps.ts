@@ -18,6 +18,8 @@ export interface LevelUpRow {
   id: string;
   name: string;
   gained: number;
+  /** The card's total Mastery XP after this match (the bar fills up to it from `xp - gained`). */
+  xp: number;
   level: number;
   /** True when this match took the card to a new level. */
   leveledUp: boolean;
@@ -38,7 +40,7 @@ export function levelUpRows(gained: Record<string, number>, mastery: MasterySave
     const unlocked: ('style' | 'quirk')[] = [];
     if (before < STYLE_LEVEL && level >= STYLE_LEVEL && stylesFor(id).length > 0) unlocked.push('style');
     if (before < QUIRK_LEVEL && level >= QUIRK_LEVEL && quirksFor(id).some(quirk => quirkReady(quirk.id))) unlocked.push('quirk');
-    rows.push({ id, name: card.name, gained: xp, level, leveledUp: level > before, unlocked });
+    rows.push({ id, name: card.name, gained: xp, xp: after, level, leveledUp: level > before, unlocked });
   }
   // New picks first, then level-ups, then the most XP.
   return rows.sort((a, b) => b.unlocked.length - a.unlocked.length || Number(b.leveledUp) - Number(a.leveledUp) || b.gained - a.gained || a.name.localeCompare(b.name));
