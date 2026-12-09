@@ -11,7 +11,7 @@ import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
 import { webglAvailable } from './webgl';
 import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look, type StillPiece, type TallKind, type TallThing } from './look3d';
-import { MAX_TILT, TILTS, labelShows, cameraDirection, isCupReveal, isCupTexture, isFreshStart, type ShownGame, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { MAX_TILT, TILTS, labelShows, cameraDirection, risenSquares, isCupReveal, isCupTexture, isFreshStart, type ShownGame, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -189,7 +189,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     if (layer) {
       const things = layer.all().map(t => ({ cell: t.cell, kind: t.kind, square: views[t.cell]?.square ?? '' }));
       const fresh = risingCells(tallSeen.current, things, RISES);
-      tallSeen.current = new Set(things.map(t => t.square));
+      tallSeen.current = risenSquares(things, RISES);
       if (!prefersCalm()) for (const cell of fresh) startRise(cell);
     }
   };
