@@ -8,7 +8,7 @@ import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, HOME_FACING, type Facing, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
-import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, GOLD_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
+import { LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, GOLD_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
@@ -164,9 +164,6 @@ function glow(g: Phaser.GameObjects.Graphics, cx: number, cy: number, radius: nu
  * The board as a Phaser scene. It draws whatever SquareViews React hands it;
  * clicks, rules and tooltips stay in React and game-core.
  */
-/** Minesweeper clue colours, light enough to read on the dark pill. */
-const MINE_COLORS: Record<number, string> = { 0: '#c8d2e6', 1: '#8ec5ff', 2: '#8fe08f', 3: '#ff9a8a', 4: '#d7a8ff' };
-
 /** Fog of war on one square: dark, with a faint grain so the board still reads. */
 function fogFill(g: Phaser.GameObjects.Graphics, x: number, y: number): Phaser.GameObjects.Graphics {
   g.fillStyle(0x07060a, 0.86).fillRect(x, y, CELL, CELL);
@@ -601,11 +598,6 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /**
-   * 3D view: tall things stand up as 3D shapes there (Board3D/look3d.ts), so the
-   * flat picture leaves them out: walls, hedges, the open vent, the statue's
-   * plinth and the square counters. The statue's Gerald still stands up as a sprite.
-   */
-  /**
    * 3D view: this flat board draws the 3D board's table top, and its sprites
    * stand up there. Use this, not setStandUp, for "3D is on" (motion, looks).
    */
@@ -617,6 +609,11 @@ export class BoardScene extends Phaser.Scene {
     return this.threeDView;
   }
 
+  /**
+   * 3D view: tall things stand up as 3D shapes there (Board3D/look3d.ts), so the
+   * flat picture leaves them out: walls, hedges, the open vent, the statue's
+   * plinth, the square counters and Minesweeper clues. The statue's Gerald still stands up as a sprite.
+   */
   setStandUp(on: boolean) {
     if (this.standUp === on) return;
     this.standUp = on;
@@ -1270,8 +1267,9 @@ export class BoardScene extends Phaser.Scene {
           .setOrigin(0, 1).setDepth(DEPTH.tileIcons),
       );
     }
-    if (view.mineClue !== undefined) {
+    if (view.mineClue !== undefined && !this.standUp) {
       // Minesweeper: a dark pill in the top-left corner (piece badges use the top-right) with the number of mines touching this square.
+      // In 3D it stands up as a badge instead (look3d.ts).
       const r = CELL * 0.15;
       const px = x + r + 3, py = y + r + 3;
       const goldMines = Boolean(this.looks.gold?.mines);

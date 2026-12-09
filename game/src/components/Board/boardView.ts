@@ -318,7 +318,13 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isFrozenZone: winterActive && isFrozenZoneSquare(square),
         frozenPiece: real ? isFrozen(state, real) : false,
         isSwamp: tile?.isSwamp === true,
-        infectedReach: hidden ? undefined : getInfectedReach(state, square) ?? undefined,
+        // Badges that belong to a piece show only with the piece: not under fog, not on a piece the
+        // dark round (Jump Scare) or a Hidden card keeps out of sight.
+        // The reach reads the type the viewer is shown (a Sus disguise), and a cup or a mask, which
+        // could be anything, shows none, so the badge never gives a disguise away.
+        infectedReach: real && !(viewer && isCup(state, real, viewer)) && !(isMasked(state, real) && (!viewer || real.color !== viewer))
+          ? getInfectedReach(state, square, shownType) ?? undefined
+          : undefined,
         crownOrder: crownOrders.get(square),
         pigeonHop: pigeonHops.get(square),
         ...(piece?.type === 'pigeon' && pigeonsHopFor(piece.color) ? { pigeonsHop: true } : {}),
@@ -360,7 +366,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(lit.has(square) ? { lit: true } : {}),
         ...(forecast.has(square) ? { forecast: forecast.get(square) } : {}),
         ...(tells.has(square) ? { tell: tells.get(square) } : {}),
-        ...(!hidden && taxed === square ? { taxed: true } : {}),
+        ...(real && taxed === square ? { taxed: true } : {}),
         ...(real && !hidden && napkinMarks.has(real.id) ? { napkinMark: napkinMarks.get(real.id) } : {}),
         ...(tile?.barrier?.kind === 'crayon' ? { houseBarrier: 'crayon' as const } : tile?.barrier?.kind === 'ghost' ? { houseBarrier: 'ghost' as const } : {}),
         ...(!hidden && houseSquares.has(square) ? { houseSquare: houseSquares.get(square) } : {}),
@@ -371,8 +377,8 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(real && viewer && isCup(state, real, viewer) ? { cup: 'enemy' as const } : real && ownCups.has(square) ? { cup: 'own' as const } : {}),
         ...(mirrorEdge && file === 'd' ? { mirrorEdge } : {}),
         ...(real && isMasked(state, real) ? { masked: true } : {}),
-        ...(spoilers.has(square) ? { spoiler: spoilers.get(square)! } : {}),
-        ...(confession?.square === square ? { confession: 'piece' as const } : confession?.declared === square ? { confession: 'target' as const } : {}),
+        ...(!ownInDark && spoilers.has(square) ? { spoiler: spoilers.get(square)! } : {}),
+        ...(confession?.square === square ? (real ? { confession: 'piece' as const } : {}) : confession?.declared === square ? { confession: 'target' as const } : {}),
         // The opponent sees a Ghost as a normal piece.
         ...(real?.isGhost && (!viewer || real.color === viewer) ? { ghost: true } : {}),
         // 2v1: each friend's pieces carry their seat letter, so mixed pieces stay readable.

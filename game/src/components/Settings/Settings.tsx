@@ -13,6 +13,7 @@ import FeedbackPanel from './FeedbackPanel';
 import SkinsPanel from './SkinsPanel';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './Settings.module.css';
+import { webglAvailable } from '../Board3D/webgl';
 
 interface SettingsProps {
   settings: AppSettings;
@@ -38,11 +39,14 @@ function Toggle({
   sub,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string;
   sub?: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  /** Can't be turned on here (the device lacks what it needs); the sub line says why. */
+  disabled?: boolean;
 }) {
   return (
     <label className={styles.row}>
@@ -53,6 +57,7 @@ function Toggle({
       <button
         role="switch"
         aria-checked={value}
+        disabled={disabled}
         className={`${styles.toggle} ${value ? styles.toggleOn : ''}`}
         onClick={() => {
           playClick();
@@ -185,6 +190,8 @@ const TABS: { id: TabId; label: string }[] = [
 
 export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins, liveGame = false }: SettingsProps) {
   const [s, setS] = useState<AppSettings>(initial);
+  // The 3D board needs WebGL: without it the switch is off and says why (#936).
+  const has3d = webglAvailable();
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
   function update(partial: Partial<AppSettings>) {
@@ -330,8 +337,9 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               />
               <Toggle
                 label="3D Board (beta)"
-                sub="Tilt the board and drag around it to turn it"
-                value={s.board3d}
+                sub={has3d ? 'Tilt the board and drag around it to turn it' : "3D isn't available on this device"}
+                value={has3d && s.board3d}
+                disabled={!has3d}
                 onChange={v => update({ board3d: v })}
               />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />

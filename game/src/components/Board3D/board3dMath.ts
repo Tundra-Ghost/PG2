@@ -5,9 +5,45 @@
  * at negative z; column 0 is at negative x.
  */
 
-/** Camera tilt presets, in degrees from straight down. */
+/** Camera tilt presets, in degrees from straight down (a wide board). */
 export const TILTS = [0, 35, 55] as const;
 export const MAX_TILT = TILTS[TILTS.length - 1];
+/** Boards narrower than this (phones) get a gentler steep preset, so every square stays at least 24 px tall to tap. */
+/** Squares stay at least this tall on screen at every preset where the board allows it (#935). */
+export const MIN_TAP_PX = 24;
+/** Frame bands beside the board, in squares, that share the width with the files. */
+const SIDE_BANDS = 2 * 0.66;
+/**
+ * A tilted square's height is about this share of its width x cos(tilt), after perspective and
+ * the fit. Measured: 0.87 on 8-file boards (360 to 1440 px), 0.82 on 2v1's 12-file board.
+ */
+const tiltHeightShare = (columns: number) => (columns > 8 ? 0.82 : 0.87);
+
+/**
+ * The tilt presets for a board this wide on screen, showing this many files (#935). The steep
+ * preset is the steepest 5° step, up to 55°, at which the back rank stays MIN_TAP_PX tall:
+ * 40° on a 360 px phone, 45° for 2v1 on a small laptop, 55° on a desktop. Where even 35° is
+ * too steep for that (very small screens), there is no steep preset. Unknown width: the wide set.
+ */
+export function tiltPresets(boardWidthPx: number, columns = 8): number[] {
+  if (boardWidthPx <= 0) return [...TILTS];
+  const square = boardWidthPx / (columns + SIDE_BANDS);
+  const ratio = MIN_TAP_PX / (tiltHeightShare(columns) * square);
+  const steepest = ratio >= 1 ? 0 : (Math.acos(ratio) * 180) / Math.PI;
+  const steep = Math.min(MAX_TILT, Math.floor(steepest / 5) * 5);
+  return steep > 35 ? [0, 35, steep] : [0, 35];
+}
+
+/**
+ * How tall the 3D view is for its width at a tilt: the tilted board, its frame and the far
+ * pieces' heads, with little empty space above or below (#935). Flat is square.
+ */
+export function tiltBoxRatio(tilt: number): number {
+  if (tilt <= 0) return 1;
+  const t = (tilt * Math.PI) / 180;
+  // The far pieces' heads and the frame's depth need a little more than cos(tilt) at steep angles.
+  return Math.min(1, Math.cos(t) + 0.08 * Math.sin(t));
+}
 
 export interface View3D {
   /** Turn around the board, in degrees. Rests on multiples of 90. */
@@ -75,14 +111,14 @@ export function snapAzimuth(azimuth: number): number {
 }
 
 /** The nearest tilt preset. */
-export function snapTilt(tilt: number): number {
-  let best: number = TILTS[0];
-  for (const t of TILTS) if (Math.abs(t - tilt) < Math.abs(best - tilt)) best = t;
+export function snapTilt(tilt: number, presets: readonly number[] = TILTS): number {
+  let best: number = presets[0];
+  for (const t of presets) if (Math.abs(t - tilt) < Math.abs(best - tilt)) best = t;
   return best;
 }
 
-export function clampTilt(tilt: number): number {
-  return Math.max(0, Math.min(MAX_TILT, tilt));
+export function clampTilt(tilt: number, max: number = MAX_TILT): number {
+  return Math.max(0, Math.min(max, tilt));
 }
 
 /** Labels around the board: each file under its column and each rank beside its row, read from the squares' names. */
