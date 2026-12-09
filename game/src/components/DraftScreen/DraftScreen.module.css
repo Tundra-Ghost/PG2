@@ -532,6 +532,25 @@
   border: 1px solid var(--ui-gold);
 }
 
+/* Start match (and Done picking): the screen's one solid call to action, the same blue as the park's
+   Play, bigger and in plain words rather than small mono caps. Cream on the blue is 7.6:1. */
+.primaryBtn {
+  min-height: 48px;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid #102c4d;
+  background: #1f5590;
+  color: #fff4dc;
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: 0 3px 0 #102c4d;
+}
+.primaryBtn:hover { background: #2a64a8; }
+.primaryBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #102c4d; }
+.primaryBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+
 .waitNote {
   margin-left: auto;
   font-size: 0.88rem;
@@ -800,9 +819,16 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
-    background: rgb(var(--ink-rgb) / 0.96);
-    border-top: 1px solid rgb(var(--gold-rgb) / 0.2);
-    backdrop-filter: blur(6px);
+    /* Solid, with a shadow above, so cards scrolling under it end at a clear edge. */
+    background: rgb(var(--ink-rgb));
+    border-top: 1px solid rgb(var(--gold-rgb) / 0.35);
+    box-shadow: 0 -6px 14px rgb(42 22 8 / 0.18);
+  }
+
+  /* The points meter under the picks count in the bottom bar. */
+  .barMeter {
+    width: 7.5rem;
+    margin-top: 0.2rem;
   }
 
   .actionBar .primaryBtn {

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CATEGORY_COLORS, getQuirk, type ModifierCard } from '@pigeon-chess/game-core';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import PointsMeter from './PointsMeter';
 import styles from './DraftSide.module.css';
 
 export interface DraftSideProps {
@@ -46,7 +47,6 @@ export function DraftSide({
 }: DraftSideProps) {
   const used = cards.reduce((sum, card) => sum + card.cost, 0);
   const left = budget === undefined ? undefined : budget - used;
-  const pct = budget ? Math.min(100, Math.max(0, (used / budget) * 100)) : 0;
   const owner = who === 'you' ? 'your' : `${name}'s`;
   return (
     <section
@@ -77,19 +77,9 @@ export function DraftSide({
         <div className={styles.points}>
           <div className={styles.pointsLabel}>
             <span>{used} used</span>
-            <span className={left < 0 ? styles.over : styles.left}>{left} left</span>
+            <span className={left < 0 ? styles.over : styles.left}>{left < 0 ? `${-left} over` : `${left} left`}</span>
           </div>
-          <div
-            className={styles.track}
-            role="meter"
-            aria-label={`${owner} points`}
-            aria-valuemin={0}
-            aria-valuemax={budget}
-            aria-valuenow={Math.min(budget, Math.max(0, used))}
-            aria-valuetext={`${used} of ${budget} points used, ${left} left`}
-          >
-            <div className={styles.fill} style={{ width: `${pct}%` }} />
-          </div>
+          <PointsMeter cards={cards} budget={budget} label={`${owner} points`} />
         </div>
       )}
 
