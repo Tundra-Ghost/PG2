@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, MODIFIER_IDS, stylesFor, type Color, type GameState } from '@pigeon-chess/game-core';
-import { cardLooks, GOLD_LOOK, GOLD_MASTERY, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_HOP_LOOK, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
+import { cardLooks, GOLD_LOOK, GOLD_MASTERY, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, PIGEON_HOP_LOOK, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
 import { previewLook } from '../components/Scrapbook/StylePreview';
 
 function withCards(cards: [string, Color | null][]): GameState {
@@ -140,6 +140,26 @@ describe('cardLooks', () => {
       const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
       const hue = (h * 60 + 360) % 360;
       expect(hue < 160 || hue > 200, `${name}: ring reads as cyan or teal (${hue.toFixed(0)})`).toBe(true);
+    }
+  });
+
+  it('keeps every Minesweeper clue number readable on its disc in each Style (flat and 3D badges)', () => {
+    const luminance = (color: string) => {
+      const [r, g, b] = [1, 3, 5].map(i => {
+        const c = parseInt(color.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      }) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [x, y] = [luminance(a), luminance(b)];
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    };
+    for (const [style, look] of Object.entries(MINES_LOOKS)) {
+      for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+        const color = MINE_COLORS[n] ?? '#ffffff';
+        expect(contrast(color, look.disc), `${style}: ${n} on its disc`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 });

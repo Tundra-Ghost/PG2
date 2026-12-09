@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { SquareView } from '../Board/boardView';
+import { GOLD_LOOK, MINES_LOOKS, MINE_COLORS, type CardLooks } from '../../skins/cardLooks';
 
 /**
  * The 3D board's look (graphic artist): the table and frame, tall things that stand up (walls,
- * hedges, the open vent, the statue's plinth, square counters) and tile readability. Board3D.tsx
+ * hedges, the open vent, the statue's plinth, square counters, Minesweeper clues) and tile readability. Board3D.tsx
  * builds the scene, camera and input and calls buildLook, updateTall and disposeLook; the flat
  * picture leaves the tall things out (BoardScene.setStandUp). Every colour can be set from CSS
  * (a skin or theme), with the park colours as fallbacks.
@@ -97,6 +98,8 @@ export interface Look {
   standsUp: boolean;
   /** Whenever the squares change (a move, a card event, a flip): walls, hedges and the rest stand up. */
   updateTall(views: SquareView[], options?: TallUpdateOptions): void;
+  /** When the card looks change: Minesweeper clue badges follow the Flower Field style and Mastery gold. */
+  setLooks(looks: CardLooks): void;
   /** The tall-things layer, for the animator (setGrow) and the checks. */
   tall: TallLayer;
   /** How high a standing sprite on this cell stands: on top of the statue's plinth, else 0. */
@@ -114,10 +117,13 @@ export function buildLook(scene: THREE.Scene, options: LookOptions): Look {
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
   const tall = createTallLayer(scene, options.files, options.ranks);
   return {
-    // This look draws walls, hedges, open vents, the plinth and square counters itself.
+    // This look draws walls, hedges, open vents, the plinth, square counters and mine clues itself.
     standsUp: true,
     updateTall: (views, options) => {
       tall.update(views, options);
+    },
+    setLooks: looks => {
+      tall.setMineLook({ style: looks.mines ?? 'classic', gold: Boolean(looks.gold?.mines) });
     },
     tall,
     standHeight: cell => (tall.get(cell)?.kind === 'plinth' ? HEIGHT.plinth : 0),
@@ -173,6 +179,10 @@ export interface TallLayer {
   update(views: readonly TallView[], options?: TallUpdateOptions): string;
   get(cell: number): TallThing | undefined;
   all(): TallThing[];
+  /** The standing Minesweeper clue badges (camera-facing sprites), for the checks. */
+  badges(): THREE.Sprite[];
+  /** The clue badges' look (Flower Field, Mastery gold). Rebuilds the badges at once; walls and hedges stay. */
+  setMineLook(look: MineLook): void;
   dispose(): void;
 }
 
@@ -189,6 +199,14 @@ export interface TallView {
   statue?: boolean;
   /** A seedling's grow count (a number) stands up as a counter; a planned row has none. */
   seedling?: number | 'planned';
+  /** Minesweeper: how many hidden mines touch this square. Stands up as a badge on the near-left corner. */
+  mineClue?: number;
+}
+
+/** The Minesweeper clue's style: the card's Style (classic or Flower Field) and its Mastery 5 gold. */
+export interface MineLook {
+  style: keyof typeof MINES_LOOKS;
+  gold: boolean;
 }
 
 /** A cell's centre on the board top, in squares from the board's middle (the same as Board3D's project). */
@@ -214,21 +232,82 @@ const TALL = {
  */
 const HEIGHT = { wall: 0.42, hedge: 0.38, vent: 0.06, plinth: 0.14 } as const;
 
+/**
+ * How big a standing counter or clue badge's picture is, in squares. Each picture fills most of it,
+ * so the badge itself shows at least 0.4 of a square and its number reads at 360 px wide when tilted.
+ */
+const BADGE = 0.48;
+/** Flower Field's petals take room round the disc, so its picture is a little bigger. */
+const BADGE_FLOWERS = 0.56;
+
 function counterTexture(n: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  // The flat board's counter: cream number on a navy pill.
-  ctx.fillStyle = 'rgba(20,33,61,0.92)';
+  // The flat board's counter: cream number on a navy pill, with a cream edge so it reads on dark squares.
+  ctx.fillStyle = '#fff4dc';
   ctx.beginPath();
-  ctx.roundRect(8, 10, 48, 44, 10);
+  ctx.roundRect(6, 10, 116, 108, 24);
+  ctx.fill();
+  ctx.fillStyle = 'rgb(20,33,61)';
+  ctx.beginPath();
+  ctx.roundRect(13, 17, 102, 94, 18);
   ctx.fill();
   ctx.fillStyle = '#fff4dc';
-  ctx.font = '700 36px "DM Mono", ui-monospace, monospace';
+  ctx.font = '700 80px "DM Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(n), 32, 34);
+  ctx.fillText(String(n), 64, 68);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * A Minesweeper clue badge: the flat board's dark disc and coloured number, with a cream edge so it
+ * reads on dark squares. Flower Field puts its petals round the disc; Mastery 5 gold makes two petals
+ * gold, or (classic) rings the disc in gold on a dark edge, as the flat board does.
+ */
+function clueTexture(n: number, look: MineLook): THREE.CanvasTexture {
+  const S = 128;
+  const c = S / 2;
+  const m = MINES_LOOKS[look.style];
+  // The disc fills the picture; Flower Field's petals (out to about 1.5 times the disc) fit round a smaller one.
+  const r = m.petals ? 37 : 50;
+  const canvas = document.createElement('canvas');
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext('2d')!;
+  const dot = (x: number, y: number, radius: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  if (m.petals) {
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (Math.PI * 2 * i) / 5;
+      const px = c + Math.cos(a) * r * 0.95;
+      const py = c + Math.sin(a) * r * 0.95;
+      const gold = look.gold && (i === 1 || i === 4);
+      dot(px, py, r * 0.5 + 3, gold ? GOLD_LOOK.edge : '#14213d');
+      dot(px, py, r * 0.5, gold ? GOLD_LOOK.gold : m.petal);
+    }
+  }
+  if (look.gold && !m.petals) {
+    dot(c, c, r + 13, GOLD_LOOK.edge);
+    dot(c, c, r + 10, GOLD_LOOK.gold);
+    dot(c, c, r + 4, GOLD_LOOK.edge);
+  } else {
+    dot(c, c, r + 7, '#fff4dc');
+  }
+  dot(c, c, r, m.disc);
+  ctx.fillStyle = MINE_COLORS[n] ?? '#ffffff';
+  ctx.font = `700 ${Math.round(r * 1.45)}px "DM Mono", ui-monospace, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), c, c + 3);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -323,8 +402,8 @@ function build(kind: TallKind, view: TallView): THREE.Group {
     // Drawn over everything, like the labels, so a wall in front never hides the count.
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(view.hedge ?? 0), transparent: true, depthWrite: false, depthTest: false }));
     tag.renderOrder = 2;
-    tag.scale.set(0.34, 0.34, 1);
-    tag.position.set(0.3, HEIGHT.hedge + 0.2, 0.3);
+    tag.scale.set(BADGE, BADGE, 1);
+    tag.position.set(0.3, HEIGHT.hedge + BADGE / 2, 0.3);
     g.add(tag);
   } else if (kind === 'vent') {
     // A low raised rim around the grate, light over dark, so the hole reads at any tilt.
@@ -340,7 +419,7 @@ function build(kind: TallKind, view: TallView): THREE.Group {
     // Drawn over everything, like the labels, so a wall in front never hides the count.
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: counterTexture(typeof view.seedling === 'number' ? view.seedling : 0), transparent: true, depthWrite: false, depthTest: false }));
     tag.renderOrder = 2;
-    tag.scale.set(0.34, 0.34, 1);
+    tag.scale.set(BADGE, BADGE, 1);
     tag.position.set(0.3, 0.32, 0.3);
     g.add(tag);
   } else {
@@ -375,6 +454,43 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       }
     });
   };
+  /** Minesweeper clue badges by cell: separate from the tall things, so a clue can share a square with one. */
+  const clues = new Map<number, { key: string; sprite: THREE.Sprite }>();
+  let mineLook: MineLook = { style: 'classic', gold: false };
+  /** The views of the last update, so a looks change can rebuild the badges alone. */
+  let lastViews: readonly TallView[] = [];
+  const dropClue = (cell: number) => {
+    const had = clues.get(cell);
+    if (!had) return;
+    clues.delete(cell);
+    scene.remove(had.sprite);
+    had.sprite.material.map?.dispose();
+    had.sprite.material.dispose();
+  };
+  /**
+   * A square's clue badge: on the near-left corner (counters use the near-right), standing on top of
+   * any tall thing there. It is depth tested like a piece, so a piece nearer the camera stands in front
+   * of it. Returns its fingerprint.
+   */
+  const syncClue = (cell: number, view: TallView): string => {
+    // On a wall, hedge, plinth or vent it stands on top, so the block never hides its number.
+    const kind = kindOf(view);
+    const under = kind && kind !== 'counter' ? HEIGHT[kind] : 0;
+    const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}:${under}`;
+    if (clues.get(cell)?.key !== clueKey) {
+      dropClue(cell);
+      if (clueKey) {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: clueTexture(view.mineClue!, mineLook), transparent: true, depthWrite: false }));
+        const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
+        sprite.scale.set(size, size, 1);
+        const at = cellToWorld(cell, files, ranks);
+        sprite.position.set(at.x - 0.3, under + size / 2, at.z + 0.3);
+        scene.add(sprite);
+        clues.set(cell, { key: clueKey, sprite });
+      }
+    }
+    return clueKey ? `${cell}m${clueKey};` : '';
+  };
   /** Things handed to onRemove and not yet disposed: freed with the layer if it goes first. */
   const leaving = new Set<THREE.Group>();
   const free = (object: THREE.Group) => {
@@ -401,8 +517,10 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
   };
   return {
     update(views, options) {
+      lastViews = views;
       let print = '';
       views.forEach((view, cell) => {
+        print += syncClue(cell, view);
         const kind = kindOf(view);
         const key = kind ? `${kind}:${view.hedge ?? ''}:${typeof view.seedling === 'number' ? view.seedling : ''}` : '';
         const had = things.get(cell);
@@ -426,13 +544,27 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       });
       // A thing whose square is now empty leaves (onRemove may animate it); one replaced by another kind went above, at once.
       for (const cell of [...things.keys()]) if (cell >= views.length || !kindOf(views[cell]!)) remove(cell, options?.onRemove);
+      for (const cell of [...clues.keys()]) if (cell >= views.length) dropClue(cell);
       return print;
     },
     get: cell => things.get(cell),
     all: () => [...things.values()],
+    badges: () => [...clues.values()].map(c => c.sprite),
+    setMineLook(look) {
+      mineLook = look;
+      lastViews.forEach((view, cell) => syncClue(cell, view));
+    },
     dispose() {
+      for (const cell of [...clues.keys()]) dropClue(cell);
       for (const cell of [...things.keys()]) remove(cell);
       for (const object of [...leaving]) free(object);
     },
   };
 }
+
+/**
+ * How the flat board draws thin marks for the 3D view (BoardScene.setTiltLook): lines 1.8x thicker
+ * and warning stripes 2.2x further apart, so far squares at 55° keep their dashes, waves and
+ * prints and the stripes do not shimmer (board3d-tile-sheet.cjs shows each).
+ */
+export const TILTED_LOOK = { stroke: 1.8, stripe: 2.2 } as const;
