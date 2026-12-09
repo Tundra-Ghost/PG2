@@ -392,6 +392,14 @@ export default function Board({
     mod => modifierRegistry.get(mod.id)?.ability && (mod.sourceColor == null || mod.sourceColor === abilitySide),
   );
   const hasAbilityCards = ownsCtrlZ || boardWide.length > 0 || hasPieceAbilities;
+  // The board's size leaves room for the ability bar while it shows. Once it has shown, the board
+  // keeps that size for as long as it is mounted, so it does not jump when the bar goes: a lesson step
+  // solved (the board turns read-only), or a 2v1 turn passing to a teammate.
+  const showsAbilities = hasAbilityCards && !readOnly;
+  const [abilitySized, setAbilitySized] = useState(showsAbilities);
+  useEffect(() => {
+    if (showsAbilities) setAbilitySized(true);
+  }, [showsAbilities]);
   const abilityOptions = selected && state.pieces.get(selected)?.color === abilitySide
     ? getAbilityOptions(state, selected)
     : [];
@@ -1075,7 +1083,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', pendingQuirk && !readOnly ? styles.confirming : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', showsAbilities || abilitySized ? styles.withAbilities : '', pendingQuirk && !readOnly ? styles.confirming : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4), slate or Sanctum stone (Tower 5). Labels stay light on dark.
