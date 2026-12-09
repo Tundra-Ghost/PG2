@@ -14,7 +14,7 @@ import PuzzleEditor from '../PuzzleEditor/PuzzleEditor';
 import PuzzlePlay from '../PuzzlePlay/PuzzlePlay';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
 import { nextUnsolvedPuzzle } from '../../puzzles/nextPuzzle';
-import { readPuzzlesDone } from '../../achievements';
+import { forgetPuzzleDone, readPuzzlesDone } from '../../achievements';
 import type { AppSettings } from '../../settings';
 import chessTable from '../../assets/park/chess-table-hover.webp';
 import styles from './PuzzleScreen.module.css';
@@ -60,7 +60,11 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           <PuzzleEditor
             key={editing.id}
             initial={editing}
-            onSave={puzzle => setPuzzles(savePuzzle(puzzle))}
+            onSave={puzzle => {
+              // A changed puzzle is a new one to solve.
+              forgetPuzzleDone(puzzle.id);
+              setPuzzles(savePuzzle(puzzle));
+            }}
             onTest={puzzle => setPlaying({ puzzle, fromEditor: true })}
             onBack={() => {
               setEditing(null);

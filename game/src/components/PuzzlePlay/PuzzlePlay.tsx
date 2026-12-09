@@ -68,6 +68,7 @@ export default function PuzzlePlay({
 
   const solved = progress.status === 'solved';
   const solvedHeading = useRef<HTMLHeadingElement>(null);
+  const goalPanel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!solved) return;
     const id = builtInPuzzleId(puzzle);
@@ -148,7 +149,12 @@ export default function PuzzlePlay({
       </header>
 
       <main className={styles.layout}>
-        <section className={`${styles.goalPanel} ${solved ? `${styles.solvedPanel} puzzle-solved` : ''}`} aria-live="polite">
+        <section
+          ref={goalPanel}
+          tabIndex={-1}
+          className={`${styles.goalPanel} ${solved ? `${styles.solvedPanel} puzzle-solved` : ''}`}
+          aria-live="polite"
+        >
           {solved ? (
             <>
               <span className={styles.solvedKicker}>Solved</span>
@@ -175,6 +181,8 @@ export default function PuzzlePlay({
                   onClick={() => {
                     playClick();
                     setState(start);
+                    // The button goes away: keep keyboard focus on the panel, not the page.
+                    requestAnimationFrame(() => goalPanel.current?.focus());
                   }}
                 >
                   Play again
@@ -206,6 +214,7 @@ export default function PuzzlePlay({
                   onClick={() => {
                     playClick();
                     setState(start);
+                    requestAnimationFrame(() => goalPanel.current?.focus());
                   }}
                 >
                   Try again

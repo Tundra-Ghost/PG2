@@ -14,7 +14,8 @@ interface AchievementToastProps {
   /** The popup has gone: show the next one. */
   onDone: () => void;
   /** Opens the Achievements screen. */
-  onOpen: () => void;  /** At the bottom of the screen, clear of the header (puzzle screens, #970). */
+  onOpen: () => void;
+  /** At the bottom of the screen, clear of the header (puzzle screens, #970). */
   bottom?: boolean;
 }
 

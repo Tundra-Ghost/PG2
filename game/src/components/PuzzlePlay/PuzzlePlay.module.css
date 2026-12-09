@@ -173,6 +173,10 @@
   overflow-wrap: anywhere;
 }
 
+.goalPanel:focus {
+  outline: none;
+}
+
 .solvedTitle:focus {
   outline: none;
 }

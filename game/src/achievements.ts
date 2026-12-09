@@ -154,6 +154,18 @@ export function rememberPuzzleDone(puzzleId: string, store: KeyValueStore | null
   rememberOnce(ownKey(PUZZLES_DONE_KEY), puzzleId, store);
 }
 
+/** Forgets a solve: the player changed that puzzle, so it counts as new for "Next puzzle". */
+export function forgetPuzzleDone(puzzleId: string, store: KeyValueStore | null = storage()): void {
+  const key = ownKey(PUZZLES_DONE_KEY);
+  try {
+    const parsed: unknown = JSON.parse(store?.getItem(key) ?? '[]');
+    if (!Array.isArray(parsed) || !parsed.includes(puzzleId)) return;
+    store?.setItem(key, JSON.stringify(parsed.filter(entry => entry !== puzzleId)));
+  } catch {
+    // Damaged or blocked: nothing to forget.
+  }
+}
+
 /** The ids of every puzzle this player has solved: their own and the built-in ones. */
 export function readPuzzlesDone(store: KeyValueStore | null = storage()): Set<string> {
   const read = (key: string): string[] => {
