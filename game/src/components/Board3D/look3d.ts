@@ -179,8 +179,15 @@ export interface TallLayer {
   update(views: readonly TallView[], options?: TallUpdateOptions): string;
   get(cell: number): TallThing | undefined;
   all(): TallThing[];
-  /** The standing Minesweeper clue badges (camera-facing sprites), for the checks. */
+  /** The standing badges (mine clues, sneeze counts, infected reach): camera-facing sprites, for the checks. */
   badges(): THREE.Sprite[];
+  /**
+   * Every frame, from the standing pieces: a piece standing still on its square (not held, hopping or
+   * sliding) shows its sneeze and infected-reach badges beside its head; on any other square they
+   * hide, so a badge never hangs where its piece is not. toCamera is a unit vector toward the camera.
+   * Returns a fingerprint, so a still board is not redrawn.
+   */
+  placePieceBadges(still: ReadonlyMap<number, StillPiece>, toCamera: THREE.Vector3): string;
   /** The clue badges' look (Flower Field, Mastery gold). Rebuilds the badges at once; walls and hedges stay. */
   setMineLook(look: MineLook): void;
   dispose(): void;
@@ -201,6 +208,17 @@ export interface TallView {
   seedling?: number | 'planned';
   /** Minesweeper: how many hidden mines touch this square. Stands up as a badge on the near-left corner. */
   mineClue?: number;
+  /** Bless You: this piece's side's moves left before a sneeze. A badge by the piece's head, left. */
+  sneezeIn?: number;
+  /** An infected piece's reach. A badge by the piece's head, right. */
+  infectedReach?: number;
+}
+
+/** A piece standing still on a square: where its picture stands, and the height of its head. */
+export interface StillPiece {
+  x: number;
+  z: number;
+  headY: number;
 }
 
 /** The Minesweeper clue's style: the card's Style (classic or Flower Field) and its Mastery 5 gold. */
@@ -240,22 +258,39 @@ const BADGE = 0.48;
 /** Flower Field's petals take room round the disc, so its picture is a little bigger. */
 const BADGE_FLOWERS = 0.56;
 
-function counterTexture(n: number): THREE.CanvasTexture {
+/** A counter's colours: number, pill and edge. The edge keeps it readable on dark squares. */
+export interface CounterColors { ink: string; pill: string; edge: string }
+/** The flat board's counter: cream number on a navy pill. */
+export const COUNTER: CounterColors = { ink: '#fff4dc', pill: 'rgb(20,33,61)', edge: '#fff4dc' };
+/**
+ * Bless You's next sneeze: white on red, as the flat board, a deeper red so the badge also stands out
+ * on the mid-blue squares (the flat board's red is as light as they are).
+ */
+export const SNEEZE_NEXT: CounterColors = { ink: '#ffffff', pill: 'rgb(140,14,12)', edge: '#fff4dc' };
+/** Infected reach, as the flat board: pale green on dark olive. */
+export const INFECTED: CounterColors = { ink: '#e6f5a0', pill: 'rgb(30,36,10)', edge: '#e6f5a0' };
+/** A piece's badges: the same size as a square's, so the number reads at 360 px when tilted. */
+const PIECE_BADGE = 0.48;
+/** How far a piece's badge sits to the side of its head, in badge widths (sprite center). */
+const PIECE_BADGE_SIDE = 0.75;
+
+function counterTexture(n: number, colors: CounterColors = COUNTER): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  // The flat board's counter: cream number on a navy pill, with a cream edge so it reads on dark squares.
-  ctx.fillStyle = '#fff4dc';
+  // A number on a dark pill with a wide light edge: the pill stands out on light squares, the edge on
+  // dark squares and the wooden frame, even when the badge is drawn small.
+  ctx.fillStyle = colors.edge;
   ctx.beginPath();
-  ctx.roundRect(6, 10, 116, 108, 24);
+  ctx.roundRect(2, 6, 124, 116, 28);
   ctx.fill();
-  ctx.fillStyle = 'rgb(20,33,61)';
+  ctx.fillStyle = colors.pill;
   ctx.beginPath();
-  ctx.roundRect(13, 17, 102, 94, 18);
+  ctx.roundRect(17, 21, 94, 86, 15);
   ctx.fill();
-  ctx.fillStyle = '#fff4dc';
-  ctx.font = '700 80px "DM Mono", ui-monospace, monospace';
+  ctx.fillStyle = colors.ink;
+  ctx.font = '700 74px "DM Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(n), 64, 68);
@@ -454,42 +489,70 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       }
     });
   };
-  /** Minesweeper clue badges by cell: separate from the tall things, so a clue can share a square with one. */
-  const clues = new Map<number, { key: string; sprite: THREE.Sprite }>();
+  /**
+   * Badges by slot and cell ('m' a mine clue, 's' a sneeze count, 'i' an infected reach), separate
+   * from the tall things, so a badge can share a square with one.
+   */
+  const marks = new Map<string, { cell: number; key: string; sprite: THREE.Sprite }>();
   let mineLook: MineLook = { style: 'classic', gold: false };
   /** The views of the last update, so a looks change can rebuild the badges alone. */
   let lastViews: readonly TallView[] = [];
-  const dropClue = (cell: number) => {
-    const had = clues.get(cell);
+  const dropMark = (id: string) => {
+    const had = marks.get(id);
     if (!had) return;
-    clues.delete(cell);
+    marks.delete(id);
     scene.remove(had.sprite);
     had.sprite.material.map?.dispose();
     had.sprite.material.dispose();
   };
-  /**
-   * A square's clue badge: on the near-left corner (counters use the near-right), standing on top of
-   * any tall thing there. It is depth tested like a piece, so a piece nearer the camera stands in front
-   * of it. Returns its fingerprint.
-   */
-  const syncClue = (cell: number, view: TallView): string => {
-    // On a wall, hedge, plinth or vent it stands on top, so the block never hides its number.
-    const kind = kindOf(view);
-    const under = kind && kind !== 'counter' ? HEIGHT[kind] : 0;
-    const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}:${under}`;
-    if (clues.get(cell)?.key !== clueKey) {
-      dropClue(cell);
-      if (clueKey) {
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: clueTexture(view.mineClue!, mineLook), transparent: true, depthWrite: false }));
-        const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
-        sprite.scale.set(size, size, 1);
-        const at = cellToWorld(cell, files, ranks);
-        sprite.position.set(at.x - 0.3, under + size / 2, at.z + 0.3);
+  /** Keeps one badge as key says: rebuilt only when its key changes, gone when the key is empty. */
+  const syncMark = (slot: string, cell: number, key: string, make: () => THREE.Sprite): string => {
+    const id = `${slot}${cell}`;
+    if (marks.get(id)?.key !== key) {
+      dropMark(id);
+      if (key) {
+        // Depth tested like a piece, so a piece nearer the camera stands in front of it.
+        const sprite = make();
         scene.add(sprite);
-        clues.set(cell, { key: clueKey, sprite });
+        marks.set(id, { cell, key, sprite });
       }
     }
-    return clueKey ? `${cell}m${clueKey};` : '';
+    return key ? `${id}:${key};` : '';
+  };
+  const badgeSprite = (map: THREE.Texture, size: number, x: number, y: number, z: number) => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+    sprite.scale.set(size, size, 1);
+    sprite.position.set(x, y, z);
+    return sprite;
+  };
+  /**
+   * A square's badges. The mine clue stands on the near-left corner (counters use the near-right), on
+   * top of any tall thing there, so the block never hides its number. A piece's sneeze count and
+   * infected reach are made here and placed by placePieceBadges, beside the piece's picture.
+   * Returns their fingerprint.
+   */
+  const syncBadges = (cell: number, view: TallView): string => {
+    const kind = kindOf(view);
+    const under = kind && kind !== 'counter' ? HEIGHT[kind] : 0;
+    const at = cellToWorld(cell, files, ranks);
+    const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}:${under}`;
+    let print = syncMark('m', cell, clueKey, () => {
+      const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
+      return badgeSprite(clueTexture(view.mineClue!, mineLook), size, at.x - 0.3, under + size / 2, at.z + 0.3);
+    });
+    // A piece's badges: hidden until placePieceBadges finds the piece standing still on this square.
+    // Bless You: red when it is 1 (this side's next rook, bishop or queen move sneezes).
+    const pieceBadge = (n: number, colors: CounterColors, side: number) => {
+      const sprite = badgeSprite(counterTexture(n, colors), PIECE_BADGE, at.x, 0, at.z);
+      sprite.center.set(0.5 - side * PIECE_BADGE_SIDE, 0.5);
+      sprite.visible = false;
+      return sprite;
+    };
+    const sneeze = view.sneezeIn;
+    print += syncMark('s', cell, sneeze === undefined ? '' : String(sneeze), () => pieceBadge(sneeze!, sneeze === 1 ? SNEEZE_NEXT : COUNTER, -1));
+    const reach = view.infectedReach;
+    print += syncMark('i', cell, reach === undefined ? '' : String(reach), () => pieceBadge(reach!, INFECTED, 1));
+    return print;
   };
   /** Things handed to onRemove and not yet disposed: freed with the layer if it goes first. */
   const leaving = new Set<THREE.Group>();
@@ -520,7 +583,7 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       lastViews = views;
       let print = '';
       views.forEach((view, cell) => {
-        print += syncClue(cell, view);
+        print += syncBadges(cell, view);
         const kind = kindOf(view);
         const key = kind ? `${kind}:${view.hedge ?? ''}:${typeof view.seedling === 'number' ? view.seedling : ''}` : '';
         const had = things.get(cell);
@@ -542,7 +605,7 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
             object.scale.y = grow;
             object.visible = t > 0;
             // A clue badge on this square stands on the thing's top, so it rides a rise or a sink.
-            const clue = clues.get(cell);
+            const clue = marks.get(`m${cell}`);
             if (clue && kind !== 'counter') clue.sprite.position.y = HEIGHT[kind] * (t > 0 ? grow : 0) + clue.sprite.scale.y / 2;
           },
         };
@@ -551,18 +614,32 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       });
       // A thing whose square is now empty leaves (onRemove may animate it); one replaced by another kind went above, at once.
       for (const cell of [...things.keys()]) if (cell >= views.length || !kindOf(views[cell]!)) remove(cell, options?.onRemove);
-      for (const cell of [...clues.keys()]) if (cell >= views.length) dropClue(cell);
+      for (const [id, mark] of [...marks]) if (mark.cell >= views.length) dropMark(id);
       return print;
     },
     get: cell => things.get(cell),
     all: () => [...things.values()],
-    badges: () => [...clues.values()].map(c => c.sprite),
+    badges: () => [...marks.values()].map(m => m.sprite),
+    placePieceBadges(still, toCamera) {
+      let print = '';
+      for (const [id, mark] of marks) {
+        if (id[0] !== 's' && id[0] !== 'i') continue;
+        const piece = still.get(mark.cell);
+        mark.sprite.visible = Boolean(piece);
+        if (!piece) continue;
+        // Beside the head, on screen (its center pushes it left or right at any turn), and a little
+        // toward the camera, so its own piece never covers it.
+        mark.sprite.position.set(piece.x, piece.headY, piece.z).addScaledVector(toCamera, 0.2);
+        print += `${id}@${piece.x.toFixed(3)},${piece.headY.toFixed(3)},${piece.z.toFixed(3)};`;
+      }
+      return print;
+    },
     setMineLook(look) {
       mineLook = look;
-      lastViews.forEach((view, cell) => syncClue(cell, view));
+      lastViews.forEach((view, cell) => syncBadges(cell, view));
     },
     dispose() {
-      for (const cell of [...clues.keys()]) dropClue(cell);
+      for (const id of [...marks.keys()]) dropMark(id);
       for (const cell of [...things.keys()]) remove(cell);
       for (const object of [...leaving]) free(object);
     },

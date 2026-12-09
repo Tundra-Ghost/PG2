@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { createTallLayer, type TallView } from './look3d';
+import { COUNTER, INFECTED, SNEEZE_NEXT, createTallLayer, type TallView } from './look3d';
 
 // The tests run in node: a stand-in canvas whose 2D context draws nothing.
 const ctx = new Proxy({}, { get: () => () => undefined, set: () => true });
@@ -84,6 +84,75 @@ describe('3D mine clue badges', () => {
     const layer = createTallLayer(scene, 8, 8);
     layer.update(board({ 0: 1 }));
     expect(layer.badges()[0]!.scale.x).toBeGreaterThanOrEqual(0.4);
+  });
+});
+
+describe('3D piece badges', () => {
+  const toCamera = new THREE.Vector3(0, 0.6, 0.8);
+  const still = (cell: number, headY = 0.6) => {
+    const at = { x: (cell % 8) + 0.5 - 4, z: Math.floor(cell / 8) + 0.5 - 4 };
+    return new Map([[cell, { ...at, headY }]]);
+  };
+
+  it('stand beside a still piece\'s head: sneeze count left, infected reach right, on screen', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 27: { sneezeIn: 3, infectedReach: 2 } }));
+    layer.placePieceBadges(still(27), toCamera);
+    const [sneeze, reach] = layer.badges();
+    expect(sneeze!.visible && reach!.visible).toBe(true);
+    // Both at the piece's spot, pushed sideways on screen by their centre, so any turn keeps them apart.
+    expect(sneeze!.position.toArray()).toEqual(reach!.position.toArray());
+    expect(sneeze!.center.x).toBeGreaterThan(1);
+    expect(reach!.center.x).toBeLessThan(0);
+    expect(sneeze!.position.y).toBeGreaterThan(0.6);
+  });
+
+  it('hide while their piece is away from its square (held, hopping or sliding)', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 9: { sneezeIn: 2 } }));
+    expect(layer.badges()[0]!.visible).toBe(false);
+    layer.placePieceBadges(still(9), toCamera);
+    expect(layer.badges()[0]!.visible).toBe(true);
+    layer.placePieceBadges(new Map(), toCamera);
+    expect(layer.badges()[0]!.visible).toBe(false);
+  });
+
+  it('follow the piece\'s head up onto the statue\'s plinth', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 4: { sneezeIn: 2, statue: true } }));
+    layer.placePieceBadges(still(4, 0.74), toCamera);
+    expect(layer.badges()[0]!.position.y).toBeCloseTo(0.74 + 0.6 * 0.2);
+  });
+
+  it('rebuild only when the number changes, so the sneeze turns red at 1', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 9: { sneezeIn: 2 } }));
+    const [two] = layer.badges();
+    layer.update(board({}, { 9: { sneezeIn: 2 } }));
+    expect(layer.badges()[0]).toBe(two);
+    layer.update(board({}, { 9: { sneezeIn: 1 } }));
+    expect(layer.badges()[0]).not.toBe(two);
+    layer.update(board({}));
+    expect(layer.badges()).toHaveLength(0);
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('keep every number readable on its pill', () => {
+    const luminance = (color: string) => {
+      const rgb = color.startsWith('#')
+        ? [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+        : color.match(/\d+/g)!.map(Number);
+      const [r, g, b] = rgb.map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const colors of [COUNTER, SNEEZE_NEXT, INFECTED]) {
+      const [x, y] = [luminance(colors.ink), luminance(colors.pill)];
+      expect((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
