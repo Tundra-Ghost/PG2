@@ -9,12 +9,29 @@
 export const TILTS = [0, 35, 55] as const;
 export const MAX_TILT = TILTS[TILTS.length - 1];
 /** Boards narrower than this (phones) get a gentler steep preset, so every square stays at least 24 px tall to tap. */
-export const NARROW_BOARD_PX = 400;
-export const NARROW_STEEP = 40;
+/** Squares stay at least this tall on screen at every preset where the board allows it (#935). */
+export const MIN_TAP_PX = 24;
+/** Frame bands beside the board, in squares, that share the width with the files. */
+const SIDE_BANDS = 2 * 0.66;
+/**
+ * A tilted square's height is about this share of its width x cos(tilt), after perspective and
+ * the fit. Measured: 0.87 on 8-file boards (360 to 1440 px), 0.82 on 2v1's 12-file board.
+ */
+const tiltHeightShare = (columns: number) => (columns > 8 ? 0.82 : 0.87);
 
-/** The tilt presets for a board this wide on screen: phones get 40° instead of 55° (#935). */
-export function tiltPresets(boardWidthPx: number): number[] {
-  return boardWidthPx > 0 && boardWidthPx < NARROW_BOARD_PX ? [0, 35, NARROW_STEEP] : [...TILTS];
+/**
+ * The tilt presets for a board this wide on screen, showing this many files (#935). The steep
+ * preset is the steepest 5° step, up to 55°, at which the back rank stays MIN_TAP_PX tall:
+ * 40° on a 360 px phone, 45° for 2v1 on a small laptop, 55° on a desktop. Where even 35° is
+ * too steep for that (very small screens), there is no steep preset. Unknown width: the wide set.
+ */
+export function tiltPresets(boardWidthPx: number, columns = 8): number[] {
+  if (boardWidthPx <= 0) return [...TILTS];
+  const square = boardWidthPx / (columns + SIDE_BANDS);
+  const ratio = MIN_TAP_PX / (tiltHeightShare(columns) * square);
+  const steepest = ratio >= 1 ? 0 : (Math.acos(ratio) * 180) / Math.PI;
+  const steep = Math.min(MAX_TILT, Math.floor(steepest / 5) * 5);
+  return steep > 35 ? [0, 35, steep] : [0, 35];
 }
 
 /**
@@ -24,8 +41,8 @@ export function tiltPresets(boardWidthPx: number): number[] {
 export function tiltBoxRatio(tilt: number): number {
   if (tilt <= 0) return 1;
   const t = (tilt * Math.PI) / 180;
-  // Measured at 360 to 412 px: the fitted board (frame and labels included) is about cos(tilt) as tall as wide.
-  return Math.min(1, Math.cos(t));
+  // The far pieces' heads and the frame's depth need a little more than cos(tilt) at steep angles.
+  return Math.min(1, Math.cos(t) + 0.08 * Math.sin(t));
 }
 
 export interface View3D {

@@ -351,7 +351,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         sprite.position.set(spot.x, (held ? HELD_Y : 0) + lift + standOn, spot.z);
         // Pieces shrink a little as the board tilts (15% at the steepest), so a back
         // rank piece still shows over the piece in front of it.
-        const shrink = 1 - 0.15 * Math.min(1, Math.max(0, cur.tilt / MAX_TILT));
+        const shrink = 1 - 0.15 * Math.min(1, Math.max(0, cur.tilt / Math.max(...latest.current.tilts)));
         sprite.scale.set((img.displayWidth / CELL) * shrink, (img.displayHeight / CELL) * shrink, 1);
         sprite.material.rotation = -img.rotation;
         sprite.material.opacity = img.alpha;

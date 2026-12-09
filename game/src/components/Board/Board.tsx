@@ -867,10 +867,16 @@ export default function Board({
     ro.observe(el);
     return () => ro.disconnect();
   }, [use3d]);
-  const tilts3d = useMemo(() => tiltPresets(boardWidth), [boardWidth]);
-  // A view resting on a preset this width no longer has (a rotated phone) moves to the nearest one.
+  const tilts3d = useMemo(() => tiltPresets(boardWidth, focus3d ? focus3d.to - focus3d.from : columns), [boardWidth, focus3d, columns]);
+  // A view resting on a preset this width no longer has (a rotated phone) moves to the matching
+  // one: the steep preset stays the steep preset, else the nearest.
+  const lastTilts = useRef(tilts3d);
   useEffect(() => {
-    if (!tilts3d.includes(view3d.tilt)) setView3d(v => ({ ...v, tilt: snapTilt(v.tilt, tilts3d) }));
+    const before = lastTilts.current;
+    lastTilts.current = tilts3d;
+    if (tilts3d.includes(view3d.tilt)) return;
+    const wasSteep = view3d.tilt === Math.max(...before) && before.length > 2;
+    setView3d(v => ({ ...v, tilt: wasSteep ? Math.max(...tilts3d) : snapTilt(v.tilt, tilts3d) }));
   }, [tilts3d, view3d.tilt]);
   const picker3d = useRef<Picker3D | null>(null);
   const pickCell = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
