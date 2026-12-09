@@ -315,6 +315,19 @@ describe('Jump Scare: badges on pieces hidden in the dark round', () => {
     expect(buildSquareViews({ ...base, state: lit, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.confession).toBe('piece');
   });
 
+  it('a Spoiler Alert ring on the own piece hidden in the dark round does not show', () => {
+    const state = infectedRook(11);
+    const rook = state.pieces.get('a1')!;
+    const marked = {
+      ...state,
+      activeModifiers: [...state.activeModifiers, { id: MODIFIER_IDS.spoilerAlert, name: 'Spoiler Alert', activeFor: 'both' as const }],
+      modifierState: { ...state.modifierState, [MODIFIER_IDS.spoilerAlert]: { white: rook.id } },
+    };
+    expect(buildSquareViews({ ...base, state: marked, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.spoiler).toBeUndefined();
+    const lit = { ...marked, flags: { ...marked.flags, fullMoveNumber: 9 } };
+    expect(buildSquareViews({ ...base, state: lit, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.spoiler).toBe('white');
+  });
+
   it('the enemy rook hidden in the dark round shows no badge to the opponent', () => {
     const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'black', viewer: 'black' }).find(v => v.square === 'a1')!;
     expect(view.infectedReach).toBeUndefined();

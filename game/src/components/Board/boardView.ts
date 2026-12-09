@@ -373,7 +373,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(real && viewer && isCup(state, real, viewer) ? { cup: 'enemy' as const } : real && ownCups.has(square) ? { cup: 'own' as const } : {}),
         ...(mirrorEdge && file === 'd' ? { mirrorEdge } : {}),
         ...(real && isMasked(state, real) ? { masked: true } : {}),
-        ...(spoilers.has(square) ? { spoiler: spoilers.get(square)! } : {}),
+        ...(!ownInDark && spoilers.has(square) ? { spoiler: spoilers.get(square)! } : {}),
         ...(confession?.square === square ? (real ? { confession: 'piece' as const } : {}) : confession?.declared === square ? { confession: 'target' as const } : {}),
         // The opponent sees a Ghost as a normal piece.
         ...(real?.isGhost && (!viewer || real.color === viewer) ? { ghost: true } : {}),
