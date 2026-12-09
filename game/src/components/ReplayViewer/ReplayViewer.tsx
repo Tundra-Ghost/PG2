@@ -17,6 +17,8 @@ interface ReplayViewerProps {
   record: MatchRecord;
   onBack: () => void;
   showCoordinates?: boolean;
+  /** 3D board (beta, Settings > Display). */
+  board3d?: boolean;
   /** Show the other side in the packs its player had (#245). */
   showOpponentSkins?: boolean;
 }
@@ -31,7 +33,7 @@ const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
  * a board flip. The board shows what the record's seat saw; Reveal all shows
  * everything, which is fine because the game is over.
  */
-export default function ReplayViewer({ record, onBack, showCoordinates = true, showOpponentSkins = true }: ReplayViewerProps) {
+export default function ReplayViewer({ record, onBack, showCoordinates = true, board3d = false, showOpponentSkins = true }: ReplayViewerProps) {
   const view = useMemo(() => buildReplayView(record), [record]);
   const ownSkins = useSkinChoice();
   const skins = useMemo(
@@ -172,6 +174,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
               seeAll={showAll}
               showLegalMoves={false}
               showCoordinates={showCoordinates}
+              board3d={board3d}
               skins={skins}
             />
           </div>

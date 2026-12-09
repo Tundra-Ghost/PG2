@@ -26,7 +26,7 @@ import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifi
 import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
-import { firstFocus, nextFocus } from './keyboard';
+import { firstFocus, nextFocus, turnKey } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { board3dRequested, storedBoard3d, START_VIEW, TILTS, type View3D } from '../Board3D/board3dMath';
@@ -875,7 +875,8 @@ export default function Board({
     if (readOnly || event.altKey || event.ctrlKey || event.metaKey) return;
     const from = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined;
     if (!from) return;
-    const next = nextFocus(from, event.key, fileOrder, rankOrder);
+    // A turned 3D board: the arrows still go the way they point on screen.
+    const next = nextFocus(from, use3d ? turnKey(event.key, view3d.azimuth) : event.key, fileOrder, rankOrder);
     if (next) {
       event.preventDefault();
       focusOn(next);
