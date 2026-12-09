@@ -23,7 +23,7 @@
   min-height: 2.4rem;
   padding: 0 0.9rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgb(var(--gold-rgb));
@@ -50,7 +50,7 @@
   display: block;
   color: rgb(var(--gold-rgb));
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -233,6 +233,14 @@
   .boardShell {
     padding: 0.4rem;
   }
+}
+
+/* Desktop: the goal panel grows with the window, so it does not look phone-sized (#976). */
+@media (min-width: 1200px) {
+  .layout { grid-template-columns: minmax(260px, 340px) minmax(0, auto) minmax(240px, 320px); }
+  .goalPanel { padding: 1.1rem 1.2rem; }
+  .goal { font-size: 1.35rem; }
+  .pip, .pipUsed { width: 1.4rem; height: 0.65rem; }
 }
 
 /* Solved celebration (#970): the panel slides up into place and feathers burst from the
