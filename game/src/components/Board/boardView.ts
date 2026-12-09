@@ -320,7 +320,11 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isSwamp: tile?.isSwamp === true,
         // Badges that belong to a piece show only with the piece: not under fog, not on a piece the
         // dark round (Jump Scare) or a Hidden card keeps out of sight.
-        infectedReach: real ? getInfectedReach(state, square) ?? undefined : undefined,
+        // The reach reads the type the viewer is shown (a Sus disguise), and a cup or a mask, which
+        // could be anything, shows none, so the badge never gives a disguise away.
+        infectedReach: real && !(viewer && isCup(state, real, viewer)) && !(isMasked(state, real) && (!viewer || real.color !== viewer))
+          ? getInfectedReach(state, square, shownType) ?? undefined
+          : undefined,
         crownOrder: crownOrders.get(square),
         pigeonHop: pigeonHops.get(square),
         ...(piece?.type === 'pigeon' && pigeonsHopFor(piece.color) ? { pigeonsHop: true } : {}),

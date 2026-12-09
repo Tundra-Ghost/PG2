@@ -10,6 +10,7 @@ import { MATCH_RELICS, markRelicUsed, relicReady } from '../../engine/relics';
 import { quirkOf, quirkValue } from '../../collection/quirks';
 import { isMasked } from './masquerade';
 import { isCup } from './shell-game';
+import { isLightsOut } from './jump-scare';
 import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.hatofulGambit;
@@ -85,6 +86,8 @@ export function getPigeonHops(state: GameState, viewer?: Color): Map<Square, Col
     // a ring a knight's move away would name it. With no viewer, every mask counts.
     if (isMasked(state, piece) && (!viewer || piece.color !== viewer)) continue;
     if (viewer && isCup(state, piece, viewer)) continue;
+    // MOD-D016 Jump Scare: the viewer's own Pigeon is hidden in the dark round, and so is its ring.
+    if (viewer && piece.color === viewer && !piece.isRealKing && isLightsOut(state)) continue;
     const to = planned[piece.id];
     if (to && piece.type === 'pigeon') result.set(to, piece.color);
   }

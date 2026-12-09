@@ -24,6 +24,7 @@ import lobby from '../OnlineMatch/OnlineMatch.module.css';
 import { copyText } from '../../clipboard';
 import type { Dev2v1Outcome } from '../../online/dev2v1';
 import styles from './TeamMatch.module.css';
+import { webglAvailable } from '../Board3D/webgl';
 
 interface TeamMatchProps {
   settings: AppSettings;
@@ -310,7 +311,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   const [view, setView] = useState<TeamView | null>(null);
   const shownView: TeamView = view ?? homeView(room.seat, shortLandscape);
   // Whether the 3D board really runs: Board says so (no WebGL falls back to flat).
-  const [active3d, setActive3d] = useState(settings.board3d);
+  const [active3d, setActive3d] = useState(() => settings.board3d && webglAvailable());
   const { zoomed, focus3d, viewButtons } = teamBoardView(phone, shownView, active3d, shortLandscape);
   // The board only exists once the game state arrives, so measure from then.
   const half = useHalfViewSize(zoomed && room.state !== null && room.state !== undefined);

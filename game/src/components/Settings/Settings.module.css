@@ -184,6 +184,12 @@
   padding: 0;
 }
 
+.toggle:disabled {
+  /* A switch this device can't use (the 3D board without WebGL); its note says why. */
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .toggleOn {
   background: rgb(var(--gold-rgb) / 0.22);
   border-color: rgb(var(--gold-rgb) / 0.55);
