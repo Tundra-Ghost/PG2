@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, quirkChoiceOptions, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
@@ -380,7 +381,7 @@ export default function OnlineMatch({
             </div>
           ) : (
             <>
-              <div className={styles.modeRow} role="radiogroup" aria-label="Game type">
+              <RadioGroup className={styles.modeRow} aria-label="Game type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard chess' },
@@ -398,8 +399,8 @@ export default function OnlineMatch({
                     {option.label}
                   </button>
                 ))}
-              </div>
-              <div className={styles.clockRow} role="radiogroup" aria-label="Time control">
+              </RadioGroup>
+              <RadioGroup className={styles.clockRow} aria-label="Time control">
                 {TIME_CONTROL_IDS.map(id => (
                   <button
                     key={id}
@@ -415,7 +416,7 @@ export default function OnlineMatch({
                     <span className={styles.clockShort}>{TIME_CONTROLS[id].short}</span>
                   </button>
                 ))}
-              </div>
+              </RadioGroup>
               {account && (
                 <button
                   className={styles.primary}

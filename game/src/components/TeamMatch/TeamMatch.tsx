@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 import type { Friend, SocialAck } from '@pigeon-chess/game-core';
 import TeamInvite from './TeamInvite';
@@ -466,7 +467,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           ) : (
             <>
               <span className={styles.sectionLabel} id="team-type">Game type</span>
-              <div className={styles.toggleRow} role="radiogroup" aria-labelledby="team-type">
+              <RadioGroup className={styles.toggleRow} aria-labelledby="team-type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard rules' },
@@ -485,7 +486,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
                     {option.label}
                   </button>
                 ))}
-              </div>
+              </RadioGroup>
               <Plank
                 primary
                 className={styles.create}
@@ -599,7 +600,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           </p>
         )}
         {viewButtons && (
-          <div className={`${lobby.modeRow} ${styles.viewRow}`} role="radiogroup" aria-label="Board view">
+          <RadioGroup className={`${lobby.modeRow} ${styles.viewRow}`} aria-label="Board view">
             {([
               { id: 'left', label: 'Files a to h' },
               { id: 'whole', label: 'Whole board' },
@@ -618,7 +619,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
                 {option.label}
               </button>
             ))}
-          </div>
+          </RadioGroup>
         )}
         <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
           <div
