@@ -32,6 +32,7 @@ import { firstFocus, nextFocus, turnKey } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { webglAvailable } from '../Board3D/webgl';
+import { PlaceholderPieces } from './placeholderPieces';
 import { board3dRequested, snapTilt, storedBoard3d, START_VIEW, tiltBoxRatio, tiltPresets, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -931,14 +932,24 @@ export default function Board({
   const handleScene = useCallback((scene: BoardScene | null) => {
     sceneRef.current = scene;
   }, []);
-  // The flat board stays hidden until its first picture has the pieces, then fades in, so a new
-  // match never shows empty squares (#967). If the picture never comes, it shows anyway.
+  // A new flat board shows its starting pieces as plain images (PlaceholderPieces) until its Phaser
+  // picture has drawn them, then swaps in one frame (#967). If the picture never comes, it shows anyway.
   const [piecesDrawn, setPiecesDrawn] = useState(false);
   const handlePiecesReady = useCallback(() => setPiecesDrawn(true), []);
   useEffect(() => {
     const timer = window.setTimeout(() => setPiecesDrawn(true), BOARD_REVEAL_FALLBACK_MS);
     return () => window.clearTimeout(timer);
   }, []);
+  // The placeholder goes two frames after the canvas shows: the browser needs a frame to put a
+  // canvas that was hidden back on screen, and the two pictures match while both are up.
+  const [placeholderGone, setPlaceholderGone] = useState(false);
+  useEffect(() => {
+    if (!piecesDrawn) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setPlaceholderGone(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [piecesDrawn]);
   // Keyboard play (keyboard.ts): one square is the tab stop, the arrows move it.
   const [focusSquare, setFocusSquare] = useState<Square | null>(null);
   /** The square the keyboard is on right now (focus shown), or null: the 3D view draws its ring on the table. */
@@ -1251,6 +1262,7 @@ export default function Board({
                 <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} onReady={handlePiecesReady} />
               )}
             </Suspense>
+            {!use3d && !placeholderGone && <PlaceholderPieces views={squareViews} skins={skins} />}
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
             {squareViews.map((view, index) => (
               <SquareComponent
