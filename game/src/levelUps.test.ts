@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMastery, MASTERY_LEVELS } from './gameCoreLite';
 import { levelUpLine, levelUpRows } from './levelUps';
+import { barAt } from './components/GameStatus/masteryFill';
 
 const at = (cards: Record<string, number>) => ({ ...emptyMastery(), cards: Object.fromEntries(Object.entries(cards).map(([id, xp]) => [id, { xp, day: '', dayXp: 0 }])) });
 
@@ -37,5 +38,17 @@ describe('level-up list', () => {
     // Mastery 5: no next level.
     const [top] = levelUpRows({ 'MOD-E001': 5 }, at({ 'MOD-E001': MASTERY_LEVELS[4] + 10 }));
     expect(top!.progress).toBeNull();
+  });
+
+  it('ends the animated bar where the static one stood', () => {
+    const cases: [string, number, number][] = [['MOD-A014', 8, 30], ['MOD-C009', 6, MASTERY_LEVELS[2] + 2], ['MOD-C009', 40, MASTERY_LEVELS[3] + 3], ['MOD-A001', 8, 165]];
+    for (const [id, gained, total] of cases) {
+      const [row] = levelUpRows({ [id]: gained }, at({ [id]: total }));
+      const bar = barAt(row!.xp - row!.gained, row!.xp);
+      const p = row!.progress;
+      expect(bar.to).toBeCloseTo(p ? (p.into / p.need) * 100 : 100);
+      expect(bar.from).toBeCloseTo(p ? ((p.into - p.gainedHere) / p.need) * 100 : 100);
+      expect(bar.level).toBe(row!.level);
+    }
   });
 });

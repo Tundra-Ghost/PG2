@@ -37,18 +37,24 @@ export function barAt(startXp: number, xp: number): { from: number; to: number; 
   return { from, to, level };
 }
 
+/** Fills already shown, so coming back from "See board" does not replay a level-up. */
+const played = new Set<string>();
+
 /**
  * The win/lose splash's Card Mastery bar: the total XP to show now, counting from `fromXp` to
  * `toXp` over FILL_MS (Animation Speed scales it), starting `index` rows' stagger after the
- * splash opens; `flash` is true for FLASH_MS after it passes a level. Reduce Motion: the final
+ * splash opens; `flash` is true for FLASH_MS after it passes a level. With a `key`, a
+ * fill already played shows its final value. Reduce Motion: the final
  * value at once, no flash.
  */
-export function useMasteryFill(fromXp: number, toXp: number, index: number): { xp: number; flash: boolean } {
-  const calm = prefersCalm();
-  const [state, setState] = useState(() => ({ xp: calm ? toXp : fromXp, flash: false }));
+export function useMasteryFill(fromXp: number, toXp: number, index: number, key?: string): { xp: number; flash: boolean } {
+  const done = prefersCalm() || (key !== undefined && played.has(key));
+  const [state, setState] = useState(() => ({ xp: done ? toXp : fromXp, flash: false }));
   const frame = useRef(0);
   useEffect(() => {
-    if (prefersCalm() || fromXp >= toXp) {
+    const skip = prefersCalm() || fromXp >= toXp || (key !== undefined && played.has(key));
+    if (key !== undefined) played.add(key);
+    if (skip) {
       setState({ xp: toXp, flash: false });
       return;
     }
@@ -68,6 +74,6 @@ export function useMasteryFill(fromXp: number, toXp: number, index: number): { x
     };
     frame.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame.current);
-  }, [fromXp, toXp, index]);
+  }, [fromXp, toXp, index, key]);
   return state;
 }

@@ -79,14 +79,17 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
  */
 function MasteryBar({ row, index }: { row: LevelUpRow; index: number }) {
   const start = Math.max(0, row.xp - row.gained);
-  const fill = useMasteryFill(start, row.xp, index);
+  const fill = useMasteryFill(start, row.xp, index, `${row.id}:${row.xp}`);
   const bar = barAt(start, fill.xp);
   const shownLevel = Math.min(bar.level, row.level);
+  // Until the bar reaches the final level, the line shows the old one (hidden from screen readers,
+  // which hear the final values on the bar).
+  const filling = shownLevel < row.level;
   const p = row.progress;
   return (
     <>
-      <span className={styles.levelUpLine}>
-        {levelUpLine({ ...row, level: shownLevel, leveledUp: row.leveledUp && shownLevel === row.level })}
+      <span className={styles.levelUpLine} aria-hidden={filling || undefined}>
+        {filling ? levelUpLine({ ...row, level: shownLevel, leveledUp: false, unlocked: [] }) : levelUpLine(row)}
       </span>
       <span
         className={styles.levelUpBar}
