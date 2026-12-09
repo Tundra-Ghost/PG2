@@ -145,6 +145,65 @@
   border-left: 3px solid var(--ui-chaos);
 }
 
+/* The solved panel (#970). Motion is the animator's: hook on .puzzle-solved, the screen's
+   [data-solved], or the pigeon:puzzle-solved event (PuzzlePlay.tsx). */
+.solvedPanel {
+  gap: 0.7rem;
+  border: 2px solid #7fb850;
+  border-left-width: 6px;
+  background: rgba(120, 180, 80, 0.12);
+}
+
+.solvedKicker {
+  display: block;
+  color: #2f6b00;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.solvedTitle {
+  margin: 0;
+  color: var(--ui-gold);
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.goalPanel:focus {
+  outline: none;
+}
+
+.solvedTitle:focus {
+  outline: none;
+}
+
+.solvedTitle:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: 3px;
+}
+
+.solvedLine {
+  margin: 0;
+  color: var(--ui-gold);
+  font-size: 1rem;
+}
+
+.solvedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.solvedActions > button {
+  flex: 1 1 9rem;
+  min-height: 2.9rem;
+  font-size: 0.72rem;
+}
+
 .boardShell {
   display: flex;
   justify-content: center;
