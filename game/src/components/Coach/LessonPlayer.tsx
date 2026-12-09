@@ -293,6 +293,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               orientation="white"
               onInfo={info => phase.kind === 'task' && setRemark(info)}
               readOnly={!live}
+              reserveAbilityRoom
               showLegalMoves={settings.showLegalMoves}
               autoQueen={settings.autoQueen}
               showCoordinates={settings.showCoordinates}
