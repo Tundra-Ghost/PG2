@@ -26,4 +26,16 @@ describe('level-up list', () => {
   it('shows nothing for a game that gave no XP', () => {
     expect(levelUpRows({}, at({}))).toEqual([]);
   });
+
+  it('gives each row the bar to the next Mastery and the part this game added', () => {
+    // Minesweeper: 30 XP, 8 from this game, at Mastery 2 (15 to 45): 15 of 30, the last 8 new.
+    const [mines] = levelUpRows({ 'MOD-A014': 8 }, at({ 'MOD-A014': 30 }));
+    expect(mines!.progress).toEqual({ into: 15, need: 30, gainedHere: 8 });
+    // A level-up: only the XP past the new level counts on the new bar.
+    const [yeet] = levelUpRows({ 'MOD-C009': 6 }, at({ 'MOD-C009': MASTERY_LEVELS[2] + 2 }));
+    expect(yeet!.progress).toEqual({ into: 2, need: MASTERY_LEVELS[3] - MASTERY_LEVELS[2], gainedHere: 2 });
+    // Mastery 5: no next level.
+    const [top] = levelUpRows({ 'MOD-E001': 5 }, at({ 'MOD-E001': MASTERY_LEVELS[4] + 10 }));
+    expect(top!.progress).toBeNull();
+  });
 });
