@@ -1,7 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
-import { isInCheck } from '../../engine/moveGenerator';
+import { isInCheck, pieceAttackSquares } from '../../engine/moveGenerator';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor, ownMoveNumber } from '../owner';
@@ -57,7 +57,7 @@ export function isTaxMove(state: GameState, color: Color): boolean {
 /**
  * The pawn to mark on the board: on tax day (the move after which the tax
  * is taken), the pawn that would go if the board stayed as it is. Null on
- * other moves. Public: both players see it, as both read the warning.
+ * other moves. Both players see it while the pawn is in sight, as both read the warning.
  */
 export function getTaxDayPawn(state: GameState): Square | null {
   if (state.status !== 'active') return null;
@@ -152,7 +152,13 @@ export const deathAndTaxesDef: ModifierDefinition = {
     const pawn = getTaxDayPawn(state);
     const piece = pawn ? state.pieces.get(pawn) : undefined;
     const visible = getVisibleSquares(state, viewer);
-    const inSight = !!piece && (piece.color === viewer || (!getHiddenPieceIds(state, viewer).has(piece.id) && (!visible || visible.has(piece.square))));
+    // Sent the same way as the piece itself (net/redact.ts): a fogged piece giving check stays in view.
+    const kings = [...state.pieces.values()].filter(p => p.color === viewer && p.type === 'king').map(p => p.square);
+    const inSight =
+      !!piece &&
+      (piece.color === viewer ||
+        (!getHiddenPieceIds(state, viewer).has(piece.id) &&
+          (!visible || visible.has(piece.square) || pieceAttackSquares(state, piece).some(sq => kings.includes(sq)))));
     const view: TaxView = { ply: state.moveHistory.length, turn: state.turnNumber, pawn: inSight ? pawn : null };
     return { ...((state.modifierState[ID] as object | undefined) ?? {}), view };
   },
