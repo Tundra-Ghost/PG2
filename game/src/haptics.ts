@@ -39,10 +39,12 @@ export interface HapticUpdate {
   gameId: string;
   /** Moves played so far. */
   plies: number;
-  /** Who made the last move, and whether it took a piece. */
-  lastMove: { color: Color; captured: boolean } | null;
+  /** Who made the last move (their colour, and their seat in 2v1), and whether it took a piece. */
+  lastMove: { color: Color; seat?: string; captured: boolean } | null;
   /** The player at this screen, or null when both sides share it. */
   me: Color | null;
+  /** 2v1: this friend's seat. Both friends play white, so "your move" is the seat's, not the colour's. */
+  mySeat?: string | null;
   /** A king is in check after the last move. */
   inCheck: boolean;
   /** Who won, 'draw', or null while the game goes on. */
@@ -73,8 +75,13 @@ export function hapticFor(tracker: HapticTracker, update: HapticUpdate): Haptic 
   if (!moved || !update.lastMove) return null;
   if (update.inCheck) return HAPTICS.check;
   if (update.lastMove.captured) return HAPTICS.capture;
-  if (update.me === null || update.lastMove.color === update.me) return HAPTICS.move;
-  return null;
+  return isMine(update) ? HAPTICS.move : null;
+}
+
+function isMine({ lastMove, me, mySeat }: HapticUpdate): boolean {
+  if (!lastMove) return false;
+  if (mySeat && lastMove.seat) return lastMove.seat === mySeat;
+  return me === null || lastMove.color === me;
 }
 
 interface VibratingNavigator {

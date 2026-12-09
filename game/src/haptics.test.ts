@@ -59,6 +59,27 @@ describe('hapticFor', () => {
     expect(hapticFor(tracker, { ...base, plies: 3, lastMove: { color: 'white', captured: true }, inCheck: true })).toBeNull();
   });
 
+  it("2v1: only your own seat's quiet move buzzes, not your partner's", () => {
+    const seatA = { ...base, mySeat: 'A' };
+    expect(hapticFor(started(), { ...seatA, plies: 1, lastMove: { color: 'white', seat: 'A', captured: false } })).toBe(HAPTICS.move);
+    expect(hapticFor(started(), { ...seatA, plies: 1, lastMove: { color: 'white', seat: 'B', captured: false } })).toBeNull();
+    // Your partner's capture still buzzes, like any capture.
+    expect(hapticFor(started(), { ...seatA, plies: 1, lastMove: { color: 'white', seat: 'B', captured: true } })).toBe(HAPTICS.capture);
+  });
+
+  it('after an undo, the next move buzzes again', () => {
+    const tracker = started();
+    expect(hapticFor(tracker, { ...base, plies: 2, lastMove: { color: 'black', captured: false } })).toBeNull();
+    expect(hapticFor(tracker, { ...base, plies: 0, lastMove: null })).toBeNull();
+    expect(hapticFor(tracker, { ...base, plies: 1, lastMove: { color: 'white', captured: false } })).toBe(HAPTICS.move);
+  });
+
+  it('buzzes 40 ms for a resign or timeout, which ends the game with no new move', () => {
+    const tracker = started();
+    expect(hapticFor(tracker, { ...base, plies: 4, lastMove: { color: 'black', captured: false } })).toBeNull();
+    expect(hapticFor(tracker, { ...base, plies: 4, lastMove: { color: 'black', captured: false }, winner: 'white' })).toBe(HAPTICS.end);
+  });
+
   it('starts over for a new game', () => {
     const tracker = started();
     expect(hapticFor(tracker, { ...base, gameId: 'g2', plies: 5, lastMove: { color: 'white', captured: false } })).toBeNull();

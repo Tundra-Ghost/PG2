@@ -362,14 +362,16 @@ export default function Board({
     const haptic = hapticFor(hapticTracker.current, {
       gameId: state.id,
       plies,
-      lastMove: last ? { color: last.pieceMoved.color, captured: Boolean(last.pieceCaptured) } : null,
+      // Who moved, not whose piece: some cards move an enemy piece.
+      lastMove: last ? { color: last.move?.playerColor ?? last.pieceMoved.color, seat: last.pieceMoved.seat, captured: Boolean(last.pieceCaptured) } : null,
       me: controlColor ?? null,
+      mySeat,
       inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
       winner: getWinner(state),
       silent,
     });
     if (haptic !== null) vibrate(haptic, prefersCalm());
-  }, [state, plies, silent, controlColor]);
+  }, [state, plies, silent, controlColor, mySeat]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
   const bursts = useMemo(() => {
