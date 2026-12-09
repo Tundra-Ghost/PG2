@@ -751,3 +751,28 @@
   font-size: 0.75rem;
   color: var(--board-label, #c4defb);
 }
+
+/* A new board waits, hidden, until its first picture has the pieces, then fades in (#967):
+   never empty squares. Reduce Motion: it appears at once. */
+.board[data-board-waiting] {
+  opacity: 0;
+}
+
+.board:not([data-board-waiting]) {
+  animation: boardReveal 180ms ease-out;
+}
+
+@keyframes boardReveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board:not([data-board-waiting]) {
+    animation: none;
+  }
+}
+
+:global(body.reduce-motion) .board:not([data-board-waiting]) {
+  animation: none;
+}
