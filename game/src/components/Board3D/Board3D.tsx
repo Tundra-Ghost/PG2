@@ -410,7 +410,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         sprite.visible = img.visible && img.alpha > 0.01;
         print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
-        if (standCell !== null && lift === 0 && sprite.visible) {
+        // A fading sprite (a captured piece going) carries no badges; the first piece on a cell wins.
+        if (standCell !== null && lift < 0.01 && sprite.visible && img.alpha >= 0.99 && !still.has(standCell)) {
           const centre = cellToWorld(standCell, files, ranks);
           if (Math.abs(spot.x - centre.x) < 0.04 && Math.abs(spot.z - centre.z) < 0.04) {
             // The head: the picture's top less a little, so the badge sits beside it, not above.
@@ -437,7 +438,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         stands.delete(img);
       }
       camera.getWorldDirection(toCamera).negate();
-      print += look.tall.placePieceBadges(still, toCamera);
+      // The camera moves after this in the frame: its direction is in the print, so the next frame
+      // redraws the badges once it has moved (a Reduce Motion turn jumps in one frame).
+      print += look.tall.placePieceBadges(still, toCamera) + toCamera.toArray().map(v => v.toFixed(3)).join(',');
       return print;
     };
 
