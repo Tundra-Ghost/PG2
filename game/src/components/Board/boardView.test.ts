@@ -297,12 +297,25 @@ describe('Jump Scare: badges on pieces hidden in the dark round', () => {
     const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!;
     expect(view.piece).toBeUndefined();
     expect(view.infectedReach).toBeUndefined();
-    expect(view.sneezeIn).toBeUndefined();
-    expect(view.taxed).toBeUndefined();
-    expect(view.confession).toBeUndefined();
   });
 
-  it('the other player still sees nothing new: the enemy rook is not theirs to see either', () => {
+  it('a Forgive Me confession on a piece hidden in the dark round: no mark on the piece, the declared square still shows', () => {
+    const state = infectedRook(11);
+    const rook = state.pieces.get('a1')!;
+    const confessing = {
+      ...state,
+      activeModifiers: [...state.activeModifiers, { id: MODIFIER_IDS.forgiveMe, name: 'Forgive Me', activeFor: 'both' as const }],
+      modifierState: { ...state.modifierState, [MODIFIER_IDS.forgiveMe]: { pieceId: rook.id, color: 'white', until: 99, declared: 'a5' } },
+    };
+    const views = buildSquareViews({ ...base, state: confessing, orientation: 'white', viewer: 'white' });
+    expect(views.find(v => v.square === 'a1')!.confession).toBeUndefined();
+    expect(views.find(v => v.square === 'a5')!.confession).toBe('target');
+    // With the lights on, the piece carries its mark again.
+    const lit = { ...confessing, flags: { ...confessing.flags, fullMoveNumber: 9 } };
+    expect(buildSquareViews({ ...base, state: lit, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.confession).toBe('piece');
+  });
+
+  it('the enemy rook hidden in the dark round shows no badge to the opponent', () => {
     const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'black', viewer: 'black' }).find(v => v.square === 'a1')!;
     expect(view.infectedReach).toBeUndefined();
   });
