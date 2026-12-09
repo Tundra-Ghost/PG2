@@ -88,16 +88,13 @@
 
 /* Section names are small painted boards. */
 .sectionTitle {
-  display: inline-block;
+  /* A plain heading with a rule under it, so it does not read as a button. */
   margin: 1.6rem 0 0;
-  padding: 0.2rem 0.6rem;
-  color: var(--park-cream);
-  background: var(--park-wood);
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 4px;
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
+  padding-bottom: 0.25rem;
+  color: var(--ui-gold-deep);
+  border-bottom: 2px solid rgb(var(--gold-rgb) / 0.35);
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
