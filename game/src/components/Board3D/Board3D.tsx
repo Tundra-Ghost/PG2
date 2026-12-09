@@ -578,11 +578,22 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       for (const m of labelMeshes) m.visible = labelShows(m.position.x, m.position.z, v, files, ranks);
     };
 
+    let drawn = false;
     const resize = () => {
       const r = wrap.getBoundingClientRect();
-      size = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+      const w = Math.max(1, r.width);
+      const h = Math.max(1, r.height);
+      if (w === size.w && h === size.h) return;
+      size = { w, h };
       renderer.setSize(size.w, size.h, false);
       dirtyUntil.current = performance.now() + 300;
+      // A new size clears the picture. Draw it again now, before this frame paints,
+      // or the board shows blank for one frame.
+      if (drawn) {
+        place(cur);
+        layoutSquares();
+        renderer.render(scene, camera);
+      }
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -656,6 +667,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       if (upload) top.needsUpdate = true;
       renderer.render(scene, camera);
       renders++;
+      drawn = true;
     };
     // Draw right after the flat board draws, so the table top is never a frame behind.
     game.events.on(Phaser.Core.Events.POST_RENDER, frame);
