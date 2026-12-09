@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
-import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
+import { chessEngine, getWinner, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
 import StreakHud from '../../streak/StreakHud';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
@@ -21,6 +21,8 @@ import {
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
+import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
+import { prefersCalm } from '../../settings';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -143,6 +145,11 @@ interface BoardProps {
    * board is read-only while it is someone else's turn, and still sounds.
    */
   silent?: boolean;
+  /**
+   * Phone vibrations (haptics.ts). 'all' (default): the match rules. 'mine': only your own
+   * moves buzz (a lesson, where the coach plays the other side). 'off': none (a lesson's Show me).
+   */
+  haptics?: 'all' | 'mine' | 'off';
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
@@ -268,6 +275,7 @@ export default function Board({
   readOnly = false,
   reserveAbilityRoom = false,
   silent = false,
+  haptics = 'all',
   frameLook,
   canRevive,
   seeAll = false,
@@ -354,6 +362,25 @@ export default function Board({
     // must not cut a sound off, and each one is under 1.5 seconds.
     sounds.forEach((sound, i) => window.setTimeout(() => playSynth(sound), 90 + i * 220));
   }, [state, plies, silent, controlColor]);
+
+  // Light haptics on phones (haptics.ts): your move, a capture, check, the result. Never on replays.
+  const hapticTracker = useRef(createHapticTracker());
+  useEffect(() => {
+    const last = state.moveHistory[state.moveHistory.length - 1];
+    const haptic = hapticFor(hapticTracker.current, {
+      gameId: state.id,
+      plies,
+      // Who moved, not whose piece: some cards move an enemy piece.
+      lastMove: last ? { color: last.move?.playerColor ?? last.pieceMoved.color, seat: last.pieceMoved.seat, captured: Boolean(last.pieceCaptured) } : null,
+      me: controlColor ?? null,
+      mySeat,
+      inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
+      winner: getWinner(state),
+      silent: silent || haptics === 'off',
+      onlyMine: haptics === 'mine',
+    });
+    if (haptic !== null) vibrate(haptic, prefersCalm());
+  }, [state, plies, silent, controlColor, mySeat, haptics]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
   const bursts = useMemo(() => {

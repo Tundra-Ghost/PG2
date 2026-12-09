@@ -114,3 +114,17 @@ describe('Animation Speed setting', () => {
     expect(motionScale()).toBe(1);
   });
 });
+
+describe('Vibration setting', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is on by default, also for settings saved before it existed', async () => {
+    const { loadSettings } = await import('./settings');
+    stubBrowser(false);
+    expect(loadSettings().vibration).toBe(true);
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ sfxEnabled: false }), setItem: () => {} });
+    const old = loadSettings();
+    expect(old.sfxEnabled).toBe(false);
+    expect(old.vibration).toBe(true);
+  });
+});
