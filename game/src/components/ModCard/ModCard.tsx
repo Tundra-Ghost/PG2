@@ -70,6 +70,7 @@ export function ModCardFace({
   tagStrong,
   extra,
   iconSize,
+  costOnArt = false,
 }: {
   card: ModifierCard;
   /** A small state badge: "Your pick", "Coming soon". */
@@ -78,10 +79,12 @@ export function ModCardFace({
   /** Extra badge content after the category. */
   extra?: ReactNode;
   iconSize?: number;
+  /** The draft: the cost is the deciding number, so it is drawn in the card's top-left corner over the art. */
+  costOnArt?: boolean;
 }) {
   return (
     <>
-      <span className={styles.art} aria-hidden="true">
+      <span className={`${styles.art} ${costOnArt ? styles.artWithCost : ''}`} aria-hidden="true">
         <ModifierIcon id={card.id} size={iconSize ?? 50} className={styles.icon} />
       </span>
       <span className={styles.body}>
@@ -89,12 +92,18 @@ export function ModCardFace({
         {card.subtitle && <span className={styles.subtitle}>{card.subtitle}</span>}
         <span className={styles.line}>{oneLine(card)}</span>
         <span className={styles.badges}>
-          <CostBadge cost={card.cost} />
+          {!costOnArt && <CostBadge cost={card.cost} />}
           <CategoryBadge category={card.category} />
           {tag && <span className={`${styles.badge} ${styles.tag} ${tagStrong ? styles.tagStrong : ''}`}>{tag}</span>}
           {extra}
         </span>
       </span>
+      {/* After the name in reading order (screen readers hear the name first), drawn in the corner. */}
+      {costOnArt && (
+        <span className={styles.costCorner}>
+          <CostBadge cost={card.cost} />
+        </span>
+      )}
     </>
   );
 }
