@@ -756,6 +756,8 @@
    never empty squares. Reduce Motion: it appears at once. */
 .board[data-board-waiting] {
   opacity: 0;
+  /* No taps on squares nobody can see yet. */
+  pointer-events: none;
 }
 
 .board:not([data-board-waiting]) {
