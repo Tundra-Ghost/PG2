@@ -65,6 +65,57 @@
   gap: 1.25rem;
 }
 
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Phones: one row that scrolls sideways, so the list starts on the first screen. */
+@media (max-width: 600px) {
+  .jump {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -0.25rem;
+    padding: 0 0.25rem 0.35rem;
+    scrollbar-width: thin;
+  }
+
+  .jumpLink {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.jumpLink {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ui-gold-deep);
+  text-decoration: none;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-gold);
+}
+
+.jumpLink:hover {
+  background: var(--ui-surface-2);
+}
+
+.jumpLink:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+.jumpCount {
+  color: var(--ui-muted);
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -72,6 +123,7 @@
 }
 
 .sectionTitle {
+  scroll-margin-top: 1rem;
   display: flex;
   align-items: center;
   gap: 0.45rem;
