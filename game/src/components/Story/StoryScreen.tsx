@@ -1426,13 +1426,13 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
               <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
                 Replay the last scene
               </button>
-              <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(run.tower)}>
+              <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(run.tower); }}>
                 New run
               </button>
               <button type="button" className={styles.ghost} onClick={() => { playClick(); openTree(); }}>
                 Upgrades
               </button>
-              <button type="button" className={styles.ghost} onClick={() => setShowHub(true)}>
+              <button type="button" className={styles.ghost} onClick={() => { playClick(); setShowHub(true); }}>
                 Back to the towers
               </button>
               {run.tower === 1 && won && openTowers(save.cleared).includes(2) && (
