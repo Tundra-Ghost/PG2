@@ -78,6 +78,8 @@ const GLIDE_MS = 90;
 const RISE_MS = 220;
 /** Shell Game: a revealed cup lifts off the piece and fades above it this fast. */
 const CUP_LIFT_MS = 300;
+/** The longest a revealed cup waits for a moving piece to land before it lifts. */
+const CUP_WAIT_MS = 400;
 /** A tall thing that goes sinks into the table this fast. */
 const SINK_MS = 160;
 /** Tall things that rise (a seedling's counter just appears). */
@@ -395,7 +397,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     // Standing pieces, mirrored from the flat board's sprites.
     type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown; cup: boolean; trailAt: number };
     /** Revealed cups lifting off: a copy of the cup's picture that rises and fades, then is freed. */
-    const cupGhosts: { sprite: THREE.Sprite; at: THREE.Vector3; h: number; a0: number; born: number }[] = [];
+    const cupGhosts: { sprite: THREE.Sprite; at: THREE.Vector3; h: number; a0: number; made: number; born: number | null }[] = [];
     const liftCup = (from: THREE.Sprite) => {
       // A hidden or faded cup has nothing to lift.
       if (!from.visible || from.material.opacity < 0.05) return;
@@ -406,8 +408,10 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       ghost.center.copy(from.center);
       ghost.position.copy(from.position);
       ghost.scale.copy(from.scale);
+      // Drawn after the pieces (renderOrder 2): it starts exactly over the revealed piece and must cover it.
+      ghost.renderOrder = 3;
       scene.add(ghost);
-      cupGhosts.push({ sprite: ghost, at: from.position.clone(), h: from.scale.y, a0: from.material.opacity, born: performance.now() });
+      cupGhosts.push({ sprite: ghost, at: from.position.clone(), h: from.scale.y, a0: from.material.opacity, made: performance.now(), born: null });
     };
     /** Moves the lifting cups; true while any is up (so the frame is drawn, the last one included). */
     const liftUp = new THREE.Vector3();
@@ -418,6 +422,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       if (busy) liftUp.setFromMatrixColumn(camera.matrixWorld, 1);
       for (let i = cupGhosts.length - 1; i >= 0; i--) {
         const g = cupGhosts[i]!;
+        // Attacked: the cup stays put until the attacker lands (at most CUP_WAIT_MS), then lifts.
+        if (g.born === null) {
+          if (!prefersCalm() && flatScene.piecesMoving() && now - g.made < CUP_WAIT_MS) continue;
+          g.born = now;
+        }
         const t = prefersCalm() ? 1 : Math.min(1, (now - g.born) / CUP_LIFT_MS);
         // Lifts off fast and clears the piece's top by 40% of the time (1.4 picture heights
         // at the end, ease out), solid until then; then it fades out above the piece.
