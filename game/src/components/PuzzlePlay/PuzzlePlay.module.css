@@ -241,6 +241,7 @@
   .goalPanel { padding: 1.1rem 1.2rem; }
   .goal { font-size: 1.35rem; }
   .pip, .pipUsed { width: 1.4rem; height: 0.65rem; }
+}
 
 /* Solved celebration (#970): the panel slides up into place and feathers burst from the
    "Solved" kicker (SolvedFeathers.tsx), all inside 900 ms. Reduce Motion: none of it. */
