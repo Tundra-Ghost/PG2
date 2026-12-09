@@ -76,6 +76,7 @@ import {
   quirkChoiceAllowed,
   quirkChoicesNeeded,
   withQuirkChoice,
+  type MasteryGainView,
 } from '@pigeon-chess/game-core';
 import { DEV_ROOM_SCENARIOS, devRoomScenarioState, isDevRoomScenario, type DevRoomScenario } from './devRoomScenarios';
 import type { ModifierStats } from './modStats';
@@ -108,6 +109,8 @@ interface Seat {
   avatar?: Partial<Record<string, string>> | null;
   /** A one-way hash of the device that last took this seat (farmGuard.ts deviceHash). Memory only, never saved. */
   deviceHash?: string;
+  /** The Card Mastery the finished game gave this seat's account (#990). Sent to this seat only. */
+  masteryGain?: MasteryGainView;
   /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
   mastery?: Record<string, number> | null;
   /** The account's Style per drafted card (looks only), read when the draft ends. Memory only. */
@@ -457,6 +460,8 @@ export class RoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** The Card Mastery this game just gave an account (masteryGains.ts), read once for its seat's result card (#990). */
+  masteryGain: ((userId: string, gameId: string) => MasteryGainView | null) | null = null;
   /** Adds a finished game to an account's stats (playerStats.ts). */
   playerStats: { record(userId: string, line: GameStatLine): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
@@ -926,6 +931,8 @@ export class RoomManager {
       }
       try {
         this.achievements.recordGame(player.id, facts);
+        const gain = this.masteryGain?.(player.id, facts.gameId);
+        if (gain) room.seats[color]!.masteryGain = gain;
       } catch (error) {
         // Achievements must never undo a move or stop the expiry sweep.
         console.error('achievements failed for room', room.id, error);
@@ -1572,6 +1579,8 @@ export class RoomManager {
       ...(choosing ? { choosing } : {}),
       stall: this.stall(room.id),
       avatars: { white: this.seatAvatar(room.seats.white), black: this.seatAvatar(room.seats.black) },
+      // Each seat's own Mastery only, never the other seat's (#990).
+      ...(viewer && room.seats[viewer]?.masteryGain ? { masteryGain: room.seats[viewer]!.masteryGain } : {}),
     };
   }
 

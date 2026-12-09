@@ -23,6 +23,7 @@ import {
   type Square,
   type ServerToClientEvents,
   type RoomKind,
+  type MasteryGainView,
 } from '@pigeon-chess/game-core';
 
 import { readToken } from './account';
@@ -30,14 +31,12 @@ import { useSkinChoice } from '../skins/choice';
 import type { SkinChoice } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, sendLeaveCancel } from './leaveRoom';
-import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
+import { forgetSeat, keepSeats, readSavedSeats, rememberSeat, SEAT_KEY } from './savedGames';
 import { SeatGate } from './seatGate';
 import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-/** The game this tab is showing, so a reload drops you back into it. */
-const SEAT_KEY = 'pigeon-chess-online-seat';
 
 interface StoredSeat {
   roomId: string;
@@ -85,6 +84,8 @@ export interface OnlineRoom {
   upgraded: Record<Color, boolean> | null;
   /** Each seat's Mastery level per drafted card (flair), null for a guest. */
   mastery: Record<Color, Record<string, number> | null> | null;
+  /** This seat's own Card Mastery from the finished game (#990). Null before it ends, for a guest, or from an older server. */
+  masteryGain: MasteryGainView | null;
   /** Each account's Style per drafted card (looks only). */
   styles: Record<Color, Record<string, string> | null> | null;
   /** Each seat's Quirk per drafted card, where Quirks are on in this room. */
@@ -160,6 +161,8 @@ export function useOnlineRoom(
 ): OnlineRoom {
   const socketRef = useRef<GameSocket | null>(null);
   const seatRef = useRef<StoredSeat | null>(readSeat());
+  /** The account this hook last connected as: a change (Settings over this screen) lets go of the old seat. */
+  const accountRef = useRef(account);
   /** Seat actions wait here while this connection takes its seat back (#368). */
   const gateRef = useRef(new SeatGate());
   const [connection, setConnection] = useState<Connection>('connecting');
@@ -243,6 +246,16 @@ export function useOnlineRoom(
   );
 
   useEffect(() => {
+    // Signed in or out while this screen stayed open: the seat in memory is the last player's.
+    // Sign-in and sign-out already cleared the stored one, so nobody rejoins it (#990).
+    if (accountRef.current !== account) {
+      accountRef.current = account;
+      seatRef.current = readSeat();
+      setRoomId(null);
+      setColor(null);
+      setSnapshot(null);
+      setChat([]);
+    }
     const socket: GameSocket = io(SERVER_URL, {
       transports: ['websocket'],
       // Read on every (re)connect, so a fresh sign-in is picked up.
@@ -358,6 +371,7 @@ export function useOnlineRoom(
     kind: snapshot?.kind ?? null,
     upgraded: snapshot?.upgraded ?? null,
     mastery: snapshot?.mastery ?? null,
+    masteryGain: snapshot?.masteryGain ?? null,
     styles: snapshot?.styles ?? null,
     quirks: snapshot?.quirks ?? null,
     avatars: snapshot?.avatars ?? null,

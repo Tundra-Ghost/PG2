@@ -25,6 +25,8 @@ import DraftScreen from '../DraftScreen/DraftScreen';
 import StallLeave from './StallLeave';
 import QuirkChoice from '../QuirkChoice/QuirkChoice';
 import { quirkChoiceRows, quirkChoiceText } from '../QuirkChoice/quirkChoiceView';
+import LevelUpList from '../GameStatus/LevelUpList';
+import { useOnlineLevelUps } from '../../onlineLevelUps';
 import GameStatus from '../GameStatus/GameStatus';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import MoveHistory from '../MoveHistory/MoveHistory';
@@ -44,6 +46,8 @@ function onlineOutcome(status: string): MatchOutcome {
 }
 
 interface OnlineMatchProps {
+  /** From the result card's Card Mastery rows: the card's page in the Scrapbook, to pick its Style or Quirk. */
+  onCardPick?: (cardId: string) => void;
   playerName: string;
   /** This player's own pigeon avatar as an image, from their Scrapbook. */
   playerAvatar: string | null;
@@ -108,8 +112,10 @@ export default function OnlineMatch({
   onTurnAlertsAnswer,
   onBack,
   onSettings,
+  onCardPick,
 }: OnlineMatchProps) {
   const room = useOnlineRoom(account, settings.upgradedCards, pigeon ?? null);
+  const levelUps = useOnlineLevelUps(room.masteryGain, room.roomId && room.state ? `${room.roomId}:${room.state.id}` : null);
   // Skin packs (#245): your board and pieces, and the opponent's pieces and move effect.
   const ownSkins = useSkinChoice();
   const othersKey = JSON.stringify(room.skins);
@@ -705,6 +711,9 @@ export default function OnlineMatch({
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               tracker={tracker}
+              levelUps={levelUps.rows.length > 0
+                ? <LevelUpList rows={levelUps.rows} onPick={id => onCardPick?.(id)} onLater={levelUps.later} />
+                : null}
               onDebrief={
                 debriefReady
                   ? () => {

@@ -10,6 +10,7 @@ import {
   type RoomAck,
   type RoomKind,
   type TeamRoomAck,
+  type TeamRoomSnapshot,
   type RoomSnapshot,
   type ServerToClientEvents,
 } from '@pigeon-chess/game-core';
@@ -82,6 +83,26 @@ describe('game server', () => {
     expect(await kind(duel.roomId)).toBe('duel');
     expect(await kind(team.roomId.toLowerCase())).toBe('team');
     expect(await kind('ZZZZZ')).toBeNull();
+  });
+
+  it('2v1: both friends still get every state on their own seat channel, and only their own Mastery (#990)', async () => {
+    const a = client();
+    const b = client();
+    const created = await new Promise<TeamRoomAck>(resolve => a.emit('team:create', {}, resolve));
+    if (!created.ok) throw new Error('no room');
+    const seenByA = new Promise<TeamRoomSnapshot>(resolve => a.on('team:state', s => { if (s.seats.B === 'connected') resolve(s); }));
+    const joined = await new Promise<TeamRoomAck>(resolve => b.emit('team:join', { roomId: created.roomId }, resolve));
+    if (!joined.ok) throw new Error('no join');
+    expect((await seenByA).state).not.toBeNull();
+    // Stand-in for an account's gain: the room keeps it on A's seat once the game ends.
+    server.teamRooms.get(created.roomId)!.seats.A!.masteryGain = { gained: { 'MOD-C001': 4 }, xp: { 'MOD-C001': 9 } };
+    const over = (c: Client) => new Promise<TeamRoomSnapshot>(resolve => c.on('team:state', s => { if (s.state && s.state.status !== 'active') resolve(s); }));
+    const endA = over(a);
+    const endB = over(b);
+    await new Promise<ActionAck>(resolve => a.emit('team:resign', resolve));
+    await new Promise<ActionAck>(resolve => b.emit('team:resign', resolve));
+    expect((await endA).masteryGain).toEqual({ gained: { 'MOD-C001': 4 }, xp: { 'MOD-C001': 9 } });
+    expect((await endB).masteryGain).toBeUndefined();
   });
 
   it('never gives a 1v1 and a 2v1 room the same code', () => {
