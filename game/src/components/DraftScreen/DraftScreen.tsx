@@ -265,7 +265,6 @@ export default function DraftScreen({
     [playerSelected],
   );
 
-  const remaining = BUDGET - playerTotalCost;
   const playerValidOptions = useMemo(
     () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked, streakOn }),
     [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked, streakOn],
@@ -959,7 +958,7 @@ export default function DraftScreen({
         {/* A notice docked full width just above the bottom bar (online: Leave unrated). */}
         {banner}
       <footer className={styles.actionBar} data-draft-bar>
-        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${BUDGET - playerTotalCost} points left`}`}>
+        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${BUDGET - playerTotalCost < 0 ? `${playerTotalCost - BUDGET} points over` : `${BUDGET - playerTotalCost} points left`}`}`}>
           <span className={styles.barAvatar} aria-hidden="true">
             {playerAvatar ? <img src={playerAvatar} alt="" /> : playerName.slice(0, 1).toUpperCase()}
           </span>

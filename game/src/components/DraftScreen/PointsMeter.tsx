@@ -37,7 +37,7 @@ export default function PointsMeter({ cards, budget, label, className }: PointsM
   const left = budget - used;
   const { blocks, refundPct } = meterBlocks(cards, budget);
   return (
-    <div
+    <span
       className={`${styles.meter} ${left < 0 ? styles.over : ''} ${className ?? ''}`}
       role="meter"
       aria-label={label}
@@ -47,9 +47,9 @@ export default function PointsMeter({ cards, budget, label, className }: PointsM
       aria-valuetext={left < 0 ? `${used} of ${budget} points used, ${-left} over` : `${used} of ${budget} points used, ${left} left`}
     >
       {blocks.map(block => (
-        <span key={block.id} className={styles.block} style={{ width: `${block.pct}%`, background: CATEGORY_COLORS[block.category] }} />
+        <span key={block.id} className={styles.block} style={{ width: `calc(${block.pct}% - 2px)`, background: CATEGORY_COLORS[block.category] }} />
       ))}
       {refundPct > 0 && <span className={styles.refund} style={{ width: `${refundPct}%` }} />}
-    </div>
+    </span>
   );
 }
