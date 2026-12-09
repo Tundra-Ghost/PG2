@@ -4,6 +4,7 @@ import { avatarForSpeaker } from '../../characters';
 import { prefersCalm } from '../../settings';
 import { creditsRoll } from './creditsRoll';
 import styles from './Credits.module.css';
+import { playClick } from '../../sound';
 
 /**
  * The credits after the Tower 5 epilogue. The names drift up past a murmuration
@@ -98,7 +99,7 @@ export default function Credits({ onDone }: { onDone: () => void }) {
             {paused ? 'Play' : 'Pause'}
           </button>
         )}
-        <button ref={done} type="button" className={styles.primary} onClick={onDone}>
+        <button ref={done} type="button" className={styles.primary} onClick={() => { playClick(); onDone(); }}>
           Done
         </button>
       </div>

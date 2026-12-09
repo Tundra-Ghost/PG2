@@ -273,6 +273,7 @@ export default function OnlineMatch({
 
   const [askingAlerts, setAskingAlerts] = useState(false);
   function leave() {
+    playClick();
     // A game still going: the one moment a turn alert makes sense. Asked once, ever.
     if (askTurnAlerts && onTurnAlertsAnswer && !askingAlerts && room.state?.status === 'active' && room.state.moveHistory.length > 0 && room.seats?.black && room.seats.black !== 'empty') {
       setAskingAlerts(true);

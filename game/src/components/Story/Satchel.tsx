@@ -3,6 +3,7 @@ import { napkinDef, type RunAction, type RunRecord, type RunSession } from '@pig
 import { boonSlots, mapNapkinPlays, napkinKindLabel, napkinName, RARITY_LABEL, type BoonRow } from './napkinView';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './Satchel.module.css';
+import { playClick } from '../../sound';
 
 /**
  * The Story run shop's screens for Napkins (docs/design/story-run-shop.md
@@ -36,7 +37,7 @@ export function NapkinTile({ id, children, flip }: { id: string; children?: Reac
 /** The Satchel button for the run's top bar, with the Napkin count. */
 export const SatchelButton = forwardRef<HTMLButtonElement, { count: number; onOpen: () => void }>(function SatchelButton({ count, onOpen }, ref) {
   return (
-    <button ref={ref} type="button" className={styles.satchelButton} onClick={onOpen} aria-label={`Satchel: ${count} Napkin${count === 1 ? '' : 's'}`}>
+    <button ref={ref} type="button" className={styles.satchelButton} onClick={() => { playClick(); onOpen(); }} aria-label={`Satchel: ${count} Napkin${count === 1 ? '' : 's'}`}>
       <ShopIcon id="napkin" size={22} /> Satchel <span className={styles.count} aria-hidden="true">{count}</span>
     </button>
   );
@@ -99,15 +100,15 @@ export function Satchel({ session, record, cardName, onAct, onClose }: SatchelPr
       <div ref={sheet} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="satchel-title">
         <div className={styles.sheetHead}>
           <h2 id="satchel-title" ref={heading} tabIndex={-1} className={styles.title}>Satchel</h2>
-          <button type="button" className={styles.close} onClick={onClose}>
+          <button type="button" className={styles.close} onClick={() => { playClick(); onClose(); }}>
             Close
           </button>
         </div>
         <div className={styles.tabs} role="tablist">
-          <button type="button" role="tab" id="satchel-tab-napkins" aria-controls="satchel-panel" aria-selected={tab === 'napkins'} className={`${styles.tab} ${tab === 'napkins' ? styles.tabOn : ''}`} onClick={() => setTab('napkins')}>
+          <button type="button" role="tab" id="satchel-tab-napkins" aria-controls="satchel-panel" aria-selected={tab === 'napkins'} className={`${styles.tab} ${tab === 'napkins' ? styles.tabOn : ''}`} onClick={() => { playClick(); setTab('napkins'); }}>
             Napkins ({hand.length})
           </button>
-          <button type="button" role="tab" id="satchel-tab-boons" aria-controls="satchel-panel" aria-selected={tab === 'boons'} className={`${styles.tab} ${tab === 'boons' ? styles.tabOn : ''}`} onClick={() => setTab('boons')}>
+          <button type="button" role="tab" id="satchel-tab-boons" aria-controls="satchel-panel" aria-selected={tab === 'boons'} className={`${styles.tab} ${tab === 'boons' ? styles.tabOn : ''}`} onClick={() => { playClick(); setTab('boons'); }}>
             Boons ({session.run.boons?.length ?? 0})
           </button>
         </div>
