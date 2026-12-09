@@ -8,6 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
+import { webglAvailable } from './webgl';
 import { FRAME_BAND, FRAME_DEPTH, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
 import { MAX_TILT, labelShows, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
@@ -149,6 +150,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
     // The 3D view. No WebGL (blocked, an old phone, too many contexts): the flat board instead.
     let renderer: THREE.WebGLRenderer;
+    // Ask first: three.js logs errors when it cannot make a context (#936).
+    if (!webglAvailable()) {
+      latest.current.onUnavailable?.();
+      return;
+    }
     try {
       renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
     } catch {

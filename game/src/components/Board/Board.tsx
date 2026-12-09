@@ -29,6 +29,7 @@ import { cellAt, passedThreshold, toScene } from './drag';
 import { firstFocus, nextFocus, turnKey } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
+import { webglAvailable } from '../Board3D/webgl';
 import { board3dRequested, storedBoard3d, START_VIEW, TILTS, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -851,7 +852,8 @@ export default function Board({
   // Not tied to readOnly, which some screens flip every turn (2v1): the 3D view would rebuild each time.
   // No WebGL, or the 3D code would not load: the flat board for the rest of this board's life.
   const [no3d, setNo3d] = useState(false);
-  const use3d = !no3d && (board3d || (BOARD3D_DEV && !readOnly));
+  // No WebGL: the flat board, without loading three.js at all (#936).
+  const use3d = !no3d && (board3d || (BOARD3D_DEV && !readOnly)) && webglAvailable();
   useEffect(() => onBoard3d?.(use3d), [use3d, onBoard3d]);
   /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
   const [held3d, setHeld3d] = useState<number | null>(null);
