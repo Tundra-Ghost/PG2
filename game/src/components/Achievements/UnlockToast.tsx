@@ -63,6 +63,8 @@ interface UnlockToastProps {
   onDone: () => void;
   /** Opens the place the unlock lives. */
   onOpen: () => void;
+  /** At the bottom of the screen, clear of the header (puzzle screens, #970). */
+  bottom?: boolean;
 }
 
 /**
@@ -70,7 +72,7 @@ interface UnlockToastProps {
  * unlocks (unlocks.ts). Same spot, same timing, never takes focus, never blocks a move.
  * With Reduce Motion it just appears and goes.
  */
-export default function UnlockToast({ notice, onDone, onOpen }: UnlockToastProps) {
+export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: UnlockToastProps) {
   const [leaving, setLeaving] = useState(false);
   const key = notice?.key ?? null;
 
@@ -97,7 +99,7 @@ export default function UnlockToast({ notice, onDone, onOpen }: UnlockToastProps
   const swiped = useRef(false);
 
   return (
-    <div className={styles.toastRegion} role="status" aria-live="polite">
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''}`} role="status" aria-live="polite">
       {notice && (
         <div key={notice.key} className={`${own.wrap} ${leaving ? styles.toastLeaving : ''}`}>
           <button
