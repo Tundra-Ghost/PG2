@@ -609,7 +609,8 @@ export default function DraftScreen({
 
   /** A picked card, tapped in either draft list: its rules open over everything else. */
   function openPicked(card: ModifierCard, side: 'player' | 'opponent') {
-    playClick();
+    // sfx-list: opening a card's details is a card flip.
+    playCardFlip();
     // Practice: the sheet acts for the side whose list the card came from.
     if (practice) setPracticeSide(side);
     setSummaryOpen(null);
@@ -933,7 +934,7 @@ export default function DraftScreen({
                   className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
-                    playClick();
+                    playCardFlip();
                     setDetailId(card.id);
                   }}
                 >

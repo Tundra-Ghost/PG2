@@ -713,3 +713,15 @@
   font-size: 0.85rem;
   color: var(--ui-parchment);
 }
+
+/* 2v1: no status card to hang from and no Moves & Chat bar under it, so the result covers
+   the screen at every size, centred. Last in the file, so it wins over the phone rules. */
+.overlay.overlayFixed {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
+}

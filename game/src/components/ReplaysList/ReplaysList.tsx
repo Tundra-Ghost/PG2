@@ -248,7 +248,7 @@ export function SharedReplayStatus({ message, onBack, onRetry }: { message: stri
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button type="button" className={styles.back} onClick={onBack}>
+        <button type="button" className={styles.back} onClick={() => { playClick(); onBack(); }}>
           <span aria-hidden="true">{'<-'}</span> Menu
         </button>
         <h1 className={styles.title}>Replay</h1>

@@ -86,7 +86,7 @@
   min-height: 44px;
   padding: 0.55rem 0.25rem;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgb(var(--gold-rgb));
@@ -150,7 +150,7 @@
 
 .rowSub {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -306,7 +306,7 @@
 .accountPrimary,
 .accountSecondary {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   cursor: pointer;
@@ -541,4 +541,9 @@
 .segment:focus-visible {
   outline: 2px solid var(--ui-gold);
   outline-offset: 2px;
+}
+
+/* Desktop: a roomier box, so Settings does not look like a phone screen in a big window (#976). */
+@media (min-width: 1024px) {
+  .box { max-width: 600px; }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { playClick } from '../../sound';
 import styles from './LoadState.module.css';
 
 /**
@@ -86,7 +87,14 @@ export function LoadError({ what, onRetry, message }: LoadErrorProps) {
   return (
     <div className={`${styles.error} load-error`} role="alert">
       <p className={styles.errorText}>{loadErrorText(what, offline, message)}</p>
-      <button type="button" className={`park-plank ${styles.retry}`} onClick={onRetry}>
+      <button
+        type="button"
+        className={`park-plank ${styles.retry}`}
+        onClick={() => {
+          playClick();
+          onRetry();
+        }}
+      >
         Retry
       </button>
     </div>
