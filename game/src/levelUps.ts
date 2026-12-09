@@ -54,9 +54,11 @@ export function levelUpRows(gained: Record<string, number>, mastery: MasterySave
   return rows.sort((a, b) => b.unlocked.length - a.unlocked.length || Number(b.leveledUp) - Number(a.leveledUp) || b.gained - a.gained || a.name.localeCompare(b.name));
 }
 
-/** One line for a row, such as "+6 XP · Mastery 4 · Quirk open". */
+/** One line for a row, such as "+6 XP · Mastery 4 · pick a Quirk", or "+5 XP · Mastery 5 · Max" at the top. */
 export function levelUpLine(row: LevelUpRow): string {
   const parts = [`+${row.gained} XP`, row.leveledUp ? `Mastery ${row.level}!` : `Mastery ${row.level}`];
+  // The top level: the full bar reads as done.
+  if (row.progress === null) parts.push('Max');
   if (row.unlocked.includes('style')) parts.push('pick a Style');
   if (row.unlocked.includes('quirk')) parts.push('pick a Quirk');
   return parts.join(' · ');

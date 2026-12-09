@@ -37,6 +37,7 @@ describe('level-up list', () => {
     // Mastery 5: no next level.
     const [top] = levelUpRows({ 'MOD-E001': 5 }, at({ 'MOD-E001': MASTERY_LEVELS[4] + 10 }));
     expect(top!.progress).toBeNull();
+    expect(levelUpLine(top!)).toBe('+5 XP · Mastery 5 · Max');
   });
 
   it('draws the bar at any point while the XP counts up (the fill animation)', () => {
