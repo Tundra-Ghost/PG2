@@ -14,6 +14,7 @@ import SkinsPanel from './SkinsPanel';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './Settings.module.css';
 import { webglAvailable } from '../Board3D/webgl';
+import { RadioGroup } from '../../a11y/radioGroup';
 
 interface SettingsProps {
   settings: AppSettings;
@@ -159,7 +160,7 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
         <span className={styles.rowLabel} id="animation-speed-label">Animation Speed</span>
         <span className={styles.rowSub} id="animation-speed-sub">{calm ? 'Reduce Motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
       </div>
-      <div className={styles.segments} role="radiogroup" aria-labelledby="animation-speed-label" aria-describedby="animation-speed-sub">
+      <RadioGroup className={styles.segments} aria-labelledby="animation-speed-label" aria-describedby="animation-speed-sub">
         {ANIMATION_SPEEDS.map(step => (
           <button
             key={step}
@@ -177,7 +178,7 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
             {SPEED_LABELS[step]}
           </button>
         ))}
-      </div>
+      </RadioGroup>
     </div>
   );
 }
