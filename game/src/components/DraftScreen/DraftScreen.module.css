@@ -1072,9 +1072,18 @@
   .quickOn:hover:not([aria-disabled='true']) { background: #184a7e; }
 }
 .quickBtn:active:not([aria-disabled='true']) { transform: translateY(1px); }
-.quickBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+.quickBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 .quickOn { background: #1f5590; color: #f6f9fd; }
 .quickBtn[aria-disabled='true'] { border-color: #8a7d68; background: #efe6d3; color: #5a4128; cursor: not-allowed; }
+/* A card you can't draft: a dashed, flat button that says why in a few words (#5a4128 on #efe6d3, 7.6:1). */
+.quickBlocked {
+  overflow: hidden;
+  border-style: dashed;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .quickOn[aria-disabled='true'] { border-color: #1f5590; background: #1f5590; color: #f6f9fd; }
 .quickNote {
   overflow-wrap: anywhere;

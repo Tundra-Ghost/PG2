@@ -24,7 +24,7 @@ import styles from './DraftScreen.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
-import { pickNote } from './draftNotes';
+import { pickNote, shortNote } from './draftNotes';
 import { DraftSide } from './DraftSide';
 import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
@@ -494,9 +494,9 @@ export default function DraftScreen({
     return (
       <div className={styles.quick}>
         <button
-          className={styles.quickBtn}
+          className={`${styles.quickBtn} ${note ? styles.quickBlocked : ''}`}
           aria-disabled={blocked ? 'true' : undefined}
-          aria-label={`${label} ${card.name}`}
+          aria-label={note ? `${label} ${card.name}: ${shortNote(note)}` : `${label} ${card.name}`}
           aria-describedby={note ? noteId : undefined}
           onClick={() => {
             if (blocked || justPicked() || (online && pendingPick.current)) return;
@@ -509,7 +509,8 @@ export default function DraftScreen({
             pickFromDetail(card);
           }}
         >
-          + {label}
+          {/* Blocked: the button itself says why in a few words; the full reason stays underneath. */}
+          {note ? shortNote(note) : `+ ${label}`}
         </button>
         {note && <span id={noteId} className={styles.quickNote}>{note}</span>}
       </div>

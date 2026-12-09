@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, pickBlocker } from '@pigeon-chess/game-core';
-import { pickNote } from './draftNotes';
+import { pickNote, shortNote } from './draftNotes';
 
 describe('draft pick notes', () => {
   it('says how many points a card is short, from the rules\' own over-budget reason', () => {
@@ -19,5 +19,20 @@ describe('draft pick notes', () => {
   it('leaves every other reason as the rules wrote it', () => {
     expect(pickNote('Your draft is full (5 modifiers).', 2, 1)).toBe('Your draft is full (5 modifiers).');
     expect(pickNote(null, 2, 1)).toBeNull();
+  });
+
+  it('gives a blocked Draft button a few words for why', () => {
+    expect(shortNote('Needs 1 more pt: 1 left.')).toBe('Needs 1 more pt');
+    expect(shortNote('Needs 3 more pts: 1 left.')).toBe('Needs 3 more pts');
+    expect(shortNote('Shares squares with Thinking With Portals, already in this match.')).toBe('Clashes with Thinking With Portals');
+    expect(shortNote('Does not work with Respawn, already in this match.')).toBe('Clashes with Respawn');
+    expect(shortNote('Does not work with The Floor Is Lava.')).toBe('Clashes with The Floor Is Lava');
+    expect(shortNote('Egg already claimed this shared modifier.')).toBe('Taken by Egg');
+    expect(shortNote('Your draft is full (5 modifiers).')).toBe('Draft full');
+    expect(shortNote('You already have 2 from this category.')).toBe('Category full');
+    expect(shortNote('Needs a fog card in the match first.')).toBe('Needs another card first');
+    expect(shortNote('Wait for Egg.')).toBe('Wait for Egg');
+    expect(shortNote('Not in Ranked.')).toBe('Not here');
+    expect(shortNote('Something new.')).toBe("Can't draft");
   });
 });
