@@ -163,6 +163,29 @@
 /* In a tight header (the draft) the plank is just the arrow, 44px square. */
 :root .park-plank.park-back[aria-label] { padding: 0 10px; }
 
+/* ── A selected option chip (#973) ─────────────────────
+   The one "this is chosen" look for chips in a row (game type, clock, colour, filters): filled wood,
+   cream bold text and a dark edge, so it stands out from the pale unselected chips at a glance.
+   `:root` lifts it over each screen's own chip class. A chip can keep a colour of its own on its
+   bottom edge with --chip-accent (the Vault's category filters). */
+:root .park-chip-on,
+:root .park-chip-on * {
+  color: var(--park-cream);
+}
+:root .park-chip-on {
+  border-color: var(--park-wood-dark);
+  background: var(--park-wood);
+  font-weight: 700;
+  text-shadow: 1px 1px 0 var(--park-wood-dark);
+  box-shadow: inset 0 -4px 0 var(--chip-accent, var(--park-wood-dark));
+  opacity: 1;
+}
+/* A chosen chip is dark, so on hover it lightens like the other dark buttons (#966). */
+:where(.park-chip-on) {
+  --hover-filter: brightness(1.2);
+  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
+}
+
 /* An empty list (ParkEmpty): Gerald, a line of text and one button, centred on a soft card. */
 .park-empty {
   display: flex;

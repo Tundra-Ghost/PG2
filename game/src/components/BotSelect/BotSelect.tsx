@@ -80,7 +80,7 @@ export default function BotSelect({
                   key={option.mode}
                   role="radio"
                   aria-checked={mode === option.mode}
-                  className={`${styles.modeBtn} ${mode === option.mode ? styles.modeOn : ''}`}
+                  className={`${styles.modeBtn} ${mode === option.mode ? `${styles.modeOn} park-chip-on` : ''}`}
                   onClick={() => {
                     playClick();
                     onModeChange(option.mode);
@@ -99,7 +99,7 @@ export default function BotSelect({
                   key={id}
                   role="radio"
                   aria-checked={clock === id}
-                  className={`${styles.modeBtn} ${styles.clockBtn} ${clock === id ? styles.modeOn : ''}`}
+                  className={`${styles.modeBtn} ${styles.clockBtn} ${clock === id ? `${styles.modeOn} park-chip-on` : ''}`}
                   onClick={() => {
                     playClick();
                     onClockChange(id);
@@ -119,7 +119,7 @@ export default function BotSelect({
                   key={option.id}
                   role="radio"
                   aria-checked={color === option.id}
-                  className={`${styles.modeBtn} ${color === option.id ? styles.modeOn : ''}`}
+                  className={`${styles.modeBtn} ${color === option.id ? `${styles.modeOn} park-chip-on` : ''}`}
                   onClick={() => {
                     playClick();
                     onColorChange(option.id);

@@ -302,7 +302,7 @@
   text-transform: uppercase;
   cursor: pointer;
   color: rgb(var(--gold-rgb));
-  background: transparent;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
 }
 

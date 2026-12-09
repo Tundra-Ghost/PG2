@@ -391,7 +391,7 @@ export default function OnlineMatch({
                     key={option.label}
                     role="radio"
                     aria-checked={withDraft === option.draft}
-                    className={`${styles.modeBtn} ${withDraft === option.draft ? styles.modeOn : ''}`}
+                    className={`${styles.modeBtn} ${withDraft === option.draft ? `${styles.modeOn} park-chip-on` : ''}`}
                     onClick={() => {
                       playClick();
                       setWithDraft(option.draft);
@@ -407,7 +407,7 @@ export default function OnlineMatch({
                     key={id}
                     role="radio"
                     aria-checked={timeControl === id}
-                    className={`${styles.modeBtn} ${styles.clockBtn} ${timeControl === id ? styles.modeOn : ''}`}
+                    className={`${styles.modeBtn} ${styles.clockBtn} ${timeControl === id ? `${styles.modeOn} park-chip-on` : ''}`}
                     onClick={() => {
                       playClick();
                       setTimeControl(id);

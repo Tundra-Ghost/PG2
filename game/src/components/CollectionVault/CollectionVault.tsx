@@ -152,7 +152,8 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             <button
               key={item.key}
               type="button"
-              className={`${styles.filterButton} ${category === item.key ? styles.filterActive : ''}`}
+              aria-pressed={category === item.key}
+              className={`${styles.filterButton} ${category === item.key ? `${styles.filterActive} park-chip-on` : ''}`}
               style={
                 item.key !== 'ALL'
                   ? ({ '--filter-color': CATEGORY_COLORS[item.key] } as React.CSSProperties)
@@ -174,7 +175,8 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             <button
               key={item.key}
               type="button"
-              className={`${styles.filterButton} ${status === item.key ? styles.filterActive : ''}`}
+              aria-pressed={status === item.key}
+              className={`${styles.filterButton} ${status === item.key ? `${styles.filterActive} park-chip-on` : ''}`}
               onClick={() => {
                 playClick();
                 setStatus(item.key);
