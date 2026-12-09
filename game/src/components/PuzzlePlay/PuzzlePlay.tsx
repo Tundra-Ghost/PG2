@@ -157,6 +157,7 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
             showLegalMoves={settings.showLegalMoves}
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
+            board3d={settings.board3d}
           />
         </section>
 

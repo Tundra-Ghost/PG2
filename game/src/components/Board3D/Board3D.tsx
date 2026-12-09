@@ -9,7 +9,7 @@ import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { buildLook, updateTall } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, labelTexture, type Look } from './look3d';
 import { MAX_TILT, labelShows, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -68,7 +68,7 @@ const HELD_DEPTH = 7;
 /** Sprite data key a flat-board tween sets to lift a piece in 3D, in squares (defined in BoardScene). */
 export { LIFT_KEY };
 /** File and rank labels: this big, in squares. */
-const LABEL = 0.46;
+const LABEL = 0.52;
 /** A touch held this long reads the square (its tooltip) and never taps, as on the flat board. */
 const HOLD_MS = 400;
 
@@ -126,20 +126,6 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback;
 }
 
-function labelTexture(text: string, color: string): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
-  ctx.font = '700 92px "JetBrains Mono", ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 64, 68);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 /**
  * 3D board (beta, Settings > Display): the board on a tilted, turnable 3D table.
@@ -152,6 +138,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
+  /** This board's look (look3d.ts): frame, table and tall things. */
+  const lookRef = useRef<Look | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
   /** Degrees the camera still owes a board that just turned round; the frame loop takes it and glides back. */
@@ -209,14 +197,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const board = new THREE.Mesh(new THREE.PlaneGeometry(files, ranks), new THREE.MeshBasicMaterial({ map: top }));
     board.rotation.x = -Math.PI / 2;
     scene.add(board);
-    // A plain slab under the squares, so the board reads as a thing on a table.
-    const edge = new THREE.Color(cssVar('--board-dark-sq', '#4a6fa5')).multiplyScalar(0.55);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(files + 0.24, 0.22, ranks + 0.24), new THREE.MeshBasicMaterial({ color: edge }));
-    slab.position.y = -0.112;
-    scene.add(slab);
+    // The wooden frame and the table under the squares (look3d.ts).
+    const look = buildLook(scene, { files, ranks });
+    lookRef.current = look;
     // Tall things leave the flat picture only once the look stands them up itself.
-    flatScene.setStandUp(buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } }));
-    updateTall(latest.current.views);
+    flatScene.setStandUp(look.standsUp);
+    look.updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
     const arrowCanvas = document.createElement('canvas');
@@ -281,7 +267,6 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
     // File and rank labels sit beside the board and turn with it. Each faces the
     // camera, so a tilt never squashes it (flat labels washed out at 55°).
-    const labelColor = getComputedStyle(wrap).color || '#1b2a41';
     const labelMeshes: THREE.Sprite[] = [];
     let labelKey = '';
     const syncLabels = () => {
@@ -296,7 +281,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       }
       labelMeshes.length = 0;
       for (const l of edgeLabels(squares, files, ranks)) {
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(l.text, labelColor), transparent: true, depthWrite: false, depthTest: false }));
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(l.text), transparent: true, depthWrite: false, depthTest: false }));
         sprite.position.set(l.x, 0, l.z);
         sprite.scale.set(LABEL, LABEL, 1);
         sprite.renderOrder = 2;
@@ -470,18 +455,28 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     const cur: View3D = { ...latest.current.view };
     let dragView: View3D | null = null;
     let size = { w: 1, h: 1 };
-    /** The part of the board the camera fits: all of it, or the focused files (2v1 on a phone). */
+    /**
+     * The part of the board the camera fits: all of it, or the focused files (2v1 on a phone).
+     * Where the board really ends, the whole wooden frame stays in view (FRAME_BAND, look3d.ts):
+     * its top corners, and its bottom corners, since a tilted board shows its near side whichever
+     * way it is turned.
+     */
     const fitPointsFor = (focus: { from: number; to: number } | undefined) => {
       const left = (focus ? focus.from : 0) - files / 2;
       const right = (focus ? focus.to : files) - files / 2;
-      // Label margins only where the board really ends.
-      const ml = !focus || focus.from === 0 ? 0.6 : 0;
-      const mr = !focus || focus.to === files ? 0.6 : 0;
+      const ml = !focus || focus.from === 0 ? FRAME_BAND : 0;
+      const mr = !focus || focus.to === files ? FRAME_BAND : 0;
+      const far = -ranks / 2 - FRAME_BAND;
+      const near = ranks / 2 + FRAME_BAND;
       return [
-        new THREE.Vector3(left - ml, 0, -ranks / 2 - 0.6),
-        new THREE.Vector3(right + mr, 0, -ranks / 2 - 0.6),
-        new THREE.Vector3(left - ml, 0, ranks / 2 + 0.6),
-        new THREE.Vector3(right + mr, 0, ranks / 2 + 0.6),
+        new THREE.Vector3(left - ml, 0, far),
+        new THREE.Vector3(right + mr, 0, far),
+        new THREE.Vector3(left - ml, 0, near),
+        new THREE.Vector3(right + mr, 0, near),
+        new THREE.Vector3(left - ml, -FRAME_DEPTH, far),
+        new THREE.Vector3(right + mr, -FRAME_DEPTH, far),
+        new THREE.Vector3(left - ml, -FRAME_DEPTH, near),
+        new THREE.Vector3(right + mr, -FRAME_DEPTH, near),
         // Far pieces' heads.
         new THREE.Vector3(left, 0.8, -ranks / 2),
         new THREE.Vector3(right, 0.8, -ranks / 2),
@@ -811,6 +806,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       sceneRef.current = null;
       latest.current.onScene?.(null);
       if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
+      look.dispose();
+      lookRef.current = null;
       for (const stand of stands.values()) {
         stand.sprite.material.map?.dispose();
         stand.sprite.material.dispose();
@@ -820,7 +817,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         m.material.dispose();
       }
       for (const base of baseList) base.dispose();
-      for (const mesh of [board, slab, arrowPlane]) {
+      for (const mesh of [board, arrowPlane]) {
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
       }
@@ -846,7 +843,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     shownOrientation.current = orientation;
     if (turned && !prefersCalm() && sceneRef.current) turnKick.current += 180;
     sceneRef.current?.setBoard(views, files, turned);
-    updateTall(views);
+    lookRef.current?.updateTall(views);
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
     // eslint-disable-next-line react-hooks/exhaustive-deps
