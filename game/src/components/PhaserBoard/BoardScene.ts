@@ -4,7 +4,7 @@ import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, HOME_FACING, type Facing, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
@@ -806,6 +806,9 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private redraw() {
+    // Animation Speed (Settings): every tween on this board runs at this rate. Timers that are
+    // not motion (idle loops, the dropped-piece hold) keep their own time.
+    this.tweens.timeScale = 1 / motionScale();
     this.syncPulse();
     this.syncScreen();
     const theme = readTheme(this.skins.board);
@@ -1948,7 +1951,7 @@ export class BoardScene extends Phaser.Scene {
       if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), MOVE_MS + 40);
     } else if (cue.kind === 'promote') {
       // Wait for the pawn to land: a glide, or a Pigeon's hop and squash.
-      const wait = sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS;
+      const wait = (sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS) * motionScale();
       this.time.delayedCall(wait, () => this.playPromote(sprite, cx, cy));
     } else if (cue.kind === 'castle') {
       // A rook mid freeze or thaw fade (2v1) keeps its plain glide, so the fade is not cut short.

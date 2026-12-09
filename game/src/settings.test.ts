@@ -75,3 +75,20 @@ describe('Park menu setting', () => {
     expect(loadSettings().listMenu).toBe(true);
   });
 });
+
+describe('Animation Speed', () => {
+  it('reads a stored step, and Normal for anything else', async () => {
+    const { parseAnimationSpeed } = await import('./settings');
+    expect(parseAnimationSpeed('relaxed')).toBe('relaxed');
+    expect(parseAnimationSpeed('fast')).toBe('fast');
+    expect(parseAnimationSpeed('normal')).toBe('normal');
+    expect(parseAnimationSpeed('turbo')).toBe('normal');
+    expect(parseAnimationSpeed(undefined)).toBe('normal');
+  });
+  it('scales board motion: Relaxed slower, Fast quicker, Normal as it was', async () => {
+    const { motionScale } = await import('./settings');
+    expect(motionScale('relaxed')).toBeCloseTo(1.4);
+    expect(motionScale('normal')).toBe(1);
+    expect(motionScale('fast')).toBeCloseTo(0.6);
+  });
+});

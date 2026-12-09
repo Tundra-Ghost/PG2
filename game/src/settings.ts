@@ -20,6 +20,8 @@ export interface AppSettings {
   highContrast: boolean;
   /** Turn off animations, even when the device does not ask for it. */
   reduceMotion: boolean;
+  /** How long board motion takes: Relaxed, Normal or Fast. Reduce Motion wins over it. */
+  animationSpeed: AnimationSpeed;
   /** Subtitles for spoken lines. Off by default (owner decision, issue #298). */
   subtitles: boolean;
   /** Online games and replays: show the other player's piece set and move effect (#245). Off shows your own. */
@@ -55,6 +57,7 @@ const DEFAULTS: AppSettings = {
   board3d: false,
   highContrast: false,
   reduceMotion: false,
+  animationSpeed: 'normal',
   subtitles: false,
   showOpponentSkins: true,
   listMenu: false,
@@ -75,7 +78,7 @@ export function loadSettings(): AppSettings {
     if (raw) {
       const { parkMenu: _preview, ...stored } = JSON.parse(raw) as Partial<AppSettings> & { parkMenu?: unknown };
       const saved = { ...DEFAULTS, ...stored } as AppSettings;
-      return { ...saved, gameClock: parseTimeControl(saved.gameClock), botColor: parseBotColor(saved.botColor) };
+      return { ...saved, gameClock: parseTimeControl(saved.gameClock), botColor: parseBotColor(saved.botColor), animationSpeed: parseAnimationSpeed(saved.animationSpeed) };
     }
   } catch {
     // ignore
@@ -99,11 +102,28 @@ export function saveSettings(s: AppSettings): void {
   // Sync high-contrast CSS class on body
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
+  speed = s.animationSpeed;
 }
 
 /** Apply settings at startup (sync sound + CSS without a save event). */
 export function applySettings(s: AppSettings): void {
   saveSettings(s);
+}
+
+/** Animation Speed: Relaxed takes 1.4x as long, Fast 0.6x. Board motion only (pieces, captures, card events). */
+export type AnimationSpeed = 'relaxed' | 'normal' | 'fast';
+export const ANIMATION_SPEEDS: readonly AnimationSpeed[] = ['relaxed', 'normal', 'fast'];
+const SPEED_SCALE: Record<AnimationSpeed, number> = { relaxed: 1.4, normal: 1, fast: 0.6 };
+let speed: AnimationSpeed = 'normal';
+
+/** A stored value, or Normal when it is missing or unknown. */
+export function parseAnimationSpeed(v: unknown): AnimationSpeed {
+  return ANIMATION_SPEEDS.includes(v as AnimationSpeed) ? (v as AnimationSpeed) : 'normal';
+}
+
+/** How much longer (above 1) or shorter (below 1) board motion takes than Normal. */
+export function motionScale(s: AnimationSpeed = speed): number {
+  return SPEED_SCALE[s];
 }
 
 /** True when animations should stop: the device asks for it, or the player turned on Reduce Motion. */

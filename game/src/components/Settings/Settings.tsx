@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
 import type { AccountControls } from '../../online/useAccount';
 import { alertSupport, disableTurnAlerts, enableTurnAlerts, fetchTurnAlertKey, NOT_AVAILABLE, supportNote } from '../../online/turnAlerts';
-import type { AppSettings } from '../../settings';
-import { saveSettings } from '../../settings';
+import type { AnimationSpeed, AppSettings } from '../../settings';
+import { ANIMATION_SPEEDS, saveSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { GAME_BUILD, describeBuild } from '../../version';
 import AccountPanel from './AccountPanel';
@@ -150,6 +150,38 @@ function TurnAlertsRow({ value, signedIn, onChange }: { value: boolean; signedIn
   );
 }
 
+/** Animation Speed: three steps in one row. Off (and says why) while Reduce Motion is on. */
+const SPEED_LABELS: Record<AnimationSpeed, string> = { relaxed: 'Relaxed', normal: 'Normal', fast: 'Fast' };
+function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: boolean; onChange: (v: AnimationSpeed) => void }) {
+  return (
+    <div className={`${styles.row} ${styles.rowStack}`}>
+      <div className={styles.rowBody}>
+        <span className={styles.rowLabel} id="animation-speed-label">Animation Speed</span>
+        <span className={styles.rowSub}>{calm ? 'Reduce Motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
+      </div>
+      <div className={styles.segments} role="radiogroup" aria-labelledby="animation-speed-label">
+        {ANIMATION_SPEEDS.map(step => (
+          <button
+            key={step}
+            type="button"
+            role="radio"
+            aria-checked={value === step}
+            disabled={calm}
+            className={`${styles.segment} ${value === step ? styles.segmentOn : ''}`}
+            onClick={() => {
+              if (value === step) return;
+              playClick();
+              onChange(step);
+            }}
+          >
+            {SPEED_LABELS[step]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LockedRow({ label, sub }: { label: string; sub?: string }) {
   return (
     <div className={`${styles.row} ${styles.rowLocked}`}>
@@ -192,6 +224,8 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
   const [s, setS] = useState<AppSettings>(initial);
   // The 3D board needs WebGL: without it the switch is off and says why (#936).
   const has3d = webglAvailable();
+  // The device itself asks for reduced motion (Reduce Motion is then on whatever the toggle says).
+  const deviceCalm = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
   function update(partial: Partial<AppSettings>) {
@@ -342,7 +376,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 disabled={!has3d}
                 onChange={v => update({ board3d: v })}
               />
-              <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
+              <SpeedRow value={s.animationSpeed} calm={s.reduceMotion || deviceCalm} onChange={v => update({ animationSpeed: v })} />
               <SkinsPanel onOpenSkins={onSkins} />
               <Toggle
                 label="Show Opponents' Skins"
