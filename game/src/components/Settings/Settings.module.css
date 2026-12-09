@@ -488,3 +488,57 @@
   opacity: 0.46;
   cursor: wait;
 }
+
+/* ── Animation Speed: three steps in one row ─────────── */
+.rowStack {
+  flex-wrap: wrap;
+}
+
+/* The text keeps a readable width; on a phone the buttons drop below it. */
+.rowStack .rowBody {
+  flex: 1 1 12rem;
+}
+
+.segments {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid rgb(var(--gold-rgb) / 0.20);
+  background: rgb(var(--cream-rgb) / 0.05);
+}
+
+.segment {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 0.7rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.segment:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Selected: the dark accent fill with light text, as the tabs' and switches' "on" colour, and a
+   darker edge, so it stands out from the track at a glance (fill 6.8:1 against the track, text
+   7.8:1 on the fill, park skin) and reads without colour alone (bold, filled). */
+.segmentOn {
+  background: var(--ui-gold);
+  border-color: var(--ui-gold-deep, var(--ui-parchment));
+  color: var(--ui-ink);
+  font-weight: 700;
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: 2px;
+}

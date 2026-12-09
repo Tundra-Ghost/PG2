@@ -282,7 +282,8 @@ An overlay with tabs Account, Audio, Display, Gameplay, Accessibility, Feedback 
 
 - **Account tab:** sign in, create an account, reset password with a recovery code, show or make a recovery code, sign out, reset progress (type RESET; once per 30 days).
 - **Feedback tab:** feedback form (bug, idea, other) plus info: version, Audio Credits, Engine, card count.
-- The web shows four disabled rows (Animation Speed, Clock, Colour-Blind Mode, Large Piece Mode). Leave them out until built.
+- The web shows three disabled rows (Clock, Colour-Blind Mode, Large Piece Mode). Leave them out until built.
+- Animation Speed is built: Relaxed (motion 1.4x as long), Normal, Fast (0.6x). Board motion only; Reduce Motion wins and turns the row off.
 
 ## 4.17 First run and tutorial
 

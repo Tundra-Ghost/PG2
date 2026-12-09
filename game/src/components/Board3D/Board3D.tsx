@@ -8,7 +8,7 @@ import { passedThreshold } from '../Board/drag';
 import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
 import { webglAvailable } from './webgl';
 import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look, type StillPiece, type TallKind, type TallThing } from './look3d';
 import { MAX_TILT, TILTS, labelShows, cameraDirection, risenSquares, isCupReveal, isCupTexture, isFreshStart, type ShownGame, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
@@ -424,10 +424,10 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         const g = cupGhosts[i]!;
         // Attacked: the cup stays put until the attacker lands (at most CUP_WAIT_MS), then lifts.
         if (g.born === null) {
-          if (!prefersCalm() && flatScene.piecesMoving() && now - g.made < CUP_WAIT_MS) continue;
+          if (!prefersCalm() && flatScene.piecesMoving() && now - g.made < CUP_WAIT_MS * motionScale()) continue;
           g.born = now;
         }
-        const t = prefersCalm() ? 1 : Math.min(1, (now - g.born) / CUP_LIFT_MS);
+        const t = prefersCalm() ? 1 : Math.min(1, (now - g.born) / (CUP_LIFT_MS * motionScale()));
         // Lifts off fast and clears the piece's top by 40% of the time (1.4 picture heights
         // at the end, ease out), solid until then; then it fades out above the piece.
         g.sprite.position.copy(g.at).addScaledVector(liftUp, 1.4 * g.h * (1 - (1 - t) ** 3));
@@ -563,7 +563,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
     // Card event bits that fly up off the table (mine debris, lava embers). The flat
     // board still draws the flash lying on the table; these are the part that stands up.
-    type Bit = { sprite: THREE.Sprite; vx: number; vy: number; vz: number; spin: number; born: number; life: number; falls: boolean };
+    type Bit = { sprite: THREE.Sprite; vx: number; vy: number; vz: number; spin: number; born: number; life: number; falls: boolean; rate: number };
     const bits: Bit[] = [];
     const bitMats = new Map<number, THREE.SpriteMaterial>();
     const bitMat = (color: number) => {
@@ -597,8 +597,10 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           vy: debris ? 3 + Math.random() * 0.8 : 1.3 + Math.random() * 0.6,
           spin: (Math.random() - 0.5) * 12,
           born: now,
-          life: debris ? 460 : 520,
+          life: (debris ? 460 : 520) * motionScale(),
           falls: debris,
+          // Animation Speed: the whole flight runs slower or faster, not just shorter or longer.
+          rate: 1 / motionScale(),
         });
       }
     };
@@ -614,11 +616,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           bits.splice(i, 1);
           continue;
         }
-        if (b.falls) b.vy -= GRAVITY * s;
-        b.sprite.position.x += b.vx * s;
-        b.sprite.position.z += b.vz * s;
-        b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * s);
-        mat.rotation += b.spin * s;
+        const step = s * b.rate;
+        if (b.falls) b.vy -= GRAVITY * step;
+        b.sprite.position.x += b.vx * step;
+        b.sprite.position.z += b.vz * step;
+        b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * step);
+        mat.rotation += b.spin * step;
         mat.opacity = (b.vy === 0 && b.vx === 0 ? 0.75 : 1) * (1 - t * t);
       }
     };
@@ -630,7 +633,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       sprite.scale.set(0.1, 0.1, 1);
       sprite.position.set(x, y, z);
       scene.add(sprite);
-      bits.push({ sprite, vx: 0, vy: 0, vz: 0, spin: 0, born: performance.now(), life: 240, falls: false });
+      bits.push({ sprite, vx: 0, vy: 0, vz: 0, spin: 0, born: performance.now(), life: 240 * motionScale(), falls: false, rate: 1 / motionScale() });
     };
 
     // Camera: glides to the resting view, or follows a drag.
@@ -742,7 +745,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       const sank = sinks.length > 0;
       for (let i = sinks.length - 1; i >= 0; i--) {
         const sink = sinks[i]!;
-        const t = prefersCalm() ? 1 : Math.min(1, (now - sink.start) / SINK_MS);
+        const t = prefersCalm() ? 1 : Math.min(1, (now - sink.start) / (SINK_MS * motionScale()));
         // Ease in: it settles, then drops out of sight.
         sink.thing.setGrow(sink.from * (1 - t * t));
         if (t >= 1) {
@@ -754,7 +757,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       if (!layer || rising.current.size === 0) return sank;
       for (const [cell, start] of rising.current) {
         const thing = layer.get(cell);
-        const t = prefersCalm() ? 1 : Math.min(1, (now - start) / RISE_MS);
+        const t = prefersCalm() ? 1 : Math.min(1, (now - start) / (RISE_MS * motionScale()));
         // Ease out: it shoots up, then settles.
         thing?.setGrow(1 - (1 - t) ** 3);
         if (!thing || t >= 1) rising.current.delete(cell);
@@ -790,7 +793,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           cur.azimuth = goal.azimuth;
           cur.tilt = goal.tilt;
         } else {
-          const k = 1 - Math.exp(-dt / GLIDE_MS);
+          // Animation Speed scales the glide too (Settings).
+          const k = 1 - Math.exp(-dt / (GLIDE_MS * motionScale()));
           cur.azimuth += (goal.azimuth - cur.azimuth) * k;
           cur.tilt += (goal.tilt - cur.tilt) * k;
           if (Math.abs(goal.azimuth - cur.azimuth) < 0.05) cur.azimuth = goal.azimuth;
