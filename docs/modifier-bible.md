@@ -235,6 +235,7 @@ Every 5 rounds, one random empty tile becomes Infected. A piece standing on an I
 - Synergy: It's Dark And I'm Scared. Hidden infected tiles are catastrophic.
 - Conflict: The Floor Is Lava. Infection cannot spread onto Lava.
 - Ruling: rooks, bishops, queens, chancellors and cannons lose reach. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels) and Nightriders are not slowed. A Grasshopper is slowed like a Cannon (Hopscotch rules v2; under v1 it was not slowed). Moving the piece resets its count. The slowed piece shows its reach on its square.
+- Ruling: the reach badge follows what the viewer sees, so it never gives a disguise away. A Sus piece shows the reach of its shown type; an enemy Shell Game cup or Masquerade mask shows none. A piece hidden from the viewer (fog, hiding cards, the Jump Scare dark round) shows none either.
 - Ruling: lava burns infection away.
 
 ### MOD-A002 · The Floor Is Lava
@@ -1176,6 +1177,7 @@ One of the owner's pieces looks like a different type to the opponent. It moves 
 
 - Built: the Sus piece is picked at random from the owner's pieces, and its fake type from pawn, knight, bishop, rook and queen. The opponent's move log shows the fake piece too. The owner sees a "?" badge on it. The disguise ends, with an event, when the piece is captured or promotes.
 - Interaction: Tells. A disguised piece's tell follows the type the opponent sees, so it never gives the disguise away.
+- Interaction: The Cordyceptic Spread. A disguised piece's infected reach follows the type the opponent sees, so it never gives the disguise away.
 - Conflict: Shell Game. One player may not draft both.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
@@ -1310,7 +1312,7 @@ Every 10 rounds the lights go out for one round. Both players make one move with
 - Skill: the warning gives a round to memorise the board.
 - Built: counted in rounds, like Night Shift. The lights flicker in round 10 (event and status chip) and go out for round 11, then 20 and 21, and so on. In the dark round every piece except the two Kings uses the shared hidden-piece rules (engine/visibility.ts): the opponent sees an empty square, a move it blocks is a bump that reveals it and you move again, a hidden piece giving check or shielding its King from a line attack shows, and bots and online play see only what the player sees (online, hidden pieces are never sent; a bot still remembers where its own pieces are, as a player can by tapping). Your own pieces are hidden from you too (the square looks empty); you can still tap one and see its moves. Pieces shown by a bump stay shown for the rest of the round. While the lights are out, the opponent's earlier moves with hidden pieces also read as moves in the dark; the whole move list shows again once the lights come back.
 - Interaction: other hiding cards (Invisibility Cloak, Camouflage, Shell Game) keep their own rules; in the dark round their pieces are simply hidden too. No conflicts.
-- Ruling (2026-12-09): if you cannot see a piece, you do not see its marks. In the dark round a hidden piece shows no badge or ring of its own: infected reach, Tax Day, the Forgive Me mark, the Spoiler Alert ring and the Hatoful Gambit hop ring. Marks on squares stay, such as the square a Forgive Me piece declared.
+- Ruling: if you cannot see a piece, you do not see its marks. In the dark round a hidden piece shows none of its own marks: its infected reach (The Cordyceptic Spread), the Death And Taxes mark, the Forgive Me mark on the confessing piece, the Spoiler Alert ring, and a Pigeon's hop ring (Hatoful Gambit), which sits on the hop square but belongs to the Pigeon. Marks that belong to a square stay, such as the square a Forgive Me piece declared.
 
 ### MOD-D017 · Crystal Ball
 *Ref: Fortune tellers* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1372,6 +1374,7 @@ Non-standard piece setups. Both players see both armies before the match.
 Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 rounds each Pigeon announces, one move ahead, a square it will hop to on its own, and then hops there. Hops can capture. Both players see the destination.
 
 - Built: the hop square shows as a dashed teal ring. A hop never takes a King or leaves a King in check. If the square is no longer safe, the Pigeon stays put.
+- Ruling: a Pigeon the viewer cannot see, or sees only as a cup or mask, shows no hop ring. In the Jump Scare dark round your own Pigeon's ring hides too. The hop itself still happens.
 - Ruling: only Pigeons on a side that drafted this card hop. A Pigeon from Hatchery hops only with this card, and a Pigeon that defects (They Were The Traitor) stops hopping.
 - Gerald will not sit on Pigeons.
 - Synergy: Did I Do That? Pigeons can use the rook move.
