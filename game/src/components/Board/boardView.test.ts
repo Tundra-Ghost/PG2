@@ -379,6 +379,13 @@ describe('Cordyceptic Spread: the infected reach never gives a disguise away', (
     expect(isMasqueradeOn(masked)).toBe(true);
     expect(reach(masked, 'black')).toBeUndefined();
     expect(reach(masked, 'white')).toBe(5);
+    // With no viewer (local play) every mask counts.
+    expect(buildSquareViews({ ...base, state: masked, orientation: 'white' }).find(v => v.square === 'a1')!.infectedReach).toBeUndefined();
+  });
+
+  it('with no viewer, a cup shows its reach (the board draws the real piece)', () => {
+    const cup = infected([{ id: MODIFIER_IDS.shellGame, name: 'Shell Game' }], id => ({ [MODIFIER_IDS.shellGame]: { white: [{ pieceId: id, square: 'a1' }] } }));
+    expect(buildSquareViews({ ...base, state: cup, orientation: 'white' }).find(v => v.square === 'a1')!.infectedReach).toBe(5);
   });
 });
 
