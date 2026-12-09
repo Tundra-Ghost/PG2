@@ -9,7 +9,7 @@ import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
 import { FRAME_BAND, FRAME_DEPTH, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
-import { MAX_TILT, labelShows, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { MAX_TILT, TILTS, labelShows, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -46,11 +46,13 @@ export interface Board3DProps {
   onUnavailable?: () => void;
   /** Fit the camera to these screen columns only, from (inclusive) to (exclusive): 2v1's half views on a phone. Columns as drawn, not files (a flipped board's column 0 is its last file). */
   focus?: { from: number; to: number };
+  /** The tilt presets a drag snaps to (phones get a gentler steep one, see tiltPresets). */
+  tilts?: readonly number[];
 }
 
 const NO_LOOKS: CardLooks = {};
 /** A narrow lens: less perspective, so the far ranks shrink less. */
-const FOV = 14;
+const FOV = 6;
 /** Piece base sits this far up the picture (its feet, under the transparent edge). */
 const FOOT = 0.12;
 /** A lifted piece floats this high. */
@@ -131,7 +133,7 @@ function cssVar(name: string, fallback: string): string {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus, tilts }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
@@ -139,8 +141,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const lookRef = useRef<Look | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
-  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus });
-  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus };
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, tilts: tilts ?? TILTS });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, tilts: tilts ?? TILTS };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -181,7 +183,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     renderer.domElement.className = styles.canvas;
     wrap.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
 
     const top = new THREE.CanvasTexture(game.canvas);
     top.colorSpace = THREE.SRGBColorSpace;
@@ -434,6 +436,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         dist *= Math.max((maxX - minX) / 2, (maxY - minY) / 2) / 0.97;
       }
       camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
+      // A narrow lens puts the camera far away: keep near and far close around the board, or
+      // the depth buffer runs out of precision and the table shows through the squares.
+      const reach = Math.max(files, ranks) + 4;
+      camera.near = Math.max(0.1, dist - reach);
+      camera.far = dist + reach;
+      camera.updateProjectionMatrix();
       camera.lookAt(target);
       camera.updateMatrixWorld();
       // The far side's labels would sit among the back rank's pieces: only the near and side labels show.
@@ -586,7 +594,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           }
         }
         ev.preventDefault();
-        dragView = { azimuth: from.azimuth - dx * TURN_PER_PX, tilt: clampTilt(from.tilt - dy * TILT_PER_PX) };
+        dragView = { azimuth: from.azimuth - dx * TURN_PER_PX, tilt: clampTilt(from.tilt - dy * TILT_PER_PX, Math.max(...latest.current.tilts)) };
       };
       const stop = () => {
         window.removeEventListener('pointermove', move);
@@ -602,7 +610,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         stop();
         if (wasHeld) return;
         if (turning && dragView) {
-          const settled = { azimuth: snapAzimuth(dragView.azimuth), tilt: snapTilt(dragView.tilt) };
+          const settled = { azimuth: snapAzimuth(dragView.azimuth), tilt: snapTilt(dragView.tilt, latest.current.tilts) };
           cur.azimuth = dragView.azimuth;
           cur.tilt = dragView.tilt;
           dragView = null;

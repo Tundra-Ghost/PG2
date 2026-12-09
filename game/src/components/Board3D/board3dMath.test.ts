@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelShows, board3dRequested, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { labelShows, tiltPresets, tiltBoxRatio, board3dRequested, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -89,5 +89,22 @@ describe('3D board geometry', () => {
     const twoVsOne = shown({ azimuth: 0, tilt: 35 }, 12, 8, wide);
     expect(twoVsOne.filter(l => /^[a-l]$/.test(l.text))).toHaveLength(12);
     expect(twoVsOne.filter(l => /^[a-l]$/.test(l.text)).every(l => l.z > 0)).toBe(true);
+  });
+
+  it('gives phones a gentler steep preset, so squares stay tappable (#935)', () => {
+    expect(tiltPresets(336)).toEqual([0, 35, 40]);
+    expect(tiltPresets(399)).toEqual([0, 35, 40]);
+    expect(tiltPresets(560)).toEqual([0, 35, 55]);
+    // Not measured yet: the wide presets.
+    expect(tiltPresets(0)).toEqual([0, 35, 55]);
+    expect(snapTilt(55, tiltPresets(336))).toBe(40);
+    expect(snapTilt(30, tiltPresets(336))).toBe(35);
+  });
+
+  it('sizes the 3D box to the tilted board: square when flat, shorter as it tilts', () => {
+    expect(tiltBoxRatio(0)).toBe(1);
+    expect(tiltBoxRatio(35)).toBeCloseTo(Math.cos((35 * Math.PI) / 180));
+    expect(tiltBoxRatio(40)).toBeLessThan(tiltBoxRatio(35));
+    expect(tiltBoxRatio(55)).toBeLessThan(tiltBoxRatio(40));
   });
 });

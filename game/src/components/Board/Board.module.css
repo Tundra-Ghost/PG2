@@ -677,15 +677,17 @@
 }
 
 .board[data-board3d-tilted] {
-  /* A tilted board is wider than tall: a shorter frame gives the page back the empty rows. */
-  height: calc(var(--board-size) * 0.8);
+  /* A tilted board is wider than tall: its box is as tall as the tilted board needs (Board
+     sets --board3d-hf from the angle), so no rows sit empty above or below it (#935). */
+  height: auto;
+  aspect-ratio: 1 / var(--board3d-hf, 0.8);
 }
 
-/* Wide boards (2v1) keep their shape by ratio; tilted, 80% as tall. A focused half
+/* Wide boards (2v1) keep their shape by ratio; tilted, as tall as the angle needs. A focused half
    (phones) is shaped like the files it shows. */
 .wide .board[data-board3d-tilted] {
   height: auto;
-  aspect-ratio: var(--board-files) / calc(var(--board-ranks) * 0.8);
+  aspect-ratio: var(--board-files) / calc(var(--board-ranks) * var(--board3d-hf, 0.8));
 }
 
 .wide .board[data-board3d-focus] {
@@ -693,7 +695,7 @@
 }
 
 .wide .board[data-board3d-focus][data-board3d-tilted] {
-  aspect-ratio: var(--board3d-files) / calc(var(--board-ranks) * 0.8);
+  aspect-ratio: var(--board3d-files) / calc(var(--board-ranks) * var(--board3d-hf, 0.8));
 }
 
 /* The hit squares sit over their squares on the tilted board (Board3D sets the

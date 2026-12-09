@@ -5,9 +5,28 @@
  * at negative z; column 0 is at negative x.
  */
 
-/** Camera tilt presets, in degrees from straight down. */
+/** Camera tilt presets, in degrees from straight down (a wide board). */
 export const TILTS = [0, 35, 55] as const;
 export const MAX_TILT = TILTS[TILTS.length - 1];
+/** Boards narrower than this (phones) get a gentler steep preset, so every square stays at least 24 px tall to tap. */
+export const NARROW_BOARD_PX = 400;
+export const NARROW_STEEP = 40;
+
+/** The tilt presets for a board this wide on screen: phones get 40° instead of 55° (#935). */
+export function tiltPresets(boardWidthPx: number): number[] {
+  return boardWidthPx > 0 && boardWidthPx < NARROW_BOARD_PX ? [0, 35, NARROW_STEEP] : [...TILTS];
+}
+
+/**
+ * How tall the 3D view is for its width at a tilt: the tilted board, its frame and the far
+ * pieces' heads, with little empty space above or below (#935). Flat is square.
+ */
+export function tiltBoxRatio(tilt: number): number {
+  if (tilt <= 0) return 1;
+  const t = (tilt * Math.PI) / 180;
+  // Measured at 360 to 412 px: the fitted board (frame and labels included) is about cos(tilt) as tall as wide.
+  return Math.min(1, Math.cos(t));
+}
 
 export interface View3D {
   /** Turn around the board, in degrees. Rests on multiples of 90. */
@@ -75,14 +94,14 @@ export function snapAzimuth(azimuth: number): number {
 }
 
 /** The nearest tilt preset. */
-export function snapTilt(tilt: number): number {
-  let best: number = TILTS[0];
-  for (const t of TILTS) if (Math.abs(t - tilt) < Math.abs(best - tilt)) best = t;
+export function snapTilt(tilt: number, presets: readonly number[] = TILTS): number {
+  let best: number = presets[0];
+  for (const t of presets) if (Math.abs(t - tilt) < Math.abs(best - tilt)) best = t;
   return best;
 }
 
-export function clampTilt(tilt: number): number {
-  return Math.max(0, Math.min(MAX_TILT, tilt));
+export function clampTilt(tilt: number, max: number = MAX_TILT): number {
+  return Math.max(0, Math.min(max, tilt));
 }
 
 /** Labels around the board: each file under its column and each rank beside its row, read from the squares' names. */

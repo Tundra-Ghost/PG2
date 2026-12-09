@@ -29,7 +29,7 @@ import { cellAt, passedThreshold, toScene } from './drag';
 import { firstFocus, nextFocus, turnKey } from './keyboard';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
-import { board3dRequested, storedBoard3d, START_VIEW, TILTS, type View3D } from '../Board3D/board3dMath';
+import { board3dRequested, snapTilt, storedBoard3d, START_VIEW, tiltBoxRatio, tiltPresets, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
 const SCENE_CELL = 80;
@@ -856,6 +856,22 @@ export default function Board({
   /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
   const [held3d, setHeld3d] = useState<number | null>(null);
   const [view3d, setView3d] = useState<View3D>(START_VIEW);
+  // 3D presets follow the board's width: a phone's steep angle is 45°, not 55° (#935).
+  const [boardWidth, setBoardWidth] = useState(0);
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!use3d || !el) return;
+    const measure = () => setBoardWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [use3d]);
+  const tilts3d = useMemo(() => tiltPresets(boardWidth), [boardWidth]);
+  // A view resting on a preset this width no longer has (a rotated phone) moves to the nearest one.
+  useEffect(() => {
+    if (!tilts3d.includes(view3d.tilt)) setView3d(v => ({ ...v, tilt: snapTilt(v.tilt, tilts3d) }));
+  }, [tilts3d, view3d.tilt]);
   const picker3d = useRef<Picker3D | null>(null);
   const pickCell = (el: HTMLElement, x: number, y: number, cols: number, rowCount: number) =>
     picker3d.current ? picker3d.current.cellAt(x, y) : cellAt(el.getBoundingClientRect(), x, y, cols, rowCount);
@@ -1088,7 +1104,7 @@ export default function Board({
             data-board3d={use3d || undefined}
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
             data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
-            style={use3d && focus3d ? ({ '--board3d-files': focus3d.to - focus3d.from } as CSSProperties) : undefined}
+            style={use3d ? ({ '--board3d-hf': tiltBoxRatio(view3d.tilt), ...(focus3d ? { '--board3d-files': focus3d.to - focus3d.from } : {}) } as CSSProperties) : undefined}
             onPointerDown={handleBoardPointerDown}
             onClickCapture={handleBoardClickCapture}
             onKeyDown={handleBoardKeyDown}
@@ -1130,6 +1146,7 @@ export default function Board({
                   skins={skins}
                   looks={looks}
                   view={view3d}
+                  tilts={tilts3d}
                   onViewChange={setView3d}
                   picker={picker3d}
                   arrows={arrows}
@@ -1192,7 +1209,7 @@ export default function Board({
 
         {use3d && (
           <div className={styles.view3dBar} role="group" aria-label="3D board view">
-            {TILTS.map(t => (
+            {tilts3d.map(t => (
               <button key={t} type="button" aria-pressed={view3d.tilt === t} onClick={() => setView3d(v => ({ ...v, tilt: t }))}>
                 {t === 0 ? 'Flat' : `${t}°`}
               </button>
