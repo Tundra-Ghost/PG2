@@ -690,3 +690,14 @@
   font-size: 1rem;
   color: var(--ui-gold-deep);
 }
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .scroll {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .content {
+    width: min(100%, var(--menu-panel-wide));
+  }
+}

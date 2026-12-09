@@ -164,3 +164,14 @@
   margin: 0 auto;
   padding: clamp(1rem, 3vw, 2rem);
 }
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .root {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .panel {
+    width: min(var(--menu-panel-wide), 100%);
+  }
+}
