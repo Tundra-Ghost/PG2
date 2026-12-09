@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import { useModalSheet } from '../../a11y/useModalSheet';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
@@ -753,7 +754,7 @@ export default function DraftScreen({
         </div>
 
         {practice ? (
-          <div className={styles.chips} role="radiogroup" aria-label="Drafting for">
+          <RadioGroup className={styles.chips} aria-label="Drafting for">
             {(['player', 'opponent'] as const).map(side => (
               <button
                 key={side}
@@ -768,7 +769,7 @@ export default function DraftScreen({
                 Drafting for {side === 'player' ? 'you' : opponentName}
               </button>
             ))}
-          </div>
+          </RadioGroup>
         ) : (
         <div className={styles.meters}>
           <div className={styles.meter}>
