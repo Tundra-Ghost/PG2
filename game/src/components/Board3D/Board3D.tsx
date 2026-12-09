@@ -9,7 +9,7 @@ import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
 import { MAX_TILT, labelShows, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -177,6 +177,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     });
     sceneRef.current = flatScene;
     flatScene.setThreeD(true);
+    // Thin marks on squares drawn thicker for a tilted board (look3d.ts).
+    flatScene.setTiltLook(TILTED_LOOK);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -780,6 +782,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       refresh: () => {
         dirtyUntil.current = performance.now() + 600;
       },
+      // For the tile sheet (game/scripts/board3d-tile-sheet.cjs): draw made-up squares on the flat board.
+      flat: flatScene,
+      flatCanvas: game.canvas,
       /** Each visible label's box on screen, for the contrast check. */
       labels: () => {
         const r = renderer.domElement.getBoundingClientRect();
@@ -797,8 +802,6 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
         });
       },
-      // The flat board behind the 3D view, to feed it positions by hand.
-      flat: () => flatScene,
     };
 
     return () => {
