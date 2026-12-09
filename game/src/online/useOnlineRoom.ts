@@ -31,14 +31,12 @@ import { useSkinChoice } from '../skins/choice';
 import type { SkinChoice } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, sendLeaveCancel } from './leaveRoom';
-import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
+import { forgetSeat, keepSeats, readSavedSeats, rememberSeat, SEAT_KEY } from './savedGames';
 import { SeatGate } from './seatGate';
 import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-/** The game this tab is showing, so a reload drops you back into it. */
-const SEAT_KEY = 'pigeon-chess-online-seat';
 
 interface StoredSeat {
   roomId: string;

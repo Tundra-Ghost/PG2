@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROOM_EXPIRY_MS, RoomManager } from './rooms';
+import { TeamRoomManager } from './teamRooms';
+import { restoredGain } from './masteryGains';
 import { FileStore, FileTeamStore, QUARANTINE_DIR } from './store';
 
 let dir: string;
@@ -37,6 +39,38 @@ describe('saved rooms', () => {
     expect(after.join(roomId, blackToken)).toMatchObject({ ok: true, color: 'black' });
     expect(after.join(roomId, whiteToken)).toMatchObject({ ok: true, color: 'white' });
     expect(after.move(roomId, 'black', { from: 'e7', to: 'e5' })).toEqual({ ok: true });
+  });
+
+  it('keeps each seat\'s Card Mastery gain through a restart, and drops a malformed one (#990)', () => {
+    const gain = (id: string) => ({ gained: { [`card-${id}`]: 4 }, xp: { [`card-${id}`]: 20 } });
+    const before = new RoomManager(new FileStore(dir));
+    before.achievements = { recordGame: () => undefined };
+    before.masteryGain = id => gain(id);
+    const created = before.create({ id: 'ann', username: 'ann' });
+    if (!created.ok) throw new Error(created.reason);
+    before.join(created.roomId, undefined, { id: 'bob', username: 'bob' });
+    before.resign(created.roomId, 'black');
+    const after = new RoomManager(new FileStore(dir));
+    expect(after.snapshot(created.roomId, 'white')?.masteryGain).toEqual(gain('ann'));
+    expect(after.snapshot(created.roomId, 'black')?.masteryGain).toEqual(gain('bob'));
+
+    const teamDir = join(dir, 'team');
+    const team = new TeamRoomManager(new FileTeamStore(teamDir));
+    team.achievements = { recordGame: () => undefined };
+    team.masteryGain = id => gain(id);
+    const a = team.create({ id: 'u1', username: 'one' });
+    if (!a.ok) throw new Error('create');
+    team.join(a.roomId);
+    team.resign(a.roomId, 'A');
+    team.resign(a.roomId, 'B');
+    const teamAfter = new TeamRoomManager(new FileTeamStore(teamDir));
+    expect(teamAfter.snapshot(a.roomId, 'A')?.masteryGain).toEqual(gain('u1'));
+    expect(teamAfter.snapshot(a.roomId, 'B')?.masteryGain).toBeUndefined();
+
+    expect(restoredGain({ gained: { x: 4 }, xp: { x: 20 } })).toEqual({ gained: { x: 4 }, xp: { x: 20 } });
+    for (const junk of [null, 'x', { gained: { x: 4 } }, { gained: { x: -1 }, xp: { x: 2 } }, { gained: { x: 4 }, xp: { y: 2 } }, { gained: [], xp: [] }]) {
+      expect(restoredGain(junk)).toBeUndefined();
+    }
   });
 
   it('keeps Upgraded Cards through a restart', () => {

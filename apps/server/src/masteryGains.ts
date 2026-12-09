@@ -24,3 +24,23 @@ export function createMasteryGains(max = MAX_KEPT) {
     },
   };
 }
+
+/** Cards a gain may name: a draft is far smaller, so anything bigger is not ours. */
+const MAX_CARDS = 32;
+
+/** A gain read back from a saved room, or undefined when it is not the shape we save. */
+export function restoredGain(raw: unknown): MasteryGainView | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { gained, xp } = raw as { gained?: unknown; xp?: unknown };
+  const numbers = (value: unknown): Record<string, number> | null => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0 || entries.length > MAX_CARDS) return null;
+    return entries.every(([, n]) => typeof n === 'number' && Number.isFinite(n) && n >= 0) ? (value as Record<string, number>) : null;
+  };
+  const g = numbers(gained);
+  const x = numbers(xp);
+  if (!g || !x || Object.keys(g).some(id => !(id in x))) return undefined;
+  return { gained: g, xp: x };
+}
+

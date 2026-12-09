@@ -76,6 +76,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
     setState(null);
     setDraft(null);
     setSkins(null);
+    setMasteryGain(null);
     setChat([]);
   }, []);
   const [connection, setConnection] = useState<Connection>('connecting');
@@ -135,6 +136,7 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
             setState(null);
             setDraft(null);
             setSkins(null);
+            setMasteryGain(null);
             // An old game kept from another tab is quietly dropped; this tab's own is explained.
             if (!shared) setError(res.reason);
           }

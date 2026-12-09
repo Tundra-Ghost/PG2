@@ -197,7 +197,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
         onUnlock: (id, unlocked) => feed?.announce(id, unlocked),
         onGame: (id, facts) => {
           const gain = progression?.recordGame(id, facts) ?? null;
-          if (gain) masteryGains.put(id, facts.gameId, gain);
+          // Only rooms read gains back; a bot or local game's card is built in the browser.
+          if (gain && facts.opponent === 'online') masteryGains.put(id, facts.gameId, gain);
           // Bot, local and Coach games the browser reports. Online, 2v1 and Story games add their own, richer line.
           if (playerStats && facts.opponent !== 'online' && facts.matchMode !== 'story' && allowClientStat(id)) {
             try {
