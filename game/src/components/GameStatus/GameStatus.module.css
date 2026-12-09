@@ -102,6 +102,18 @@
   z-index: 10;
 }
 
+/* 2v1: no status card to hang from, so the result covers the screen at every size. */
+.overlayFixed {
+  position: fixed;
+  inset: 0;
+  top: 0;
+  z-index: 39;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
+}
+
 .overlayFooter {
   display: flex;
   justify-content: center;

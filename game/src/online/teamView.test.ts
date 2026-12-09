@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, createTwoVsOneState, type GameState } from '@pigeon-chess/game-core';
 import { buildSquareViews } from '../components/Board/boardView';
-import { canOfferRevive, friendStatuses, frozenSquares, isMyTurn, turnLine } from './teamView';
+import { canOfferRevive, friendStatuses, frozenSquares, isMyTurn, teamResult, turnLine } from './teamView';
 
 function out(state: GameState, seat: 'A' | 'B'): GameState {
   return { ...state, seats: { ...state.seats!, out: [seat] } };
@@ -33,6 +33,14 @@ describe('2v1 view', () => {
     expect(isMyTurn(state, 'B')).toBe(false);
     const botTurn = chessEngine.applyMove(state, { from: 'a2', to: 'a3', playerColor: 'white' });
     expect(turnLine(botTurn, 'A')).toBe('The bot is thinking…');
+  });
+
+  it('gives the result card the same shape as a 1v1 result', () => {
+    const state = createTwoVsOneState(1);
+    expect(teamResult(state, 'A')).toBeNull();
+    expect(teamResult({ ...state, status: 'checkmate', turn: 'black' }, 'A')).toEqual({ emoji: '♔', headline: 'You win', sub: 'The bot is mated.' });
+    expect(teamResult({ ...state, status: 'checkmate', turn: 'white' }, 'A')).toEqual({ emoji: '♚', headline: 'The bot wins', sub: 'Both friends are out.' });
+    expect(teamResult({ ...state, status: 'resigned', resignedBy: 'white' }, 'A')).toEqual({ emoji: '♚', headline: 'The bot wins', sub: 'The team resigned.' });
   });
 
   it('offers Revive only when the partner is out', () => {

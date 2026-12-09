@@ -15,7 +15,8 @@ import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
 import { useTeamRoom } from '../../online/useTeamRoom';
 import { SkyChips } from '../GameStatus/SkyChips';
-import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } from '../../online/teamView';
+import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, teamResult, turnLine } from '../../online/teamView';
+import ResultCard from '../GameStatus/ResultCard';
 import Board from '../Board/Board';
 import { useSkinChoice } from '../../skins/choice';
 import { teamSkins } from '../../skins/packs';
@@ -305,6 +306,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
     if (finished !== true) setSplash(false);
     wasFinished.current = finished;
   }, [finished]);
+  // After the splash, the same result card as a 1v1 match. "See board" tucks it away.
+  const [seeBoard, setSeeBoard] = useState(false);
+  useEffect(() => {
+    if (finished !== true) setSeeBoard(false);
+  }, [finished]);
   const [withDraft, setWithDraft] = useState(true);
   const phone = useMedia(PHONE_QUERY);
   const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
@@ -536,6 +542,12 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
         const outcome = splashOutcome(getWinner(state), 'white');
         return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;
       })()}
+      {!splash && !seeBoard && (() => {
+        const result = teamResult(state, room.seat, names);
+        return result ? (
+          <ResultCard fixed {...result} actionLabel="Leave Room" onAction={leave} onSeeBoard={() => setSeeBoard(true)} />
+        ) : null;
+      })()}
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>
           {friends.map(friend => (
@@ -647,7 +659,12 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
               <button className={lobby.secondary} onClick={() => { playClick(); setConfirmResign(true); }}>Resign</button>
             )
           )}
-          {state.status !== 'active' && <button className={lobby.primary} onClick={leave}>Leave Room</button>}
+          {state.status !== 'active' && (
+            <>
+              <button className={lobby.secondary} onClick={() => { playClick(); setSeeBoard(false); }}>Show result</button>
+              <button className={lobby.primary} onClick={leave}>Leave Room</button>
+            </>
+          )}
         </div>
         <section className={styles.chat} aria-label="Team chat">
           {room.chat.length > 0 && (
