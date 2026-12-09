@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { halfViewSize, homeView, waitingHint } from './TeamMatch';
+import { halfViewSize, homeView, teamBoardView, waitingHint } from './TeamMatch';
 
 describe('homeView (#314)', () => {
   it('opens each friend on their own half of the zoomed phone board', () => {
@@ -41,5 +41,24 @@ describe('waitingHint (#813)', () => {
 
   it('does not send guests to the Friends screen', () => {
     expect(waitingHint(0, false)).toBe('Send the link or code to your friend.');
+  });
+});
+
+describe('teamBoardView: flat zoom or 3D focus', () => {
+  it('zooms the flat board to a half on a phone, as before', () => {
+    expect(teamBoardView(true, 'left', false, false)).toEqual({ zoomed: true, viewButtons: true });
+    expect(teamBoardView(true, 'whole', false, false)).toEqual({ zoomed: false, viewButtons: true });
+    expect(teamBoardView(false, 'left', false, false)).toEqual({ zoomed: false, viewButtons: false });
+  });
+
+  it('aims the 3D camera at the half instead of zooming', () => {
+    expect(teamBoardView(true, 'left', true, false)).toEqual({ zoomed: false, focus3d: { from: 0, to: 8 }, viewButtons: true });
+    expect(teamBoardView(true, 'right', true, false)).toEqual({ zoomed: false, focus3d: { from: 4, to: 12 }, viewButtons: true });
+    expect(teamBoardView(true, 'whole', true, false)).toEqual({ zoomed: false, viewButtons: true });
+    expect(teamBoardView(false, 'left', true, false)).toEqual({ zoomed: false, viewButtons: false });
+  });
+
+  it('keeps the whole 3D board on a short landscape phone, with no half buttons', () => {
+    expect(teamBoardView(true, 'left', true, true)).toEqual({ zoomed: false, viewButtons: false });
   });
 });
