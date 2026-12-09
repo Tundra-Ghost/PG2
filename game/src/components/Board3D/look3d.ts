@@ -116,17 +116,14 @@ export interface Look {
 export function buildLook(scene: THREE.Scene, options: LookOptions): Look {
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
   const tall = createTallLayer(scene, options.files, options.ranks);
-  let shown: readonly TallView[] = [];
   return {
     // This look draws walls, hedges, open vents, the plinth, square counters and mine clues itself.
     standsUp: true,
     updateTall: (views, options) => {
-      shown = views;
       tall.update(views, options);
     },
     setLooks: looks => {
       tall.setMineLook({ style: looks.mines ?? 'classic', gold: Boolean(looks.gold?.mines) });
-      tall.update(shown);
     },
     tall,
     standHeight: cell => (tall.get(cell)?.kind === 'plinth' ? HEIGHT.plinth : 0),
@@ -184,7 +181,7 @@ export interface TallLayer {
   all(): TallThing[];
   /** The standing Minesweeper clue badges (camera-facing sprites), for the checks. */
   badges(): THREE.Sprite[];
-  /** The clue badges' look (Flower Field, Mastery gold); takes effect on the next update. */
+  /** The clue badges' look (Flower Field, Mastery gold). Rebuilds the badges at once; walls and hedges stay. */
   setMineLook(look: MineLook): void;
   dispose(): void;
 }
@@ -460,6 +457,8 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
   /** Minesweeper clue badges by cell: separate from the tall things, so a clue can share a square with one. */
   const clues = new Map<number, { key: string; sprite: THREE.Sprite }>();
   let mineLook: MineLook = { style: 'classic', gold: false };
+  /** The views of the last update, so a looks change can rebuild the badges alone. */
+  let lastViews: readonly TallView[] = [];
   const dropClue = (cell: number) => {
     const had = clues.get(cell);
     if (!had) return;
@@ -467,6 +466,26 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
     scene.remove(had.sprite);
     had.sprite.material.map?.dispose();
     had.sprite.material.dispose();
+  };
+  /**
+   * A square's clue badge: on the near-left corner (counters use the near-right). It is depth tested
+   * like a piece, so a piece nearer the camera stands in front of it. Returns its fingerprint.
+   */
+  const syncClue = (cell: number, view: TallView): string => {
+    const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}`;
+    if (clues.get(cell)?.key !== clueKey) {
+      dropClue(cell);
+      if (clueKey) {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: clueTexture(view.mineClue!, mineLook), transparent: true, depthWrite: false }));
+        const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
+        sprite.scale.set(size, size, 1);
+        const at = cellToWorld(cell, files, ranks);
+        sprite.position.set(at.x - 0.3, size / 2, at.z + 0.3);
+        scene.add(sprite);
+        clues.set(cell, { key: clueKey, sprite });
+      }
+    }
+    return clueKey ? `${cell}m${clueKey};` : '';
   };
   /** Things handed to onRemove and not yet disposed: freed with the layer if it goes first. */
   const leaving = new Set<THREE.Group>();
@@ -494,24 +513,10 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
   };
   return {
     update(views, options) {
+      lastViews = views;
       let print = '';
       views.forEach((view, cell) => {
-        // The clue badge: stands on the near-left corner (counters use the near-right), over everything.
-        const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}`;
-        if (clues.get(cell)?.key !== clueKey) {
-          dropClue(cell);
-          if (clueKey) {
-            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: clueTexture(view.mineClue!, mineLook), transparent: true, depthWrite: false, depthTest: false }));
-            sprite.renderOrder = 2;
-            const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
-            sprite.scale.set(size, size, 1);
-            const at = cellToWorld(cell, files, ranks);
-            sprite.position.set(at.x - 0.28, size / 2, at.z + 0.28);
-            scene.add(sprite);
-            clues.set(cell, { key: clueKey, sprite });
-          }
-        }
-        if (clueKey) print += `${cell}m${clueKey};`;
+        print += syncClue(cell, view);
         const kind = kindOf(view);
         const key = kind ? `${kind}:${view.hedge ?? ''}:${typeof view.seedling === 'number' ? view.seedling : ''}` : '';
         const had = things.get(cell);
@@ -543,6 +548,7 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
     badges: () => [...clues.values()].map(c => c.sprite),
     setMineLook(look) {
       mineLook = look;
+      lastViews.forEach((view, cell) => syncClue(cell, view));
     },
     dispose() {
       for (const cell of [...clues.keys()]) dropClue(cell);

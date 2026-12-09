@@ -573,11 +573,6 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /**
-   * 3D view: tall things stand up as 3D shapes there (Board3D/look3d.ts), so the
-   * flat picture leaves them out: walls, hedges, the open vent, the statue's
-   * plinth, the square counters and Minesweeper clues. The statue's Gerald still stands up as a sprite.
-   */
-  /**
    * 3D view: this flat board draws the 3D board's table top, and its sprites
    * stand up there. Use this, not setStandUp, for "3D is on" (motion, looks).
    */
@@ -589,6 +584,11 @@ export class BoardScene extends Phaser.Scene {
     return this.threeDView;
   }
 
+  /**
+   * 3D view: tall things stand up as 3D shapes there (Board3D/look3d.ts), so the
+   * flat picture leaves them out: walls, hedges, the open vent, the statue's
+   * plinth, the square counters and Minesweeper clues. The statue's Gerald still stands up as a sprite.
+   */
   setStandUp(on: boolean) {
     if (this.standUp === on) return;
     this.standUp = on;

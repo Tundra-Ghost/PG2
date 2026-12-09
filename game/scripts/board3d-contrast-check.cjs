@@ -179,13 +179,14 @@ function measure({ shapeMin, textMin }) {
     for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'mine clue on');
   }
   // Tall things must never hide a piece behind them: a full row of walls and hedges on rank 6,
-  // just in front of the far pawns, and each piece must keep at least half of its picture.
+  // each with a mine clue badge, just in front of the far pawns, and each piece must keep at least
+  // half of its picture.
   let hidden = { count: 0, worst: 1 };
   if (hook.tall) {
     const views = Array.from({ length: files * ranks }, () => ({}));
-    for (let f = 0; f < files; f++) views[(ranks - 6) * files + f] = f % 2 ? { hedge: 2 } : { wall: 'black' };
+    for (let f = 0; f < files; f++) views[(ranks - 6) * files + f] = { ...(f % 2 ? { hedge: 2 } : { wall: 'black' }), mineClue: 3 };
     hook.tall.update(views);
-    const walls = hook.tall.all().map(t => t.object);
+    const walls = [...hook.tall.all().map(t => t.object), ...(hook.tall.badges ? hook.tall.badges() : [])];
     const diff = (a, b) => {
       let n = 0;
       for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++;
@@ -207,7 +208,7 @@ function measure({ shapeMin, textMin }) {
       const share = behind / alone;
       hidden.count++;
       hidden.worst = Math.min(hidden.worst, share);
-      if (share < 0.5) problems.push(`piece on ${where(target)}: only ${(share * 100).toFixed(0)}% shows behind a tall thing, under 50%`);
+      if (share < 0.5) problems.push(`piece on ${where(target)}: only ${(share * 100).toFixed(0)}% shows behind a tall thing or clue, under 50%`);
     }
     for (const o of sprites) o.visible = true;
     renderer.render(scene, camera);
