@@ -324,6 +324,16 @@
   pointer-events: none;
 }
 
+/* Puzzle screens: the header holds Back and Restart, so popups sit at the bottom (#970). */
+.toastRegionBottom {
+  top: auto;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.toastRegionBottom .toastLeaving {
+  transform: translateY(12px);
+}
+
 .toast {
   width: 100%;
   min-height: 56px;
