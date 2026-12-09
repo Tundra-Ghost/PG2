@@ -17,6 +17,7 @@ import { nextUnsolvedPuzzle } from '../../puzzles/nextPuzzle';
 import { forgetPuzzleDone, readPuzzlesDone } from '../../achievements';
 import type { AppSettings } from '../../settings';
 import chessTable from '../../assets/park/chess-table-hover.webp';
+import { ParkEmpty } from '../ParkUI/ParkUI';
 import styles from './PuzzleScreen.module.css';
 import { ParkTopBar } from '../ParkUI/ParkUI';
 
@@ -36,6 +37,11 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   const [message, setMessage] = useState<string | null>(null);
   /** The puzzle on the board, and whether it came from the editor's Test button. */
   const [playing, setPlaying] = useState<{ puzzle: Puzzle; fromEditor: boolean } | null>(null);
+
+  function newPuzzle() {
+    playClick();
+    setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
+  }
 
   // After a solve: the next unsolved puzzle in list order, or the list when all are solved.
   // The just-solved puzzle is skipped even before it is remembered.
@@ -184,10 +190,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
         <button
           type="button"
           className={`park-plank is-primary ${styles.primaryButton}`}
-          onClick={() => {
-            playClick();
-            setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
-          }}
+          onClick={newPuzzle}
         >
           New puzzle
         </button>
@@ -214,7 +217,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
 
       <h2 className={styles.sectionTitle}>Your puzzles</h2>
       {puzzles.length === 0 ? (
-        <p className={styles.empty}>No puzzles yet. Make one, copy a starter, or paste a code from a friend.</p>
+        <ParkEmpty className={styles.empty}>No puzzles yet. Make one with New puzzle, or copy a starter below.</ParkEmpty>
       ) : (
         <ul className={styles.list}>{puzzles.map(puzzle => renderCard(puzzle, false))}</ul>
       )}

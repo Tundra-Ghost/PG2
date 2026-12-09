@@ -99,9 +99,7 @@
 }
 
 .empty {
-  margin: 0.7rem 0 0;
-  color: rgb(var(--parchment-rgb) / 0.88);
-  font-family: var(--font-body);
+  margin: 0.8rem 0 0;
 }
 
 .list {
