@@ -773,6 +773,8 @@
 }
 
 .placeholderPieces > span {
+  /* Sizes below are in square units (cqw, cqh), so they scale with the board. */
+  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -780,11 +782,21 @@
   min-height: 0;
 }
 
-/* The board draws pieces at 64 of each 80 px square, with a soft shadow baked in. */
+/* A Pigeon Set piece: its sheet cropped to the first idle frame, smoothed and with no shadow, as
+   the board draws it. */
+.placeholderSprite {
+  display: block;
+  width: 80%;
+  height: 80%;
+  background-repeat: no-repeat;
+}
+
+/* The board draws pieces at 64 of each 80 px square. An SVG piece has a soft shadow baked in on
+   the board (pieceTextures.ts: blur 5%, drop 2.5% of the piece), so the image gets the same. */
 .placeholderPieces img {
   width: 80%;
   height: 80%;
   object-fit: contain;
-  filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.5));
+  filter: drop-shadow(0 2cqh 4cqh rgb(0 0 0 / 0.5));
   user-select: none;
 }

@@ -40,8 +40,10 @@ const SCENE_CELL = 80;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
-/** Longest the flat board stays hidden waiting for its pieces (#967). */
+/** Longest the flat board's canvas stays hidden, and taps wait, for its first picture (#967). */
 const BOARD_REVEAL_FALLBACK_MS = 1500;
+/** Longest the placeholder pieces stay up if the picture never comes. */
+const PLACEHOLDER_CAP_MS = 5000;
 // 3D board (beta, Settings > Display): a tilted, turnable board. It and three.js
 // load in their own chunk, only when the 3D board is on.
 // If its code cannot load (offline before first use), the board falls back to the flat one.
@@ -933,23 +935,35 @@ export default function Board({
     sceneRef.current = scene;
   }, []);
   // A new flat board shows its starting pieces as plain images (PlaceholderPieces) until its Phaser
-  // picture has drawn them, then swaps in one frame (#967). If the picture never comes, it shows anyway.
-  const [piecesDrawn, setPiecesDrawn] = useState(false);
-  const handlePiecesReady = useCallback(() => setPiecesDrawn(true), []);
+  // picture has drawn them, then swaps (#967). Each new Phaser board (first mount, a new board
+  // shape, 3D turning flat) starts over. If the picture is slow, the canvas and taps come back after
+  // BOARD_REVEAL_FALLBACK_MS, but the placeholder stays until the picture is really there (or
+  // PLACEHOLDER_CAP_MS, so it can never hide a board that broke).
+  const flatKey = use3d ? null : `${columns}x${rows}`;
+  const [drawn, setDrawn] = useState<{ key: string | null; real: boolean; shown: boolean; gone: boolean }>({ key: flatKey, real: false, shown: false, gone: false });
+  const current = drawn.key === flatKey ? drawn : { key: flatKey, real: false, shown: false, gone: false };
+  if (current !== drawn) setDrawn(current);
+  const piecesDrawn = current.shown;
+  const placeholderGone = current.gone;
+  const handlePiecesReady = useCallback(() => setDrawn(d => ({ ...d, real: true, shown: true })), []);
   useEffect(() => {
-    const timer = window.setTimeout(() => setPiecesDrawn(true), BOARD_REVEAL_FALLBACK_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-  // The placeholder goes two frames after the canvas shows: the browser needs a frame to put a
+    if (!flatKey) return;
+    const reveal = window.setTimeout(() => setDrawn(d => (d.key === flatKey ? { ...d, shown: true } : d)), BOARD_REVEAL_FALLBACK_MS);
+    const cap = window.setTimeout(() => setDrawn(d => (d.key === flatKey ? { ...d, shown: true, gone: true } : d)), PLACEHOLDER_CAP_MS);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearTimeout(cap);
+    };
+  }, [flatKey]);
+  // The placeholder goes two frames after the real picture shows: the browser needs a frame to put a
   // canvas that was hidden back on screen, and the two pictures match while both are up.
-  const [placeholderGone, setPlaceholderGone] = useState(false);
   useEffect(() => {
-    if (!piecesDrawn) return;
+    if (!current.real || current.gone) return;
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => setPlaceholderGone(true));
+      frame = requestAnimationFrame(() => setDrawn(d => (d.key === flatKey ? { ...d, gone: true } : d)));
     });
     return () => cancelAnimationFrame(frame);
-  }, [piecesDrawn]);
+  }, [current.real, current.gone, flatKey]);
   // Keyboard play (keyboard.ts): one square is the tab stop, the arrows move it.
   const [focusSquare, setFocusSquare] = useState<Square | null>(null);
   /** The square the keyboard is on right now (focus shown), or null: the 3D view draws its ring on the table. */
