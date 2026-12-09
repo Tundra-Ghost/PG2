@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { IDLE_MS, nextIdle } from './idleLoop';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IDLE_MS, nextIdle, startIdleLoop } from './idleLoop';
 
 describe('park idle moves', () => {
   it('waits 3 to 6 s between moves at Normal speed, never on a fixed beat', () => {
@@ -18,5 +18,53 @@ describe('park idle moves', () => {
     const fast = nextIdle(() => 0.2, 0.6);
     expect(relaxed.gap).toBeCloseTo(nextIdle(() => 0.2, 1).gap * 1.4);
     expect(fast.ms).toBeCloseTo(IDLE_MS.glint * 0.6);
+  });
+});
+
+describe('park idle loop', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  // The tests run in node: a stand-in element, window and document.
+  const setup = (calm = false, hidden = false) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { setTimeout, clearTimeout, matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('document', { hidden, body: { classList: { contains: (c: string) => calm && c === 'reduce-motion' } } });
+    const vars: Record<string, string> = {};
+    const el = { dataset: {} as Record<string, string>, style: { setProperty: (k: string, v: string) => { vars[k] = v; } } };
+    return { el, vars };
+  };
+
+  it('plays a move, then clears it, then waits for the next', () => {
+    const { el, vars } = setup();
+    const stop = startIdleLoop(el as unknown as HTMLElement, () => 0);
+    vi.advanceTimersByTime(3000);
+    expect(el.dataset.idle).toBe('glint');
+    expect(vars['--idle-ms']).toBe(`${IDLE_MS.glint}ms`);
+    vi.advanceTimersByTime(IDLE_MS.glint);
+    expect(el.dataset.idle).toBeUndefined();
+    stop();
+  });
+
+  it('plays nothing under Reduce Motion or in a hidden tab', () => {
+    for (const [calm, hidden] of [[true, false], [false, true]] as const) {
+      const { el } = setup(calm, hidden);
+      const stop = startIdleLoop(el as unknown as HTMLElement, () => 0);
+      vi.advanceTimersByTime(20000);
+      expect(el.dataset.idle).toBeUndefined();
+      stop();
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops cleanly: no move after stop, and a move in play is cleared', () => {
+    const { el } = setup();
+    const stop = startIdleLoop(el as unknown as HTMLElement, () => 0);
+    vi.advanceTimersByTime(3000);
+    stop();
+    expect(el.dataset.idle).toBeUndefined();
+    vi.advanceTimersByTime(20000);
+    expect(el.dataset.idle).toBeUndefined();
   });
 });

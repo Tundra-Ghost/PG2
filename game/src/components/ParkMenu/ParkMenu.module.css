@@ -306,8 +306,8 @@
 .coachBird { position: absolute; left: 0; bottom: 0; width: 64%; aspect-ratio: 1; }
 .coachBird img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 /* Idle moves (idleLoop.ts sets data-idle and --idle-ms; it never does under Reduce Motion).
-   A bob: up two art pixels and back. */
-.coachBird[data-idle='bob'] { animation: coachBob var(--idle-ms, 400ms) steps(4, jump-none); }
+   A bob: up two art pixels and back, in whole pixels. */
+.coachBird[data-idle='bob'] { animation: coachBob var(--idle-ms, 400ms) steps(2, jump-none); }
 @keyframes coachBob { 50% { transform: translateY(-3.125%); } }
 /* A glint: a light streak crosses each lens of his sunglasses, clipped to the lens (art pixels
    16-23 and 27-34 across, 14-19 down, of 64). */

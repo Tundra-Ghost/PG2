@@ -110,7 +110,7 @@ export function applySettings(s: AppSettings): void {
   saveSettings(s);
 }
 
-/** Animation Speed: Relaxed takes 1.4x as long, Fast 0.6x. Board motion only (pieces, captures, card events). */
+/** Animation Speed: Relaxed takes 1.4x as long, Fast 0.6x. Board motion (pieces, captures, card events) and the park's idle moves. */
 export type AnimationSpeed = 'relaxed' | 'normal' | 'fast';
 export const ANIMATION_SPEEDS: readonly AnimationSpeed[] = ['relaxed', 'normal', 'fast'];
 const SPEED_SCALE: Record<AnimationSpeed, number> = { relaxed: 1.4, normal: 1, fast: 0.6 };
