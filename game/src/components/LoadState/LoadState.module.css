@@ -1,0 +1,113 @@
+/* Loading skeletons and failed loads (LoadState.tsx). Bars take the text colour of the
+   panel they sit on, so they fit the light parchment and the dark board-room cards alike. */
+.skeleton {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bar {
+  display: block;
+  height: 0.85rem;
+  border-radius: 4px;
+  /* Older browsers without color-mix(): a plain grey that reads on light and dark panels. */
+  background-color: rgba(127, 127, 127, 0.18);
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, currentColor 9%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.thin {
+  height: 0.6rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+}
+
+.avatar {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+}
+
+.rowText {
+  flex: 1;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.6rem;
+}
+
+.tile {
+  height: 4.5rem;
+  border-radius: 6px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Reduce Motion: still bars, no shimmer. */
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+    background-image: none;
+  }
+}
+
+:global(body.reduce-motion) .bar {
+  animation: none;
+  background-image: none;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed rgba(127, 127, 127, 0.5);
+  border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 6px;
+}
+
+.errorText {
+  flex: 1 1 14rem;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.retry {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+}

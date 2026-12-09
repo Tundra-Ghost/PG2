@@ -30,4 +30,15 @@ describe('apiCall', () => {
     expect(res.status).toBe(401);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('fails at once when the device is offline, without waiting for the server to wake', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('navigator', { onLine: false });
+
+    await expect(apiCall('/api/stats/me')).rejects.toThrow('offline');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
