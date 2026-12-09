@@ -86,3 +86,46 @@ describe('3D mine clue badges', () => {
     expect(layer.badges()[0]!.scale.x).toBeGreaterThanOrEqual(0.4);
   });
 });
+
+describe('3D piece badges', () => {
+  it('stand by the piece\'s head: sneeze count left, infected reach right', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 27: { sneezeIn: 3, infectedReach: 2 } }));
+    const [sneeze, reach] = [...layer.badges()].sort((a, b) => a.position.x - b.position.x);
+    expect(sneeze!.position.x).toBeLessThan(reach!.position.x);
+    expect(sneeze!.position.y).toBeGreaterThan(0.5);
+  });
+
+  it('rebuild only when the number changes, so the sneeze turns red at 1', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 9: { sneezeIn: 2 } }));
+    const [two] = layer.badges();
+    layer.update(board({}, { 9: { sneezeIn: 2 } }));
+    expect(layer.badges()[0]).toBe(two);
+    layer.update(board({}, { 9: { sneezeIn: 1 } }));
+    expect(layer.badges()[0]).not.toBe(two);
+    layer.update(board({}));
+    expect(layer.badges()).toHaveLength(0);
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('rise with a piece onto the statue\'s plinth', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({}, { 4: { sneezeIn: 2 } }));
+    const low = layer.badges()[0]!.position.y;
+    layer.update(board({}, { 4: { sneezeIn: 2, statue: true } }));
+    expect(layer.badges()[0]!.position.y).toBeCloseTo(low + 0.14);
+  });
+
+  it('sit apart from a mine clue on the same square', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({ 18: 2 }, { 18: { sneezeIn: 4 } }));
+    const [a, b] = layer.badges();
+    const apart = Math.abs(a!.position.y - b!.position.y) + Math.abs(a!.position.z - b!.position.z);
+    expect(apart).toBeGreaterThan(0.3);
+  });
+});

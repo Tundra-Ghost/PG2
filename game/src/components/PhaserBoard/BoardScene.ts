@@ -612,7 +612,7 @@ export class BoardScene extends Phaser.Scene {
   /**
    * 3D view: tall things stand up as 3D shapes there (Board3D/look3d.ts), so the
    * flat picture leaves them out: walls, hedges, the open vent, the statue's
-   * plinth, the square counters and Minesweeper clues. The statue's Gerald still stands up as a sprite.
+   * plinth, the square counters, Minesweeper clues and the sneeze and infected-reach badges. The statue's Gerald still stands up as a sprite.
    */
   setStandUp(on: boolean) {
     if (this.standUp === on) return;
@@ -1360,8 +1360,9 @@ export class BoardScene extends Phaser.Scene {
           .setOrigin(0.5).setDepth(DEPTH.tileIcons),
       );
     }
-    if (view.sneezeIn !== undefined) {
+    if (view.sneezeIn !== undefined && !this.standUp) {
       // Bless You: moves left before a sneeze, top-left (the top-right is for other badges). Red when it is the next one.
+      // In 3D it stands up by the piece instead (look3d.ts).
       this.labels.push(
         this.add.text(x + 5, y + 3, String(view.sneezeIn), {
           fontFamily: MONO, fontSize: '13px', fontStyle: 'bold',
@@ -1370,7 +1371,8 @@ export class BoardScene extends Phaser.Scene {
         }).setOrigin(0, 0).setDepth(DEPTH.badges),
       );
     }
-    if (view.infectedReach !== undefined) {
+    if (view.infectedReach !== undefined && !this.standUp) {
+      // In 3D it stands up by the piece instead (look3d.ts).
       this.labels.push(
         this.add.text(x + CELL - 5, y + 3, String(view.infectedReach), {
           fontFamily: MONO, fontSize: '13px', fontStyle: 'bold', color: '#e6f5a0', backgroundColor: 'rgba(30,36,10,0.85)',
