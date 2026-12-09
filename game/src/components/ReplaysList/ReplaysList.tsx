@@ -3,6 +3,7 @@ import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { groupReplays, replayRow, runMatchTitle, shareNote, shareReplay, type ReplayRunGroup } from '../../replayList';
 import { MAX_PINS, keptWithoutPin, pinReplay, readPins } from '../../replays';
+import { ParkEmpty, Plank } from '../ParkUI/ParkUI';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import own from './ReplaysList.module.css';
 import { ParkTopBar, BackButton } from '../ParkUI/ParkUI';
@@ -12,10 +13,12 @@ interface ReplaysListProps {
   onOpen: (record: MatchRecord) => void;
   onRemove: (id: string) => void;
   onBack: () => void;
+  /** Opens the bot picker, from the empty list. */
+  onPlay?: () => void;
 }
 
 /** Finished games to watch again (#274): result, opponent, cards and date. */
-export default function ReplaysList({ records, onOpen, onRemove, onBack }: ReplaysListProps) {
+export default function ReplaysList({ records, onOpen, onRemove, onBack, onPlay }: ReplaysListProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
   const [pins, setPins] = useState<string[]>(() => readPins());
@@ -65,7 +68,21 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
         <p className={own.notice} role="status">{notice}</p>
 
         {records.length === 0 ? (
-          <p className={styles.lede}>No finished games yet. Play one and it shows up here.</p>
+          <ParkEmpty
+            action={onPlay && (
+              <Plank
+                primary
+                onClick={() => {
+                  playClick();
+                  onPlay();
+                }}
+              >
+                Play a bot
+              </Plank>
+            )}
+          >
+            No replays yet. Finish a game and Gerald files it here.
+          </ParkEmpty>
         ) : (
           <ul className={styles.list}>
             {groupReplays(records).map(entry =>

@@ -1,6 +1,7 @@
 import { playClick } from '../../sound';
 import type { CSSProperties } from 'react';
 import { levelUpLine, masteryBarAt, type LevelUpRow } from '../../levelUps';
+import { useMasteryFill } from './masteryFill';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './GameStatus.module.css';
 
@@ -30,13 +31,12 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
     <section className={styles.levelUps} aria-labelledby="level-ups-title" data-level-ups="">
       <h3 id="level-ups-title" className={styles.levelUpsTitle}>Card Mastery</h3>
       <ul className={styles.levelUpRows}>
-        {shown.map(row => (
+        {shown.map((row, index) => (
           <li key={row.id} className={styles.levelUpRow}>
             <ModifierIcon id={row.id} size={32} className={styles.levelUpIcon} />
             <span className={styles.levelUpText}>
               <span className={styles.levelUpName}>{row.name}</span>
-              <span className={styles.levelUpLine}>{levelUpLine(row)}</span>
-              <MasteryBar row={row} />
+              <FillingMastery row={row} index={index} />
             </span>
             {row.unlocked.length > 0 && (
               <button
@@ -68,6 +68,26 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
         </button>
       )}
     </section>
+  );
+}
+
+/**
+ * The row's line and bar, filling from the card's old XP to its new (useMasteryFill): on a
+ * level-up the bar flashes, starts again from empty and the level in the line ticks up. Until the
+ * fill reaches the final level the line shows no pick and is hidden from screen readers (the bar
+ * carries the values). Reduce Motion: the final row at once.
+ */
+function FillingMastery({ row, index }: { row: LevelUpRow; index: number }) {
+  const fill = useMasteryFill(Math.max(0, row.xp - row.gained), row.xp, index, `${row.id}:${row.xp}`);
+  const shownLevel = Math.min(masteryBarAt(row, fill.xp)?.level ?? row.level, row.level);
+  const filling = shownLevel < row.level;
+  return (
+    <>
+      <span className={styles.levelUpLine} aria-hidden={filling || undefined}>
+        {filling ? `+${row.gained} XP · Mastery ${shownLevel}` : levelUpLine(row)}
+      </span>
+      <MasteryBar row={row} shownXp={fill.xp} flash={fill.flash} />
+    </>
   );
 }
 

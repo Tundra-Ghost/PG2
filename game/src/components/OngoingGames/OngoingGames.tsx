@@ -4,7 +4,7 @@ import { abandonLabel, describeSave, resumeLabel, type OngoingRow } from '../../
 import type { SavedBotGame } from '../../savedBotGames';
 import LeaveMatchDialog from '../LeaveMatchDialog/LeaveMatchDialog';
 import styles from './OngoingGames.module.css';
-import { ParkTopBar } from '../ParkUI/ParkUI';
+import { ParkEmpty, ParkTopBar, Plank } from '../ParkUI/ParkUI';
 
 interface OngoingGamesProps {
   games: SavedBotGame[];
@@ -67,18 +67,21 @@ export default function OngoingGames({
         </p>
 
         {entries.length === 0 ? (
-          <div className={styles.empty}>
-            <p className={styles.lede}>No games in progress.</p>
-            <button
-              className={styles.primary}
-              onClick={() => {
-                playClick();
-                onPlay();
-              }}
-            >
-              Play a bot
-            </button>
-          </div>
+          <ParkEmpty
+            action={(
+              <Plank
+                primary
+                onClick={() => {
+                  playClick();
+                  onPlay();
+                }}
+              >
+                Play a bot
+              </Plank>
+            )}
+          >
+            No games in progress. Start one and it waits here for you.
+          </ParkEmpty>
         ) : (
           <ul className={styles.list}>
             {entries.map(({ row, save: game }) => {
