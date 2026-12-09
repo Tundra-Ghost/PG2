@@ -528,10 +528,13 @@
   cursor: not-allowed;
 }
 
-/* Selected: filled, a solid outline and bold text, so it reads without colour alone. */
+/* Selected: the dark accent fill with light text, as the tabs' and switches' "on" colour, and a
+   darker edge, so it stands out from the track at a glance (fill 6.8:1 against the track, text
+   7.8:1 on the fill, park skin) and reads without colour alone (bold, filled). */
 .segmentOn {
-  background: rgb(var(--gold-rgb) / 0.30);
-  border: 2px solid var(--ui-gold);
+  background: var(--ui-gold);
+  border-color: var(--ui-gold-deep, var(--ui-parchment));
+  color: var(--ui-ink);
   font-weight: 700;
 }
 
