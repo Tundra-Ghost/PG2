@@ -6,6 +6,9 @@ import { MODIFIER_IDS } from './ids';
 import { TAX_EVERY, getTaxDayPawn, getTaxedPawn } from './definitions/death-and-taxes';
 import { getValidOptions } from '../draft/rules';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { redactForViewer } from '../net/redact';
+import { fromWire, toWire } from '../net/wire';
+import { modifierRegistry } from './registry';
 
 const TAX = MODIFIER_IDS.deathAndTaxes;
 
@@ -166,5 +169,63 @@ describe('MOD-B013 Death And Taxes', () => {
   it('cannot be drafted with The Small Council', () => {
     const ids = getValidOptions([MODIFIER_IDS.smallCouncil], [], new Set([TAX, MODIFIER_IDS.smallCouncil])).map(o => o.id);
     expect(ids).not.toContain(TAX);
+  });
+  describe('online, with pieces out of sight (Jump Scare)', () => {
+    /** White's tax day in Jump Scare's dark round, with the e4 pawn shown again (a bump). */
+    function darkTaxDay(): GameState {
+      let state = withTax(PIECES(), [{ id: MODIFIER_IDS.jumpScare, sourceColor: null }]);
+      state.ownMoves = { white: TAX_EVERY - 1, black: TAX_EVERY - 1 };
+      state.flags.fullMoveNumber = 11;
+      state = chessEngine.beginTurn(state);
+      const e4 = state.pieces.get('e4')!;
+      return modifierRegistry.get(MODIFIER_IDS.jumpScare)!.revealPieces!(state, [e4.id]);
+    }
+
+    it('the opponent sees no mark while the taxed pawn is hidden, not the pawn they can see', () => {
+      const state = darkTaxDay();
+      expect(getTaxDayPawn(state)).toBe('b2');
+      const black = redactForViewer(state, 'black');
+      expect(black.pieces.get('b2')).toBeUndefined();
+      expect(black.pieces.get('e4')).toBeDefined();
+      expect(getTaxDayPawn(black)).toBeNull();
+    });
+
+    it('the payer still gets the real pawn', () => {
+      expect(getTaxDayPawn(redactForViewer(darkTaxDay(), 'white'))).toBe('b2');
+    });
+
+    it('the opponent sees the mark once the taxed pawn is in sight', () => {
+      let state = darkTaxDay();
+      state = modifierRegistry.get(MODIFIER_IDS.jumpScare)!.revealPieces!(state, [state.pieces.get('b2')!.id]);
+      expect(getTaxDayPawn(redactForViewer(state, 'black'))).toBe('b2');
+    });
+
+    it('a mark sent for one position is not kept after a move', () => {
+      const white = redactForViewer(darkTaxDay(), 'white');
+      const after = chessEngine.applyMove({ ...white, positionHistory: {} }, move('a1', 'b1', 'white'));
+      expect(getTaxDayPawn(after)).toBeNull();
+    });
+    it('the mark survives the trip over the network', () => {
+      const sent = fromWire(JSON.parse(JSON.stringify(toWire(redactForViewer(darkTaxDay(), 'white')))));
+      expect(getTaxDayPawn(sent)).toBe('b2');
+    });
+
+    it('a new client with an old server (no mark sent) works it out as before, without failing', () => {
+      const old = redactForViewer(darkTaxDay(), 'black');
+      const { view: _view, ...rest } = old.modifierState[TAX] as { view?: unknown };
+      const fromOldServer = { ...old, modifierState: { ...old.modifierState, [TAX]: rest } };
+      expect(() => getTaxDayPawn(fromOldServer)).not.toThrow();
+      // A malformed mark shows nothing rather than failing.
+      const odd = { ...old, modifierState: { ...old.modifierState, [TAX]: { ...rest, view: {} } } };
+      expect(getTaxDayPawn(odd)).toBeNull();
+    });
+
+    it('an old client with the new server (extra mark in the card state) still plays the tax', () => {
+      // An old client ignores `view` and works the pawn out from its own copy, as it used to.
+      const black = redactForViewer(darkTaxDay(), 'black');
+      expect(() => getTaxedPawn(black, 'white')).not.toThrow();
+      const next = chessEngine.applyMove({ ...redactForViewer(darkTaxDay(), 'white'), positionHistory: {} }, move('a1', 'b1', 'white'));
+      expect(next.pieces.get('b2')).toBeUndefined();
+    });
   });
 });
