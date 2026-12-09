@@ -304,7 +304,7 @@ describe('Jump Scare: badges on pieces hidden in the dark round', () => {
     const rook = state.pieces.get('a1')!;
     const confessing = {
       ...state,
-      activeModifiers: [...state.activeModifiers, { id: MODIFIER_IDS.forgiveMe, name: 'Forgive Me', activeFor: 'both' as const }],
+      activeModifiers: [...state.activeModifiers, { id: MODIFIER_IDS.forgiveMe, name: 'Forgive Me, For I Have Moved', activeFor: 'both' as const }],
       modifierState: { ...state.modifierState, [MODIFIER_IDS.forgiveMe]: { pieceId: rook.id, color: 'white', until: 99, declared: 'a5' } },
     };
     const views = buildSquareViews({ ...base, state: confessing, orientation: 'white', viewer: 'white' });
