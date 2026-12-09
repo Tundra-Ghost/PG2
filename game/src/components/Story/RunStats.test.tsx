@@ -23,4 +23,10 @@ describe('Story run stats (#971)', () => {
     expect(render({ floor: 8, floors: 16 })).toContain('width:50%');
     expect(render({ floor: 20, floors: 16 })).toContain('16/16');
   });
+
+  it('draws a heart for each point of a bigger Composure (perks and Trinkets raise it)', () => {
+    const html = render({ composure: 4, maxComposure: 6 });
+    expect(html.match(/<path d="M8 14/g)?.length).toBe(6);
+    expect(html).toContain('4/6');
+  });
 });

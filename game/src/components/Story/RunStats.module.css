@@ -22,7 +22,7 @@
 
 .label {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ui-muted);
@@ -30,6 +30,7 @@
 
 .value {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
@@ -49,7 +50,15 @@
 
 .hearts {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 2px;
+}
+
+/* Madness's state ("Unravelling"), under its meter so the two meters stay level. */
+.note {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ui-muted);
 }
 
 /* A small bar: the accent on a pale track, with an edge, so an empty one still shows. */
