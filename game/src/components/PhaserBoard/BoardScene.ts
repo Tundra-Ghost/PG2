@@ -513,6 +513,11 @@ export class BoardScene extends Phaser.Scene {
    * no glide or hop restarts halfway. Then free the old sheet (about 4 MB) once
    * nothing shows it, so a game holds one sheet per piece however often it turns.
    */
+  /** Is any piece gliding or hopping to its square? (The 3D board waits for this before a cup lifts.) */
+  piecesMoving(): boolean {
+    return [...this.pieceSprites.values()].some(sprite => this.isMoving(sprite));
+  }
+
   private swapWhenStill(old: string) {
     if (!this.sys.isActive()) return;
     if ([...this.pieceSprites.values()].some(sprite => this.isMoving(sprite))) {

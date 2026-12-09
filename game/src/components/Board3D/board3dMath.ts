@@ -180,6 +180,15 @@ export function risingCells<K extends string>(seen: ReadonlySet<string> | null, 
 }
 
 /**
+ * The squares to remember after an update, for the next risingCells: only those holding a
+ * thing that rises. A seedling's counter does not count, so the hedge that grows on its
+ * square (the Groundskeeper's) rises like any other.
+ */
+export function risenSquares<K extends string>(things: readonly { square: string; kind: K }[], rises: ReadonlySet<K>): Set<string> {
+  return new Set(things.filter(t => rises.has(t.kind)).map(t => t.square));
+}
+
+/**
  * Shell Game: is this piece picture a cup? Piece textures are named
  * piece-<set>-<colour>-<type>, and a sprite sheet adds ':sheet' or a facing (':east').
  */

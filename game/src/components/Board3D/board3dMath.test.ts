@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelShows, tiltPresets, tiltBoxRatio, board3dRequested, cameraDirection, cellCenter, isCupReveal, isFreshStart, isCupTexture, risingCells, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { labelShows, tiltPresets, tiltBoxRatio, board3dRequested, cameraDirection, cellCenter, isCupReveal, isFreshStart, isCupTexture, risingCells, risenSquares, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -134,6 +134,12 @@ describe('risingCells', () => {
   });
   it('does not raise a thing that only changed on its square', () => {
     expect(risingCells(new Set(['e6']), [{ cell: 20, square: 'e6', kind: 'hedge' }], rises)).toEqual([]);
+  });
+  it('raises a hedge that grows on a seedling (the counter does not count) (#950)', () => {
+    const before = risenSquares([{ square: 'b4', kind: 'counter' }, { square: 'f4', kind: 'hedge' }], rises);
+    expect([...before]).toEqual(['f4']);
+    const after = [{ cell: 33, square: 'b4', kind: 'hedge' }, { cell: 37, square: 'f4', kind: 'hedge' }];
+    expect(risingCells(before, after, rises)).toEqual([33]);
   });
   it('raises nothing when the board flips (same squares, other cells)', () => {
     const before = new Set(['e2', 'c5']);
