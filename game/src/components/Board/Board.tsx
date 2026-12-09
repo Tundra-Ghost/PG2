@@ -1176,6 +1176,8 @@ export default function Board({
                   tilts={tilts3d}
                   onViewChange={setView3d}
                   orientation={orientation}
+                  gameId={state.id}
+                  ply={state.turnNumber}
                   picker={picker3d}
                   arrows={arrows}
                   onHold={setHeld3d}

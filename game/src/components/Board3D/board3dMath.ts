@@ -180,6 +180,36 @@ export function risingCells<K extends string>(seen: ReadonlySet<string> | null, 
 }
 
 /**
+ * Shell Game: is this piece picture a cup? Piece textures are named
+ * piece-<set>-<colour>-<type>, and a sprite sheet adds ':sheet' or a facing (':east').
+ */
+export function isCupTexture(key: string): boolean {
+  return /^piece-.+-cup(?::|$)/.test(key);
+}
+
+/** Which game and move a board shows. */
+export interface ShownGame {
+  gameId?: string;
+  ply?: number;
+}
+
+/** A fresh start for tall things (they just stand): a new game, puzzle or lesson step, or a step back (undo, a replay rewind). */
+export function isFreshStart(before: ShownGame | null, now: ShownGame): boolean {
+  if (!before) return false;
+  if (before.gameId !== now.gameId) return true;
+  return before.ply !== undefined && now.ply !== undefined && now.ply < before.ply;
+}
+
+/**
+ * Shell Game: does a cup that just turned into a piece mean a real reveal? Not when the
+ * square now shows the viewer's own cup (pass and play turns the board to each side, and
+ * own cups show their piece), and not when the cup became a mask.
+ */
+export function isCupReveal(view: { piece?: unknown; cup?: 'enemy' | 'own'; masked?: unknown } | undefined): boolean {
+  return Boolean(view?.piece) && view?.cup !== 'own' && !view?.masked;
+}
+
+/**
  * Does a label beside the board show? The far side's labels would sit among the
  * back rank's standing pieces (at every tilt, since pieces stand up even flat),
  * so only the near and side labels show. The far edge is measured along the

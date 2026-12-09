@@ -11,7 +11,7 @@ import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
 import { webglAvailable } from './webgl';
 import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look, type StillPiece, type TallKind, type TallThing } from './look3d';
-import { MAX_TILT, TILTS, labelShows, cameraDirection, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { MAX_TILT, TILTS, labelShows, cameraDirection, isCupReveal, isCupTexture, isFreshStart, type ShownGame, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -46,6 +46,10 @@ export interface Board3DProps {
   holdable?: (cell: number) => boolean;
   /** No WebGL here (or it failed): the board shows the flat board instead. */
   onUnavailable?: () => void;
+  /** The game shown: a new game (or puzzle, or lesson step) is a fresh start, so its walls just stand. */
+  gameId?: string;
+  /** The move number: going back (undo, a replay rewind) is also a fresh start. */
+  ply?: number;
   /** The side at the bottom. When it changes the camera turns round to it (snaps with Reduce Motion). */
   orientation?: Color;
   /** Fit the camera to these screen columns only, from (inclusive) to (exclusive): 2v1's half views on a phone. Columns as drawn, not files (a flipped board's column 0 is its last file). */
@@ -72,6 +76,8 @@ const TILT_PER_PX = 0.3;
 const GLIDE_MS = 90;
 /** A tall thing that appears mid-game rises out of the table this fast. */
 const RISE_MS = 220;
+/** Shell Game: a revealed cup lifts off the piece and fades above it this fast. */
+const CUP_LIFT_MS = 300;
 /** A tall thing that goes sinks into the table this fast. */
 const SINK_MS = 160;
 /** Tall things that rise (a seedling's counter just appears). */
@@ -147,7 +153,7 @@ function cssVar(name: string, fallback: string): string {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus, tilts, keyFocus = null, orientation = 'white' }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus, tilts, keyFocus = null, orientation = 'white', gameId, ply }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
@@ -159,10 +165,17 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const rising = useRef(new Map<number, number>());
   /** Tall things sinking into the table as they go (onRemove): freed when they are down. */
   const sinking = useRef<{ thing: TallThing; from: number; start: number; dispose: () => void }[]>([]);
+  /** The game and move number the tall things were last updated for. */
+  const shownGame = useRef<ShownGame | null>(null);
   /** Squares that had a tall thing after the last update; null until the board's first position. */
   const tallSeen = useRef<Set<string> | null>(null);
   /** Walls, hedges and the rest follow the squares: new ones rise, ones that go sink. */
   const syncTall = (views: SquareView[]) => {
+    // A new game or a step back is a fresh start: what stands there just stands.
+    // From the latest props, so the dev hook (made once) never uses an old game.
+    const now = { gameId: latest.current.gameId, ply: latest.current.ply };
+    if (isFreshStart(shownGame.current, now)) tallSeen.current = null;
+    shownGame.current = now;
     // A tall thing that goes sinks back into the table (Reduce Motion: it goes at once).
     lookRef.current?.updateTall(views, {
       onRemove: (thing, dispose) => {
@@ -190,8 +203,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   /** Degrees the camera still owes a board that just turned round; the frame loop takes it and glides back. */
   const turnKick = useRef(0);
   const shownOrientation = useRef(orientation);
-  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus, tilts: tilts ?? TILTS });
-  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus, tilts: tilts ?? TILTS };
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus, tilts: tilts ?? TILTS, gameId, ply });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus, tilts: tilts ?? TILTS, gameId, ply };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -380,7 +393,45 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     };
 
     // Standing pieces, mirrored from the flat board's sprites.
-    type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown; trailAt: number };
+    type Stand = { sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown; cup: boolean; trailAt: number };
+    /** Revealed cups lifting off: a copy of the cup's picture that rises and fades, then is freed. */
+    const cupGhosts: { sprite: THREE.Sprite; at: THREE.Vector3; h: number; a0: number; born: number }[] = [];
+    const liftCup = (from: THREE.Sprite) => {
+      // A hidden or faded cup has nothing to lift.
+      if (!from.visible || from.material.opacity < 0.05) return;
+      const material = from.material.clone();
+      // Its own copy of the cup's frame, so the piece's next frame does not move it.
+      material.map = from.material.map?.clone() ?? null;
+      const ghost = new THREE.Sprite(material);
+      ghost.center.copy(from.center);
+      ghost.position.copy(from.position);
+      ghost.scale.copy(from.scale);
+      scene.add(ghost);
+      cupGhosts.push({ sprite: ghost, at: from.position.clone(), h: from.scale.y, a0: from.material.opacity, born: performance.now() });
+    };
+    /** Moves the lifting cups; true while any is up (so the frame is drawn, the last one included). */
+    const liftUp = new THREE.Vector3();
+    const stepCups = (now: number): boolean => {
+      const busy = cupGhosts.length > 0;
+      // Up the screen, not up from the table: the piece is a picture facing the camera,
+      // so this is the way that clears its top at any tilt.
+      if (busy) liftUp.setFromMatrixColumn(camera.matrixWorld, 1);
+      for (let i = cupGhosts.length - 1; i >= 0; i--) {
+        const g = cupGhosts[i]!;
+        const t = prefersCalm() ? 1 : Math.min(1, (now - g.born) / CUP_LIFT_MS);
+        // Lifts off fast and clears the piece's top by 40% of the time (1.4 picture heights
+        // at the end, ease out), solid until then; then it fades out above the piece.
+        g.sprite.position.copy(g.at).addScaledVector(liftUp, 1.4 * g.h * (1 - (1 - t) ** 3));
+        g.sprite.material.opacity = g.a0 * (t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6);
+        if (t >= 1) {
+          scene.remove(g.sprite);
+          g.sprite.material.map?.dispose();
+          g.sprite.material.dispose();
+          cupGhosts.splice(i, 1);
+        }
+      }
+      return busy;
+    };
     const stands = new Map<Phaser.GameObjects.Image, Stand>();
     const bases = new WeakMap<object, THREE.Texture>();
     const baseList: THREE.Texture[] = [];
@@ -410,6 +461,16 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         seen.add(img);
         const source = img.texture.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
         let stand = stands.get(img);
+        // Shell Game: a cup that has just turned into its real piece lifts off and fades.
+        // Only after the flat board has already swapped the picture, so nothing shows early.
+        const cup = isCupTexture(img.texture.key);
+        if (stand && stand.cup && !cup && !prefersCalm()) {
+          // Only a real reveal: not the mover's own cups showing their piece (pass and
+          // play turns the board to each side), and not a cup turning into a mask.
+          const view = flatScene.viewAt(Math.floor(img.y / CELL) * files + Math.floor(img.x / CELL));
+          if (isCupReveal(view)) liftCup(stand.sprite);
+        }
+        if (stand) stand.cup = cup;
         if (!stand || stand.source !== source) {
           if (stand) {
             scene.remove(stand.sprite, stand.shadow);
@@ -422,7 +483,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           const shadow = new THREE.Mesh(shadowGeo, shadowMat);
           shadow.rotation.x = -Math.PI / 2;
           scene.add(sprite, shadow);
-          stand = { sprite, shadow, source, trailAt: 0 };
+          stand = { sprite, shadow, source, cup, trailAt: 0 };
           stands.set(img, stand);
         }
         // The flat board hides pieces from its own picture; three draws them.
@@ -727,7 +788,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           if (Math.abs(goal.tilt - cur.tilt) < 0.05) cur.tilt = goal.tilt;
         }
       }
-      const growing = stepRise(now);
+      const rose = stepRise(now);
+      const growing = stepCups(now) || rose;
       // Only redraw when something changed: pieces, camera, a running animation, or a fresh position.
       const focus = latest.current.focus;
       const viewKey = `${cur.azimuth},${cur.tilt},${focus ? `${focus.from}-${focus.to}` : 'all'},${badgeAim}`;
@@ -979,6 +1041,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       latest.current.onScene?.(null);
       if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
       look.dispose();
+      for (const g of cupGhosts) {
+        g.sprite.material.map?.dispose();
+        g.sprite.material.dispose();
+      }
+      cupGhosts.length = 0;
       sinking.current = [];
       lookRef.current = null;
       for (const stand of stands.values()) {

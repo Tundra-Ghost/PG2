@@ -635,6 +635,11 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
+  /** The square drawn at this cell (screen order), as last set. */
+  viewAt(cell: number): SquareView | undefined {
+    return this.views[cell];
+  }
+
   /**
    * `snap`: place every piece at once, with no glide or effects. The 3D board
    * uses it when the board turns round: the camera turns instead, so pieces
