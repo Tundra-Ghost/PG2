@@ -1,14 +1,15 @@
 // Contrast check for the 3D board (?board3d=1). Start the game first (`pnpm dev`), then:
 //   node game/scripts/board3d-contrast-check.cjs            (BASE_URL to test another address)
 //   SHOTS=dir node game/scripts/board3d-contrast-check.cjs  (also saves each view)
-// At 360x740 it starts a bot game and looks at the board at 35° and 55°, as dealt and turned a
+// At 360x740 it starts a bot game and looks at the board at each tilt the board offers (35° and its
+// steep preset, 40° on a phone), as dealt and turned a
 // quarter. For each thing standing on the board or lying on the table it renders the scene twice,
 // with and without that kind of thing, so it knows which pixels are the thing and what is behind each.
 // - Pieces (and anything else standing up): the most contrasting tenth of a piece (its outline and
 //   inner strokes) must reach 3:1 against what is directly behind it.
 // - Tall things (walls, hedges, vent rims, the statue's plinth): a sample set is placed on empty
 //   squares and each is held to 3:1, like a piece.
-// - Minesweeper clue badges: each count on light and dark squares, held to 3:1 like a piece.
+// - Badges (mine clues, sneeze counts, infected reach): on light and dark squares, held to 3:1 like a piece.
 // - A row of walls and hedges in front of the far pawns must leave each piece at least half shown.
 // - Labels on the table (a-h, 1-8): the core of each letter (its strongest fifth of pixels; the rest
 //   is soft edge at this size) must reach 4.5:1 against what is under it.
@@ -20,7 +21,7 @@ const SHAPE_MIN = 3;
 const TEXT_MIN = 4.5;
 
 /** Runs in the page: measures every piece and label in the current view. */
-function measure({ shapeMin, textMin }) {
+async function measure({ shapeMin, textMin }) {
   const hook = window.__board3d;
   if (!hook || !hook.renderer) return { error: 'no window.__board3d with renderer, scene and camera' };
   const { renderer, scene, camera } = hook;
@@ -65,6 +66,12 @@ function measure({ shapeMin, textMin }) {
     // A tall thing's group is about a square wide; a sprite its scale; a label its plane.
     const s = o.isGroup ? 1.1 : o.isSprite ? Math.max(o.scale.x, o.scale.y) : o.geometry.parameters.width;
     const p = o.getWorldPosition(o.position.clone());
+    // A sprite drawn off to one side (a piece's badge: its center is moved): measure where it shows.
+    if (o.isSprite && (o.center.x !== 0.5 || o.center.y !== 0.5)) {
+      const right = p.clone().setFromMatrixColumn(camera.matrixWorld, 0);
+      const up = p.clone().setFromMatrixColumn(camera.matrixWorld, 1);
+      p.addScaledVector(right, (0.5 - o.center.x) * o.scale.x).addScaledVector(up, (0.5 - o.center.y) * o.scale.y);
+    }
     const pts = [];
     for (const dx of [-s, s]) for (const dy of [-s, s]) for (const dz of [-s, s]) {
       const v = p.clone();
@@ -165,7 +172,7 @@ function measure({ shapeMin, textMin }) {
     tall = check(hook.tall.all().map(t => t.object), 'shape', shapeMin);
     for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'tall thing on');
   }
-  // Minesweeper clue badges: every count on light and dark squares. A badge carries its own dark disc,
+  // Badges: every mine clue count, and a piece's sneeze and infected-reach badges, on light and dark squares. A badge carries its own dark disc,
   // so its number's contrast is the disc's (a unit test in cardLooks.test.ts holds it to 4.5:1); here
   // the badge itself must stand out from the board at 3:1, like a piece.
   let clues = { count: 0 };
@@ -173,10 +180,18 @@ function measure({ shapeMin, textMin }) {
     const views = Array.from({ length: files * ranks }, () => ({}));
     const put = (file, rank, v) => { views[(ranks - rank) * files + file] = v; };
     [0, 1, 2, 3, 4].forEach((n, i) => { put(i + 1, 4, { mineClue: n }); put(i + 2, 5, { mineClue: n }); });
+    // A piece's badges (Bless You's sneeze count, red at 1, and infected reach) beside pieces on light
+    // and dark squares. They stand only beside a piece standing still, so the game's frame loop places them.
+    put(0, 1, { sneezeIn: 1 }); put(3, 1, { sneezeIn: 1, infectedReach: 2 }); put(7, 8, { sneezeIn: 1 }); put(2, 8, { sneezeIn: 3 });
+    put(7, 1, { infectedReach: 1 }); put(5, 8, { infectedReach: 4, sneezeIn: 2 }); put(6, 2, { infectedReach: 1 });
     hook.tall.update(views);
+    hook.refresh();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const unplaced = hook.tall.badges().filter(b => !b.visible).length;
+    if (unplaced) problems.push(`${unplaced} piece badge(s) never stood up beside their piece`);
     const before = problems.length;
     clues = check(hook.tall.badges(), 'shape', shapeMin);
-    for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'mine clue on');
+    for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'badge on');
   }
   // Tall things and clue badges must never hide a piece behind them: a full row on rank 6, just in
   // front of the far pawns, first walls and hedges (each with a clue on top), then clues alone. Each
@@ -268,7 +283,10 @@ async function turnQuarter(page) {
   const found = [];
   const summary = [];
   await startGame(page);
-  for (const tilt of ['35°', '55°']) {
+  // The tilt buttons the board shows at this size (the steep one is smaller on a phone).
+  const tilts = (await page.getByRole('button').allInnerTexts()).map(t => t.trim()).filter(t => /^\d+°$/.test(t));
+  if (tilts.length < 2) throw new Error(`expected two tilt buttons, found: ${tilts.join(', ') || 'none'}`);
+  for (const tilt of tilts) {
     await page.getByRole('button', { name: tilt, exact: true }).click();
     await settle(page);
     for (const turned of [false, true]) {
@@ -287,7 +305,7 @@ async function turnQuarter(page) {
       for (const p of res.problems) found.push(`${label}: ${p}`);
       summary.push(`${label} ${res.shapes.count} pieces (worst ${res.shapes.worst?.toFixed(2)}:1), ${res.text.count} labels (worst ${res.text.worst?.toFixed(2)}:1)` +
         (res.tall.count ? `, ${res.tall.count} tall things (worst ${res.tall.worst?.toFixed(2)}:1)` : '') +
-        (res.clues && res.clues.count ? `, ${res.clues.count} mine clues (worst ${res.clues.worst?.toFixed(2)}:1)` : '') +
+        (res.clues && res.clues.count ? `, ${res.clues.count} badges (worst ${res.clues.worst?.toFixed(2)}:1)` : '') +
         (res.hidden.count ? `, pieces behind tall things show at least ${(res.hidden.worst * 100).toFixed(0)}%` : ''));
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/board3d-${tilt.replace('°', '')}${turned ? '-turned' : ''}.png` });
     }
@@ -298,5 +316,5 @@ async function turnQuarter(page) {
     for (const line of found) console.log(line);
     process.exit(1);
   }
-  console.log('3D board contrast: pieces reach 3:1 and labels 4.5:1 at 35° and 55°, dealt and turned.');
+  console.log(`3D board contrast: pieces reach 3:1 and labels 4.5:1 at ${tilts.join(' and ')}, dealt and turned.`);
 })();
