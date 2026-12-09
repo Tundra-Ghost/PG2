@@ -10,7 +10,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
   align-items: start;
   padding: 1rem;
@@ -18,21 +18,6 @@
   background: rgb(var(--cream-rgb) / 0.035);
 }
 
-.backButton {
-  min-height: 44px;
-  min-height: 2.4rem;
-  padding: 0 0.9rem;
-  color: rgb(var(--gold-rgb));
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  background: rgb(var(--gold-rgb) / 0.06);
-  border: 1px solid rgb(var(--gold-rgb) / 0.22);
-  cursor: pointer;
-}
-
-.backButton:hover,
 .filterButton:hover,
 .categoryCard:hover {
   border-color: rgb(var(--gold-rgb) / 0.52);
@@ -113,7 +98,13 @@
 /* No build-status column once every card is playable. Kept before the media
    queries so their one-column layouts still win on smaller screens. */
 .headerNoStatus {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The top bar (Back and the gear) spans the header's first row. */
+.header > :global(.park-topbar) {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 .controlsNoStatus {
@@ -287,11 +278,6 @@
 @media (max-width: 760px) {
   .header {
     grid-template-columns: 1fr;
-  }
-
-  /* Keep Back short, so the Settings gear in the corner never sits on it. */
-  .backButton {
-    justify-self: start;
   }
 }
 

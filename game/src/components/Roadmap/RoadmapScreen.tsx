@@ -3,6 +3,7 @@ import { ROADMAP } from '../../roadmap';
 import { playClick } from '../../sound';
 import SuggestionBox from './SuggestionBox';
 import styles from './Roadmap.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface RoadmapScreenProps {
   onBack: () => void;
@@ -16,16 +17,12 @@ export default function RoadmapScreen({ onBack }: RoadmapScreenProps) {
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.page}`}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          <span aria-hidden="true">{'<-'}</span> Back
-        </button>
+        />
         <h1 className={styles.title} ref={title} tabIndex={-1}>
           Roadmap
         </h1>

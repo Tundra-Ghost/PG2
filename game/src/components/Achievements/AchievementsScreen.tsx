@@ -4,6 +4,7 @@ import { playClick } from '../../sound';
 import AchievementList from './AchievementList';
 import AchievementTracker from './AchievementTracker';
 import styles from './Achievements.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface AchievementsScreenProps {
   progress: AchievementProgress;
@@ -22,16 +23,12 @@ export default function AchievementsScreen({ progress, signedIn, pins, onToggleP
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.page}`}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<-'} Back
-        </button>
+        />
         <h1 className={styles.title}>
           Achievements
         </h1>

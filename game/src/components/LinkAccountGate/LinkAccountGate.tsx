@@ -1,5 +1,6 @@
 import { playClick } from '../../sound';
 import styles from '../OnlineMatch/OnlineMatch.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface LinkAccountGateProps {
   /** A saved session is still being checked. */
@@ -15,15 +16,12 @@ export default function LinkAccountGate({ checking, playerName, onLink, onSignIn
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button
-          className={`park-plank park-back ${styles.back}`}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          &lt;- Back
-        </button>
+        />
         <h1 className={styles.title}>Play Online</h1>
         {checking ? (
           <p className={styles.lede}>Checking your account…</p>

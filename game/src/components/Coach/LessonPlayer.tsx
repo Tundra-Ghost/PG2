@@ -25,6 +25,7 @@ import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
+import { BackButton } from '../ParkUI/ParkUI';
 
 type Phase =
   /** The coach's lines before the task. */
@@ -239,9 +240,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   return (
     <div className={styles.lesson}>
       <header className={styles.topBar}>
-        <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
-          <span aria-hidden="true">‹</span> Lessons
-        </button>
+        <BackButton label="Lessons" onClick={() => { playClick(); onBack(); }} />
         <h1
           className={wrapTitle ? `${styles.lessonTitle} ${styles.cardTitle}` : styles.lessonTitle}
           // A long card or tactics name shrinks (to about 13px) and wraps to a second line; it is never cut.

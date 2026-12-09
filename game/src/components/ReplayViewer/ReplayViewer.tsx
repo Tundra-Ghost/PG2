@@ -12,6 +12,7 @@ import { shareNote as linkShareNote, shareReplay } from '../../replayList';
 import { isSharedCopy } from '../../replayLinks';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import styles from './ReplayViewer.module.css';
+import { BackButton } from '../ParkUI/ParkUI';
 
 interface ReplayViewerProps {
   record: MatchRecord;
@@ -113,9 +114,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, b
     return (
       <div className={styles.root}>
         <div className={styles.missing}>
-          <button type="button" className={styles.back} onClick={() => { playClick(); onBack(); }}>
-            <span aria-hidden="true">{'<-'}</span> Back
-          </button>
+          <BackButton className={styles.back} onClick={() => { playClick(); onBack(); }} />
           <h1 ref={heading} tabIndex={-1} className={styles.title}>Replay</h1>
           <p className={styles.lede}>This replay cannot be played in this version of the game.</p>
         </div>
@@ -144,9 +143,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, b
   return (
     <div className={styles.root} onKeyDown={onKey}>
       <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={press(onBack)}>
-          <span aria-hidden="true">{'<-'}</span> Back
-        </button>
+        <BackButton className={styles.back} onClick={press(onBack)} />
         <h1 ref={heading} tabIndex={-1} className={styles.title}>Replay</h1>
         <p className={styles.result}>{resultLine(record, end)}</p>
         <p className={styles.meta}>

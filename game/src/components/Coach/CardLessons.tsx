@@ -91,8 +91,8 @@ export default function CardLessons({ cards, save, waiting, onOpen }: {
                       <span className={styles.rowName}>{card.name}</span>
                       <span className={styles.rowMin}>Tier {card.tier}</span>
                       <span className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}>
-                        <span aria-hidden="true">{mark === 'done' ? '✓' : mark === 'skipped' ? '–' : 'New'}</span>
-                        <span className={styles.srOnly}>{mark === 'done' ? ', done' : mark === 'skipped' ? ', skipped' : ', new'}</span>
+                        <span aria-hidden="true">{mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}</span>
+                        <span className={styles.srOnly}>{mark === 'done' ? ', done' : mark === 'skipped' ? ', skipped' : ', not started'}</span>
                       </span>
                     </button>
                   </li>

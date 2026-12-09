@@ -7,6 +7,7 @@ import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
 import { coachText } from '@pigeon-chess/game-core';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
+import { BackButton } from '../ParkUI/ParkUI';
 
 /**
  * M2, the draft (design section 4.2): a few real cards with their costs and a
@@ -61,9 +62,7 @@ export default function DraftLesson({
   return (
     <div className={styles.lesson}>
       <header className={styles.topBar}>
-        <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
-          <span aria-hidden="true">‹</span> Lessons
-        </button>
+        <BackButton label="Lessons" onClick={() => { playClick(); onBack(); }} />
         <h1 className={styles.lessonTitle}>
           <span className={styles.lessonId}>{lesson.id}</span> {lesson.title}
         </h1>
