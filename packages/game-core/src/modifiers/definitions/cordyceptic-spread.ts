@@ -1,5 +1,5 @@
 import type { ModifierDefinition } from '../types';
-import type { GameState, Move, Square, TileState } from '../../engine/types';
+import type { GameState, Move, PieceType, Square, TileState } from '../../engine/types';
 import { prngPickIndex, prngStep } from '../../engine/prng';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
@@ -54,15 +54,18 @@ export function isRotting(state: GameState, square: Square): boolean {
  * Pawns lose their double step. Knights, kings and other leapers only take
  * one step, so they are not slowed. Nightriders (MOD-E019) are left out on
  * purpose: a ride is at most 3 jumps, and the bible records the ruling.
+ * `asType` reads the piece as another type: the board passes a Sus disguise's
+ * shown type, so the badge never gives the disguise away.
  */
-export function getInfectedReach(state: GameState, square: Square): number | null {
+export function getInfectedReach(state: GameState, square: Square, asType?: PieceType): number | null {
   const piece = state.pieces.get(square);
   if (!piece || !isInfectedSquare(state, square)) return null;
   const rot = readRot(state)[piece.id] ?? 0;
   if (rot <= 0) return null;
-  if (piece.type === 'pawn') return 1;
+  const type = asType ?? piece.type;
+  if (type === 'pawn') return 1;
   // A Grasshopper under Hopscotch rules v2 slides like a rook, so it is slowed like the Cannon.
-  if (SLIDERS.has(piece.type) || (piece.type === 'grasshopper' && rulesVersion(state, MODIFIER_IDS.hopscotch) >= 2)) return Math.max(1, 7 - rot);
+  if (SLIDERS.has(type) || (type === 'grasshopper' && rulesVersion(state, MODIFIER_IDS.hopscotch) >= 2)) return Math.max(1, 7 - rot);
   return null;
 }
 

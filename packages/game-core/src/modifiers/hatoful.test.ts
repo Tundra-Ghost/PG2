@@ -67,3 +67,17 @@ describe('Hatoful Gambit', () => {
     expect(getPigeonHops(state, 'white').get('e3')).toBe('black');
   });
 });
+
+describe('Hatoful Gambit with Jump Scare', () => {
+  it('hides the hop ring of the viewer\'s own Pigeon in the dark round', () => {
+    const pigeon = makePiece('pigeon', 'white', 'd4');
+    const state = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), pigeon]);
+    state.activeModifiers = [instance, { id: MODIFIER_IDS.jumpScare, name: 'Jump Scare', activeFor: 'both' as const }];
+    state.modifierState[ID] = { plans: { [pigeon.id]: 'e6' } };
+    state.flags = { ...state.flags, fullMoveNumber: 11 };
+    expect(getPigeonHops(state, 'white').size).toBe(0);
+    expect(getPigeonHops(state, 'black').size).toBe(0);
+    state.flags = { ...state.flags, fullMoveNumber: 9 };
+    expect(getPigeonHops(state, 'white').get('e6')).toBe('white');
+  });
+});
