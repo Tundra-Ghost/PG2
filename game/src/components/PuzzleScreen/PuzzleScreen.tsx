@@ -13,6 +13,8 @@ import { deletePuzzle, newPuzzleId, readPuzzles, savePuzzle } from '../../puzzle
 import PuzzleEditor from '../PuzzleEditor/PuzzleEditor';
 import PuzzlePlay from '../PuzzlePlay/PuzzlePlay';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
+import { nextUnsolvedPuzzle } from '../../puzzles/nextPuzzle';
+import { forgetPuzzleDone, readPuzzlesDone } from '../../achievements';
 import type { AppSettings } from '../../settings';
 import chessTable from '../../assets/park/chess-table-hover.webp';
 import styles from './PuzzleScreen.module.css';
@@ -35,12 +37,19 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   /** The puzzle on the board, and whether it came from the editor's Test button. */
   const [playing, setPlaying] = useState<{ puzzle: Puzzle; fromEditor: boolean } | null>(null);
 
+  // After a solve: the next unsolved puzzle in list order, or the list when all are solved.
+  // The just-solved puzzle is skipped even before it is remembered.
+  const next = playing && !playing.fromEditor ? nextUnsolvedPuzzle([...puzzles, ...STARTER_PUZZLES], readPuzzlesDone(), playing.puzzle.id) : null;
   const play = playing && (
     <PuzzlePlay
+      key={playing.puzzle.id}
       puzzle={playing.puzzle}
       settings={settings}
       backLabel={playing.fromEditor ? 'Back to editor' : 'Puzzles'}
       onBack={() => setPlaying(null)}
+      rememberSolve={!playing.fromEditor}
+      nextLabel={next ? 'Next puzzle' : 'All puzzles'}
+      onNext={playing.fromEditor ? undefined : () => setPlaying(next ? { puzzle: next, fromEditor: false } : null)}
     />
   );
 
@@ -52,7 +61,11 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           <PuzzleEditor
             key={editing.id}
             initial={editing}
-            onSave={puzzle => setPuzzles(savePuzzle(puzzle))}
+            onSave={puzzle => {
+              // A changed puzzle is a new one to solve.
+              forgetPuzzleDone(puzzle.id);
+              setPuzzles(savePuzzle(puzzle));
+            }}
             onTest={puzzle => setPlaying({ puzzle, fromEditor: true })}
             onBack={() => {
               setEditing(null);
@@ -189,7 +202,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
       >
         <input
           value={code}
-          placeholder="Paste a puzzle code (PC1-…)"
+          placeholder="Paste a puzzle code"
           aria-label="Puzzle code"
           onChange={event => setCode(event.target.value)}
         />
