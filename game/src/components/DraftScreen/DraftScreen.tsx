@@ -26,6 +26,7 @@ import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import { DraftSide } from './DraftSide';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
+import { BackButton } from '../ParkUI/ParkUI';
 import {
   BUDGET,
   MAX_COUNT,
@@ -702,16 +703,15 @@ export default function DraftScreen({
     <div className={`${styles.root} menu-theme park-screen`}>
       <header className={styles.topBar}>
         <div className={styles.topRow}>
-          <button
-            className={`park-plank park-back ${styles.backBtn}`}
+          <BackButton
+            className={styles.backBtn}
+            label={null}
             onClick={() => {
               playClick();
               onBack();
             }}
             aria-label={online ? 'Leave the room' : 'Back to bot select'}
-          >
-            &lt;-
-          </button>
+          />
           <div className={styles.titleBlock}>
             <h2 className={styles.heading}>Draft Modifiers</h2>
             <span className={`${styles.turn} ${draftTurn === 'player' ? styles.turnYou : ''}`} aria-live="polite">

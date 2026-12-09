@@ -4,6 +4,7 @@ import { abandonLabel, describeSave, resumeLabel, type OngoingRow } from '../../
 import type { SavedBotGame } from '../../savedBotGames';
 import LeaveMatchDialog from '../LeaveMatchDialog/LeaveMatchDialog';
 import styles from './OngoingGames.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface OngoingGamesProps {
   games: SavedBotGame[];
@@ -48,15 +49,12 @@ export default function OngoingGames({
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<-'} Back
-        </button>
+        />
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           Ongoing games
         </h1>

@@ -16,6 +16,7 @@ import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
 import type { AppSettings } from '../../settings';
 import chessTable from '../../assets/park/chess-table-hover.webp';
 import styles from './PuzzleScreen.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface PuzzleScreenProps {
   settings: AppSettings;
@@ -153,12 +154,12 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.panel}`}>
       <header className={styles.header}>
-        <button type="button" className={`park-plank ${styles.button}`} onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
-          }}>
-          {'<- Back'}
-        </button>
+          }}
+        />
         <div className={styles.heading}>
           <span className={styles.kicker}>Puzzle mode</span>
           <h1 className={`park-sign ${styles.title}`}>Puzzles</h1>

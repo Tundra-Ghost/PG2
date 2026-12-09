@@ -37,6 +37,7 @@ import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
 import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 function onlineOutcome(status: string): MatchOutcome {
   if (status === 'checkmate' || status === 'draw' || status === 'timeout' || status === 'resigned') return status;
@@ -325,7 +326,7 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={`park-plank park-back ${styles.back}`} onClick={leave}>&lt;- Back</button>
+          <ParkTopBar onBack={leave} />
           <h1 className={styles.title}>Play Online</h1>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">

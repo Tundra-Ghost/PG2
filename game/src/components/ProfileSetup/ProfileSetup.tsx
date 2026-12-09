@@ -32,6 +32,7 @@ import PlayerStats from '../PlayerStats/PlayerStats';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModRulesSheet, catStyle } from '../ModCard/ModCard';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
+import { BackButton } from '../ParkUI/ParkUI';
 
 /** A most-played modifier: icon and name. A tap opens its full rules. */
 function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
@@ -349,15 +350,13 @@ export default function ProfileSetup({
       <div className={styles.scroll}>
         <div className={`${parkSkin ? 'park-panel' : ''} ${styles.content}`}>
           <header className={styles.header}>
-            <button
-              className={`${parkSkin ? 'park-plank park-back ' : ''}${styles.backBtn}`}
+            <BackButton
+              className={styles.backBtn}
               onClick={() => {
                 playClick();
                 onBack();
               }}
-            >
-              {'<- Back'}
-            </button>
+            />
             <div className={styles.heading}>
               <span className={styles.kicker}>{editable ? (guest ? 'Guest Profile' : 'Profile') : 'Profile Viewer'}</span>
               <h2 className={styles.title}>{titleLabel}</h2>

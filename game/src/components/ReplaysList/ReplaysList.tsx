@@ -5,6 +5,7 @@ import { groupReplays, replayRow, runMatchTitle, shareNote, shareReplay, type Re
 import { MAX_PINS, keptWithoutPin, pinReplay, readPins } from '../../replays';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import own from './ReplaysList.module.css';
+import { ParkTopBar, BackButton } from '../ParkUI/ParkUI';
 
 interface ReplaysListProps {
   records: MatchRecord[];
@@ -51,16 +52,12 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          <span aria-hidden="true">{'<-'}</span> Back
-        </button>
+        />
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           Replays
         </h1>
@@ -230,9 +227,7 @@ export function SharedReplayStatus({ message, onBack }: { message: string; onBac
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button type="button" className={styles.back} onClick={onBack}>
-          <span aria-hidden="true">{'<-'}</span> Menu
-        </button>
+        <ParkTopBar onBack={onBack} backLabel="Menu" />
         <h1 className={styles.title}>Replay</h1>
         <p className={styles.lede} role="status">{message}</p>
       </div>

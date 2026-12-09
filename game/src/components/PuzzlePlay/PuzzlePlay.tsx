@@ -16,6 +16,8 @@ import { reportPuzzleSolved } from '../../achievements';
 import { countStat } from '../../online/stats';
 import { builtInPuzzleId } from '../../puzzles/starterPuzzles';
 import styles from './PuzzlePlay.module.css';
+import { BackButton } from '../ParkUI/ParkUI';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 
 /** The defender. Pigeon searches a few plies deep, so it finds real defences. */
 const DEFENDER_BOT = 'pigeon';
@@ -87,23 +89,20 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
   return (
     <div className={`${styles.root} menu-theme`}>
       <header className={styles.header}>
-        <button
-          type="button"
-          className={styles.button}
+        <BackButton
+          label={backLabel}
           onClick={() => {
             playClick();
             onBack();
           }}
-        >
-          {backLabel}
-        </button>
+        />
         <div className={styles.titleBlock}>
           <span className={styles.kicker}>Puzzle{puzzle.author && ` by ${puzzle.author}`}</span>
           <h1 className={styles.title}>{puzzle.title}</h1>
         </div>
         <button
           type="button"
-          className={styles.button}
+          className={`${styles.button} ${styles.restart}`}
           onClick={() => {
             playClick();
             setState(start);
@@ -111,6 +110,7 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
         >
           Restart
         </button>
+        <SettingsGear inline />
       </header>
 
       <main className={styles.layout}>

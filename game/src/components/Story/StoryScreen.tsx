@@ -138,6 +138,7 @@ import { visitedNodes } from './towerMapTheme';
 import Credits from '../Credits/Credits';
 import { devLongCards, longestCardIds } from '../../story/devLongCards';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
+import { BackButton } from '../ParkUI/ParkUI';
 
 /** What the app needs to start a Story match. */
 export interface StoryMatchSpec {
@@ -1470,9 +1471,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
       <div className={`park-panel ${styles.card}`}>
         {/* The gear sits in the panel's top row, so it never floats over the panel on a phone (#818). */}
         <div className={styles.topRow}>
-          <button type="button" className={`park-plank park-back ${styles.back}`} aria-label="Back to the menu" onClick={onBack}>
-            <span aria-hidden="true">&lt;-</span> Menu
-          </button>
+          <BackButton className={styles.back} label="Menu" aria-label="Back to the menu" onClick={onBack} />
           <SettingsGear inline />
         </div>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
