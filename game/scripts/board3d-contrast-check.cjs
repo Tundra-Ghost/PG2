@@ -178,13 +178,17 @@ function measure({ shapeMin, textMin }) {
     clues = check(hook.tall.badges(), 'shape', shapeMin);
     for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'mine clue on');
   }
-  // Tall things must never hide a piece behind them: a full row of walls and hedges on rank 6,
-  // each with a mine clue badge, just in front of the far pawns, and each piece must keep at least
-  // half of its picture.
+  // Tall things and clue badges must never hide a piece behind them: a full row on rank 6, just in
+  // front of the far pawns, first walls and hedges (each with a clue on top), then clues alone. Each
+  // piece must keep at least half of its picture.
   let hidden = { count: 0, worst: 1 };
-  if (hook.tall) {
+  const rows = [
+    f => ({ ...(f % 2 ? { hedge: 2 } : { wall: 'black' }), mineClue: 3 }),
+    () => ({ mineClue: 3 }),
+  ];
+  for (const row of hook.tall ? rows : []) {
     const views = Array.from({ length: files * ranks }, () => ({}));
-    for (let f = 0; f < files; f++) views[(ranks - 6) * files + f] = { ...(f % 2 ? { hedge: 2 } : { wall: 'black' }), mineClue: 3 };
+    for (let f = 0; f < files; f++) views[(ranks - 6) * files + f] = row(f);
     hook.tall.update(views);
     const walls = [...hook.tall.all().map(t => t.object), ...(hook.tall.badges ? hook.tall.badges() : [])];
     const diff = (a, b) => {

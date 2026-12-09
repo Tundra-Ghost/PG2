@@ -38,9 +38,15 @@ describe('3D mine clue badges', () => {
     layer.update(board({ 12: 2 }, { 12: { hedge: 3 } }));
     expect(layer.badges()).toHaveLength(1);
     expect(layer.all()).toHaveLength(1);
+    // It stands on the hedge's top, not inside it.
+    const onHedge = layer.badges()[0]!;
+    expect(onHedge.position.y - onHedge.scale.y / 2).toBeGreaterThanOrEqual(0.38);
     layer.update(board({ 12: 2 }));
     expect(layer.badges()).toHaveLength(1);
     expect(layer.all()).toHaveLength(0);
+    // With the hedge gone it comes down to the table.
+    const alone = layer.badges()[0]!;
+    expect(alone.position.y - alone.scale.y / 2).toBeCloseTo(0);
   });
 
   it('rebuild with a new look at once, leaving walls and hedges alone', () => {

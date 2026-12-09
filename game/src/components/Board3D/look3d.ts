@@ -468,11 +468,15 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
     had.sprite.material.dispose();
   };
   /**
-   * A square's clue badge: on the near-left corner (counters use the near-right). It is depth tested
-   * like a piece, so a piece nearer the camera stands in front of it. Returns its fingerprint.
+   * A square's clue badge: on the near-left corner (counters use the near-right), standing on top of
+   * any tall thing there. It is depth tested like a piece, so a piece nearer the camera stands in front
+   * of it. Returns its fingerprint.
    */
   const syncClue = (cell: number, view: TallView): string => {
-    const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}`;
+    // On a wall, hedge, plinth or vent it stands on top, so the block never hides its number.
+    const kind = kindOf(view);
+    const under = kind && kind !== 'counter' ? HEIGHT[kind] : 0;
+    const clueKey = view.mineClue === undefined ? '' : `${view.mineClue}:${mineLook.style}:${mineLook.gold}:${under}`;
     if (clues.get(cell)?.key !== clueKey) {
       dropClue(cell);
       if (clueKey) {
@@ -480,7 +484,7 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
         const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
         sprite.scale.set(size, size, 1);
         const at = cellToWorld(cell, files, ranks);
-        sprite.position.set(at.x - 0.3, size / 2, at.z + 0.3);
+        sprite.position.set(at.x - 0.3, under + size / 2, at.z + 0.3);
         scene.add(sprite);
         clues.set(cell, { key: clueKey, sprite });
       }
