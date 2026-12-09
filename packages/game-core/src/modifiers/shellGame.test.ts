@@ -44,7 +44,7 @@ describe('Shell Game', () => {
     expect(isCup(s, s.pieces.get('e1')!, 'black')).toBe(false);
   });
 
-  it('picks the same pawns from the same seed', () => {
+  it('picks the same pieces from the same seed', () => {
     expect(getOwnCups(start(), 'white')).toEqual(getOwnCups(start(), 'white'));
   });
 
