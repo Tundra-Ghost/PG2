@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelShows, board3dRequested, cameraDirection, cellCenter, isCupReveal, isFreshStart, isCupTexture, clampTilt, edgeLabels, groundToCell, groundToScene, risingCells, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { labelShows, board3dRequested, cameraDirection, cellCenter, isCupReveal, isFreshStart, isCupTexture, risingCells, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -150,5 +150,42 @@ describe('isCupReveal', () => {
     expect(isCupReveal({ piece, masked: true })).toBe(false);
     expect(isCupReveal({ piece, cup: 'enemy' })).toBe(true);
     expect(isCupReveal(undefined)).toBe(false);
+  });
+});
+
+describe('wrapDegrees', () => {
+  it('brings a turn into -180..180', () => {
+    expect(wrapDegrees(180)).toBe(180);
+    expect(wrapDegrees(270)).toBe(-90);
+    expect(wrapDegrees(360)).toBe(0);
+    expect(wrapDegrees(-450)).toBe(-90);
+  });
+  it('makes a double flip mid-glide take the short way', () => {
+    // Halfway back from a flip (90 from rest), flipped again: 90 + 180 is 90 the other way.
+    expect(Math.abs(wrapDegrees(90 + 180))).toBe(90);
+  });
+});
+
+describe('tableUpload', () => {
+  const run = (frames: [fresh: boolean, flashing: boolean][]) => {
+    let state = { flashTick: false, tableStale: false };
+    return frames.map(([fresh, flashing]) => {
+      const r = tableUpload(state, fresh, flashing);
+      state = r.next;
+      return r.upload;
+    });
+  };
+  it('uploads a fresh position at once', () => {
+    expect(run([[true, false]])).toEqual([true]);
+  });
+  it('uploads every other frame during a flash', () => {
+    expect(run([[false, true], [false, true], [false, true], [false, true]])).toEqual([true, false, true, false]);
+  });
+  it('always uploads the frame after a flash ends', () => {
+    expect(run([[false, true], [false, false], [false, false]])).toEqual([true, true, false]);
+    expect(run([[false, true], [false, true], [false, false], [false, false]])).toEqual([true, false, true, false]);
+  });
+  it('does nothing on a still board', () => {
+    expect(run([[false, false], [false, false]])).toEqual([false, false]);
   });
 });

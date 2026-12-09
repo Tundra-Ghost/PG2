@@ -866,6 +866,10 @@ export default function Board({
   }, []);
   // Keyboard play (keyboard.ts): one square is the tab stop, the arrows move it.
   const [focusSquare, setFocusSquare] = useState<Square | null>(null);
+  /** The square the keyboard is on right now (focus shown), or null: the 3D view draws its ring on the table. */
+  const [keyFocus, setKeyFocus] = useState<Square | null>(null);
+  const keyFocusIndex = keyFocus ? squareViews.findIndex(v => v.square === keyFocus) : -1;
+  const keyFocusCell = keyFocusIndex >= 0 ? keyFocusIndex : null;
   const tabStop = focusSquare && squareViews.some(v => v.square === focusSquare) ? focusSquare : firstFocus(squareViews, controlColor ?? state.turn, fileOrder, rankOrder);
   const focusOn = (square: Square) => {
     setFocusSquare(square);
@@ -875,6 +879,8 @@ export default function Board({
     if (readOnly || event.altKey || event.ctrlKey || event.metaKey) return;
     const from = (event.target as HTMLElement).closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined;
     if (!from) return;
+    // 3D: a key on a square after a tap brings its ring back (the flat board's :focus-visible does the same).
+    if (use3d && keyFocus !== from) setKeyFocus(from);
     // A turned 3D board: the arrows still go the way they point on screen.
     const next = nextFocus(from, use3d ? turnKey(event.key, view3d.azimuth) : event.key, fileOrder, rankOrder);
     if (next) {
@@ -1089,7 +1095,11 @@ export default function Board({
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
             data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
             style={use3d && focus3d ? ({ '--board3d-files': focus3d.to - focus3d.from } as CSSProperties) : undefined}
-            onPointerDown={handleBoardPointerDown}
+            onPointerDown={event => {
+              // A tap or click: the keyboard's ring goes, as the flat board's does (focus-visible).
+              if (keyFocus) setKeyFocus(null);
+              handleBoardPointerDown(event);
+            }}
             onClickCapture={handleBoardClickCapture}
             onKeyDown={handleBoardKeyDown}
             // Keyboard focus landing on a square (Tab, or back from a dialog) becomes the tab stop.
@@ -1098,7 +1108,15 @@ export default function Board({
             onFocus={event => {
               const target = event.target as HTMLElement;
               const square = target.dataset?.square as Square | undefined;
-              if (square && square !== focusSquare && target.matches(':focus-visible')) setFocusSquare(square);
+              const shown = !!square && target.matches(':focus-visible');
+              if (shown && square !== focusSquare) setFocusSquare(square);
+              if (use3d) setKeyFocus(shown ? square : null);
+            }}
+            // Focus leaving the squares (to a button, or off the board): no ring on the 3D table.
+            onBlur={event => {
+              if (!keyFocus) return;
+              const next = event.relatedTarget as HTMLElement | null;
+              if (!next?.dataset?.square || !boardRef.current?.contains(next)) setKeyFocus(null);
             }}
             // An application: screen readers (NVDA, JAWS) hand the arrow keys to the board.
             role={readOnly ? undefined : 'application'}
@@ -1124,6 +1142,7 @@ export default function Board({
                 <Board3D
                   key={`3d-${columns}x${rows}`}
                   views={squareViews}
+                  keyFocus={keyFocusCell}
                   files={columns}
                   ranks={rows}
                   onScene={handleScene}
@@ -1131,6 +1150,7 @@ export default function Board({
                   looks={looks}
                   view={view3d}
                   onViewChange={setView3d}
+                  orientation={orientation}
                   gameId={state.id}
                   ply={state.turnNumber}
                   picker={picker3d}
