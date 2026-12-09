@@ -643,10 +643,24 @@ export class RoomManager {
     if (room.state.status !== 'active' || !room.seats.white || !room.seats.black) {
       return { ok: false, reason: 'Only a game with both players seated that is still going.' };
     }
+    // Only a plain casual room: no clock to hand over, no draft whose picks the new board would
+    // contradict (or rebuild over it), nothing rated.
+    if (kindOf(room) !== 'casual' || room.clock || room.draft) {
+      return { ok: false, reason: 'Only a casual, untimed room without a draft.' };
+    }
     room.state = devRoomScenarioState(scenario);
     room.drawOffer = null;
     // Events from the old board say nothing about this one.
     delete room.eventShown;
+    // The old game's moves and timings are not this game's: no replay (it could not be played
+    // back), no think times, and the result is not counted anywhere.
+    delete room.log;
+    delete room.clockLog;
+    delete room.thinkMs;
+    delete room.lastMoveAt;
+    room.statsRecorded = true;
+    room.achievementsRecorded = true;
+    room.resultRecorded = true;
     this.touch(room);
     return { ok: true, scenario };
   }

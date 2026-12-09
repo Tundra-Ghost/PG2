@@ -63,7 +63,7 @@ Mastery shortcut for playtests (dev server only): `?devMastery=MOD-C009:4` sets 
 
 Abandoned-game shortcut (dev server only): open `http://localhost:3001/api/dev/expire-room?code=ABCDE` to end that online game now as if it had sat idle for 14 days (the side to move loses). Only a game where both sides have moved; a ranked one is rated and counted like a real abandon on the local server. The live server has no such route.
 
-Online playtest positions (dev server only): with both players seated in a room, open `http://localhost:3001/api/dev/room-scenario?code=ABCDE&scenario=tax-dark` and both boards jump to that position (`apps/server/src/devRoomScenarios.ts`). `tax-dark`: White's Tax Day in Jump Scare's dark round; Black sees White's e4 pawn but no Tax Day mark (the tax pawn, a2, is hidden). `tax-light`: the same tax day with the lights on; both see the mark on a2.
+Online playtest positions (dev server only): with both players seated in a casual, untimed room without a draft, open `http://localhost:3001/api/dev/room-scenario?code=ABCDE&scenario=tax-dark` and both boards jump to that position (`apps/server/src/devRoomScenarios.ts`). `tax-dark`: White's Tax Day in Jump Scare's dark round; Black sees White's e4 pawn but no Tax Day mark (the tax pawn, a2, is hidden). `tax-light`: the same tax day with the lights on; both see the mark on a2.
 
 To try online play, run both, open the web app in two tabs, create a room in one and join with the code in the other.
 
