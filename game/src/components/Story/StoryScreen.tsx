@@ -131,6 +131,7 @@ import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './StoryScreen.module.css';
+import RunStats from './RunStats';
 import type { RulesVersions } from '../../gameCoreLite';
 import TowerMap, { eliteName } from './TowerMap';
 import { setMusic } from '../../music';
@@ -689,20 +690,15 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const recordId = save.record?.id;
   useEffect(() => setShowHub(false), [recordId]);
   const header = run && showRunBar && (
-    <div className={styles.stats} aria-label="Run status">
-      <span>
-        Composure <strong>{run.composure}/{run.maxComposure}</strong>
-      </span>
-      <span>
-        Feathers <strong>{run.feathers}</strong>
-      </span>
-      <span>
-        Madness <strong>{mad}</strong> ({madnessState(mad)})
-      </span>
-      <span>
-        Floor <strong>{Math.min(run.floor, runFloors(run))}/{runFloors(run)}</strong>
-      </span>
-    </div>
+    <RunStats
+      composure={run.composure}
+      maxComposure={run.maxComposure}
+      feathers={run.feathers}
+      madness={mad}
+      madnessState={madnessState(mad)}
+      floor={run.floor}
+      floors={runFloors(run)}
+    />
   );
   /** A run with the shop: the Satchel is in the top bar on every step. */
   const hasShop = Boolean(run && run.napkins && (save.record?.napkinPool?.length || save.record?.boonPool?.length));
