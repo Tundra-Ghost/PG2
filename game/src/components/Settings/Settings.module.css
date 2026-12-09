@@ -184,6 +184,16 @@
   padding: 0;
 }
 
+.toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* A setting this device cannot use: the note under it says why, and stays readable. */
+.rowUnavailable {
+  cursor: default;
+}
+
 .toggleOn {
   background: rgb(var(--gold-rgb) / 0.22);
   border-color: rgb(var(--gold-rgb) / 0.55);

@@ -1,4 +1,5 @@
 import { trapTab } from '../../a11y/useModalSheet';
+import { webglAvailable } from '../Board3D/webgl';
 import { useEffect, useRef, useState } from 'react';
 import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
 import type { AccountControls } from '../../online/useAccount';
@@ -38,22 +39,26 @@ function Toggle({
   sub,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string;
   sub?: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  /** Not available here: shown off, and cannot be turned on. `sub` says why. */
+  disabled?: boolean;
 }) {
   return (
-    <label className={styles.row}>
+    <label className={`${styles.row} ${disabled ? styles.rowUnavailable : ''}`}>
       <div className={styles.rowBody}>
         <span className={styles.rowLabel}>{label}</span>
         {sub && <span className={styles.rowSub}>{sub}</span>}
       </div>
       <button
         role="switch"
-        aria-checked={value}
-        className={`${styles.toggle} ${value ? styles.toggleOn : ''}`}
+        aria-checked={disabled ? false : value}
+        disabled={disabled}
+        className={`${styles.toggle} ${value && !disabled ? styles.toggleOn : ''}`}
         onClick={() => {
           playClick();
           onChange(!value);
@@ -185,6 +190,8 @@ const TABS: { id: TabId; label: string }[] = [
 
 export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins, liveGame = false }: SettingsProps) {
   const [s, setS] = useState<AppSettings>(initial);
+  /** The 3D board needs WebGL (#936). Asked once per page. */
+  const has3d = webglAvailable();
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
   function update(partial: Partial<AppSettings>) {
@@ -328,10 +335,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.showCoordinates}
                 onChange={v => update({ showCoordinates: v })}
               />
+              {/* Without WebGL the board stays flat whatever the setting: say so, and turn the switch off (#936). */}
               <Toggle
                 label="3D Board (beta)"
-                sub="Tilt the board and drag around it to turn it"
+                sub={has3d ? 'Tilt the board and drag around it to turn it' : "3D isn't available on this device. It needs WebGL, which this browser has turned off or does not have."}
                 value={s.board3d}
+                disabled={!has3d}
                 onChange={v => update({ board3d: v })}
               />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
