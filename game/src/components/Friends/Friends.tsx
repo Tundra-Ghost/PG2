@@ -32,7 +32,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <ParkTopBar onBack={onBack} />
+          <ParkTopBar onBack={() => { playClick(); onBack(); }} />
           <h1 className={styles.title}>Friends</h1>
           <p className={styles.lede}>
             Sign in to add friends, see who is online, send messages and challenge them to a game.
@@ -59,7 +59,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card} ${styles.wide}`}>
-        <ParkTopBar onBack={onBack} />
+        <ParkTopBar onBack={() => { playClick(); onBack(); }} />
         <h1 className={styles.title}>Friends</h1>
         {!social.connected && <p className={styles.error}>Connecting to the game server…</p>}
 
@@ -191,7 +191,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
   return (
     <section className={styles.chat} aria-label={`Conversation with ${friend}`}>
       <header className={styles.chatHeader}>
-        <button className={styles.ghost} onClick={() => social.openConversation(null)} aria-label="Back to friends"><BackArrow /></button>
+        <button className={styles.ghost} onClick={() => { playClick(); social.openConversation(null); }} aria-label="Back to friends"><BackArrow /></button>
         <span className={styles.chatName}>{friend}</span>
       </header>
       <div className={styles.challengeRow}>
