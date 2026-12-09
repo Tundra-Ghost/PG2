@@ -1066,7 +1066,11 @@
   font: 700 15px/1.1 var(--font-body);
   cursor: pointer;
 }
-.quickBtn:hover:not([aria-disabled='true']) { background: #e4edf8; text-decoration: underline; text-underline-offset: 3px; }
+/* Hover only where the device really hovers, so a tap on a phone leaves no stuck tint. */
+@media (hover: hover) {
+  .quickBtn:hover:not([aria-disabled='true']) { background: #e4edf8; text-decoration: underline; text-underline-offset: 3px; }
+  .quickOn:hover:not([aria-disabled='true']) { background: #184a7e; }
+}
 .quickBtn:active:not([aria-disabled='true']) { transform: translateY(1px); }
 .quickBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
 .quickOn { background: #1f5590; color: #f6f9fd; }

@@ -24,6 +24,7 @@ import styles from './DraftScreen.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
+import { pickNote } from './draftNotes';
 import { DraftSide } from './DraftSide';
 import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
@@ -484,10 +485,8 @@ export default function DraftScreen({
     }
     // The offline bot answers in under half a second: no note for that, just a short pause.
     const botMoment = waiting && !online && !practice && draftTurn === 'opponent';
-    // Over budget: say how many points short, so the player knows what to drop.
-    const short = card.cost - sideRemaining;
-    const shown = reason?.startsWith('Over budget') && short > 0 ? `Needs ${short} more ${short === 1 ? 'pt' : 'pts'}: ${sideRemaining} left.` : reason;
-    const note = shown ?? (waiting && !botMoment
+    // Over budget: say how many points short, so the player knows what to drop (draftNotes.ts).
+    const note = pickNote(reason, card.cost, sideRemaining) ?? (waiting && !botMoment
       ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName}.`
       : null);
     const blocked = note !== null || botMoment;
@@ -1087,7 +1086,7 @@ export default function DraftScreen({
 
             {(() => {
               const mine = sideIds.includes(detailCard.id);
-              const reason = mine ? null : blockerFor(detailCard);
+              const reason = mine ? null : pickNote(blockerFor(detailCard), detailCard.cost, sideRemaining);
               const waiting = !mine && !reason && draftTurn !== 'player';
               return (
                 <div className={styles.detailActions}>

@@ -161,7 +161,7 @@
   display: flex;
 }
 /* The icon moves right a little, clear of the cost. */
-.costCorner + .art { padding-left: 36px; }
+.artWithCost { padding-left: 36px; }
 .costCorner .badge {
   padding: 2px 7px;
   font-size: 12px;
