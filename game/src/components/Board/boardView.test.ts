@@ -263,3 +263,73 @@ describe('House Rule square marks', () => {
     expect(getMarkerLegend(ids, { oldRules: oldRuleCards(old, ids) })[0].label).toBe('Chancellor in the move list (rook + knight)');
   });
 });
+
+describe('Jump Scare: badges on pieces hidden in the dark round', () => {
+  /** White's a1 rook stands on infection, slowed, with the lights out (round 11) or on (round 9). */
+  function infectedRook(round: number) {
+    const start = chessEngine.getInitialState();
+    const rook = start.pieces.get('a1')!;
+    const pieces = new Map(start.pieces);
+    // Room in front of the rook, so "slowed" has a meaning.
+    pieces.delete('a2');
+    const tiles = new Map(start.tiles);
+    tiles.set('a1', { square: 'a1', effects: [{ type: 'infected', turnsRemaining: 5 }] });
+    return {
+      ...start,
+      pieces,
+      tiles,
+      flags: { ...start.flags, fullMoveNumber: round },
+      activeModifiers: [
+        { id: MODIFIER_IDS.jumpScare, name: 'Jump Scare', activeFor: 'both' as const },
+        { id: MODIFIER_IDS.cordycepticSpread, name: 'The Cordyceptic Spread', activeFor: 'both' as const },
+      ],
+      modifierState: { ...start.modifierState, [MODIFIER_IDS.cordycepticSpread]: { rot: { [rook.id]: 2 } } },
+    };
+  }
+
+  it('shows the infected reach while the lights are on', () => {
+    const view = buildSquareViews({ ...base, state: infectedRook(9), orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!;
+    expect(view.piece?.type).toBe('rook');
+    expect(view.infectedReach).toBe(5);
+  });
+
+  it('in the dark round the hidden rook carries no badge, as under fog', () => {
+    const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!;
+    expect(view.piece).toBeUndefined();
+    expect(view.infectedReach).toBeUndefined();
+  });
+
+  it('a Forgive Me confession on a piece hidden in the dark round: no mark on the piece, the declared square still shows', () => {
+    const state = infectedRook(11);
+    const rook = state.pieces.get('a1')!;
+    const confessing = {
+      ...state,
+      activeModifiers: [...state.activeModifiers, { id: MODIFIER_IDS.forgiveMe, name: 'Forgive Me, For I Have Moved', activeFor: 'both' as const }],
+      modifierState: { ...state.modifierState, [MODIFIER_IDS.forgiveMe]: { pieceId: rook.id, color: 'white', until: 99, declared: 'a5' } },
+    };
+    const views = buildSquareViews({ ...base, state: confessing, orientation: 'white', viewer: 'white' });
+    expect(views.find(v => v.square === 'a1')!.confession).toBeUndefined();
+    expect(views.find(v => v.square === 'a5')!.confession).toBe('target');
+    // With the lights on, the piece carries its mark again.
+    const lit = { ...confessing, flags: { ...confessing.flags, fullMoveNumber: 9 } };
+    expect(buildSquareViews({ ...base, state: lit, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.confession).toBe('piece');
+  });
+
+  it('a Spoiler Alert ring on the own piece hidden in the dark round does not show', () => {
+    const state = infectedRook(11);
+    const rook = state.pieces.get('a1')!;
+    const marked = {
+      ...state,
+      activeModifiers: [...state.activeModifiers, { id: MODIFIER_IDS.spoilerAlert, name: 'Spoiler Alert', activeFor: 'both' as const }],
+      modifierState: { ...state.modifierState, [MODIFIER_IDS.spoilerAlert]: { white: rook.id } },
+    };
+    expect(buildSquareViews({ ...base, state: marked, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.spoiler).toBeUndefined();
+    const lit = { ...marked, flags: { ...marked.flags, fullMoveNumber: 9 } };
+    expect(buildSquareViews({ ...base, state: lit, orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!.spoiler).toBe('white');
+  });
+
+  it('the enemy rook hidden in the dark round shows no badge to the opponent', () => {
+    const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'black', viewer: 'black' }).find(v => v.square === 'a1')!;
+    expect(view.infectedReach).toBeUndefined();
+  });
+});
