@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
-import { chessEngine, getWinner, pieceSetFor } from '@pigeon-chess/game-core';
+import { chessEngine, getWinner, isMoveHidden, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
 import StreakHud from '../../streak/StreakHud';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
@@ -20,6 +20,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
+import { createMoveSoundTracker, moveSoundsForUpdate, type OwnMove } from '../../moveSounds';
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
 import { prefersCalm } from '../../settings';
@@ -344,6 +345,37 @@ export default function Board({
     return () => window.clearTimeout(timer);
   }, [plies, pieceMovedNow]);
 
+  // Board sounds for moves that arrive from elsewhere: the opponent's, the bot's, a 2v1 friend's
+  // (moveSounds.ts). This player's own move sounds at once when played; markOwnSound keeps it from
+  // being heard a second time when it comes back in the state.
+  const ownSound = useRef<(OwnMove & { gameId: string }) | null>(null);
+  const pliesNow = useRef({ gameId: state.id, plies: state.moveHistory.length });
+  pliesNow.current = { gameId: state.id, plies: state.moveHistory.length };
+  const markOwnSound = (move: { from: Square; to: Square }) => {
+    const { gameId, plies } = pliesNow.current;
+    ownSound.current = { gameId, ply: plies + 1, from: move.from, to: move.to };
+  };
+  const moveSoundTracker = useRef(createMoveSoundTracker());
+  const lastSeen = useRef<{ id: string; plies: number; turn: string } | null>(null);
+  useEffect(() => {
+    const viewer = controlColor ?? state.turn;
+    const own = ownSound.current?.gameId === state.id ? ownSound.current : null;
+    const sounds = moveSoundsForUpdate(moveSoundTracker.current, {
+      gameId: state.id,
+      history: state.moveHistory,
+      silent,
+      own,
+      hidden: record => isMoveHidden(state, record, viewer),
+    });
+    sounds.forEach((sound, i) => window.setTimeout(() => (sound === 'castle' ? playCastle() : sound === 'capture' ? playCapture() : playMove()), i * 180));
+    // The mark lasts until the board moves on: a move that never landed (turned down, a pending
+    // Spoiler choice dropped by a skipped turn) must not silence a later move by someone else.
+    const seen = { id: state.id, plies: state.moveHistory.length, turn: String(state.turn) };
+    const last = lastSeen.current;
+    if (last && (last.id !== seen.id || last.plies !== seen.plies || last.turn !== seen.turn)) ownSound.current = null;
+    lastSeen.current = seen;
+  }, [state, silent, controlColor]);
+
   // Sounds for modifier events and check (sfx.ts). Silent on replays, and
   // for events the 50 First Moves blackout hides from this player's feed.
   const soundTracker = useRef(createSoundTracker());
@@ -605,6 +637,7 @@ export default function Board({
       if (revive) move.revive = true;
       const validation = chessEngine.validateMove(state, move);
       if (validation.valid) {
+        markOwnSound(move);
         playSfxForMove(state, pendingPromotion.from, pendingPromotion.to, false);
         commitMove(move);
       }
@@ -620,6 +653,7 @@ export default function Board({
       if (pendingDrop && type) {
         const move = { ...pendingDrop.move, dropType: type };
         if (chessEngine.validateMove(state, move).valid) {
+          markOwnSound(move);
           playMove();
           commitMove(move);
         }
@@ -771,6 +805,7 @@ export default function Board({
         if (validation.valid) {
           // A swap (MOD-C012) targets an own piece and captures nothing.
           // An ability on the piece's own square (MOD-C017) captures nothing either.
+          markOwnSound(move);
           if (state.pieces.has(to) && to !== selected && abilityMode !== FREAKY_FRIDAY_ID) playCapture();
           else playMove();
           commitMove(move);
@@ -824,6 +859,7 @@ export default function Board({
             move.promotion = getValidPromotionTypes(state, selected, to)[0] ?? 'queen';
             const validation = chessEngine.validateMove(state, move);
             if (validation.valid) {
+              markOwnSound(move);
               playSfxForMove(state, selected, to, false);
               commitMove(move);
             } else if (validation.reason) {
@@ -841,6 +877,7 @@ export default function Board({
         const move = withTempo(buildMove(state, selected, to));
         const validation = chessEngine.validateMove(state, move);
         if (validation.valid) {
+          markOwnSound(move);
           playSfxForMove(state, selected, to, !!move.isCastle);
           commitMove(move);
         } else if (validation.reason) {
@@ -1310,7 +1347,9 @@ export default function Board({
             onPayoff={() => {
               // The payoff is played from your own King; game-core checks the rest.
               const king = [...state.pieces.values()].find(p => p.color === state.turn && (p.type === 'king' || p.isRealKing) && (!mySeat || p.seat === mySeat));
-              if (king) sendMove({ from: king.square, to: king.square, playerColor: state.turn, nuke: true });
+              if (!king) return;
+              markOwnSound({ from: king.square, to: king.square });
+              sendMove({ from: king.square, to: king.square, playerColor: state.turn, nuke: true });
             }}
           />
         )}
@@ -1325,6 +1364,7 @@ export default function Board({
               onClick={() => {
                 const { move } = pendingQuirk;
                 cancelQuirk();
+                markOwnSound(move);
                 playMove();
                 commitMove(move);
               }}
