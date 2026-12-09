@@ -19,6 +19,8 @@ interface PhaserBoardProps {
   skins?: BoardSkins;
   /** Card Styles (Mastery 2) to draw. Looks only. */
   looks?: CardLooks;
+  /** Called once the first picture has its pieces (the board stays hidden until then, #967). */
+  onReady?: () => void;
 }
 
 /**
@@ -26,7 +28,7 @@ interface PhaserBoardProps {
  * clicks, tooltips and screen-reader labels come from the hit squares React
  * lays over it.
  */
-export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS }: PhaserBoardProps) {
+export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, onReady }: PhaserBoardProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const latestViews = useRef(views);
@@ -37,6 +39,8 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
   latestLooks.current = looks;
   const latestOnScene = useRef(onScene);
   latestOnScene.current = onScene;
+  const latestOnReady = useRef(onReady);
+  latestOnReady.current = onReady;
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -56,7 +60,12 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
     scene.setLooks(latestLooks.current);
     scene.setBoard(latestViews.current, files);
     latestOnScene.current?.(scene);
+    let live = true;
+    void scene.piecesReady.then(() => {
+      if (live) latestOnReady.current?.();
+    });
     return () => {
+      live = false;
       sceneRef.current = null;
       latestOnScene.current?.(null);
       // Phaser removes its canvas on its next frame; take it out now so a

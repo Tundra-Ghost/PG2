@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { sendFeedback, type FeedbackKind } from '../../online/feedback';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
+import { RadioGroup } from '../../a11y/radioGroup';
 
 const KINDS: { id: FeedbackKind; label: string; placeholder: string }[] = [
   { id: 'bug', label: 'Bug', placeholder: 'What happened, and what did you expect? Steps to repeat it help a lot.' },
@@ -33,7 +34,7 @@ export default function FeedbackPanel({ context }: { context: () => Record<strin
   const current = KINDS.find(k => k.id === kind)!;
   return (
     <form className={styles.accountForm} onSubmit={submit}>
-      <div className={styles.kindRow} role="radiogroup" aria-label="Feedback type">
+      <RadioGroup className={styles.kindRow} aria-label="Feedback type">
         {KINDS.map(k => (
           <button
             key={k.id}
@@ -49,7 +50,7 @@ export default function FeedbackPanel({ context }: { context: () => Record<strin
             {k.label}
           </button>
         ))}
-      </div>
+      </RadioGroup>
       <textarea
         className={`${styles.accountInput} ${styles.feedbackText}`}
         value={message}

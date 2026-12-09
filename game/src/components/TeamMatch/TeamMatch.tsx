@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 import type { Friend, SocialAck } from '@pigeon-chess/game-core';
 import TeamInvite from './TeamInvite';
@@ -15,7 +16,9 @@ import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
 import { useTeamRoom } from '../../online/useTeamRoom';
 import { SkyChips } from '../GameStatus/SkyChips';
-import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } from '../../online/teamView';
+import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, teamResult, turnLine } from '../../online/teamView';
+import ResultCard from '../GameStatus/ResultCard';
+import cardStyles from '../GameStatus/GameStatus.module.css';
 import Board from '../Board/Board';
 import { useSkinChoice } from '../../skins/choice';
 import { teamSkins } from '../../skins/packs';
@@ -300,11 +303,25 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   const finished = room.state ? room.state.status !== 'active' : null;
   const wasFinished = useRef<boolean | null>(null);
   const [splash, setSplash] = useState(false);
-  useEffect(() => {
+  // Before paint: the result card must never show for a frame ahead of the splash.
+  useLayoutEffect(() => {
     if (splashStarts(wasFinished.current, finished)) setSplash(true);
     if (finished !== true) setSplash(false);
     wasFinished.current = finished;
   }, [finished]);
+  // After the splash, the same result card as a 1v1 match. "See board" tucks it away.
+  const [seeBoard, setSeeBoard] = useState(false);
+  const chatInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (finished !== true) setSeeBoard(false);
+    // A friend typing in team chat as the game ends keeps the chat in view: the card waits behind Show result.
+    else if (document.activeElement === chatInput.current && chatInput.current) setSeeBoard(true);
+  }, [finished]);
+  /** From the result card: the board and team chat, with the cursor in the chat. */
+  const openChat = () => {
+    setSeeBoard(true);
+    window.setTimeout(() => chatInput.current?.focus(), 0);
+  };
   const [withDraft, setWithDraft] = useState(true);
   const phone = useMedia(PHONE_QUERY);
   const shortLandscape = useMedia(SHORT_LANDSCAPE_QUERY);
@@ -460,7 +477,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           ) : (
             <>
               <span className={styles.sectionLabel} id="team-type">Game type</span>
-              <div className={styles.toggleRow} role="radiogroup" aria-labelledby="team-type">
+              <RadioGroup className={styles.toggleRow} aria-labelledby="team-type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard rules' },
@@ -479,7 +496,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
                     {option.label}
                   </button>
                 ))}
-              </div>
+              </RadioGroup>
               <Plank
                 primary
                 className={styles.create}
@@ -536,6 +553,23 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
         const outcome = splashOutcome(getWinner(state), 'white');
         return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;
       })()}
+      {!splash && !seeBoard && (() => {
+        const result = teamResult(state, room.seat, names);
+        return result ? (
+          <ResultCard
+            fixed
+            {...result}
+            actionLabel="Leave Room"
+            onAction={leave}
+            onSeeBoard={() => setSeeBoard(true)}
+            links={
+              <button type="button" className={cardStyles.overlayLink} onClick={() => { playClick(); openChat(); }}>
+                Team chat
+              </button>
+            }
+          />
+        ) : null;
+      })()}
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>
           {friends.map(friend => (
@@ -587,7 +621,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           </p>
         )}
         {viewButtons && (
-          <div className={`${lobby.modeRow} ${styles.viewRow}`} role="radiogroup" aria-label="Board view">
+          <RadioGroup className={`${lobby.modeRow} ${styles.viewRow}`} aria-label="Board view">
             {([
               { id: 'left', label: 'Files a to h' },
               { id: 'whole', label: 'Whole board' },
@@ -606,7 +640,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
                 {option.label}
               </button>
             ))}
-          </div>
+          </RadioGroup>
         )}
         <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
           <div
@@ -647,7 +681,12 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
               <button className={lobby.secondary} onClick={() => { playClick(); setConfirmResign(true); }}>Resign</button>
             )
           )}
-          {state.status !== 'active' && <button className={lobby.primary} onClick={leave}>Leave Room</button>}
+          {state.status !== 'active' && (
+            <>
+              <button className={lobby.secondary} onClick={() => { playClick(); setSeeBoard(false); }}>Show result</button>
+              <button className={lobby.primary} onClick={leave}>Leave Room</button>
+            </>
+          )}
         </div>
         <section className={styles.chat} aria-label="Team chat">
           {room.chat.length > 0 && (
@@ -668,7 +707,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
               setChatText('');
             }}
           >
-            <input className={`${lobby.input} ${styles.chatInput}`} value={chatText} onChange={event => setChatText(event.target.value)} placeholder="Message your friend" aria-label="Chat message" maxLength={MAX_CHAT_CHARS} />
+            <input ref={chatInput} className={`${lobby.input} ${styles.chatInput}`} value={chatText} onChange={event => setChatText(event.target.value)} placeholder="Message your friend" aria-label="Chat message" maxLength={MAX_CHAT_CHARS} />
             <button className={lobby.secondary} type="submit" disabled={!chatText.trim()}>Send</button>
           </form>
         </section>

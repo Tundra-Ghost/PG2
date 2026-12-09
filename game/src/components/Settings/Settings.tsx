@@ -14,6 +14,8 @@ import SkinsPanel from './SkinsPanel';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './Settings.module.css';
 import { webglAvailable } from '../Board3D/webgl';
+import { RadioGroup } from '../../a11y/radioGroup';
+import { hapticsSupported } from '../../haptics';
 
 interface SettingsProps {
   settings: AppSettings;
@@ -159,7 +161,7 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
         <span className={styles.rowLabel} id="animation-speed-label">Animation Speed</span>
         <span className={styles.rowSub} id="animation-speed-sub">{calm ? 'Reduce Motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
       </div>
-      <div className={styles.segments} role="radiogroup" aria-labelledby="animation-speed-label" aria-describedby="animation-speed-sub">
+      <RadioGroup className={styles.segments} aria-labelledby="animation-speed-label" aria-describedby="animation-speed-sub">
         {ANIMATION_SPEEDS.map(step => (
           <button
             key={step}
@@ -177,7 +179,7 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
             {SPEED_LABELS[step]}
           </button>
         ))}
-      </div>
+      </RadioGroup>
     </div>
   );
 }
@@ -226,6 +228,8 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
   const has3d = webglAvailable();
   // The device itself asks for reduced motion (Reduce Motion is then on whatever the toggle says).
   const deviceCalm = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  // Vibration: only shown where the device can vibrate (Android phones; not iPhone or desktop).
+  const canVibrate = hapticsSupported();
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
   function update(partial: Partial<AppSettings>) {
@@ -424,6 +428,15 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.coachNudges}
                 onChange={v => update({ coachNudges: v })}
               />
+              {canVibrate && (
+                <Toggle
+                  label="Vibration"
+                  sub={deviceCalm || s.reduceMotion ? 'Off while Reduce Motion is on' : 'A short buzz for your moves, captures, check and the result'}
+                  value={s.vibration && !(deviceCalm || s.reduceMotion)}
+                  disabled={deviceCalm || s.reduceMotion}
+                  onChange={v => update({ vibration: v })}
+                />
+              )}
               <Toggle
                 label="Confirm Before Resign"
                 sub="Show a prompt before forfeiting"

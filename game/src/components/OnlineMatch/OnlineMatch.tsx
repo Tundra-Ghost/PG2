@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, quirkChoiceOptions, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
@@ -271,6 +272,7 @@ export default function OnlineMatch({
   }, [infoMessage]);
 
   const [askingAlerts, setAskingAlerts] = useState(false);
+  /** Leaves the room. Callers play their own click (the draft's Back and the result card's button already do). */
   function leave() {
     // A game still going: the one moment a turn alert makes sense. Asked once, ever.
     if (askTurnAlerts && onTurnAlertsAnswer && !askingAlerts && room.state?.status === 'active' && room.state.moveHistory.length > 0 && room.seats?.black && room.seats.black !== 'empty') {
@@ -324,7 +326,7 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={`park-plank park-back ${styles.back}`} onClick={leave}>&lt;- Back</button>
+          <button className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); leave(); }}>&lt;- Back</button>
           <h1 className={styles.title}>Play Online</h1>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
@@ -380,7 +382,7 @@ export default function OnlineMatch({
             </div>
           ) : (
             <>
-              <div className={styles.modeRow} role="radiogroup" aria-label="Game type">
+              <RadioGroup className={styles.modeRow} aria-label="Game type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard chess' },
@@ -398,8 +400,8 @@ export default function OnlineMatch({
                     {option.label}
                   </button>
                 ))}
-              </div>
-              <div className={styles.clockRow} role="radiogroup" aria-label="Time control">
+              </RadioGroup>
+              <RadioGroup className={styles.clockRow} aria-label="Time control">
                 {TIME_CONTROL_IDS.map(id => (
                   <button
                     key={id}
@@ -415,7 +417,7 @@ export default function OnlineMatch({
                     <span className={styles.clockShort}>{TIME_CONTROLS[id].short}</span>
                   </button>
                 ))}
-              </div>
+              </RadioGroup>
               {account && (
                 <button
                   className={styles.primary}
@@ -562,7 +564,7 @@ export default function OnlineMatch({
           }}
           notice={mine ? undefined : stallBar('choice', 'inline')}
           {...(mine ? {} : { waiting: opponentAway ? `${opponentName} left while making a choice for one of their Quirks. You can wait or leave.` : `${opponentName} is making a choice for one of their Quirks. The board shows once they are done.` })}
-          onBack={leave}
+          onBack={() => { playClick(); leave(); }}
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
       </>
@@ -571,7 +573,7 @@ export default function OnlineMatch({
 
   return (
     <div className={appStyles.app}>
-      <MatchTopBar onBack={leave} onSettings={onSettings} backLabel="Leave the match for the menu">
+      <MatchTopBar onBack={() => { playClick(); leave(); }} onSettings={onSettings} backLabel="Leave the match for the menu">
         <span className={appStyles.phase}>
           Online · {room.roomId}
           {room.timeControl !== 'untimed' ? ` · ${TIME_CONTROLS[room.timeControl].name} ${TIME_CONTROLS[room.timeControl].short}` : ''}

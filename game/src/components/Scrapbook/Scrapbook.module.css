@@ -176,6 +176,23 @@
   gap: 0.5rem;
 }
 
+/* With its icon, a card's head lines up on the icon's middle, not the text baseline. */
+.cardHead {
+  align-items: center;
+}
+
+/* A card's icon, as in the drawer and the draft, left of its name. */
+.cardIcon {
+  align-self: center;
+  color: var(--ui-gold);
+}
+
+.cardHead .cardName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .itemName,
 .cardName {
   font-family: var(--font-body);

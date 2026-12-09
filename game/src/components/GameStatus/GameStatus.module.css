@@ -65,7 +65,7 @@
 .moveNum {
   font-family: var(--font-mono);
   font-size: 0.65rem;
-  color: rgba(45, 108, 179, 0.5);
+  color: #1f5590;
   letter-spacing: 0.1em;
 }
 
@@ -213,16 +213,25 @@
 }
 
 @media (max-width: 720px) {
+  /* One row: the turn line, and New Game beside it. A short card keeps the button
+     above the Moves & Chat bar instead of half under it. */
   .wrapper {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
     gap: 0.45rem;
     padding: 0.5rem 0.75rem;
   }
 
+  /* A real basis: when the buttons need the room, they wrap under the turn line instead. */
   .turnIndicator {
+    flex: 1 1 11rem;
     flex-wrap: wrap;
     row-gap: 0.25rem;
+  }
+
+  /* A long chip wraps inside the row, never under a button. */
+  .sky {
+    white-space: normal;
+    max-width: 100%;
   }
 
   /* Filler text; the screen has no room to spare beside the board. */
@@ -230,8 +239,15 @@
     display: none;
   }
 
+  /* A message takes its own row under the turn line. With none, no empty row. */
   .centerStatus {
+    order: 3;
+    flex-basis: 100%;
     justify-content: flex-start;
+  }
+
+  .centerStatus:not(:has(.infoPill)) {
+    display: none;
   }
 
   .turnText {
@@ -243,9 +259,17 @@
     text-align: center;
   }
 
+  /* A solid button, so it never reads as a disabled field. */
   .newGameBtnSmall {
-    width: 100%;
+    flex: 0 0 auto;
+    min-height: 40px;
     padding-block: 0.35rem;
+    background: #ffffff;
+    border-color: var(--ui-gold);
+  }
+
+  .resultActions {
+    flex-basis: 100%;
   }
 
   .resultActions .newGameBtnSmall {
@@ -507,7 +531,8 @@
   }
 
   .idlePill { display: none; }
-  .centerStatus { justify-content: flex-start; }
+  /* A column here: the message stays right under the turn line, as before. */
+  .centerStatus { order: 0; flex-basis: auto; justify-content: flex-start; }
   .turnText { font-size: 0.92rem; }
   .infoPill { width: 100%; text-align: center; }
 
@@ -601,9 +626,56 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
+  gap: 0.15rem;
+}
+
+/* The card's icon, as in the drawer and the draft, in the text colour. */
+.levelUpIcon {
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  color: var(--ui-gold);
+}
+
+/* The bar to the next Mastery. --mastery-from and --mastery-to are percents (LevelUpList's MasteryBar). */
+.levelUpBar {
+  position: relative;
+  display: block;
+  height: 10px;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  background: rgb(var(--gold-rgb) / 0.12);
+  /* The edge reaches 3:1 against the row, so an empty bar still shows. */
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-rgb) / 0.75);
+}
+
+.levelUpFill,
+.levelUpGain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.levelUpFill {
+  left: 0;
+  width: calc(var(--mastery-from) * 1%);
+  background: var(--ui-gold);
+}
+
+/* One flash as the fill passes a level (useMasteryFill); Reduce Motion never sets it. */
+.levelUpBar[data-flash] {
+  background: rgb(var(--gold-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px var(--ui-gold), 0 0 6px rgb(var(--gold-rgb) / 0.8);
+}
+
+/* What this game added: lighter, and striped, so it reads by pattern as well as colour. */
+.levelUpGain {
+  left: calc(var(--mastery-from) * 1%);
+  width: calc((var(--mastery-to) - var(--mastery-from)) * 1%);
+  background: repeating-linear-gradient(135deg, var(--ui-gold) 0 2px, rgb(var(--gold-rgb) / 0.45) 2px 5px);
 }
 
 .levelUpName {
+  overflow-wrap: anywhere;
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 600;
@@ -640,4 +712,16 @@
   font-family: var(--font-body);
   font-size: 0.85rem;
   color: var(--ui-parchment);
+}
+
+/* 2v1: no status card to hang from and no Moves & Chat bar under it, so the result covers
+   the screen at every size, centred. Last in the file, so it wins over the phone rules. */
+.overlay.overlayFixed {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
 }

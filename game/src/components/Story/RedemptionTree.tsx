@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TREE_BRANCHES, TREE_NODES, treeBlocker, type TreeNode } from '@pigeon-chess/game-core';
 import styles from './RedemptionTree.module.css';
 import story from './StoryScreen.module.css';
+import { playClick } from '../../sound';
 
 /**
  * The Redemption Tree (docs/design/story-longer-towers-and-upgrades.md section 2):
@@ -170,7 +171,7 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
         ))}
       </div>
 
-      <button type="button" className={story.ghost} onClick={onBack}>
+      <button type="button" className={story.ghost} onClick={() => { playClick(); onBack(); }}>
         Back to the towers
       </button>
     </div>

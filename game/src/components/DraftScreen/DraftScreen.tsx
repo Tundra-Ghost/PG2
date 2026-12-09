@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import { useModalSheet } from '../../a11y/useModalSheet';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
@@ -24,6 +25,7 @@ import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import { DraftSide } from './DraftSide';
+import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
 import {
   BUDGET,
@@ -234,6 +236,9 @@ export default function DraftScreen({
   /** Set by the random draft. The picks cannot be changed afterwards. */
   const [randomLocked, setRandomLocked] = useState(() => saved?.randomLocked ?? false);
   const implementedIds = useMemo(() => new Set(modifierRegistry.getAll().map(mod => mod.id)), []);
+
+  // The match board loads while the player drafts, so Start match opens on a full board (#967).
+  useEffect(() => warmMatchBoard(), []);
 
   // Report each change of a bot draft so a reload does not lose it.
   const onDraftChangeRef = useRef(onDraftChange);
@@ -604,7 +609,8 @@ export default function DraftScreen({
 
   /** A picked card, tapped in either draft list: its rules open over everything else. */
   function openPicked(card: ModifierCard, side: 'player' | 'opponent') {
-    playClick();
+    // sfx-list: opening a card's details is a card flip.
+    playCardFlip();
     // Practice: the sheet acts for the side whose list the card came from.
     if (practice) setPracticeSide(side);
     setSummaryOpen(null);
@@ -753,7 +759,7 @@ export default function DraftScreen({
         </div>
 
         {practice ? (
-          <div className={styles.chips} role="radiogroup" aria-label="Drafting for">
+          <RadioGroup className={styles.chips} aria-label="Drafting for">
             {(['player', 'opponent'] as const).map(side => (
               <button
                 key={side}
@@ -768,7 +774,7 @@ export default function DraftScreen({
                 Drafting for {side === 'player' ? 'you' : opponentName}
               </button>
             ))}
-          </div>
+          </RadioGroup>
         ) : (
         <div className={styles.meters}>
           <div className={styles.meter}>
@@ -928,7 +934,7 @@ export default function DraftScreen({
                   className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
-                    playClick();
+                    playCardFlip();
                     setDetailId(card.id);
                   }}
                 >
