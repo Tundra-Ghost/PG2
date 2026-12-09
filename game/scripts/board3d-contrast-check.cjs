@@ -8,6 +8,7 @@
 //   inner strokes) must reach 3:1 against what is directly behind it.
 // - Tall things (walls, hedges, vent rims, the statue's plinth): a sample set is placed on empty
 //   squares and each is held to 3:1, like a piece.
+// - Minesweeper clue badges: each count on light and dark squares, held to 3:1 like a piece.
 // - A row of walls and hedges in front of the far pawns must leave each piece at least half shown.
 // - Labels on the table (a-h, 1-8): the core of each letter (its strongest fifth of pixels; the rest
 //   is soft edge at this size) must reach 4.5:1 against what is under it.
@@ -164,6 +165,19 @@ function measure({ shapeMin, textMin }) {
     tall = check(hook.tall.all().map(t => t.object), 'shape', shapeMin);
     for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'tall thing on');
   }
+  // Minesweeper clue badges: every count on light and dark squares. A badge carries its own dark disc,
+  // so its number's contrast is the disc's (a unit test in cardLooks.test.ts holds it to 4.5:1); here
+  // the badge itself must stand out from the board at 3:1, like a piece.
+  let clues = { count: 0 };
+  if (hook.tall && hook.tall.badges) {
+    const views = Array.from({ length: files * ranks }, () => ({}));
+    const put = (file, rank, v) => { views[(ranks - rank) * files + file] = v; };
+    [0, 1, 2, 3, 4].forEach((n, i) => { put(i + 1, 4, { mineClue: n }); put(i + 2, 5, { mineClue: n }); });
+    hook.tall.update(views);
+    const before = problems.length;
+    clues = check(hook.tall.badges(), 'shape', shapeMin);
+    for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'mine clue on');
+  }
   // Tall things must never hide a piece behind them: a full row of walls and hedges on rank 6,
   // just in front of the far pawns, and each piece must keep at least half of its picture.
   let hidden = { count: 0, worst: 1 };
@@ -198,7 +212,7 @@ function measure({ shapeMin, textMin }) {
     for (const o of sprites) o.visible = true;
     renderer.render(scene, camera);
   }
-  return { shapes, text, tall, hidden, problems };
+  return { shapes, text, tall, clues, hidden, problems };
 }
 
 async function startGame(page) {
@@ -268,6 +282,7 @@ async function turnQuarter(page) {
       for (const p of res.problems) found.push(`${label}: ${p}`);
       summary.push(`${label} ${res.shapes.count} pieces (worst ${res.shapes.worst?.toFixed(2)}:1), ${res.text.count} labels (worst ${res.text.worst?.toFixed(2)}:1)` +
         (res.tall.count ? `, ${res.tall.count} tall things (worst ${res.tall.worst?.toFixed(2)}:1)` : '') +
+        (res.clues && res.clues.count ? `, ${res.clues.count} mine clues (worst ${res.clues.worst?.toFixed(2)}:1)` : '') +
         (res.hidden.count ? `, pieces behind tall things show at least ${(res.hidden.worst * 100).toFixed(0)}%` : ''));
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/board3d-${tilt.replace('°', '')}${turned ? '-turned' : ''}.png` });
     }
