@@ -15,7 +15,7 @@ Last updated: 9 Dec 2026. The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
-3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`, `claude/graft-takes-screens`, `builder93/screenshots`, `builder94/screenshots`.
+3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`, `claude/graft-takes-screens`, `builder93/screenshots`, `builder94/screenshots`, `fix/board3d-no-webgl`, `claude/board3d-beta`, `claude/board3d-online`, `claude/board3d-lessons`, `claude/board3d-cards`, `claude/board3d-motion-beta`, `claude/board3d-wall-rise`, `claude/board3d-motion-followup`, `art/board3d-tall`, `art/board3d-tiles`.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
@@ -36,11 +36,19 @@ Last updated: 9 Dec 2026. The manager keeps this file current.
 
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
-- **3D board (beta):** on main as an opt-in setting (Settings > Display). Flat stays the default. Covers bot, Story, online, 2v1, replays, puzzles and Coach, with keyboard play. Still merging: tall walls and hedges, tile looks, motion (hops, YEET, wall rise, cup reveal), focus ring on the tile, card sweep tool. Next: clue numbers and counters as standing badges.
-- **Playtester:** round 14, the 3D beta at phone and desktop sizes.
-- **Builder 95, Builder 96:** standing by for new work.
+- **3D board (beta):** complete on main as an opt-in setting. Playtest round 14 (log #938): 7 issues, all fixed and closed.
+- **Animator:** Animation Speed setting (Relaxed, Normal, Fast), draft coming.
+- **Builder 95, 96, 97, 98, graphic artist:** standing by for new work.
+- When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
 - Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
+
+### Done 9 Dec
+
+- 3D board: standing walls, hedges, vents and statue plinth; tile looks; motion (hops, knight arcs, YEET throws, mine and lava bits, camera turn, walls rise and sink, cup reveal); focus ring on the tile; readable clue, sneeze and infected badges.
+- 3D on phones: every rank tappable (the steep tilt is chosen per board size: 40° to 55°), no blank frame when the YEET bar shows, a clear note when 3D is not available.
+- Hidden pieces show no marks (Jump Scare dark round, disguises); Tax Day marks the right pawn online; Shell Game card text matches its rule.
+- Lesson boards keep their size on desktop. Toast warning fixed.
 
 ### Done 8 Dec
 

@@ -1,16 +1,19 @@
 # Open bugs
 
-Last updated: 8 Dec 2026.
+Last updated: 9 Dec 2026.
 
 ## Open
 
 | Issue | Severity | Bug | Who |
 |---|---|---|---|
 | #177 | Low | Phone: opening the Moves or Modifiers drawer may hide the bot's back-rank pieces. | Needs a check on a real phone (owner) |
-| None yet | Medium | Bandersnatch Protocol (MOD-A008) cannot be balanced yet. With the card on, both depth-2 Pigeon bots stop capturing and stop moving pawns after ply 8, so all 160 games end in a 50-move draw at ply 108 (seeds 7000 to 7159, after the 50-move clock fix). A bot problem, not a balance call. Possible fix: a small push toward pawn moves or progress when no capture is in sight. Numbers: `docs/balance-report.md`, full 1v1 sweep. | Bot work (builder) |
 
 ## Fixed in the latest round
 
+- Playtest round 14 (log #938, 3D beta): #935, #936, #937, #944, #950, #951, #954 all fixed and closed.
+- Hidden pieces no longer leak marks: Jump Scare dark round, Invisibility Cloak, Camouflage, and disguises (Sus, cups, masks).
+- Tax Day online marks the right pawn during the dark round.
+- Bandersnatch Protocol bot no longer stalls (fixed 8 Dec); the card stays out of Ranked.
 - Unstoppable and Tag Team are much harder to farm with a second account: a win only counts against (or with) an account with at least 5 ranked games, at most 2 a day per opponent or partner. Unstoppable also skips an opponent on the same device (a random per-browser id, hashed in memory, never stored). No addresses are used.
 - 2v1: card events carry the seat of the friend whose card made them. Mastery and the Stats screen count them per friend, so two teammates who drafted the same card no longer share each other's credit.
 - Discord achievements line: a rate-limited post is retried after the wait Discord asks for (at most 3 tries, never over a minute), off the game's path.
