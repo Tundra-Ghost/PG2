@@ -600,7 +600,14 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
         scene.add(object);
         const thing = {
           kind, cell, object, key,
-          setGrow: (t: number) => { object.scale.y = Math.max(0.001, Math.min(1, t)); object.visible = t > 0; },
+          setGrow: (t: number) => {
+            const grow = Math.max(0.001, Math.min(1, t));
+            object.scale.y = grow;
+            object.visible = t > 0;
+            // A clue badge on this square stands on the thing's top, so it rides a rise or a sink.
+            const clue = marks.get(`m${cell}`);
+            if (clue && kind !== 'counter') clue.sprite.position.y = HEIGHT[kind] * (t > 0 ? grow : 0) + clue.sprite.scale.y / 2;
+          },
         };
         things.set(cell, thing);
         print += `${cell}${key}1;`;
