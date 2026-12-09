@@ -152,6 +152,22 @@
   background: #1f5590;
 }
 
+/* The draft (costOnArt): the cost in the card's top-left corner, a size bigger, over the art. */
+.costCorner {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  display: flex;
+}
+/* The icon moves right a little, clear of the cost. */
+.costCorner + .art { padding-left: 36px; }
+.costCorner .badge {
+  padding: 2px 7px;
+  font-size: 12px;
+  box-shadow: 0 1px 0 rgb(17 32 50 / 0.35);
+}
+
 .refund {
   background: #2f6b00;
 }

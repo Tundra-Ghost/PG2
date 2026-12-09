@@ -484,7 +484,10 @@ export default function DraftScreen({
     }
     // The offline bot answers in under half a second: no note for that, just a short pause.
     const botMoment = waiting && !online && !practice && draftTurn === 'opponent';
-    const note = reason ?? (waiting && !botMoment
+    // Over budget: say how many points short, so the player knows what to drop.
+    const short = card.cost - sideRemaining;
+    const shown = reason?.startsWith('Over budget') && short > 0 ? `Needs ${short} more ${short === 1 ? 'pt' : 'pts'}: ${sideRemaining} left.` : reason;
+    const note = shown ?? (waiting && !botMoment
       ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName}.`
       : null);
     const blocked = note !== null || botMoment;
@@ -937,7 +940,7 @@ export default function DraftScreen({
                     setDetailId(card.id);
                   }}
                 >
-                  <ModCardFace card={card} tag={tag} tagStrong={mine} />
+                  <ModCardFace card={card} tag={tag} tagStrong={mine} costOnArt />
                 </button>
                 <button
                   className={`${styles.star} ${favorite ? styles.starOn : ''}`}
