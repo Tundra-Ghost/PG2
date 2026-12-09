@@ -359,3 +359,19 @@
   border-radius: 50%;
   background: rgb(var(--gold-rgb) / 0.12);
 }
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .root {
+    align-items: flex-start;
+    padding-top: var(--menu-panel-top);
+  }
+
+  .card {
+    max-width: var(--menu-panel-list);
+  }
+
+  .wide {
+    max-width: var(--menu-panel-wide);
+  }
+}

@@ -339,9 +339,11 @@
   margin-top: 0.5rem;
 }
 
-/* Desktop: a wider panel with larger text, so it does not look like a phone screen in a big window (#976). */
+/* Desktop: the shared wide panel (#977) with the bots in two columns and larger text, so it does
+   not look like a phone screen in a big window (#976). */
 @media (min-width: 1024px) {
-  .content { max-width: 720px; }
+  .content { max-width: var(--menu-panel-wide); }
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
   .modeBtn { font-size: 0.8rem; }
   .clockShort { font-size: 0.8rem; }
   .cardName { font-size: 1.2rem; }

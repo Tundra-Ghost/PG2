@@ -148,6 +148,7 @@
 /* The solved panel (#970). Motion is the animator's: hook on .puzzle-solved, the screen's
    [data-solved], or the pigeon:puzzle-solved event (PuzzlePlay.tsx). */
 .solvedPanel {
+  position: relative;
   gap: 0.7rem;
   border: 2px solid #7fb850;
   border-left-width: 6px;
@@ -240,4 +241,110 @@
   .goalPanel { padding: 1.1rem 1.2rem; }
   .goal { font-size: 1.35rem; }
   .pip, .pipUsed { width: 1.4rem; height: 0.65rem; }
+
+/* Solved celebration (#970): the panel slides up into place and feathers burst from the
+   "Solved" kicker (SolvedFeathers.tsx), all inside 900 ms. Reduce Motion: none of it. */
+.solvedPanel {
+  animation: solvedIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes solvedIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The middle of the "Solved" kicker (it holds the burst and hugs its text). */
+.solvedKicker {
+  position: relative;
+  justify-self: start;
+}
+
+.featherBurst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* A pigeon feather: a long vane with a quill down the middle, in the pigeon's slate, white,
+   and its neck's teal-to-purple sheen. */
+.solvedFeather {
+  position: absolute;
+  left: -4px;
+  top: -11px;
+  width: 8px;
+  height: 22px;
+  border-radius: 50% 50% 45% 45% / 85% 85% 15% 15%;
+  background: #6b7a8f;
+  box-shadow: inset 0 0 0 1px rgb(40 48 62 / 0.25);
+  opacity: 0;
+  animation: featherFly var(--feather-ms, 780ms) cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+/* The quill: from near the tip down past the vane's foot. */
+.solvedFeather::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 3px;
+  bottom: -4px;
+  width: 1px;
+  background: rgb(40 48 62 / 0.6);
+}
+
+.solvedFeather:nth-child(4n + 1) {
+  background: #f4f6f8;
+  box-shadow: inset 0 0 0 1px rgb(40 48 62 / 0.4);
+}
+
+.solvedFeather:nth-child(4n + 2) {
+  background: linear-gradient(160deg, #2fa39a, #7a4fa0);
+}
+
+.solvedFeather:nth-child(4n + 3) {
+  background: #8d99ab;
+}
+
+@keyframes featherFly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.5);
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--spin) * 0.6)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 40px)) rotate(var(--spin)) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solvedPanel {
+    animation: none;
+  }
+
+  .featherBurst {
+    display: none;
+  }
+}
+
+:global(body.reduce-motion) .solvedPanel {
+  animation: none;
+}
+
+:global(body.reduce-motion) .featherBurst {
+  display: none;
 }
