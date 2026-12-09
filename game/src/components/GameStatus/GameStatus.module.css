@@ -636,6 +636,12 @@
   background: var(--ui-gold);
 }
 
+/* One flash as the fill passes a level (useMasteryFill); Reduce Motion never sets it. */
+.levelUpBar[data-flash] {
+  background: rgb(var(--gold-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px var(--ui-gold), 0 0 6px rgb(var(--gold-rgb) / 0.8);
+}
+
 /* What this game added: lighter, and striped, so it reads by pattern as well as colour. */
 .levelUpGain {
   left: calc(var(--mastery-from) * 1%);

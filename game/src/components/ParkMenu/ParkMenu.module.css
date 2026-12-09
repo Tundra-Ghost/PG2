@@ -366,6 +366,13 @@ a.plank { text-decoration: none; }
 }
 /* The bench art has open ground under it; tuck Play's sign closer. */
 .o_bench .sign { top: 80%; }
+/* Play is the main way in (#975): the phone dock's blue, bigger than the other signs, so a new player
+   finds it at once on a wide screen too. Cream on this blue is 7.6:1. */
+.o_bench .sign { --wood: #1f5590; padding: 8px 24px; font-size: 21px; letter-spacing: 0.02em; }
+/* Short landscape screens: still blue and a step bigger, but it must stay on screen. */
+@media (max-height: 500px) {
+  .o_bench .sign { padding: 5px 16px; font-size: 17px; }
+}
 .badge {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
   background: #b83228; color: #fff8f0; text-shadow: none; font: 500 12px/20px var(--font-body);
