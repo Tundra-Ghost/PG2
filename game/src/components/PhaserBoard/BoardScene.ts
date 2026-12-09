@@ -62,6 +62,16 @@ export const LIFT_KEY = 'lift3d';
 export const TRAIL_KEY = 'trail3d';
 /** 3D board: a Knight jumps in a low arc (the flat board just slides it), as high as this share of a square. */
 const KNIGHT_ARC = 0.3;
+/** The longest a new position waits for a piece that is still landing. */
+const LANDING_WAIT_MS = 500;
+
+/** Which piece stands where, so a new position that moves pieces can be told from one that only highlights. */
+function placementKey(views: readonly SquareView[]): string {
+  let key = '';
+  for (const v of views) if (v.piece) key += `${v.piece.id}@${v.square};`;
+  return key;
+}
+
 /** 3D board: a YEETed piece flies in a high arc for this long (the flat board slides it in MOVE_MS). */
 const THROW_MS = 280;
 
@@ -236,6 +246,10 @@ export class BoardScene extends Phaser.Scene {
   private get calm(): boolean {
     return prefersCalm() || this.snapping;
   }
+  /** Where each piece stood in the last drawn position (placementKey), to tell a move from a highlight. */
+  private drawnPlacement = '';
+  /** When a position started waiting for a landing (setBoard), or null. */
+  private heldSince: number | null = null;
   /** True during a redraw that places everything at once (the 3D board turns the camera instead). */
   private snapping = false;
   private pulseTween: Phaser.Tweens.Tween | null = null;
@@ -654,12 +668,28 @@ export class BoardScene extends Phaser.Scene {
     this.views = views;
     this.columns = columns;
     if (!this.ready) return;
+    // A reply that moves pieces while a piece is still landing (a bot answering in 350 ms while a
+    // Relaxed hop and squash take 462) waits for the landing, so it is never cut short. At most
+    // LANDING_WAIT_MS; a tap or a highlight (no piece moves) draws at once.
+    if (!snap && !this.calm && placementKey(views) !== this.drawnPlacement && this.piecesMoving()) {
+      if (this.heldSince === null) this.heldSince = this.time.now;
+      return;
+    }
+    this.heldSince = null;
     this.snapping = snap;
     try {
       this.redraw();
     } finally {
       this.snapping = false;
     }
+  }
+
+  /** A position held while a piece lands (setBoard): drawn once nothing moves, or after LANDING_WAIT_MS. */
+  update() {
+    if (this.heldSince === null) return;
+    if (this.piecesMoving() && this.time.now - this.heldSince < LANDING_WAIT_MS) return;
+    this.heldSince = null;
+    this.redraw();
   }
 
   /**
@@ -806,6 +836,8 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private redraw() {
+    this.drawnPlacement = placementKey(this.views);
+    this.heldSince = null;
     // Animation Speed (Settings): every tween on this board runs at this rate. Timers that are
     // not motion (idle loops, the dropped-piece hold) keep their own time, and so does the
     // warning pulse (its own timeScale cancels the board's, so it breathes as the page's does).
