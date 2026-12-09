@@ -118,7 +118,7 @@
 }
 .park-plank.is-primary { --park-wood: #1f5590; }
 .park-plank:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
-.park-plank:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
+.park-plank:focus-visible { outline-offset: 2px; }
 .park-plank:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .park-plank:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -157,8 +157,35 @@
   letter-spacing: 0;
   text-transform: none;
 }
-:root .park-plank.park-back:focus-visible { box-shadow: 0 0 0 6px #1b2433; }
 :root .park-plank.park-back:active:not(:disabled) { box-shadow: none; }
 :root .park-plank.park-back:hover:not(:disabled) { color: var(--park-cream); border-color: var(--park-wood-dark); text-decoration: underline; text-underline-offset: 3px; }
 /* In a tight header (the draft) the plank is just the arrow, 44px square. */
 :root .park-plank.park-back[aria-label] { padding: 0 10px; }
+
+/* ── One feel for every button (#966) ─────────────────
+   Every tappable thing on a park screen or sheet darkens a little on hover (mouse only; the inset
+   shadow tints buttons with a see-through background, the filter tints the rest), presses
+   down on tap, and shows one dark ring on keyboard focus. `:where()` keeps hover and press at zero
+   specificity, so a screen's own hover or press style still wins where it has one. */
+:where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary, a[href]) {
+  transition: filter 80ms ease-out, transform 80ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  :where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary):where(:hover:not(:disabled, [aria-disabled="true"])) {
+    filter: brightness(0.93);
+    box-shadow: inset 0 0 0 100vmax rgb(var(--parchment-rgb) / 0.07);
+  }
+}
+:where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary):where(:active:not(:disabled, [aria-disabled="true"])) {
+  filter: brightness(0.85);
+  box-shadow: inset 0 0 0 100vmax rgb(var(--parchment-rgb) / 0.13);
+  transform: translateY(1px);
+}
+:where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary, a[href]) { outline-offset: 2px; }
+/* The ring itself is the same everywhere: a screen may move it (offset) but not recolour it. */
+:root :is(.park-screen, .park-sheet) :is(button, [role="button"], [role="tab"], [role="radio"], summary, a[href]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+}
+:where(.park-screen, .park-sheet) { --focus-ring: #1b2433; }
+:where(.park-screen, .park-sheet) :where(.on-dark) { --focus-ring: #ffd75e; }
