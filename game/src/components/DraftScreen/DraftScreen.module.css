@@ -73,64 +73,6 @@
   color: var(--ui-gold-light);
 }
 
-.meters {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.meter {
-  flex: 1;
-  max-width: 420px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.meterLabel {
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgb(var(--parchment-rgb) / 0.82);
-}
-
-.over {
-  color: #e0705f;
-}
-
-.track {
-  height: 6px;
-  background: rgb(var(--parchment-rgb) / 0.08);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--ui-gold), var(--ui-gold-light));
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-
-.pickDots {
-  display: flex;
-  gap: 0.3rem;
-}
-
-.pickDot {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  border: 1px solid rgb(var(--gold-rgb) / 0.35);
-}
-
-.pickDotOn {
-  border-color: transparent;
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -431,7 +373,6 @@
 
 /* The side columns show the budget and the opponent, so the header doesn't repeat them. */
 @media (min-width: 961px) {
-  .root .meters,
   .root .opponent { display: none; }
 }
 /* With the side columns showing, the top row is short: the gear goes to the screen's
@@ -531,6 +472,25 @@
   background: var(--ui-gold);
   border: 1px solid var(--ui-gold);
 }
+
+/* Start match (and Done picking): the screen's one solid call to action, the same blue as the park's
+   Play, bigger and in plain words rather than small mono caps. Cream on the blue is 7.6:1. */
+.primaryBtn {
+  min-height: 48px;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid #102c4d;
+  background: #1f5590;
+  color: #fff4dc;
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: 0 3px 0 #102c4d;
+}
+.primaryBtn:hover { background: #2a64a8; }
+.primaryBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #102c4d; }
+.primaryBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 3px 0 #102c4d, 0 0 0 6px #1b2433; }
 
 .waitNote {
   margin-left: auto;
@@ -800,9 +760,16 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
-    background: rgb(var(--ink-rgb) / 0.96);
-    border-top: 1px solid rgb(var(--gold-rgb) / 0.2);
-    backdrop-filter: blur(6px);
+    /* Solid, with a shadow above, so cards scrolling under it end at a clear edge. */
+    background: rgb(var(--ink-rgb));
+    border-top: 1px solid rgb(var(--gold-rgb) / 0.35);
+    box-shadow: 0 -6px 14px rgb(42 22 8 / 0.18);
+  }
+
+  /* The points meter under the picks count in the bottom bar. */
+  .barMeter {
+    width: 5rem;
+    margin-top: 0.2rem;
   }
 
   .actionBar .primaryBtn {
@@ -932,8 +899,13 @@
   .actionBar .primaryBtn,
   .actionBar .secondaryBtn {
     padding: 0.75rem 0.8rem;
+  }
+  .actionBar .secondaryBtn {
     font-size: 0.62rem;
     letter-spacing: 0.12em;
+  }
+  .actionBar .primaryBtn {
+    font-size: 0.95rem;
   }
 
   /* Details slide up from the bottom, where thumbs are. */
@@ -1103,10 +1075,6 @@
   .turn { font-size: 0.58rem; }
   .opponent { max-width: 11rem; }
 
-  .meters { flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 0.25rem; }
-  .meter { width: 8.5rem; }
-  .meterLabel { white-space: nowrap; gap: 0.4rem; }
-  .pickDots { gap: 0.2rem; }
 
   .toolbar { flex: 1 1 0; flex-direction: row; gap: 0.5rem; }
   .searchRow { flex: 0 1 auto; gap: 0.4rem; }
@@ -1147,9 +1115,7 @@
   .cardWrap > .card { min-height: 0; overflow: hidden; }
   .empty { grid-column: auto; align-self: center; }
 
-  /* The bottom bar shows your points left, so the header drops its meter;
-     the opponent chip keeps its name and state without the card fan. */
-  .meters { display: none; }
+  /* The opponent chip keeps its name and state without the card fan. */
   /* The screen's name is plain from context; its turn line stays. */
   .heading {
     position: absolute;
@@ -1163,6 +1129,8 @@
   .opponent .miniHand { display: none; }
 
   .actionBar { padding-block: 0.3rem calc(0.3rem + env(safe-area-inset-bottom)); }
+  /* Short screens: the meter shows the points, so the text line goes. */
+  .barLeft { display: none; }
 
   /* A sheet taller than the screen scrolls; its Close stays pinned at the bottom (#631). */
   .sheet > .secondaryBtn:last-child,
