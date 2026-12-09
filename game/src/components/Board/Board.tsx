@@ -1150,6 +1150,7 @@ export default function Board({
                   looks={looks}
                   view={view3d}
                   onViewChange={setView3d}
+                  orientation={orientation}
                   picker={picker3d}
                   arrows={arrows}
                   onHold={setHeld3d}
