@@ -375,3 +375,22 @@
     border-radius: 10px;
   }
 }
+
+/* The match screen fades in (from the draft, or a saved game), so Start match is not a hard
+   cut (#967). The board inside waits for its pieces (Board.module.css). Reduce Motion: a cut. */
+.matchIn {
+  animation: matchIn 200ms ease-out;
+}
+
+@keyframes matchIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matchIn { animation: none; }
+}
+
+:global(body.reduce-motion) .matchIn {
+  animation: none;
+}
