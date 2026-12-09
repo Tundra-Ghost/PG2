@@ -15,6 +15,7 @@ import PuzzlePlay from '../PuzzlePlay/PuzzlePlay';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
 import type { AppSettings } from '../../settings';
 import chessTable from '../../assets/park/chess-table-hover.webp';
+import { ParkEmpty, Plank } from '../ParkUI/ParkUI';
 import styles from './PuzzleScreen.module.css';
 
 interface PuzzleScreenProps {
@@ -33,6 +34,11 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   const [message, setMessage] = useState<string | null>(null);
   /** The puzzle on the board, and whether it came from the editor's Test button. */
   const [playing, setPlaying] = useState<{ puzzle: Puzzle; fromEditor: boolean } | null>(null);
+
+  function newPuzzle() {
+    playClick();
+    setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
+  }
 
   const play = playing && (
     <PuzzlePlay
@@ -170,10 +176,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
         <button
           type="button"
           className={`park-plank is-primary ${styles.primaryButton}`}
-          onClick={() => {
-            playClick();
-            setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
-          }}
+          onClick={newPuzzle}
         >
           New puzzle
         </button>
@@ -200,7 +203,9 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
 
       <h2 className={styles.sectionTitle}>Your puzzles</h2>
       {puzzles.length === 0 ? (
-        <p className={styles.empty}>No puzzles yet. Make one, copy a starter, or paste a code from a friend.</p>
+        <ParkEmpty className={styles.empty} action={<Plank onClick={newPuzzle}>New puzzle</Plank>}>
+          No puzzles yet. Make one, or copy a starter below.
+        </ParkEmpty>
       ) : (
         <ul className={styles.list}>{puzzles.map(puzzle => renderCard(puzzle, false))}</ul>
       )}

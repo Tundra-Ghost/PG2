@@ -2581,6 +2581,7 @@ export default function App() {
           onOpen={openReplay}
           onRemove={id => setReplays(removeReplay(id))}
           onBack={() => setScreen('menu')}
+          onPlay={() => handleMenuPlay('run')}
         />
         {settingsOverlay}
       </div>
