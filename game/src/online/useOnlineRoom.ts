@@ -161,6 +161,8 @@ export function useOnlineRoom(
 ): OnlineRoom {
   const socketRef = useRef<GameSocket | null>(null);
   const seatRef = useRef<StoredSeat | null>(readSeat());
+  /** The account this hook last connected as: a change (Settings over this screen) lets go of the old seat. */
+  const accountRef = useRef(account);
   /** Seat actions wait here while this connection takes its seat back (#368). */
   const gateRef = useRef(new SeatGate());
   const [connection, setConnection] = useState<Connection>('connecting');
@@ -244,6 +246,16 @@ export function useOnlineRoom(
   );
 
   useEffect(() => {
+    // Signed in or out while this screen stayed open: the seat in memory is the last player's.
+    // Sign-in and sign-out already cleared the stored one, so nobody rejoins it (#990).
+    if (accountRef.current !== account) {
+      accountRef.current = account;
+      seatRef.current = readSeat();
+      setRoomId(null);
+      setColor(null);
+      setSnapshot(null);
+      setChat([]);
+    }
     const socket: GameSocket = io(SERVER_URL, {
       transports: ['websocket'],
       // Read on every (re)connect, so a fresh sign-in is picked up.
