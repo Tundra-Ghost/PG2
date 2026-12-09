@@ -20,7 +20,7 @@ const SHAPE_MIN = 3;
 const TEXT_MIN = 4.5;
 
 /** Runs in the page: measures every piece and label in the current view. */
-function measure({ shapeMin, textMin }) {
+async function measure({ shapeMin, textMin }) {
   const hook = window.__board3d;
   if (!hook || !hook.renderer) return { error: 'no window.__board3d with renderer, scene and camera' };
   const { renderer, scene, camera } = hook;
@@ -65,6 +65,12 @@ function measure({ shapeMin, textMin }) {
     // A tall thing's group is about a square wide; a sprite its scale; a label its plane.
     const s = o.isGroup ? 1.1 : o.isSprite ? Math.max(o.scale.x, o.scale.y) : o.geometry.parameters.width;
     const p = o.getWorldPosition(o.position.clone());
+    // A sprite drawn off to one side (a piece's badge: its center is moved): measure where it shows.
+    if (o.isSprite && (o.center.x !== 0.5 || o.center.y !== 0.5)) {
+      const right = p.clone().setFromMatrixColumn(camera.matrixWorld, 0);
+      const up = p.clone().setFromMatrixColumn(camera.matrixWorld, 1);
+      p.addScaledVector(right, (0.5 - o.center.x) * o.scale.x).addScaledVector(up, (0.5 - o.center.y) * o.scale.y);
+    }
     const pts = [];
     for (const dx of [-s, s]) for (const dy of [-s, s]) for (const dz of [-s, s]) {
       const v = p.clone();
@@ -173,9 +179,15 @@ function measure({ shapeMin, textMin }) {
     const views = Array.from({ length: files * ranks }, () => ({}));
     const put = (file, rank, v) => { views[(ranks - rank) * files + file] = v; };
     [0, 1, 2, 3, 4].forEach((n, i) => { put(i + 1, 4, { mineClue: n }); put(i + 2, 5, { mineClue: n }); });
-    // A piece's badges (Bless You's sneeze count, red at 1, and infected reach) on light and dark squares.
-    put(1, 3, { sneezeIn: 1 }); put(2, 3, { sneezeIn: 3 }); put(4, 3, { infectedReach: 2 }); put(5, 3, { infectedReach: 1, sneezeIn: 2 });
+    // A piece's badges (Bless You's sneeze count, red at 1, and infected reach) beside pieces on light
+    // and dark squares. They stand only beside a piece standing still, so the game's frame loop places them.
+    put(0, 1, { sneezeIn: 1 }); put(3, 1, { sneezeIn: 1, infectedReach: 2 }); put(7, 8, { sneezeIn: 1 }); put(2, 8, { sneezeIn: 3 });
+    put(7, 1, { infectedReach: 1 }); put(5, 8, { infectedReach: 4, sneezeIn: 2 }); put(6, 2, { infectedReach: 1 });
     hook.tall.update(views);
+    hook.refresh();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const unplaced = hook.tall.badges().filter(b => !b.visible).length;
+    if (unplaced) problems.push(`${unplaced} piece badge(s) never stood up beside their piece`);
     const before = problems.length;
     clues = check(hook.tall.badges(), 'shape', shapeMin);
     for (let i = before; i < problems.length; i++) problems[i] = problems[i].replace('piece on', 'badge on');

@@ -9,7 +9,7 @@ import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look, type StillPiece } from './look3d';
 import { MAX_TILT, labelShows, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -352,9 +352,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       return base;
     };
     /** Mirrors the sprites and returns a fingerprint of how they look, so a still board is not redrawn. */
+    const toCamera = new THREE.Vector3();
     const syncStands = (): string => {
       let print = '';
       const seen = new Set<Phaser.GameObjects.Image>();
+      // Pieces standing still on a square: their sneeze and infected-reach badges stand beside them (look3d).
+      const still = new Map<number, StillPiece>();
       for (const img of flatScene.standingSprites()) {
         if (!img.active) continue;
         seen.add(img);
@@ -405,6 +408,13 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         sprite.visible = img.visible && img.alpha > 0.01;
         print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
+        if (standCell !== null && lift === 0 && sprite.visible) {
+          const centre = cellToWorld(standCell, files, ranks);
+          if (Math.abs(spot.x - centre.x) < 0.04 && Math.abs(spot.z - centre.z) < 0.04) {
+            // The head: the picture's top less a little, so the badge sits beside it, not above.
+            still.set(standCell, { x: spot.x, z: spot.z, headY: sprite.position.y + sprite.scale.y * (1 - FOOT) - 0.16 });
+          }
+        }
         shadow.position.set(spot.x, standOn + 0.003, spot.z);
         // The shadow stays on what it stands on and shrinks as the piece rises.
         const shadowSize = 1 / (1 + lift * 1.6);
@@ -424,6 +434,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         stand.sprite.material.dispose();
         stands.delete(img);
       }
+      camera.getWorldDirection(toCamera).negate();
+      print += look.tall.placePieceBadges(still, toCamera);
       return print;
     };
 

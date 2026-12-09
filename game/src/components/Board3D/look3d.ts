@@ -181,6 +181,13 @@ export interface TallLayer {
   all(): TallThing[];
   /** The standing badges (mine clues, sneeze counts, infected reach): camera-facing sprites, for the checks. */
   badges(): THREE.Sprite[];
+  /**
+   * Every frame, from the standing pieces: a piece standing still on its square (not held, hopping or
+   * sliding) shows its sneeze and infected-reach badges beside its head; on any other square they
+   * hide, so a badge never hangs where its piece is not. toCamera is a unit vector toward the camera.
+   * Returns a fingerprint, so a still board is not redrawn.
+   */
+  placePieceBadges(still: ReadonlyMap<number, StillPiece>, toCamera: THREE.Vector3): string;
   /** The clue badges' look (Flower Field, Mastery gold). Rebuilds the badges at once; walls and hedges stay. */
   setMineLook(look: MineLook): void;
   dispose(): void;
@@ -205,6 +212,13 @@ export interface TallView {
   sneezeIn?: number;
   /** An infected piece's reach. A badge by the piece's head, right. */
   infectedReach?: number;
+}
+
+/** A piece standing still on a square: where its picture stands, and the height of its head. */
+export interface StillPiece {
+  x: number;
+  z: number;
+  headY: number;
 }
 
 /** The Minesweeper clue's style: the card's Style (classic or Flower Field) and its Mastery 5 gold. */
@@ -245,34 +259,38 @@ const BADGE = 0.48;
 const BADGE_FLOWERS = 0.56;
 
 /** A counter's colours: number, pill and edge. The edge keeps it readable on dark squares. */
-interface CounterColors { ink: string; pill: string; edge: string }
+export interface CounterColors { ink: string; pill: string; edge: string }
 /** The flat board's counter: cream number on a navy pill. */
-const COUNTER: CounterColors = { ink: '#fff4dc', pill: 'rgb(20,33,61)', edge: '#fff4dc' };
-/** Bless You's next sneeze, as the flat board: white on red. */
-const SNEEZE_NEXT: CounterColors = { ink: '#ffffff', pill: 'rgb(170,24,20)', edge: '#fff4dc' };
+export const COUNTER: CounterColors = { ink: '#fff4dc', pill: 'rgb(20,33,61)', edge: '#fff4dc' };
+/**
+ * Bless You's next sneeze: white on red, as the flat board, a deeper red so the badge also stands out
+ * on the mid-blue squares (the flat board's red is as light as they are).
+ */
+export const SNEEZE_NEXT: CounterColors = { ink: '#ffffff', pill: 'rgb(140,14,12)', edge: '#fff4dc' };
 /** Infected reach, as the flat board: pale green on dark olive. */
-const INFECTED: CounterColors = { ink: '#e6f5a0', pill: 'rgb(30,36,10)', edge: '#e6f5a0' };
-/** A piece's badges: a little smaller than a square's, so two fit by its head. */
-const PIECE_BADGE = 0.44;
-/** How high a piece's badges stand: by its head, a piece being about 0.85 of a square tall. */
-const PIECE_BADGE_Y = 0.62;
+export const INFECTED: CounterColors = { ink: '#e6f5a0', pill: 'rgb(30,36,10)', edge: '#e6f5a0' };
+/** A piece's badges: the same size as a square's, so the number reads at 360 px when tilted. */
+const PIECE_BADGE = 0.48;
+/** How far a piece's badge sits to the side of its head, in badge widths (sprite center). */
+const PIECE_BADGE_SIDE = 0.75;
 
 function counterTexture(n: number, colors: CounterColors = COUNTER): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  // A number on a pill, with an edge so it reads on dark squares.
+  // A number on a dark pill with a wide light edge: the pill stands out on light squares, the edge on
+  // dark squares and the wooden frame, even when the badge is drawn small.
   ctx.fillStyle = colors.edge;
   ctx.beginPath();
-  ctx.roundRect(6, 10, 116, 108, 24);
+  ctx.roundRect(2, 6, 124, 116, 28);
   ctx.fill();
   ctx.fillStyle = colors.pill;
   ctx.beginPath();
-  ctx.roundRect(13, 17, 102, 94, 18);
+  ctx.roundRect(17, 21, 94, 86, 15);
   ctx.fill();
   ctx.fillStyle = colors.ink;
-  ctx.font = '700 80px "DM Mono", ui-monospace, monospace';
+  ctx.font = '700 74px "DM Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(n), 64, 68);
@@ -510,8 +528,8 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
   /**
    * A square's badges. The mine clue stands on the near-left corner (counters use the near-right), on
    * top of any tall thing there, so the block never hides its number. A piece's sneeze count and
-   * infected reach stand by its head, left and right as on the flat board, just in front of it, and
-   * rise with it onto the statue's plinth. Returns their fingerprint.
+   * infected reach are made here and placed by placePieceBadges, beside the piece's picture.
+   * Returns their fingerprint.
    */
   const syncBadges = (cell: number, view: TallView): string => {
     const kind = kindOf(view);
@@ -522,14 +540,18 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
       const size = MINES_LOOKS[mineLook.style].petals ? BADGE_FLOWERS : BADGE;
       return badgeSprite(clueTexture(view.mineClue!, mineLook), size, at.x - 0.3, under + size / 2, at.z + 0.3);
     });
-    const head = under + PIECE_BADGE_Y;
+    // A piece's badges: hidden until placePieceBadges finds the piece standing still on this square.
     // Bless You: red when it is 1 (this side's next rook, bishop or queen move sneezes).
+    const pieceBadge = (n: number, colors: CounterColors, side: number) => {
+      const sprite = badgeSprite(counterTexture(n, colors), PIECE_BADGE, at.x, 0, at.z);
+      sprite.center.set(0.5 - side * PIECE_BADGE_SIDE, 0.5);
+      sprite.visible = false;
+      return sprite;
+    };
     const sneeze = view.sneezeIn;
-    print += syncMark('s', cell, sneeze === undefined ? '' : `${sneeze}:${under}`, () =>
-      badgeSprite(counterTexture(sneeze!, sneeze === 1 ? SNEEZE_NEXT : COUNTER), PIECE_BADGE, at.x - 0.3, head, at.z + 0.12));
+    print += syncMark('s', cell, sneeze === undefined ? '' : String(sneeze), () => pieceBadge(sneeze!, sneeze === 1 ? SNEEZE_NEXT : COUNTER, -1));
     const reach = view.infectedReach;
-    print += syncMark('i', cell, reach === undefined ? '' : `${reach}:${under}`, () =>
-      badgeSprite(counterTexture(reach!, INFECTED), PIECE_BADGE, at.x + 0.3, head, at.z + 0.12));
+    print += syncMark('i', cell, reach === undefined ? '' : String(reach), () => pieceBadge(reach!, INFECTED, 1));
     return print;
   };
   /** Things handed to onRemove and not yet disposed: freed with the layer if it goes first. */
@@ -591,6 +613,20 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
     get: cell => things.get(cell),
     all: () => [...things.values()],
     badges: () => [...marks.values()].map(m => m.sprite),
+    placePieceBadges(still, toCamera) {
+      let print = '';
+      for (const [id, mark] of marks) {
+        if (id[0] !== 's' && id[0] !== 'i') continue;
+        const piece = still.get(mark.cell);
+        mark.sprite.visible = Boolean(piece);
+        if (!piece) continue;
+        // Beside the head, on screen (its center pushes it left or right at any turn), and a little
+        // toward the camera, so its own piece never covers it.
+        mark.sprite.position.set(piece.x, piece.headY, piece.z).addScaledVector(toCamera, 0.2);
+        print += `${id}@${piece.x.toFixed(3)},${piece.headY.toFixed(3)},${piece.z.toFixed(3)};`;
+      }
+      return print;
+    },
     setMineLook(look) {
       mineLook = look;
       lastViews.forEach((view, cell) => syncBadges(cell, view));
