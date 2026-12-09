@@ -92,3 +92,25 @@ describe('Animation Speed', () => {
     expect(motionScale('fast')).toBeCloseTo(0.6);
   });
 });
+
+describe('Animation Speed setting', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('defaults to Normal, reads a bad stored value as Normal, and saving sets the scale', async () => {
+    const store = new Map<string, string>();
+    stubBrowser(false);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    const { loadSettings, saveSettings, motionScale } = await import('./settings');
+    expect(loadSettings().animationSpeed).toBe('normal');
+    store.set('pg2-settings', JSON.stringify({ animationSpeed: 'turbo' }));
+    expect(loadSettings().animationSpeed).toBe('normal');
+    saveSettings({ ...loadSettings(), animationSpeed: 'fast' });
+    expect(loadSettings().animationSpeed).toBe('fast');
+    expect(motionScale()).toBeCloseTo(0.6);
+    saveSettings({ ...loadSettings(), animationSpeed: 'normal' });
+    expect(motionScale()).toBe(1);
+  });
+});

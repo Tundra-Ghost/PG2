@@ -563,7 +563,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
     // Card event bits that fly up off the table (mine debris, lava embers). The flat
     // board still draws the flash lying on the table; these are the part that stands up.
-    type Bit = { sprite: THREE.Sprite; vx: number; vy: number; vz: number; spin: number; born: number; life: number; falls: boolean };
+    type Bit = { sprite: THREE.Sprite; vx: number; vy: number; vz: number; spin: number; born: number; life: number; falls: boolean; rate: number };
     const bits: Bit[] = [];
     const bitMats = new Map<number, THREE.SpriteMaterial>();
     const bitMat = (color: number) => {
@@ -599,6 +599,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           born: now,
           life: (debris ? 460 : 520) * motionScale(),
           falls: debris,
+          // Animation Speed: the whole flight runs slower or faster, not just shorter or longer.
+          rate: 1 / motionScale(),
         });
       }
     };
@@ -614,11 +616,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           bits.splice(i, 1);
           continue;
         }
-        if (b.falls) b.vy -= GRAVITY * s;
-        b.sprite.position.x += b.vx * s;
-        b.sprite.position.z += b.vz * s;
-        b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * s);
-        mat.rotation += b.spin * s;
+        const step = s * b.rate;
+        if (b.falls) b.vy -= GRAVITY * step;
+        b.sprite.position.x += b.vx * step;
+        b.sprite.position.z += b.vz * step;
+        b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * step);
+        mat.rotation += b.spin * step;
         mat.opacity = (b.vy === 0 && b.vx === 0 ? 0.75 : 1) * (1 - t * t);
       }
     };
@@ -630,7 +633,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       sprite.scale.set(0.1, 0.1, 1);
       sprite.position.set(x, y, z);
       scene.add(sprite);
-      bits.push({ sprite, vx: 0, vy: 0, vz: 0, spin: 0, born: performance.now(), life: 240 * motionScale(), falls: false });
+      bits.push({ sprite, vx: 0, vy: 0, vz: 0, spin: 0, born: performance.now(), life: 240 * motionScale(), falls: false, rate: 1 / motionScale() });
     };
 
     // Camera: glides to the resting view, or follows a drag.

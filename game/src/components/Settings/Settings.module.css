@@ -494,6 +494,11 @@
   flex-wrap: wrap;
 }
 
+/* The text keeps a readable width; on a phone the buttons drop below it. */
+.rowStack .rowBody {
+  flex: 1 1 12rem;
+}
+
 .segments {
   display: flex;
   gap: 4px;
@@ -523,10 +528,10 @@
   cursor: not-allowed;
 }
 
-/* Selected: filled and outlined, so it reads without colour alone. */
+/* Selected: filled, a solid outline and bold text, so it reads without colour alone. */
 .segmentOn {
-  background: rgb(var(--gold-rgb) / 0.22);
-  border-color: rgb(var(--gold-rgb) / 0.55);
+  background: rgb(var(--gold-rgb) / 0.30);
+  border: 2px solid var(--ui-gold);
   font-weight: 700;
 }
 

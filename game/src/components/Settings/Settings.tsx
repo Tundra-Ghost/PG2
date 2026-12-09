@@ -157,9 +157,9 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
     <div className={`${styles.row} ${styles.rowStack}`}>
       <div className={styles.rowBody}>
         <span className={styles.rowLabel} id="animation-speed-label">Animation Speed</span>
-        <span className={styles.rowSub}>{calm ? 'Reduce Motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
+        <span className={styles.rowSub} id="animation-speed-sub">{calm ? 'Reduce Motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
       </div>
-      <div className={styles.segments} role="radiogroup" aria-labelledby="animation-speed-label">
+      <div className={styles.segments} role="radiogroup" aria-labelledby="animation-speed-label" aria-describedby="animation-speed-sub">
         {ANIMATION_SPEEDS.map(step => (
           <button
             key={step}

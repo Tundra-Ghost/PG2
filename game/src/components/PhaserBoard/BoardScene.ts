@@ -807,9 +807,11 @@ export class BoardScene extends Phaser.Scene {
 
   private redraw() {
     // Animation Speed (Settings): every tween on this board runs at this rate. Timers that are
-    // not motion (idle loops, the dropped-piece hold) keep their own time.
+    // not motion (idle loops, the dropped-piece hold) keep their own time, and so does the
+    // warning pulse (its own timeScale cancels the board's, so it breathes as the page's does).
     this.tweens.timeScale = 1 / motionScale();
     this.syncPulse();
+    if (this.pulseTween) this.pulseTween.timeScale = motionScale();
     this.syncScreen();
     const theme = readTheme(this.skins.board);
     const g = this.squareLayer.clear();
@@ -1951,8 +1953,9 @@ export class BoardScene extends Phaser.Scene {
       if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), MOVE_MS + 40);
     } else if (cue.kind === 'promote') {
       // Wait for the pawn to land: a glide, or a Pigeon's hop and squash.
-      const wait = (sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS) * motionScale();
-      this.time.delayedCall(wait, () => this.playPromote(sprite, cx, cy));
+      // An empty tween, so the wait runs on the same clock and speed as the glide it waits for.
+      const wait = sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS;
+      this.tweens.addCounter({ from: 0, to: 1, delay: wait, duration: 0, onComplete: () => this.playPromote(sprite, cx, cy) });
     } else if (cue.kind === 'castle') {
       // A rook mid freeze or thaw fade (2v1) keeps its plain glide, so the fade is not cut short.
       const piece = view.piece;
