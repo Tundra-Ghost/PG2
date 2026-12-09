@@ -9,7 +9,7 @@ import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, labelTexture, type Look } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
 import { MAX_TILT, labelShows, cameraDirection, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -347,7 +347,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         const held = img.depth >= HELD_DEPTH;
         // Motion hook: a flat-board tween on the sprite's 'lift3d' data (in squares)
         // raises the piece off the table: a hop's arc, a knight's jump, a YEET throw.
-        sprite.position.set(at.x, (held ? HELD_Y : 0) + lift, at.z);
+        // Standing on something tall (the statue's plinth) lifts it to that thing's top (look3d.ts).
+        // The flat board draws the statue a little up its square; on the plinth it stands centred.
+        const standCell = held ? null : groundToCell(at.x, at.z, files, ranks);
+        const standOn = standCell === null ? 0 : look.standHeight(standCell);
+        const spot = standOn > 0 && standCell !== null ? cellToWorld(standCell, files, ranks) : at;
+        sprite.position.set(spot.x, (held ? HELD_Y : 0) + lift + standOn, spot.z);
         // Pieces shrink a little as the board tilts (15% at the steepest), so a back
         // rank piece still shows over the piece in front of it.
         const shrink = 1 - 0.15 * Math.min(1, Math.max(0, cur.tilt / MAX_TILT));
@@ -357,15 +362,15 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         sprite.visible = img.visible && img.alpha > 0.01;
         print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
-        shadow.position.set(at.x, 0.003, at.z);
-        // The shadow stays on the table and shrinks as the piece rises.
+        shadow.position.set(spot.x, standOn + 0.003, spot.z);
+        // The shadow stays on what it stands on and shrinks as the piece rises.
         const shadowSize = 1 / (1 + lift * 1.6);
         shadow.scale.set(shadowSize, shadowSize, 1);
         // A thrown piece leaves a short gold trail along its arc, so the throw reads even on a still.
         // One puff per 16 ms at most, so a 120 Hz screen makes no more than a 60 Hz one.
         if (img.getData(TRAIL_KEY) && lift > 0.05 && sprite.visible && performance.now() - stand.trailAt >= 16) {
           stand.trailAt = performance.now();
-          trailAt(at.x, lift + sprite.scale.y * 0.35, at.z);
+          trailAt(spot.x, standOn + lift + sprite.scale.y * 0.35, spot.z);
         }
         shadow.visible = sprite.visible;
       }
@@ -767,6 +772,14 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       scene,
       camera,
       labelObjects: () => labelMeshes,
+      // For the animator and the checks: tall things (look3d.ts), each with setGrow(0..1).
+      get tall() {
+        return lookRef.current?.tall ?? null;
+      },
+      // Redraw over the next frames (after changing tall things or the flat picture by hand).
+      refresh: () => {
+        dirtyUntil.current = performance.now() + 600;
+      },
       /** Each visible label's box on screen, for the contrast check. */
       labels: () => {
         const r = renderer.domElement.getBoundingClientRect();
