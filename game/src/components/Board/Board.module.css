@@ -711,6 +711,12 @@
   z-index: 4;
 }
 
+/* Keyboard focus on the 3D board: the 3D view draws the ring on the tile, under the pieces
+   (Board3D keyFocus), so the hit square draws none: a box round the tile would cover a piece. */
+.board[data-board3d] > [data-square]:focus-visible {
+  box-shadow: none;
+}
+
 .view3dBar {
   display: flex;
   flex-wrap: wrap;
