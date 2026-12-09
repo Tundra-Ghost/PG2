@@ -11,6 +11,7 @@ import { setStatus, wholeSetChoice, wholeSetNote, wholeSetOf } from '../../skins
 import { playClick } from '../../sound';
 import { useState } from 'react';
 import styles from './SkinsPanel.module.css';
+import { RadioGroup } from '../../a11y/radioGroup';
 
 /** Four squares with pieces on them, in a board theme and piece set. */
 function Strip({ theme, set, pieces }: { theme: BoardThemePack; set: string; pieces: [PieceType, Color][] }) {
@@ -118,7 +119,7 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins, newIds }: S
             <span>{setStatus(choice)}{whole ? '' : ' Picking a set here uses it for every piece. Mix pieces on the Skins page.'}</span>
           </p>
           <p className={styles.wholeNote} role="status" aria-live="polite">{noteText}</p>
-          <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
+          <RadioGroup aria-labelledby="skins-pieces" className={styles.group}>
             {pieceSets.map(set => (
               <Option
                 key={set.id}
@@ -134,21 +135,21 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins, newIds }: S
                 <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
               </Option>
             ))}
-          </div>
+          </RadioGroup>
         </>
       )}
 
       <h3 className={styles.heading} id="skins-board">Board</h3>
-      <div role="radiogroup" aria-labelledby="skins-board" className={styles.group}>
+      <RadioGroup aria-labelledby="skins-board" className={styles.group}>
         {boards.map(board => (
           <Option key={board.id} selected={choice.board === board.id} isNew={isNew(`board:${board.id}`)} label={board.name} blurb={board.blurb} onPick={() => setSkinChoice({ board: board.id })}>
             <Strip theme={board} set={choice.pieces} pieces={[['rook', 'white'], ['bishop', 'black'], ['pawn', 'white'], ['king', 'black']]} />
           </Option>
         ))}
-      </div>
+      </RadioGroup>
 
       <h3 className={styles.heading} id="skins-move">Move effect</h3>
-      <div role="radiogroup" aria-labelledby="skins-move" className={styles.group}>
+      <RadioGroup aria-labelledby="skins-move" className={styles.group}>
         {moves.map(effect => {
           const selected = choice.move === effect.id;
           return (
@@ -168,12 +169,12 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins, newIds }: S
             </Option>
           );
         })}
-      </div>
+      </RadioGroup>
 
       {companions.length > 1 && (
         <>
           <h3 className={styles.heading} id="skins-gerald">Gerald</h3>
-          <div role="radiogroup" aria-labelledby="skins-gerald" className={styles.group}>
+          <RadioGroup aria-labelledby="skins-gerald" className={styles.group}>
             {companions.map(c => (
               <Option key={c.id} selected={(choice.companion ?? 'gerald') === c.id} isNew={isNew(`companion:gerald_${c.id}`)} label={c.name} blurb={c.blurb} onPick={() => setSkinChoice({ companion: c.id === 'gerald' ? undefined : c.id })}>
                 <span className={styles.strip} aria-hidden="true">
@@ -183,7 +184,7 @@ export default function SkinsPanel({ withPieces = true, onOpenSkins, newIds }: S
                 </span>
               </Option>
             ))}
-          </div>
+          </RadioGroup>
         </>
       )}
     </div>

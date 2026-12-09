@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/** Everything Tab can reach inside a sheet. */
+/** Everything Tab can reach inside a sheet (not a radio a roving tabindex took out of the Tab order). */
 const FOCUSABLE = [
   'a[href]',
   'button:not([disabled])',
@@ -11,7 +11,7 @@ const FOCUSABLE = [
 ].join(',');
 
 export function focusableIn(container: HTMLElement): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[hidden], [inert]') && el.getClientRects().length > 0);
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.tabIndex >= 0 && !el.closest('[hidden], [inert]') && el.getClientRects().length > 0);
 }
 
 /**
