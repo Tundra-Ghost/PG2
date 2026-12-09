@@ -1144,3 +1144,16 @@
 .listRoot .stateDone {
   color: #2c6a2f;
 }
+
+/* Narrow phones: a lesson's Back shows just the arrow, so the lesson title has room. The word
+   stays for screen readers. */
+@media (max-width: 420px) {
+  .topBar :global(.park-back-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

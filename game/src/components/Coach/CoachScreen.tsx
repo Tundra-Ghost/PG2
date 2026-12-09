@@ -205,11 +205,9 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
                       {track !== 'tactics' && lesson.id === GRADUATION[track] && <span className={styles.rowTag}>vs Chick</span>}
                     </span>
                     <span className={styles.rowMin}>{lesson.minutes} min</span>
-                    <span
-                      className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}
-                      aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'not started'}
-                    >
-                      {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}
+                    <span className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}>
+                      <span aria-hidden="true">{mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}</span>
+                      <span className={styles.srOnly}>{mark === 'done' ? ', done' : mark === 'skipped' ? ', skipped' : ', not started'}</span>
                     </span>
                   </button>
                 </li>
@@ -251,11 +249,9 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
                   <span className={styles.rowId}>{lesson.id}</span>
                   <span className={styles.rowName}>{lesson.title}</span>
                   <span className={styles.rowMin}>{lesson.minutes} min</span>
-                  <span
-                    className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}
-                    aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'not started'}
-                  >
-                    {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}
+                  <span className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}>
+                    <span aria-hidden="true">{mark === 'done' ? '✓' : mark === 'skipped' ? '–' : ''}</span>
+                    <span className={styles.srOnly}>{mark === 'done' ? ', done' : mark === 'skipped' ? ', skipped' : ', not started'}</span>
                   </span>
                 </button>
               </li>
