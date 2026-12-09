@@ -1445,6 +1445,9 @@ export class BoardScene extends Phaser.Scene {
     // A redraw while a Pigeon is mid-hop to this same square lets the hop finish: restarting it would jump twice.
     const flying = this.hops.get(sprite);
     if (flying && flying.x === x && flying.y === y && flying.texture === texture && !this.calm) return;
+    // Already resting on this square and still settling (a hop's landing squash): let it finish, so a
+    // redraw (the opponent's reply, a tap) never cuts the landing short.
+    if (!this.calm && sprite.x === x && sprite.y === y && sprite.texture.key === texture && sprite.depth === DEPTH.pieces && this.tweens.isTweening(sprite)) return;
     this.stopTweens(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
