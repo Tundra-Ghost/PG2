@@ -333,3 +333,86 @@ describe('Jump Scare: badges on pieces hidden in the dark round', () => {
     expect(view.infectedReach).toBeUndefined();
   });
 });
+
+describe('Cordyceptic Spread: the infected reach never gives a disguise away', () => {
+  /** White's a1 piece stands on infection, slowed (rot 2). */
+  function infected(extra: { id: string; name: string }[], modifierState: (rookId: string) => Record<string, unknown> = () => ({}), round = 9) {
+    const start = chessEngine.getInitialState();
+    const pieces = new Map(start.pieces);
+    pieces.delete('a2');
+    const tiles = new Map(start.tiles);
+    tiles.set('a1', { square: 'a1', effects: [{ type: 'infected', turnsRemaining: 5 }] });
+    const rook = pieces.get('a1')!;
+    return {
+      ...start,
+      pieces,
+      tiles,
+      flags: { ...start.flags, fullMoveNumber: round },
+      activeModifiers: [
+        { id: MODIFIER_IDS.cordycepticSpread, name: 'The Cordyceptic Spread', activeFor: 'both' as const },
+        ...extra.map(mod => ({ ...mod, activeFor: 'both' as const })),
+      ],
+      modifierState: { ...start.modifierState, [MODIFIER_IDS.cordycepticSpread]: { rot: { [rook.id]: 2 } }, ...modifierState(rook.id) },
+    };
+  }
+  const reach = (state: ReturnType<typeof infected>, viewer: 'white' | 'black') =>
+    buildSquareViews({ ...base, state, orientation: 'white', viewer }).find(v => v.square === 'a1')!.infectedReach;
+
+  it('Sus: the opponent sees the reach of the shown type', () => {
+    const asKnight = infected([{ id: MODIFIER_IDS.sus, name: 'Sus' }], id => ({ [MODIFIER_IDS.sus]: { white: { pieceId: id, shownAs: 'knight' } } }));
+    expect(reach(asKnight, 'black')).toBeUndefined();
+    expect(reach(asKnight, 'white')).toBe(5);
+    const asPawn = infected([{ id: MODIFIER_IDS.sus, name: 'Sus' }], id => ({ [MODIFIER_IDS.sus]: { white: { pieceId: id, shownAs: 'pawn' } } }));
+    expect(reach(asPawn, 'black')).toBe(1);
+    const asBishop = infected([{ id: MODIFIER_IDS.sus, name: 'Sus' }], id => ({ [MODIFIER_IDS.sus]: { white: { pieceId: id, shownAs: 'bishop' } } }));
+    expect(reach(asBishop, 'black')).toBe(5);
+  });
+
+  it('Shell Game: a cup shows no reach to the opponent', () => {
+    const cup = infected([{ id: MODIFIER_IDS.shellGame, name: 'Shell Game' }], id => ({ [MODIFIER_IDS.shellGame]: { white: [{ pieceId: id, square: 'a1' }] } }));
+    expect(reach(cup, 'black')).toBeUndefined();
+    expect(reach(cup, 'white')).toBe(5);
+  });
+
+  it('Masquerade: a mask shows no reach to the opponent', () => {
+    const masked = infected([{ id: MODIFIER_IDS.masquerade, name: 'Masquerade' }], undefined, 1);
+    expect(isMasqueradeOn(masked)).toBe(true);
+    expect(reach(masked, 'black')).toBeUndefined();
+    expect(reach(masked, 'white')).toBe(5);
+    // With no viewer (local play) every mask counts.
+    expect(buildSquareViews({ ...base, state: masked, orientation: 'white' }).find(v => v.square === 'a1')!.infectedReach).toBeUndefined();
+  });
+
+  it('with no viewer, a cup shows its reach (the board draws the real piece)', () => {
+    const cup = infected([{ id: MODIFIER_IDS.shellGame, name: 'Shell Game' }], id => ({ [MODIFIER_IDS.shellGame]: { white: [{ pieceId: id, square: 'a1' }] } }));
+    expect(buildSquareViews({ ...base, state: cup, orientation: 'white' }).find(v => v.square === 'a1')!.infectedReach).toBe(5);
+  });
+});
+
+describe('Hatoful Gambit: the hop ring of a Pigeon hidden in the dark round', () => {
+  function pigeonPlan(round: number) {
+    const start = chessEngine.getInitialState();
+    const pieces = new Map(start.pieces);
+    const pigeon = { ...start.pieces.get('d2')!, id: 'test-pigeon', type: 'pigeon' as const, square: 'd4' as const };
+    pieces.set('d4', pigeon);
+    return {
+      ...start,
+      pieces,
+      flags: { ...start.flags, fullMoveNumber: round },
+      activeModifiers: [
+        { id: MODIFIER_IDS.jumpScare, name: 'Jump Scare', activeFor: 'both' as const },
+        { id: MODIFIER_IDS.hatofulGambit, name: 'Hatoful Gambit', activeFor: 'both' as const },
+      ],
+      modifierState: { ...start.modifierState, [MODIFIER_IDS.hatofulGambit]: { plans: { [pigeon.id]: 'e6' } } },
+    };
+  }
+  const hop = (round: number) => buildSquareViews({ ...base, state: pigeonPlan(round), orientation: 'white', viewer: 'white' }).find(v => v.square === 'e6')!.pigeonHop;
+
+  it('shows the ring while the lights are on', () => {
+    expect(hop(9)).toBe('white');
+  });
+
+  it('hides the ring in the dark round, like the Pigeon', () => {
+    expect(hop(11)).toBeUndefined();
+  });
+});
