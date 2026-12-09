@@ -29,15 +29,19 @@ export function radioTabStop(checked: readonly boolean[], disabled: readonly boo
   return first >= 0 ? first : null;
 }
 
+/** This group's own radios, not those of a group nested inside it. */
 function radiosIn(group: HTMLElement): HTMLButtonElement[] {
-  return Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+  return Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
+    .filter(radio => radio.closest('[role="radiogroup"]') === group);
 }
 
 /**
  * Makes a `role="radiogroup"` element act like one: a single Tab stop
  * (roving tabindex), and arrow keys, Home and End move focus and the choice
- * together, by clicking the radio, so its own onClick picks it. Spread the
- * result on the group element.
+ * together, by clicking the radio, so its own onClick picks it. When nothing
+ * is checked (a mixed piece set), the keys move focus only, so a stray arrow
+ * never replaces a choice the group cannot show. Spread the result on the
+ * group element.
  */
 export function useRadioGroup<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T>(null);
@@ -53,7 +57,8 @@ export function useRadioGroup<T extends HTMLElement = HTMLDivElement>() {
 
   function onKeyDown(event: KeyboardEvent<T>) {
     const group = ref.current;
-    if (!group) return;
+    // Leave browser and system shortcuts (Alt+Left is Back) alone, and let a nested group answer first.
+    if (!group || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const radios = radiosIn(group);
     const current = radios.indexOf(document.activeElement as HTMLButtonElement);
     if (current < 0) return;
@@ -62,7 +67,7 @@ export function useRadioGroup<T extends HTMLElement = HTMLDivElement>() {
     event.preventDefault();
     if (next === current) return;
     radios[next].focus();
-    radios[next].click();
+    if (radios.some(radio => radio.getAttribute('aria-checked') === 'true')) radios[next].click();
   }
 
   return { ref, onKeyDown };
@@ -78,7 +83,7 @@ export function RadioGroup({ onKeyDown, ...props }: HTMLAttributes<HTMLDivElemen
       ref={group.ref}
       onKeyDown={event => {
         onKeyDown?.(event);
-        if (!event.defaultPrevented) group.onKeyDown(event);
+        group.onKeyDown(event);
       }}
     />
   );
