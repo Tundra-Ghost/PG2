@@ -246,6 +246,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     lookRef.current = look;
     // Tall things leave the flat picture only once the look stands them up itself.
     flatScene.setStandUp(look.standsUp);
+    look.setLooks(latest.current.looks);
     look.updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
@@ -988,6 +989,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   }, [skins]);
   useEffect(() => {
     sceneRef.current?.setLooks(looks);
+    lookRef.current?.setLooks(looks);
     dirtyUntil.current = performance.now() + 600;
   }, [looks]);
 
