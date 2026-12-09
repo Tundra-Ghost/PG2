@@ -1,6 +1,6 @@
 import { playClick } from '../../sound';
 import type { CSSProperties } from 'react';
-import { levelUpLine, type LevelUpRow } from '../../levelUps';
+import { levelUpLine, masteryBarAt, type LevelUpRow } from '../../levelUps';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './GameStatus.module.css';
 
@@ -73,25 +73,27 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
 
 /**
  * The bar to the next Mastery (the Scrapbook's data): what the card had before this match, then what
- * this match added, striped. For the animator: the track carries data-mastery-bar and the CSS
- * properties --mastery-from and --mastery-to (percent of the bar); animate --mastery-to up from
- * --mastery-from to fill the gain in.
+ * this match added, striped. It draws from a running XP total, so the animator can count `shownXp` up
+ * from the old total to `row.xp` (the bar wraps and the level ticks up on its own) and set `flash` when
+ * it crosses a level. The track carries data-mastery-bar, data-flash, and the CSS properties
+ * --mastery-from and --mastery-to (percents of the bar).
  */
-function MasteryBar({ row }: { row: LevelUpRow }) {
-  const p = row.progress;
-  const to = p ? (p.into / p.need) * 100 : 100;
-  const from = p ? ((p.into - p.gainedHere) / p.need) * 100 : 100;
+export function MasteryBar({ row, shownXp = row.xp, flash = false }: { row: LevelUpRow; shownXp?: number; flash?: boolean }) {
+  const bar = masteryBarAt(row, shownXp);
+  const to = bar ? (bar.into / bar.need) * 100 : 100;
+  const from = bar ? (bar.beforeInto / bar.need) * 100 : 100;
   return (
     <span
       className={styles.levelUpBar}
       data-mastery-bar=""
+      {...(flash ? { 'data-flash': '' } : {})}
       style={{ '--mastery-from': from, '--mastery-to': to } as CSSProperties}
       role="progressbar"
       aria-label={`${row.name} Mastery`}
       aria-valuemin={0}
-      aria-valuemax={p?.need ?? 1}
-      aria-valuenow={p?.into ?? 1}
-      aria-valuetext={p ? `${p.into} of ${p.need} XP to Mastery ${row.level + 1}, ${p.gainedHere} from this game` : 'Mastered'}
+      aria-valuemax={bar?.need ?? 1}
+      aria-valuenow={bar?.into ?? 1}
+      aria-valuetext={bar ? `${bar.into} of ${bar.need} XP to Mastery ${bar.level + 1}, ${bar.into - bar.beforeInto} from this game` : 'Mastered'}
     >
       <span className={styles.levelUpFill} />
       <span className={styles.levelUpGain} />
