@@ -30,9 +30,15 @@ describe('draft pick notes', () => {
     expect(shortNote('Egg already claimed this shared modifier.')).toBe('Taken by Egg');
     expect(shortNote('Your draft is full (5 modifiers).')).toBe('Draft full');
     expect(shortNote('You already have 2 from this category.')).toBe('Category full');
-    expect(shortNote('Needs a fog card in the match first.')).toBe('Needs another card first');
+    expect(shortNote('Needs a fog card in the match first.')).toBe('Needs a card first');
     expect(shortNote('Wait for Egg.')).toBe('Wait for Egg');
-    expect(shortNote('Not in Ranked.')).toBe('Not here');
+    expect(shortNote('Not in Ranked.')).toBe('Not in Ranked');
+    expect(shortNote('Not in online games: they have no clock.')).toBe('Not online');
+    expect(shortNote('Banned in 2v1.')).toBe('Not in 2v1');
+    expect(shortNote('Not open right now.')).toBe('Not here');
+    expect(shortNote('Robin has it.')).toBe('Taken by Robin');
+    expect(shortNote('You already claimed this shared modifier.')).toBe('Taken by you');
+    expect(shortNote('Another player has it.')).toBe('Taken by another player');
     expect(shortNote('Something new.')).toBe("Can't draft");
   });
 });

@@ -1147,11 +1147,11 @@
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
-    padding-bottom: 4px;
+    padding-bottom: 8px;
   }
 
   :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
-    padding-bottom: 4px;
+    padding-bottom: 8px;
   }
 
   .cardWrap { min-height: 0; scroll-snap-align: start; }
