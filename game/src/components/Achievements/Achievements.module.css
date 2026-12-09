@@ -523,3 +523,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .root {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .page {
+    max-width: var(--menu-panel-wide);
+  }
+}
