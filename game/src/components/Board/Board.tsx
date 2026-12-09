@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
-import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
+import { chessEngine, isMoveHidden, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
 import StreakHud from '../../streak/StreakHud';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
@@ -20,6 +20,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
+import { createMoveSoundTracker, moveSoundsForUpdate } from '../../moveSounds';
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
@@ -334,6 +335,28 @@ export default function Board({
     return () => window.clearTimeout(timer);
   }, [plies, pieceMovedNow]);
 
+  // Board sounds for moves that arrive from elsewhere: the opponent's, the bot's, a 2v1 friend's
+  // (moveSounds.ts). This player's own move sounds at once when played; markOwnSound keeps it from
+  // being heard a second time when it comes back in the state.
+  const ownSoundPly = useRef<number | null>(null);
+  const pliesNow = useRef(state.moveHistory.length);
+  pliesNow.current = state.moveHistory.length;
+  const markOwnSound = () => {
+    ownSoundPly.current = pliesNow.current + 1;
+  };
+  const moveSoundTracker = useRef(createMoveSoundTracker());
+  useEffect(() => {
+    const viewer = controlColor ?? state.turn;
+    const sounds = moveSoundsForUpdate(moveSoundTracker.current, {
+      gameId: state.id,
+      history: state.moveHistory,
+      silent,
+      ownPly: ownSoundPly.current,
+      hidden: record => isMoveHidden(state, record, viewer),
+    });
+    sounds.forEach((sound, i) => window.setTimeout(() => (sound === 'castle' ? playCastle() : sound === 'capture' ? playCapture() : playMove()), i * 180));
+  }, [state, silent, controlColor]);
+
   // Sounds for modifier events and check (sfx.ts). Silent on replays, and
   // for events the 50 First Moves blackout hides from this player's feed.
   const soundTracker = useRef(createSoundTracker());
@@ -576,6 +599,7 @@ export default function Board({
       if (revive) move.revive = true;
       const validation = chessEngine.validateMove(state, move);
       if (validation.valid) {
+        markOwnSound();
         playSfxForMove(state, pendingPromotion.from, pendingPromotion.to, false);
         commitMove(move);
       }
@@ -591,6 +615,7 @@ export default function Board({
       if (pendingDrop && type) {
         const move = { ...pendingDrop.move, dropType: type };
         if (chessEngine.validateMove(state, move).valid) {
+          markOwnSound();
           playMove();
           commitMove(move);
         }
@@ -742,6 +767,7 @@ export default function Board({
         if (validation.valid) {
           // A swap (MOD-C012) targets an own piece and captures nothing.
           // An ability on the piece's own square (MOD-C017) captures nothing either.
+          markOwnSound();
           if (state.pieces.has(to) && to !== selected && abilityMode !== FREAKY_FRIDAY_ID) playCapture();
           else playMove();
           commitMove(move);
@@ -795,6 +821,7 @@ export default function Board({
             move.promotion = getValidPromotionTypes(state, selected, to)[0] ?? 'queen';
             const validation = chessEngine.validateMove(state, move);
             if (validation.valid) {
+              markOwnSound();
               playSfxForMove(state, selected, to, false);
               commitMove(move);
             } else if (validation.reason) {
@@ -812,6 +839,7 @@ export default function Board({
         const move = withTempo(buildMove(state, selected, to));
         const validation = chessEngine.validateMove(state, move);
         if (validation.valid) {
+          markOwnSound();
           playSfxForMove(state, selected, to, !!move.isCastle);
           commitMove(move);
         } else if (validation.reason) {
@@ -1287,6 +1315,7 @@ export default function Board({
               onClick={() => {
                 const { move } = pendingQuirk;
                 cancelQuirk();
+                markOwnSound();
                 playMove();
                 commitMove(move);
               }}
