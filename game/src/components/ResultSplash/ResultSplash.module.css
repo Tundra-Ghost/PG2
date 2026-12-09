@@ -95,16 +95,16 @@
 }
 
 .skip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  color: rgb(255 255 255 / 0.85);
+  margin-top: 4px;
+  padding: 8px 22px;
+  border: 1px solid rgb(255 244 220 / 0.55);
+  border-radius: 999px;
+  background: rgb(13 35 60 / 0.6);
+  color: #ffffff;
   font-family: var(--font-mono);
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  text-align: center;
   animation: fadeUp 200ms 500ms ease-out both;
 }
 

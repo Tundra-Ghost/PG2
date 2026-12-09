@@ -3,7 +3,7 @@ import type { Color } from '@pigeon-chess/game-core';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
-import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
+import { PIECE_GLYPHS, PIECE_TEXTURE_PX, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { motionScale, prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, HOME_FACING, type Facing, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
@@ -245,7 +245,19 @@ export class BoardScene extends Phaser.Scene {
 
   constructor() {
     super('board');
+    this.piecesReady = new Promise(resolve => {
+      this.markPiecesReady = resolve;
+    });
   }
+
+  /** Texture loads started so far: the first picture waits for these (piecesReady). */
+  private loading: Promise<void>[] = [];
+  private markPiecesReady: () => void = () => {};
+  /**
+   * Resolves once the first picture has every piece on its own image, so the board can stay
+   * hidden until then instead of showing empty squares (#967).
+   */
+  readonly piecesReady: Promise<void>;
 
   preload() {
     this.load.image('gerald', SPRITES.gerald);
@@ -289,7 +301,7 @@ export class BoardScene extends Phaser.Scene {
           }, 0)));
           continue;
         }
-        jobs.push(renderPieceCanvas(type, color, PIECE_PX * 2, set).then(canvas => {
+        jobs.push(renderPieceCanvas(type, color, PIECE_TEXTURE_PX, set).then(canvas => {
           const key = pieceTextureKey(type, color, set);
           if (!canvas) console.warn(`Piece image failed to load: ${key}`);
           else if (this.sys.isActive() && !this.textures.exists(key)) this.textures.addCanvas(key, canvas);
@@ -297,11 +309,12 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     jobs.push(asciiQueue);
-    void Promise.all(jobs).then(() => {
+    const loaded = Promise.all(jobs).then(() => {
       if (!this.sys.isActive()) return;
       // Pieces on a stand-in texture take the new one in place, so a drag or a glide is not interrupted.
       this.redraw();
     });
+    this.loading.push(loaded);
   }
 
   /**
@@ -579,6 +592,8 @@ export class BoardScene extends Phaser.Scene {
     this.time.addEvent({ delay: ASCII_TICK_MS, loop: true, callback: () => this.stepAscii() });
     this.time.addEvent({ delay: SPRITE_TICK_MS, loop: true, callback: () => this.stepSprites() });
     this.redraw();
+    // Loads started from here on (a later skin change) do not hold the first picture.
+    void Promise.all(this.loading).then(() => this.markPiecesReady());
   }
 
   /**
