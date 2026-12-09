@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelShows, tiltPresets, tiltBoxRatio, board3dRequested, cameraDirection, cellCenter, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { labelShows, tiltPresets, tiltBoxRatio, board3dRequested, cameraDirection, cellCenter, risingCells, tableUpload, wrapDegrees, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -115,6 +115,30 @@ describe('3D board geometry', () => {
     expect(tiltBoxRatio(35)).toBeLessThan(1);
     expect(tiltBoxRatio(40)).toBeLessThan(tiltBoxRatio(35));
     expect(tiltBoxRatio(55)).toBeLessThan(tiltBoxRatio(40));
+  });
+});
+
+describe('risingCells', () => {
+  const rises = new Set(['wall', 'hedge']);
+  it('raises nothing on the first position', () => {
+    expect(risingCells(null, [{ cell: 3, square: 'd8', kind: 'wall' }], rises)).toEqual([]);
+  });
+  it('raises only new squares of a kind that rises', () => {
+    const things = [
+      { cell: 3, square: 'd8', kind: 'wall' },
+      { cell: 9, square: 'b7', kind: 'wall' },
+      { cell: 12, square: 'e7', kind: 'counter' },
+      { cell: 20, square: 'e6', kind: 'hedge' },
+    ];
+    expect(risingCells(new Set(['d8']), things, rises)).toEqual([9, 20]);
+  });
+  it('does not raise a thing that only changed on its square', () => {
+    expect(risingCells(new Set(['e6']), [{ cell: 20, square: 'e6', kind: 'hedge' }], rises)).toEqual([]);
+  });
+  it('raises nothing when the board flips (same squares, other cells)', () => {
+    const before = new Set(['e2', 'c5']);
+    const flipped = [{ cell: 11, square: 'e2', kind: 'wall' }, { cell: 37, square: 'c5', kind: 'hedge' }];
+    expect(risingCells(before, flipped, rises)).toEqual([]);
   });
 });
 

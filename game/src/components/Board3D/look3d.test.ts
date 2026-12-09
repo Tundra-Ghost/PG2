@@ -86,3 +86,34 @@ describe('3D mine clue badges', () => {
     expect(layer.badges()[0]!.scale.x).toBeGreaterThanOrEqual(0.4);
   });
 });
+
+describe('3D mine clue badges on a growing or sinking wall', () => {
+  it('ride the wall up as it rises', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({ 12: 2 }, { 12: { wall: 'white' } }));
+    const badge = layer.badges()[0]!;
+    const top = badge.position.y;
+    const wall = layer.get(12)!;
+    wall.setGrow(0);
+    expect(badge.position.y).toBeCloseTo(badge.scale.y / 2);
+    wall.setGrow(0.5);
+    expect(badge.position.y).toBeCloseTo((top + badge.scale.y / 2) / 2);
+    wall.setGrow(1);
+    expect(badge.position.y).toBeCloseTo(top);
+  });
+
+  it('ride the wall down as it sinks, and end on the table', () => {
+    const scene = new THREE.Scene();
+    const layer = createTallLayer(scene, 8, 8);
+    layer.update(board({ 12: 2 }, { 12: { wall: 'white' } }));
+    let leaving: { setGrow(t: number): void } | null = null;
+    layer.update(board({ 12: 2 }), { onRemove: thing => { leaving = thing; } });
+    const badge = layer.badges()[0]!;
+    leaving!.setGrow(1);
+    const top = badge.position.y;
+    expect(top).toBeGreaterThan(badge.scale.y / 2);
+    leaving!.setGrow(0);
+    expect(badge.position.y).toBeCloseTo(badge.scale.y / 2);
+  });
+});

@@ -169,6 +169,17 @@ export function tableUpload(state: TableUpload, fresh: boolean, flashing: boolea
 }
 
 /**
+ * Tall things to raise out of the table after a board update: those on a square
+ * that had none before, of a kind that rises. Squares, not cells: a flipped
+ * board puts the same square in another cell. None on the board's first
+ * position (`seen` is null), so a board that opens with walls just shows them.
+ */
+export function risingCells<K extends string>(seen: ReadonlySet<string> | null, things: readonly { cell: number; square: string; kind: K }[], rises: ReadonlySet<K>): number[] {
+  if (!seen) return [];
+  return things.filter(t => !seen.has(t.square) && rises.has(t.kind)).map(t => t.cell);
+}
+
+/**
  * Does a label beside the board show? The far side's labels would sit among the
  * back rank's standing pieces (at every tilt, since pieces stand up even flat),
  * so only the near and side labels show. The far edge is measured along the
