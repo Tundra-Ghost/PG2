@@ -158,8 +158,10 @@ export default function PuzzlePlay({
         >
           {solved ? (
             <>
-              <span className={styles.solvedKicker}>Solved</span>
-              <SolvedFeathers />
+              <span className={styles.solvedKicker}>
+                Solved
+                <SolvedFeathers />
+              </span>
               <h2 ref={solvedHeading} tabIndex={-1} className={styles.solvedTitle}>
                 {puzzle.title}
               </h2>

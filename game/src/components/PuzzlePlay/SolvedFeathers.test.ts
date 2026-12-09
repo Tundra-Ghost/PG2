@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { FEATHER_COUNT, FEATHER_MS, FEATHER_STAGGER_MS, featherPath } from './SolvedFeathers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import SolvedFeathers, { FEATHER_COUNT, FEATHER_MS, FEATHER_STAGGER_MS, featherPath } from './SolvedFeathers';
 
 describe('solved feathers', () => {
   it('fans every feather upward, from left to right', () => {
@@ -10,5 +12,21 @@ describe('solved feathers', () => {
   });
   it('ends inside 900 ms at Normal speed', () => {
     expect(FEATHER_MS + (FEATHER_COUNT - 1) * FEATHER_STAGGER_MS).toBeLessThan(900);
+  });
+
+  describe('render', () => {
+    const page = (calm: boolean) => {
+      vi.stubGlobal('document', { body: { classList: { contains: (name: string) => calm && name === 'reduce-motion' } } });
+      vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), localStorage: undefined });
+    };
+    afterEach(() => vi.unstubAllGlobals());
+    it('draws the feathers', () => {
+      page(false);
+      expect(renderToStaticMarkup(createElement(SolvedFeathers)).match(/<i /g)?.length).toBe(FEATHER_COUNT);
+    });
+    it('draws nothing under Reduce Motion', () => {
+      page(true);
+      expect(renderToStaticMarkup(createElement(SolvedFeathers))).toBe('');
+    });
   });
 });

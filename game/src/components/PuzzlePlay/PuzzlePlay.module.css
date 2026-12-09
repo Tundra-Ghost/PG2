@@ -252,11 +252,16 @@
   }
 }
 
-/* Out of the grid: the middle of the "Solved" kicker. */
+/* The middle of the "Solved" kicker (it holds the burst and hugs its text). */
+.solvedKicker {
+  position: relative;
+  justify-self: start;
+}
+
 .featherBurst {
   position: absolute;
-  left: 3.6rem;
-  top: 1.25rem;
+  left: 50%;
+  top: 50%;
   width: 0;
   height: 0;
   pointer-events: none;
@@ -312,4 +317,8 @@
 
 :global(body.reduce-motion) .solvedPanel {
   animation: none;
+}
+
+:global(body.reduce-motion) .featherBurst {
+  display: none;
 }
