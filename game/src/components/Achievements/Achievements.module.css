@@ -108,7 +108,7 @@
 
 .unlocked {
   border-color: var(--ui-gold);
-  background: var(--ui-surface);
+  background: linear-gradient(rgb(var(--gold-rgb) / 0.1), rgb(var(--gold-rgb) / 0.1)), var(--ui-surface);
 }
 
 .badge {

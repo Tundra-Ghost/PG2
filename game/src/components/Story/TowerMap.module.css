@@ -63,13 +63,14 @@
 }
 
 .reachable:hover {
-  background: var(--ui-surface-2);
+  background: linear-gradient(rgb(var(--gold-rgb) / 0.08), rgb(var(--gold-rgb) / 0.08)), var(--ui-surface);
 }
 
+/* You are here: filled, so it stands apart from the outlined squares you can go to. */
 .here {
-  background: var(--ui-bg-dark);
-  border: 2px solid var(--ui-parchment);
-  color: var(--ui-parchment);
+  background: var(--ui-gold);
+  border: 2px solid var(--ui-gold-pale);
+  color: var(--ui-ink);
   opacity: 1;
 }
 
@@ -279,7 +280,9 @@
   padding: 0 0.2rem;
   /* A paper-coloured halo, not a box: the writing stays clear of the crayon lines and the
      notebook rules show around it. */
-  text-shadow: 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
+  text-shadow:
+    0 0 1px var(--paper), 0 0 1px var(--paper), 0 0 1px var(--paper),
+    0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
 }
 
 .handName {
