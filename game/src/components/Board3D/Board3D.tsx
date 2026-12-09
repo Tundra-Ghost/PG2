@@ -8,8 +8,8 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
-import { MAX_TILT, labelShows, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look } from './look3d';
+import { MAX_TILT, labelShows, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -175,6 +175,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     });
     sceneRef.current = flatScene;
     flatScene.setThreeD(true);
+    // Thin marks on squares drawn thicker for a tilted board (look3d.ts).
+    flatScene.setTiltLook(TILTED_LOOK);
     flatScene.setSkins(latest.current.skins);
     flatScene.setLooks(latest.current.looks);
     flatScene.setBoard(latest.current.views, files);
@@ -244,7 +246,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       lastFocusKey = key;
       focusRing.visible = key !== '';
       if (key !== '') {
-        const c = cellCenter(Number(key), files, ranks);
+        const c = cellToWorld(Number(key), files, ranks);
         focusRing.position.x = c.x;
         focusRing.position.z = c.z;
       }
@@ -716,6 +718,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       refresh: () => {
         dirtyUntil.current = performance.now() + 600;
       },
+      // For the tile sheet (game/scripts/board3d-tile-sheet.cjs): draw made-up squares on the flat board.
+      flat: flatScene,
+      flatCanvas: game.canvas,
       /** Each visible label's box on screen, for the contrast check. */
       labels: () => {
         const r = renderer.domElement.getBoundingClientRect();

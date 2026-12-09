@@ -436,3 +436,10 @@ export function createTallLayer(scene: THREE.Scene, files: number, ranks: number
     },
   };
 }
+
+/**
+ * How the flat board draws thin marks for the 3D view (BoardScene.setTiltLook): lines 1.8x thicker
+ * and warning stripes 2.2x further apart, so far squares at 55° keep their dashes, waves and
+ * prints and the stripes do not shimmer (board3d-tile-sheet.cjs shows each).
+ */
+export const TILTED_LOOK = { stroke: 1.8, stripe: 2.2 } as const;
