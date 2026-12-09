@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildPuzzleState,
   chessEngine,
@@ -12,10 +12,11 @@ import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
-import { reportPuzzleSolved } from '../../achievements';
+import { rememberPuzzleDone, reportPuzzleSolved } from '../../achievements';
 import { countStat } from '../../online/stats';
 import { builtInPuzzleId } from '../../puzzles/starterPuzzles';
 import styles from './PuzzlePlay.module.css';
+import SolvedFeathers from './SolvedFeathers';
 
 /** The defender. Pigeon searches a few plies deep, so it finds real defences. */
 const DEFENDER_BOT = 'pigeon';
@@ -26,9 +27,36 @@ interface PuzzlePlayProps {
   onBack: () => void;
   /** Shown as "Back to editor" when the puzzle is being tested. */
   backLabel?: string;
+  /** After a solve: opens the next puzzle (or the list). Unset for an editor test. */
+  onNext?: () => void;
+  /** "Next puzzle", or "All puzzles" when every puzzle is solved. */
+  nextLabel?: string;
+  /** Remember the solve for "Next puzzle". Off for an editor test. */
+  rememberSolve?: boolean;
 }
 
-export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzzles' }: PuzzlePlayProps) {
+/**
+ * Fired on window once a puzzle is solved, for the solved celebration (motion is the
+ * animator's): `detail` is { puzzleId, moves }. The panel also gets the `puzzle-solved`
+ * class and the screen `data-solved`, so CSS can hook in too.
+ */
+export const PUZZLE_SOLVED_EVENT = 'pigeon:puzzle-solved';
+
+/** The line under a solved puzzle's name: how many moves it took. */
+export function solvedLine(puzzle: Puzzle, used: number): string {
+  if (puzzle.goal.type === 'survive') return `Survived ${puzzle.goal.rounds} round${puzzle.goal.rounds === 1 ? '' : 's'}.`;
+  return `Solved in ${used} move${used === 1 ? '' : 's'} of ${puzzle.goal.moves}.`;
+}
+
+export default function PuzzlePlay({
+  puzzle,
+  settings,
+  onBack,
+  backLabel = 'Puzzles',
+  onNext,
+  nextLabel = 'Next puzzle',
+  rememberSolve = true,
+}: PuzzlePlayProps) {
   const start = useMemo(() => buildPuzzleState(puzzle), [puzzle]);
   const [state, setState] = useState<GameState>(start);
   const [thinking, setThinking] = useState(false);
@@ -40,10 +68,18 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
   useEffect(() => setState(start), [start]);
 
   const solved = progress.status === 'solved';
+  const solvedHeading = useRef<HTMLHeadingElement>(null);
+  const goalPanel = useRef<HTMLElement>(null);
   useEffect(() => {
-    const id = solved ? builtInPuzzleId(puzzle) : null;
+    if (!solved) return;
+    const id = builtInPuzzleId(puzzle);
     if (id && reportPuzzleSolved(id)) void countStat('puzzlesSolved');
-  }, [solved, puzzle]);
+    if (rememberSolve) rememberPuzzleDone(puzzle.id);
+    window.dispatchEvent(new CustomEvent(PUZZLE_SOLVED_EVENT, { detail: { puzzleId: puzzle.id, moves: progress.used } }));
+    // Keyboard and screen reader users land on the result.
+    solvedHeading.current?.focus();
+    // progress.used is read once, at the solve, so it is not a dependency.
+  }, [solved, puzzle, rememberSolve]);
 
   useEffect(() => {
     if (progress.status !== 'playing') return;
@@ -85,7 +121,7 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
         : 'Defender to move.';
 
   return (
-    <div className={`${styles.root} menu-theme`}>
+    <div className={`${styles.root} menu-theme`} data-solved={solved || undefined}>
       <header className={styles.header}>
         <button
           type="button"
@@ -114,34 +150,81 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
       </header>
 
       <main className={styles.layout}>
-        <section className={styles.goalPanel} aria-live="polite">
-          <span className={styles.kicker}>Goal</span>
-          <p className={styles.goal}>{describeGoal(puzzle)}</p>
-          <div className={styles.meter} aria-label={`${progress.used} of ${progress.limit} used`}>
-            {Array.from({ length: progress.limit }, (_, i) => (
-              <span key={i} className={i < progress.used ? styles.pipUsed : styles.pip} />
-            ))}
-          </div>
-          <p
-            className={
-              progress.status === 'solved' ? styles.solved : progress.status === 'failed' ? styles.failed : styles.status
-            }
-          >
-            {progress.message}
-          </p>
-          {turnLine && <p className={styles.turn}>{turnLine}</p>}
-          {info && <p className={styles.info}>{info}</p>}
-          {finished && (
-            <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={() => {
-                playClick();
-                setState(start);
-              }}
-            >
-              {progress.status === 'solved' ? 'Play again' : 'Try again'}
-            </button>
+        <section
+          ref={goalPanel}
+          tabIndex={-1}
+          className={`${styles.goalPanel} ${solved ? `${styles.solvedPanel} puzzle-solved` : ''}`}
+          aria-live="polite"
+        >
+          {solved ? (
+            <>
+              <span className={styles.solvedKicker}>
+                Solved
+                <SolvedFeathers />
+              </span>
+              <h2 ref={solvedHeading} tabIndex={-1} className={styles.solvedTitle}>
+                {puzzle.title}
+              </h2>
+              <p className={styles.solvedLine}>{solvedLine(puzzle, progress.used)}</p>
+              <div className={styles.solvedActions}>
+                {onNext && (
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={() => {
+                      playClick();
+                      onNext();
+                    }}
+                  >
+                    {nextLabel}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={onNext ? styles.button : styles.primaryButton}
+                  onClick={() => {
+                    playClick();
+                    setState(start);
+                    // The button goes away: keep keyboard focus on the panel, not the page.
+                    requestAnimationFrame(() => goalPanel.current?.focus());
+                  }}
+                >
+                  Play again
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className={styles.kicker}>Goal</span>
+              <p className={styles.goal}>{describeGoal(puzzle)}</p>
+              <div className={styles.meter} aria-label={`${progress.used} of ${progress.limit} used`}>
+                {Array.from({ length: progress.limit }, (_, i) => (
+                  <span key={i} className={i < progress.used ? styles.pipUsed : styles.pip} />
+                ))}
+              </div>
+              <p
+                className={
+                  progress.status === 'solved' ? styles.solved : progress.status === 'failed' ? styles.failed : styles.status
+                }
+              >
+                {progress.message}
+              </p>
+              {turnLine && <p className={styles.turn}>{turnLine}</p>}
+              {info && <p className={styles.info}>{info}</p>}
+              {finished && (
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => {
+                    playClick();
+                    setState(start);
+                    requestAnimationFrame(() => goalPanel.current?.focus());
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+            </>
           )}
         </section>
 

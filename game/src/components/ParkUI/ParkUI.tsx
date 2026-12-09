@@ -8,8 +8,10 @@
  *   <Plank onClick={…}>Back</Plank>                      a wooden button (`primary` paints it blue)
  *   <ParkCard>…</ParkCard>                               a parchment card
  *   <Picker label="Title" value={v} options={…} onChange={…} />   a themed dropdown (Picker.tsx)
+ *   <ParkEmpty action={<Plank …>Play a bot</Plank>}>No replays yet.</ParkEmpty>   an empty list
  */
 import type { ButtonHTMLAttributes, ElementType, HTMLAttributes, ReactNode } from 'react';
+import gerald from '../../assets/characters/gerald/south.png';
 
 const join = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -34,6 +36,17 @@ export function Plank({ primary, className, type = 'button', ...rest }: ButtonHT
 
 export function ParkCard({ as: Tag = 'div', className, ...rest }: HTMLAttributes<HTMLElement> & { as?: ElementType }) {
   return <Tag className={join('park-card', className)} {...rest} />;
+}
+
+/** An empty list: Gerald, one friendly line, and at most one button that fixes it. */
+export function ParkEmpty({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
+  return (
+    <div className={join('park-empty', className)}>
+      <img className="park-empty-bird" src={gerald} alt="" width={64} height={64} />
+      <p className="park-empty-text">{children}</p>
+      {action}
+    </div>
+  );
 }
 
 export { Picker } from './Picker';

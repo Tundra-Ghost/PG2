@@ -224,6 +224,24 @@
   gap: 0.45rem;
 }
 
+/* On a phone the tabs stay on one row and scroll sideways, instead of wrapping onto two. */
+@media (max-width: 600px) {
+  .tabBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for the 2px focus outline at its 2px offset inside the scroll box. */
+    padding: 4px;
+    margin: -4px;
+  }
+  .tabBar::-webkit-scrollbar { display: none; }
+  /* More tabs to the side: the row fades out at its right edge. */
+  .tabBar[data-more='true'] {
+    mask-image: linear-gradient(90deg, #000 78%, transparent);
+  }
+  .tab { flex: none; }
+}
+
 .tab {
   min-height: 40px;
   padding: 0.65rem 0.8rem;
@@ -671,4 +689,15 @@
   font-family: var(--font-display);
   font-size: 1rem;
   color: var(--ui-gold-deep);
+}
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .scroll {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .content {
+    width: min(100%, var(--menu-panel-wide));
+  }
 }

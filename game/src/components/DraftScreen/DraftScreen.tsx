@@ -25,6 +25,7 @@ import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import { DraftSide } from './DraftSide';
+import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
 import {
   BUDGET,
@@ -235,6 +236,9 @@ export default function DraftScreen({
   /** Set by the random draft. The picks cannot be changed afterwards. */
   const [randomLocked, setRandomLocked] = useState(() => saved?.randomLocked ?? false);
   const implementedIds = useMemo(() => new Set(modifierRegistry.getAll().map(mod => mod.id)), []);
+
+  // The match board loads while the player drafts, so Start match opens on a full board (#967).
+  useEffect(() => warmMatchBoard(), []);
 
   // Report each change of a bot draft so a reload does not lose it.
   const onDraftChangeRef = useRef(onDraftChange);

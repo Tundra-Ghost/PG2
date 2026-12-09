@@ -162,3 +162,27 @@
 :root .park-plank.park-back:hover:not(:disabled) { color: var(--park-cream); border-color: var(--park-wood-dark); text-decoration: underline; text-underline-offset: 3px; }
 /* In a tight header (the draft) the plank is just the arrow, 44px square. */
 :root .park-plank.park-back[aria-label] { padding: 0 10px; }
+
+/* An empty list (ParkEmpty): Gerald, a line of text and one button, centred on a soft card. */
+.park-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 20px;
+  text-align: center;
+  border: 2px dashed rgb(var(--gold-rgb) / 0.35);
+  border-radius: 6px;
+  background: rgb(var(--gold-rgb) / 0.05);
+}
+.park-empty-bird {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+.park-empty-text {
+  margin: 0;
+  max-width: 32ch;
+  font: 400 1rem/1.45 var(--font-body);
+  color: var(--ui-parchment);
+}
