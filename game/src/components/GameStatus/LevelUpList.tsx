@@ -93,7 +93,7 @@ export function MasteryBar({ row, shownXp = row.xp, flash = false }: { row: Leve
       aria-valuemin={0}
       aria-valuemax={bar?.need ?? 1}
       aria-valuenow={bar?.into ?? 1}
-      aria-valuetext={bar ? `${bar.into} of ${bar.need} XP to Mastery ${bar.level + 1}, ${bar.into - bar.beforeInto} from this game` : 'Mastered'}
+      aria-valuetext={bar ? `${bar.into} of ${bar.need} XP to Mastery ${bar.level + 1}, ${row.leveledUp && bar.level === row.level ? `Mastery ${row.level} reached this game` : `${bar.into - bar.beforeInto} from this game`}` : 'Mastered'}
     >
       <span className={styles.levelUpFill} />
       <span className={styles.levelUpGain} />
