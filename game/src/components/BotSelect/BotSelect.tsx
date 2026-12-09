@@ -1,3 +1,4 @@
+import { RadioGroup } from '../../a11y/radioGroup';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { TIME_CONTROL_IDS, TIME_CONTROLS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
@@ -73,7 +74,7 @@ export default function BotSelect({
           </header>
 
           {mode && onModeChange && (
-            <div className={styles.modeRow} role="radiogroup" aria-label="Game type">
+            <RadioGroup className={styles.modeRow} aria-label="Game type">
               {MODES.map(option => (
                 <button
                   key={option.mode}
@@ -88,11 +89,11 @@ export default function BotSelect({
                   {option.label}
                 </button>
               ))}
-            </div>
+            </RadioGroup>
           )}
 
           {clock && onClockChange && (
-            <div className={styles.clockRow} role="radiogroup" aria-label="Chess clock">
+            <RadioGroup className={styles.clockRow} aria-label="Chess clock">
               {TIME_CONTROL_IDS.map(id => (
                 <button
                   key={id}
@@ -108,11 +109,11 @@ export default function BotSelect({
                   <span className={styles.clockShort}>{TIME_CONTROLS[id].short}</span>
                 </button>
               ))}
-            </div>
+            </RadioGroup>
           )}
 
           {color && onColorChange && (
-            <div className={`${styles.modeRow} ${styles.colorRow}`} role="radiogroup" aria-label="Your colour">
+            <RadioGroup className={`${styles.modeRow} ${styles.colorRow}`} aria-label="Your colour">
               {BOT_COLOR_CHOICES.map(option => (
                 <button
                   key={option.id}
@@ -127,7 +128,7 @@ export default function BotSelect({
                   {option.id === 'random' ? option.label : `Play ${option.label}`}
                 </button>
               ))}
-            </div>
+            </RadioGroup>
           )}
 
           <ul className={styles.list} role="list">
