@@ -61,6 +61,7 @@ import { boardTheme, boardThemeStyle, phosphorScreen, sideSkinFor, type BoardSki
 import { useOwnBoardSkins } from '../../skins/choice';
 import { cardLooks, type CardMastery, type CardStyles } from '../../skins/cardLooks';
 import styles from './Board.module.css';
+import { leavesAbilityRoom } from './abilityRoom';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -130,6 +131,11 @@ interface BoardProps {
   onPopupChange?: (open: boolean) => void;
   /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
   readOnly?: boolean;
+  /**
+   * Leave room for the ability bar from the start, even while read-only, so the board does not jump
+   * when the bar appears (#951): a lesson's talk before its tasks, a 2v1 board on a teammate's turn.
+   */
+  reserveAbilityRoom?: boolean;
   /**
    * No event or check sounds (replays). Not the same as readOnly: in 2v1 a
    * board is read-only while it is someone else's turn, and still sounds.
@@ -258,6 +264,7 @@ export default function Board({
   arrows,
   onPopupChange,
   readOnly = false,
+  reserveAbilityRoom = false,
   silent = false,
   frameLook,
   canRevive,
@@ -392,6 +399,13 @@ export default function Board({
     mod => modifierRegistry.get(mod.id)?.ability && (mod.sourceColor == null || mod.sourceColor === abilitySide),
   );
   const hasAbilityCards = ownsCtrlZ || boardWide.length > 0 || hasPieceAbilities;
+  // The board's size leaves room for the ability bar, and keeps it once taken, so the board does not
+  // jump when the bar comes or goes (abilityRoom.ts, #951).
+  const [abilityRoomTaken, setAbilityRoomTaken] = useState(false);
+  const abilityRoom = leavesAbilityRoom(hasAbilityCards, readOnly, reserveAbilityRoom, abilityRoomTaken);
+  useEffect(() => {
+    if (abilityRoom) setAbilityRoomTaken(true);
+  }, [abilityRoom]);
   const abilityOptions = selected && state.pieces.get(selected)?.color === abilitySide
     ? getAbilityOptions(state, selected)
     : [];
@@ -1075,7 +1089,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', pendingQuirk && !readOnly ? styles.confirming : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', abilityRoom ? styles.withAbilities : '', pendingQuirk && !readOnly ? styles.confirming : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4), slate or Sanctum stone (Tower 5). Labels stay light on dark.

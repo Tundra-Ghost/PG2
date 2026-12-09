@@ -621,6 +621,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             controlColor="white"
             orientation="white"
             readOnly={!mine}
+            reserveAbilityRoom
             onInfo={setInfo}
             notice={info}
             showLegalMoves={settings.showLegalMoves}
