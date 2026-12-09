@@ -263,3 +263,47 @@ describe('House Rule square marks', () => {
     expect(getMarkerLegend(ids, { oldRules: oldRuleCards(old, ids) })[0].label).toBe('Chancellor in the move list (rook + knight)');
   });
 });
+
+describe('Jump Scare: badges on pieces hidden in the dark round', () => {
+  /** White's a1 rook stands on infection, slowed, with the lights out (round 11) or on (round 9). */
+  function infectedRook(round: number) {
+    const start = chessEngine.getInitialState();
+    const rook = start.pieces.get('a1')!;
+    const pieces = new Map(start.pieces);
+    // Room in front of the rook, so "slowed" has a meaning.
+    pieces.delete('a2');
+    const tiles = new Map(start.tiles);
+    tiles.set('a1', { square: 'a1', effects: [{ type: 'infected', turnsRemaining: 5 }] });
+    return {
+      ...start,
+      pieces,
+      tiles,
+      flags: { ...start.flags, fullMoveNumber: round },
+      activeModifiers: [
+        { id: MODIFIER_IDS.jumpScare, name: 'Jump Scare', activeFor: 'both' as const },
+        { id: MODIFIER_IDS.cordycepticSpread, name: 'Cordyceptic Spread', activeFor: 'both' as const },
+      ],
+      modifierState: { ...start.modifierState, [MODIFIER_IDS.cordycepticSpread]: { rot: { [rook.id]: 2 } } },
+    };
+  }
+
+  it('shows the infected reach while the lights are on', () => {
+    const view = buildSquareViews({ ...base, state: infectedRook(9), orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!;
+    expect(view.piece?.type).toBe('rook');
+    expect(view.infectedReach).toBe(5);
+  });
+
+  it('in the dark round the hidden rook carries no badge, as under fog', () => {
+    const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'white', viewer: 'white' }).find(v => v.square === 'a1')!;
+    expect(view.piece).toBeUndefined();
+    expect(view.infectedReach).toBeUndefined();
+    expect(view.sneezeIn).toBeUndefined();
+    expect(view.taxed).toBeUndefined();
+    expect(view.confession).toBeUndefined();
+  });
+
+  it('the other player still sees nothing new: the enemy rook is not theirs to see either', () => {
+    const view = buildSquareViews({ ...base, state: infectedRook(11), orientation: 'black', viewer: 'black' }).find(v => v.square === 'a1')!;
+    expect(view.infectedReach).toBeUndefined();
+  });
+});
