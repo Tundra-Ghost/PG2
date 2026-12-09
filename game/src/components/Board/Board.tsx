@@ -37,6 +37,8 @@ const SCENE_CELL = 80;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
+/** Longest the flat board stays hidden waiting for its pieces (#967). */
+const BOARD_REVEAL_FALLBACK_MS = 1500;
 // 3D board (beta, Settings > Display): a tilted, turnable board. It and three.js
 // load in their own chunk, only when the 3D board is on.
 // If its code cannot load (offline before first use), the board falls back to the flat one.
@@ -902,6 +904,14 @@ export default function Board({
   const handleScene = useCallback((scene: BoardScene | null) => {
     sceneRef.current = scene;
   }, []);
+  // The flat board stays hidden until its first picture has the pieces, then fades in, so a new
+  // match never shows empty squares (#967). If the picture never comes, it shows anyway.
+  const [piecesDrawn, setPiecesDrawn] = useState(false);
+  const handlePiecesReady = useCallback(() => setPiecesDrawn(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPiecesDrawn(true), BOARD_REVEAL_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
   // Keyboard play (keyboard.ts): one square is the tab stop, the arrows move it.
   const [focusSquare, setFocusSquare] = useState<Square | null>(null);
   /** The square the keyboard is on right now (focus shown), or null: the 3D view draws its ring on the table. */
@@ -1129,6 +1139,7 @@ export default function Board({
             ref={boardRef}
             className={styles.board}
             data-board-grid
+            data-board-waiting={(!use3d && !piecesDrawn) || undefined}
             data-board3d={use3d || undefined}
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
             data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
@@ -1210,7 +1221,7 @@ export default function Board({
                   }}
                 />
               ) : (
-                <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
+                <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} onReady={handlePiecesReady} />
               )}
             </Suspense>
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
