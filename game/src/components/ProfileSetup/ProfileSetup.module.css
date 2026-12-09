@@ -224,6 +224,20 @@
   gap: 0.45rem;
 }
 
+/* On a phone the tabs stay on one row and scroll sideways, instead of wrapping onto two. */
+@media (max-width: 600px) {
+  .tabBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for the focus outline inside the scroll box. */
+    padding: 3px;
+    margin: -3px;
+  }
+  .tabBar::-webkit-scrollbar { display: none; }
+  .tab { flex: none; }
+}
+
 .tab {
   min-height: 40px;
   padding: 0.65rem 0.8rem;

@@ -24,7 +24,7 @@
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .nodes {
@@ -44,9 +44,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.1rem;
-  background: #f6f9fd;
+  background: var(--ui-surface-2);
   border: 1px solid rgb(var(--gold-rgb) / 0.2);
-  color: #3d5470;
+  color: var(--ui-muted);
   cursor: default;
   text-align: center;
 }
@@ -57,19 +57,19 @@
 
 .reachable {
   cursor: pointer;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 2px solid var(--ui-gold);
-  color: #112032;
+  color: var(--ui-parchment);
 }
 
 .reachable:hover {
-  background: #eef4fb;
+  background: var(--ui-surface-2);
 }
 
 .here {
-  background: #dbe8f7;
-  border: 2px solid #112032;
-  color: #112032;
+  background: var(--ui-bg-dark);
+  border: 2px solid var(--ui-parchment);
+  color: var(--ui-parchment);
   opacity: 1;
 }
 
@@ -277,8 +277,9 @@
 .handCards,
 .youTag {
   padding: 0 0.2rem;
-  border-radius: 6px;
-  background: rgb(255 252 243 / 0.88);
+  /* A paper-coloured halo, not a box: the writing stays clear of the crayon lines and the
+     notebook rules show around it. */
+  text-shadow: 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
 }
 
 .handName {

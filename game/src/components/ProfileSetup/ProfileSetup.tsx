@@ -454,9 +454,11 @@ export default function ProfileSetup({
                 role="tab"
                 aria-selected={activeTab === tab}
                 className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
-                onClick={() => {
+                onClick={event => {
                   playClick();
                   setActiveTab(tab);
+                  // On a phone the tab row scrolls sideways: bring the chosen tab fully into view.
+                  event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 }}
               >
                 {tab}
@@ -504,7 +506,7 @@ export default function ProfileSetup({
                 <article className={styles.infoCard}>
                   <span className={styles.sectionTitle}>Achievement Gallery</span>
                   <div className={styles.infoMain}>{achievementState.unlocked.length}/{ACHIEVEMENTS.length}</div>
-                  <p className={styles.infoBody}>Local trophy room unlocked through prototype milestones.</p>
+                  <p className={styles.infoBody}>Achievements you have earned so far.</p>
                 </article>
               </div>
             )}
