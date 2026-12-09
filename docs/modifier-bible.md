@@ -1272,7 +1272,7 @@ Your opponent's move log shows only the squares your pieces moved to, not which 
 ### MOD-D014 · Shell Game
 *Ref: The cups and ball trick* · **Tier A** · Cost 5 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
-Your Queen and two of your pawns look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.
+Your Queen and two other pieces from her row look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.
 
 *Three cups. One queen. Viktor's opponent is watching very carefully. It will not help.*
 
