@@ -103,8 +103,14 @@ button {
   outline: none;
 }
 
-button:focus-visible {
-  outline: 2px solid var(--ui-gold);
+/* One keyboard focus ring for everything tappable (#966). Park screens set --focus-ring to a dark
+   ink that reads on parchment and wood alike. */
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="radio"]:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ui-gold));
   outline-offset: 2px;
 }
 
