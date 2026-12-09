@@ -508,7 +508,7 @@ export default function ProfileSetup({
                       <div className={styles.inlineList}>
                         {favoriteAllTime.length > 0 ? favoriteAllTime.map(id => (
                           <ModChip key={id} id={id} onOpen={setRulesId} />
-                        )) : <span className={styles.placeholderInline}>None yet. Draft a few cards and your favourites show up here.</span>}
+                        )) : <span className={styles.placeholderInline}>None yet. Finish a few games with cards and your most played show up here.</span>}
                       </div>
                     </div>
                     <div>

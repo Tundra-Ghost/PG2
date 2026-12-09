@@ -15,7 +15,7 @@ import PuzzlePlay from '../PuzzlePlay/PuzzlePlay';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
 import type { AppSettings } from '../../settings';
 import chessTable from '../../assets/park/chess-table-hover.webp';
-import { ParkEmpty, Plank } from '../ParkUI/ParkUI';
+import { ParkEmpty } from '../ParkUI/ParkUI';
 import styles from './PuzzleScreen.module.css';
 
 interface PuzzleScreenProps {
@@ -203,9 +203,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
 
       <h2 className={styles.sectionTitle}>Your puzzles</h2>
       {puzzles.length === 0 ? (
-        <ParkEmpty className={styles.empty} action={<Plank onClick={newPuzzle}>New puzzle</Plank>}>
-          No puzzles yet. Make one, or copy a starter below.
-        </ParkEmpty>
+        <ParkEmpty className={styles.empty}>No puzzles yet. Make one with New puzzle, or copy a starter below.</ParkEmpty>
       ) : (
         <ul className={styles.list}>{puzzles.map(puzzle => renderCard(puzzle, false))}</ul>
       )}
