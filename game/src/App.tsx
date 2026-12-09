@@ -83,6 +83,7 @@ import {
 } from './profile';
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
+import { toastKey } from './toastKeys';
 import VsIntro, { VS_INTRO_MS } from './components/VsIntro/VsIntro';
 import { pigeonAvatarSrc } from './components/PigeonAvatar/pigeonAvatarSrc';
 
@@ -2326,7 +2327,7 @@ export default function App() {
 
   const achievementToast = (
     <AchievementToast
-      key={achievements.announce[0] ?? 'none'}
+      key={toastKey('achievement', achievements.announce[0])}
       // Waits while a bot line is on screen, so it never sits over the dialogue's buttons.
       id={pendingDialogue ? null : achievements.announce[0] ?? null}
       onDone={achievements.dismiss}
@@ -2339,7 +2340,7 @@ export default function App() {
   const unlockToast = (
     <UnlockToast
       // A fresh popup per unlock, so the next one never starts half faded.
-      key={unlockNotices.toast?.key ?? 'none'}
+      key={toastKey('unlock', unlockNotices.toast?.key)}
       notice={unlockNotices.toast}
       onDone={unlockNotices.dismiss}
       onOpen={() => {
