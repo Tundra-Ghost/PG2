@@ -3,7 +3,7 @@ import type { MoveRecord } from '@pigeon-chess/game-core';
 /** The board sounds a move can make (sound.ts: playMove, playCapture, playCastle). */
 export type BoardSound = 'move' | 'capture' | 'castle';
 
-/** Most moves sounded for one update: a bot's extra turn plays two, a long catch-up stays quiet. */
+/** Most moves sounded for one update: a bot's extra turn plays two; a longer catch-up (a reconnect) stays quiet. */
 const MAX_SOUNDS = 2;
 
 export interface MoveSoundTracker {
@@ -15,16 +15,23 @@ export function createMoveSoundTracker(): MoveSoundTracker {
   return { gameId: null, plies: 0 };
 }
 
+/** A move played here: its ply (1-based) and squares. */
+export interface OwnMove {
+  ply: number;
+  from: string;
+  to: string;
+}
+
 export interface MoveSoundUpdate {
   gameId: string;
   history: readonly MoveRecord[];
   /** Replays and other boards that make no sound. */
   silent: boolean;
   /**
-   * The ply (1-based) this player's own input just made and already sounded when it was
-   * played, so it is not heard twice. Null when there is none.
+   * The move this player's own input just made, already sounded when it was played, so it is
+   * not heard twice. Matched by ply and squares: a different move at that ply still sounds.
    */
-  ownPly: number | null;
+  own: OwnMove | null;
   /** Moves this player may not see (fog, hidden pieces): only a plain tap, never a capture. */
   hidden: (record: MoveRecord) => boolean;
 }
@@ -48,11 +55,13 @@ export function moveSoundsForUpdate(tracker: MoveSoundTracker, update: MoveSound
   tracker.gameId = update.gameId;
   tracker.plies = plies;
   if (!fresh || update.silent) return [];
+  if (plies - from > MAX_SOUNDS) return [];
+  const own = update.own;
   const sounds: BoardSound[] = [];
   for (let index = from; index < plies; index++) {
-    if (index + 1 === update.ownPly) continue;
     const record = update.history[index]!;
+    if (own && index + 1 === own.ply && record.move.from === own.from && record.move.to === own.to) continue;
     sounds.push(soundForRecord(record, update.hidden(record)));
   }
-  return sounds.slice(-MAX_SOUNDS);
+  return sounds;
 }

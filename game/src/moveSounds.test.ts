@@ -13,7 +13,7 @@ const rec = (extra: Partial<MoveRecord> & { castle?: boolean } = {}): MoveRecord
 const captured = { ...piece, id: 'q', color: 'black' as const };
 
 function update(history: MoveRecord[], extra: Partial<MoveSoundUpdate> = {}): MoveSoundUpdate {
-  return { gameId: 'g1', history, silent: false, ownPly: null, hidden: () => false, ...extra };
+  return { gameId: 'g1', history, silent: false, own: null, hidden: () => false, ...extra };
 }
 
 describe('board sounds for moves from elsewhere', () => {
@@ -43,8 +43,8 @@ describe('board sounds for moves from elsewhere', () => {
     const t = createMoveSoundTracker();
     moveSoundsForUpdate(t, update([rec()]));
     // Ply 2 was played here and already sounded; ply 3 (the reply) arrives with it.
-    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec()], { ownPly: 2 }))).toEqual(['move']);
-    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec(), rec()], { ownPly: 4 }))).toEqual([]);
+    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec()], { own: { ply: 2, from: 'e2', to: 'e4' } }))).toEqual(['move']);
+    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec(), rec()], { own: { ply: 4, from: 'e2', to: 'e4' } }))).toEqual([]);
   });
 
   it('2v1: a friend’s move sounds once on the other friend’s board', () => {
@@ -54,12 +54,20 @@ describe('board sounds for moves from elsewhere', () => {
     expect(moveSoundsForUpdate(t, update([rec()]))).toEqual([]);
   });
 
-  it('silent on replays, after an undo, in a new game, and at most two at once', () => {
+  it('silent on replays, after an undo, in a new game, and on a long catch-up', () => {
     const t = createMoveSoundTracker();
     moveSoundsForUpdate(t, update([rec()], { silent: true }));
     expect(moveSoundsForUpdate(t, update([rec(), rec()], { silent: true }))).toEqual([]);
     expect(moveSoundsForUpdate(t, update([rec()]))).toEqual([]);
     expect(moveSoundsForUpdate(t, update([rec(), rec()], { gameId: 'g2' }))).toEqual([]);
-    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec({ castle: true }), rec(), rec({ pieceCaptured: captured })], { gameId: 'g2' }))).toEqual(['move', 'capture']);
+    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec({ castle: true }), rec({ pieceCaptured: captured })], { gameId: 'g2' }))).toEqual(['castle', 'capture']);
+    expect(moveSoundsForUpdate(t, update([rec(), rec(), rec(), rec(), rec(), rec(), rec()], { gameId: 'g2' }))).toEqual([]);
+  });
+
+  it('a different move at the marked ply still sounds (a turned-down try, then the demo or the reply)', () => {
+    const t = createMoveSoundTracker();
+    moveSoundsForUpdate(t, update([rec()]));
+    const other: MoveRecord = { ...rec(), move: { from: 'g8', to: 'f6', playerColor: 'black' } };
+    expect(moveSoundsForUpdate(t, update([rec(), other], { own: { ply: 2, from: 'e2', to: 'e4' } }))).toEqual(['move']);
   });
 });
