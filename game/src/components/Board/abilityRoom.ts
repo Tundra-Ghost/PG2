@@ -7,6 +7,9 @@
  *   board on a teammate's turn): room from the start, so the board never jumps when it appears.
  * - Once the bar has shown on this board (shownBefore), room for as long as it is mounted.
  * - A board that only ever shows (a replay) never leaves room: it keeps the full size.
+ *
+ * hasAbilityCards counts every ability the side has, Quirk choices included (Board works those out
+ * even while read-only when it reserves room).
  */
 export function leavesAbilityRoom(hasAbilityCards: boolean, readOnly: boolean, reserve: boolean, shownBefore: boolean): boolean {
   return shownBefore || (hasAbilityCards && (!readOnly || reserve));

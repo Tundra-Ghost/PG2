@@ -401,8 +401,14 @@ export default function Board({
   const hasAbilityCards = ownsCtrlZ || boardWide.length > 0 || hasPieceAbilities;
   // The board's size leaves room for the ability bar, and keeps it once taken, so the board does not
   // jump when the bar comes or goes (abilityRoom.ts, #951).
+  // While read-only, boardWide and quirkPieceChoice are empty, so a side whose only abilities are
+  // Quirk choices (Flag It, Carrier Pigeon) shows none: a reserving board counts the Quirks it brought.
+  const bringsQuirk = useMemo(
+    () => reserveAbilityRoom && state.activeModifiers.some(mod => quirkAbilityFor(state, mod.id, abilitySide) !== null),
+    [abilitySide, reserveAbilityRoom, state],
+  );
   const [abilityRoomTaken, setAbilityRoomTaken] = useState(false);
-  const abilityRoom = leavesAbilityRoom(hasAbilityCards, readOnly, reserveAbilityRoom, abilityRoomTaken);
+  const abilityRoom = leavesAbilityRoom(hasAbilityCards || bringsQuirk, readOnly, reserveAbilityRoom, abilityRoomTaken);
   useEffect(() => {
     if (abilityRoom) setAbilityRoomTaken(true);
   }, [abilityRoom]);
