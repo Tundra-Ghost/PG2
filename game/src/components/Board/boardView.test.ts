@@ -281,7 +281,7 @@ describe('Jump Scare: badges on pieces hidden in the dark round', () => {
       flags: { ...start.flags, fullMoveNumber: round },
       activeModifiers: [
         { id: MODIFIER_IDS.jumpScare, name: 'Jump Scare', activeFor: 'both' as const },
-        { id: MODIFIER_IDS.cordycepticSpread, name: 'Cordyceptic Spread', activeFor: 'both' as const },
+        { id: MODIFIER_IDS.cordycepticSpread, name: 'The Cordyceptic Spread', activeFor: 'both' as const },
       ],
       modifierState: { ...start.modifierState, [MODIFIER_IDS.cordycepticSpread]: { rot: { [rook.id]: 2 } } },
     };
