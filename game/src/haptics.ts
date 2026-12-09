@@ -51,6 +51,8 @@ export interface HapticUpdate {
   winner: Color | 'draw' | null;
   /** A replay or preview: track, never buzz. */
   silent?: boolean;
+  /** A lesson: only your own moves buzz; what the lesson plays by itself (the coach's replies) stays quiet. */
+  onlyMine?: boolean;
 }
 
 /**
@@ -73,6 +75,7 @@ export function hapticFor(tracker: HapticTracker, update: HapticUpdate): Haptic 
   if (update.silent) return null;
   if (endedNow) return update.winner === 'draw' ? null : HAPTICS.end;
   if (!moved || !update.lastMove) return null;
+  if (update.onlyMine && !isMine(update)) return null;
   if (update.inCheck) return HAPTICS.check;
   if (update.lastMove.captured) return HAPTICS.capture;
   return isMine(update) ? HAPTICS.move : null;

@@ -80,6 +80,13 @@ describe('hapticFor', () => {
     expect(hapticFor(tracker, { ...base, plies: 4, lastMove: { color: 'black', captured: false }, winner: 'white' })).toBe(HAPTICS.end);
   });
 
+  it("in a lesson, only the learner's moves buzz; the coach's reply stays quiet, even a capture or check", () => {
+    const lesson = { ...base, onlyMine: true };
+    expect(hapticFor(started(), { ...lesson, plies: 1, lastMove: { color: 'white', captured: false } })).toBe(HAPTICS.move);
+    expect(hapticFor(started(), { ...lesson, plies: 1, lastMove: { color: 'white', captured: true } })).toBe(HAPTICS.capture);
+    expect(hapticFor(started(), { ...lesson, plies: 1, lastMove: { color: 'black', captured: true }, inCheck: true })).toBeNull();
+  });
+
   it('starts over for a new game', () => {
     const tracker = started();
     expect(hapticFor(tracker, { ...base, gameId: 'g2', plies: 5, lastMove: { color: 'white', captured: false } })).toBeNull();

@@ -143,6 +143,11 @@ interface BoardProps {
    * board is read-only while it is someone else's turn, and still sounds.
    */
   silent?: boolean;
+  /**
+   * Phone vibrations (haptics.ts). 'all' (default): the match rules. 'mine': only your own
+   * moves buzz (a lesson, where the coach plays the other side). 'off': none (a lesson's Show me).
+   */
+  haptics?: 'all' | 'mine' | 'off';
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
@@ -268,6 +273,7 @@ export default function Board({
   readOnly = false,
   reserveAbilityRoom = false,
   silent = false,
+  haptics = 'all',
   frameLook,
   canRevive,
   seeAll = false,
@@ -368,10 +374,11 @@ export default function Board({
       mySeat,
       inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
       winner: getWinner(state),
-      silent,
+      silent: silent || haptics === 'off',
+      onlyMine: haptics === 'mine',
     });
     if (haptic !== null) vibrate(haptic, prefersCalm());
-  }, [state, plies, silent, controlColor, mySeat]);
+  }, [state, plies, silent, controlColor, mySeat, haptics]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
   const bursts = useMemo(() => {
