@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import NewHere from '../NewHere/NewHere';
 import type { UnlockNotice } from '../../unlocks';
 import {
@@ -221,6 +221,20 @@ export default function ProfileSetup({
     ? ['overview', 'stats', 'titles', 'achievements', 'history', 'edit']
     : ['overview', 'stats', 'titles', 'achievements', 'history'];
   const [activeTab, setActiveTab] = useState<TabId>(serverStats ? 'stats' : 'overview');
+  // On a phone the tab row scrolls sideways; its right edge fades while more tabs are off to the side.
+  const tabBarRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = tabBarRef.current;
+    if (!bar) return;
+    const mark = () => { bar.dataset.more = String(bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2); };
+    mark();
+    bar.addEventListener('scroll', mark, { passive: true });
+    window.addEventListener('resize', mark);
+    return () => {
+      bar.removeEventListener('scroll', mark);
+      window.removeEventListener('resize', mark);
+    };
+  }, []);
   const [rulesId, setRulesId] = useState<string | null>(null);
   const rulesCard = rulesId ? ALL_MODIFIERS.find(mod => mod.id === rulesId) ?? null : null;
 
@@ -447,16 +461,23 @@ export default function ProfileSetup({
             ) : null}
           </section>
 
-          <div className={styles.tabBar} role="tablist">
+          <div className={styles.tabBar} role="tablist" ref={tabBarRef}>
             {tabs.map(tab => (
               <button
                 key={tab}
                 role="tab"
                 aria-selected={activeTab === tab}
                 className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
-                onClick={() => {
+                onClick={event => {
                   playClick();
                   setActiveTab(tab);
+                  // On a phone the tab row scrolls sideways: bring the chosen tab fully into view,
+                  // scrolling only the row, never the page.
+                  const tabEl = event.currentTarget;
+                  const bar = tabEl.parentElement;
+                  if (bar && bar.scrollWidth > bar.clientWidth) {
+                    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
+                  }
                 }}
               >
                 {tab}
@@ -487,7 +508,7 @@ export default function ProfileSetup({
                       <div className={styles.inlineList}>
                         {favoriteAllTime.length > 0 ? favoriteAllTime.map(id => (
                           <ModChip key={id} id={id} onOpen={setRulesId} />
-                        )) : <span className={styles.placeholderInline}>No data yet</span>}
+                        )) : <span className={styles.placeholderInline}>None yet. Finish a few games with cards and your most played show up here.</span>}
                       </div>
                     </div>
                     <div>
@@ -495,7 +516,7 @@ export default function ProfileSetup({
                       <div className={styles.inlineList}>
                         {favoriteRecent.length > 0 ? favoriteRecent.map(id => (
                           <ModChip key={id} id={id} onOpen={setRulesId} />
-                        )) : <span className={styles.placeholderInline}>No data yet</span>}
+                        )) : <span className={styles.placeholderInline}>None yet.</span>}
                       </div>
                     </div>
                   </div>
@@ -504,7 +525,7 @@ export default function ProfileSetup({
                 <article className={styles.infoCard}>
                   <span className={styles.sectionTitle}>Achievement Gallery</span>
                   <div className={styles.infoMain}>{achievementState.unlocked.length}/{ACHIEVEMENTS.length}</div>
-                  <p className={styles.infoBody}>Local trophy room unlocked through prototype milestones.</p>
+                  <p className={styles.infoBody}>Achievements you have earned so far.</p>
                 </article>
               </div>
             )}

@@ -71,3 +71,25 @@ describe('events outside a game', () => {
     expect(recordLocalEvent(emptyProgress(), 'replaysWatched').progress.counters.replaysWatched).toBe(1);
   });
 });
+
+describe('solved puzzles for Next puzzle', () => {
+  it('remembers any puzzle once, reads the built-in list too, and forgets a changed one', async () => {
+    const { rememberPuzzleDone, readPuzzlesDone, forgetPuzzleDone, rememberOnce, PUZZLES_SOLVED_KEY } = await import('./achievements');
+    const store = memory();
+    rememberPuzzleDone('mine-1', store);
+    rememberPuzzleDone('mine-1', store);
+    // A built-in puzzle solved before this list existed, kept by the achievements.
+    rememberOnce(`${PUZZLES_SOLVED_KEY}:guest`, 'starter-back-rank', store);
+    expect([...readPuzzlesDone(store)].sort()).toEqual(['mine-1', 'starter-back-rank']);
+    forgetPuzzleDone('mine-1', store);
+    expect([...readPuzzlesDone(store)]).toEqual(['starter-back-rank']);
+  });
+
+  it('reads a damaged list as empty', async () => {
+    const { readPuzzlesDone, PUZZLES_DONE_KEY } = await import('./achievements');
+    const store = memory();
+    store.setItem(`${PUZZLES_DONE_KEY}:guest`, '{not json');
+    expect(readPuzzlesDone(store).size).toBe(0);
+  });
+});
+

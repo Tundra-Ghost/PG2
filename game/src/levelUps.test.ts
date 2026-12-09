@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMastery, MASTERY_LEVELS } from './gameCoreLite';
-import { levelUpLine, levelUpRows } from './levelUps';
+import { levelUpLine, levelUpRows, masteryBarAt } from './levelUps';
 
 const at = (cards: Record<string, number>) => ({ ...emptyMastery(), cards: Object.fromEntries(Object.entries(cards).map(([id, xp]) => [id, { xp, day: '', dayXp: 0 }])) });
 
@@ -25,5 +25,29 @@ describe('level-up list', () => {
 
   it('shows nothing for a game that gave no XP', () => {
     expect(levelUpRows({}, at({}))).toEqual([]);
+  });
+
+  it('gives each row the bar to the next Mastery and the part this game added', () => {
+    // Minesweeper: 30 XP, 8 from this game, at Mastery 2 (15 to 45): 15 of 30, the last 8 new.
+    const [mines] = levelUpRows({ 'MOD-A014': 8 }, at({ 'MOD-A014': 30 }));
+    expect(mines!.progress).toEqual({ into: 15, need: 30, gainedHere: 8 });
+    // A level-up: only the XP past the new level counts on the new bar.
+    const [yeet] = levelUpRows({ 'MOD-C009': 6 }, at({ 'MOD-C009': MASTERY_LEVELS[2] + 2 }));
+    expect(yeet!.progress).toEqual({ into: 2, need: MASTERY_LEVELS[3] - MASTERY_LEVELS[2], gainedHere: 2 });
+    // Mastery 5: no next level.
+    const [top] = levelUpRows({ 'MOD-E001': 5 }, at({ 'MOD-E001': MASTERY_LEVELS[4] + 10 }));
+    expect(top!.progress).toBeNull();
+    expect(levelUpLine(top!)).toBe('+5 XP · Mastery 5 · Max');
+  });
+
+  it('draws the bar at any point while the XP counts up (the fill animation)', () => {
+    // Minesweeper 22 -> 30 XP (Mastery 2 runs 15 to 45): halfway at 26, 7 of 30 were there before.
+    const [row] = levelUpRows({ 'MOD-A014': 8 }, at({ 'MOD-A014': 30 }));
+    expect(masteryBarAt(row!, 26)).toEqual({ level: 2, into: 11, need: 30, beforeInto: 7 });
+    expect(masteryBarAt(row!)).toEqual({ level: 2, into: 15, need: 30, beforeInto: 7 });
+    // YEET 41 -> 47 crosses Mastery 3 at 45: before it the old bar, after it a fresh bar of new XP only.
+    const [yeet] = levelUpRows({ 'MOD-C009': 6 }, at({ 'MOD-C009': 47 }));
+    expect(masteryBarAt(yeet!, 43)).toMatchObject({ level: 2, into: 28, beforeInto: 26 });
+    expect(masteryBarAt(yeet!, 47)).toMatchObject({ level: 3, into: 2, beforeInto: 0 });
   });
 });

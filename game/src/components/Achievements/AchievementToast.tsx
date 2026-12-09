@@ -15,6 +15,8 @@ interface AchievementToastProps {
   onDone: () => void;
   /** Opens the Achievements screen. */
   onOpen: () => void;
+  /** At the bottom of the screen, clear of the header (puzzle screens, #970). */
+  bottom?: boolean;
 }
 
 /** Feathers that burst out behind the badge. Rare unlocks get more. */
@@ -28,7 +30,7 @@ const FEATHERS = [0, 1, 2, 3, 4, 5];
  * Rare cards get a ring and more feathers. With Reduce Motion it just appears
  * and goes, with no burst and no slide.
  */
-export default function AchievementToast({ id, onDone, onOpen }: AchievementToastProps) {
+export default function AchievementToast({ id, onDone, onOpen, bottom = false }: AchievementToastProps) {
   const [leaving, setLeaving] = useState(false);
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
@@ -51,7 +53,7 @@ export default function AchievementToast({ id, onDone, onOpen }: AchievementToas
   }, [id, rare, onDone]);
 
   return (
-    <div className={styles.toastRegion} role="status" aria-live="polite">
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''}`} role="status" aria-live="polite">
       {def && (
         <button
           key={def.id}

@@ -13,7 +13,7 @@ import { Picker } from '../ParkUI/Picker';
 import { StylePreview, previewLook } from './StylePreview';
 import { GOLD_MASTERY } from '../../skins/cardLooks';
 import { clearNewPick, readNewPicks } from '../../newPicks';
-import { ShopIcon } from '../ModifierIcon/ModifierIcon';
+import { ModifierIcon, ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -188,6 +188,7 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
             className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}
           >
             <div className={styles.cardHead}>
+              <ModifierIcon id={card.id} size={32} className={styles.cardIcon} />
               <span className={styles.cardName}>{card.name}</span>
               {fresh.includes(card.id) && <span className={styles.newPick}>New pick</span>}
               <span className={styles.level} aria-label={`Mastery ${card.level} of 5`}>
