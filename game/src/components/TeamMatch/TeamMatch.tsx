@@ -303,7 +303,8 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   const finished = room.state ? room.state.status !== 'active' : null;
   const wasFinished = useRef<boolean | null>(null);
   const [splash, setSplash] = useState(false);
-  useEffect(() => {
+  // Before paint: the result card must never show for a frame ahead of the splash.
+  useLayoutEffect(() => {
     if (splashStarts(wasFinished.current, finished)) setSplash(true);
     if (finished !== true) setSplash(false);
     wasFinished.current = finished;
