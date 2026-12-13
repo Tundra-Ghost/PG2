@@ -4,7 +4,7 @@ Only accounts listed in the server's `ADMIN_ACCOUNT_IDS` setting can open it. Th
 `/api/admin` request; everyone else gets a bare 403. The menu shows **Admin** only to those accounts.
 
 ## Make your account an admin
-1. Sign in on the game. Open **Settings > Account** and copy the line **Account id** (it is case sensitive).
+1. Sign in on the game. Open **Settings > Account** and press **Copy account ID** (it is case sensitive). If the browser can't copy, the id shows there instead.
 2. From the repo root run: `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    (several admins: comma separated, no spaces). Fly restarts the server with it.
 3. Reload the game. **Admin** appears in the main menu.
@@ -225,7 +225,7 @@ mail scanners that follow links can't confirm an address. Until then the address
 
 It uses the same mailbox as survey answers: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS` (see
 "Survey answers by email" below; `SURVEY_EMAIL_TO` is not needed for this). Emails come from `SMTP_USER`.
-Without those four secrets, Settings shows "Email linking is not available yet" and everything else works.
+Without those four secrets, Settings leaves the Email row out and everything else works.
 
 Privacy and limits:
 - The address is kept in its own table (`account_email`), never in the sign-in data, and shown only to the

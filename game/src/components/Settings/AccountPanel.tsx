@@ -49,21 +49,40 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   );
 }
 
-/** The account id is for support only, so it stays out of sight: a link copies it (#1020). */
+/** The account id is for support only, so it stays out of sight: a link copies it (#1020).
+ *  Where the browser can't copy (no clipboard over plain http, permission refused), the id shows
+ *  instead, selectable, so it can always be copied by hand. */
 function CopyAccountId({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
+  const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard;
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>(canCopy ? 'idle' : 'failed');
+  if (state === 'failed') {
+    return (
+      <span className={styles.rowSub}>
+        Account ID: <span className={styles.selectAll}>{id}</span>
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      className={styles.copyId}
-      aria-live="polite"
-      onClick={() => {
-        playClick();
-        navigator.clipboard?.writeText(id).then(() => setCopied(true), () => {});
-      }}
-    >
-      {copied ? 'Account ID copied' : 'Copy account ID'}
-    </button>
+    <span className={styles.copyRow}>
+      <button
+        type="button"
+        className={styles.copyId}
+        onClick={() => {
+          playClick();
+          navigator.clipboard.writeText(id).then(
+            () => {
+              setState('copied');
+              setTimeout(() => setState(s => (s === 'copied' ? 'idle' : s)), 2000);
+            },
+            () => setState('failed'),
+          );
+        }}
+      >
+        Copy account ID
+      </button>
+      {/* Said aloud and shown briefly; the button keeps its name so focus isn't disturbed. */}
+      <span className={styles.copyNote} role="status">{state === 'copied' ? 'Copied' : ''}</span>
+    </span>
   );
 }
 
