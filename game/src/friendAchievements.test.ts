@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devToastId, friendsGrew } from './friendAchievements';
+import { devToastId, friendListUpdate, friendsGrew } from './friendAchievements';
 
 describe('friendsGrew (#1046)', () => {
   it('reads achievements again when a friend joins the list', () => {
@@ -15,6 +15,27 @@ describe('friendsGrew (#1046)', () => {
   it('does not read again when nothing was added', () => {
     expect(friendsGrew(3, 3)).toBe(false);
     expect(friendsGrew(3, 2)).toBe(false);
+  });
+});
+
+describe('friendListUpdate (#1046 review)', () => {
+  const ready = { connected: true, achievementsLoaded: true };
+
+  it('waits for the sign-in sync: no read, and the first list is not used up', () => {
+    const signingIn = { connected: true, achievementsLoaded: false };
+    expect(friendListUpdate(signingIn, null, 3)).toEqual({ refresh: false, seen: null });
+    // Once loaded, the same list still counts as the first, so a friendship made while away is caught.
+    expect(friendListUpdate(ready, null, 3)).toEqual({ refresh: true, seen: 3 });
+  });
+
+  it('waits for the social connection', () => {
+    expect(friendListUpdate({ connected: false, achievementsLoaded: true }, 2, 3)).toEqual({ refresh: false, seen: 2 });
+  });
+
+  it('reads again only when a friend is added', () => {
+    expect(friendListUpdate(ready, 2, 3)).toEqual({ refresh: true, seen: 3 });
+    expect(friendListUpdate(ready, 3, 3)).toEqual({ refresh: false, seen: 3 });
+    expect(friendListUpdate(ready, 3, 2)).toEqual({ refresh: false, seen: 2 });
   });
 });
 

@@ -14,6 +14,23 @@ export function friendsGrew(prev: number | null, next: number): boolean {
 }
 
 /**
+ * One friend list arriving: whether to read achievements again, and the count to remember.
+ * Nothing counts until the social socket is up and the account's achievements have loaded:
+ * a read during sign-in would race the quiet sign-in sync, announcing every achievement
+ * the account already has on a fresh device, or merging the previous account's copy into
+ * this one. Until then the remembered count stays unset, so the first list after loading
+ * still catches a friendship made while away.
+ */
+export function friendListUpdate(
+  ready: { connected: boolean; achievementsLoaded: boolean },
+  seen: number | null,
+  count: number,
+): { refresh: boolean; seen: number | null } {
+  if (!ready.connected || !ready.achievementsLoaded) return { refresh: false, seen };
+  return { refresh: friendsGrew(seen, count), seen: count };
+}
+
+/**
  * Dev builds only: `?devToast=<achievement id>` shows that achievement's popup on whatever screen
  * opens, so the park-style popup can be checked by eye (e.g. `/stats?devToast=ach_flock_together`).
  * Null in production, without the parameter, or for an id that is not an achievement.
