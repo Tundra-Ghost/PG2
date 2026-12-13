@@ -17,3 +17,5 @@
 .close:focus-visible { outline: 3px solid var(--ui-gold-light); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .wrap { transition: none; } }
 :global(body.reduce-motion) .wrap { transition: none; }
+/* On a park screen, the close mark uses the park ink. */
+:global(.park-sheet) .close { color: var(--ui-muted); }
