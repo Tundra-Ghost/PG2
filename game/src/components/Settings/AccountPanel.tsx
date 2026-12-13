@@ -1,5 +1,5 @@
 import { discordRoleNote } from './discordRoleNote';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
@@ -54,8 +54,11 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
  *  instead, selectable, so it can always be copied by hand. */
 function CopyAccountId({ id }: { id: string }) {
   const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard;
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>(canCopy ? 'idle' : 'failed');
-  if (state === 'failed') {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  // No clipboard at all: show the id from the start, selectable.
+  if (!canCopy) {
     return (
       <span className={styles.rowSub}>
         Account ID: <span className={styles.selectAll}>{id}</span>
@@ -63,26 +66,32 @@ function CopyAccountId({ id }: { id: string }) {
     );
   }
   return (
-    <span className={styles.copyRow}>
-      <button
-        type="button"
-        className={styles.copyId}
-        onClick={() => {
-          playClick();
-          navigator.clipboard.writeText(id).then(
-            () => {
-              setState('copied');
-              setTimeout(() => setState(s => (s === 'copied' ? 'idle' : s)), 2000);
-            },
-            () => setState('failed'),
-          );
-        }}
-      >
-        Copy account ID
-      </button>
-      {/* Said aloud and shown briefly; the button keeps its name so focus isn't disturbed. */}
-      <span className={styles.copyNote} role="status">{state === 'copied' ? 'Copied' : ''}</span>
-    </span>
+    <>
+      <span className={styles.copyRow}>
+        <button
+          type="button"
+          className={styles.copyId}
+          onClick={() => {
+            playClick();
+            navigator.clipboard.writeText(id).then(
+              () => {
+                setState('copied');
+                if (timer.current) clearTimeout(timer.current);
+                timer.current = setTimeout(() => setState(s => (s === 'copied' ? 'idle' : s)), 2000);
+              },
+              // The button stays (and keeps focus); the id shows below it to copy by hand.
+              () => setState('failed'),
+            );
+          }}
+        >
+          Copy account ID
+        </button>
+        <span className={styles.copyNote} role="status">
+          {state === 'copied' ? 'Copied' : state === 'failed' ? "Couldn't copy. Select it below." : ''}
+        </span>
+      </span>
+      {state === 'failed' && <span className={`${styles.rowSub} ${styles.selectAll}`}>{id}</span>}
+    </>
   );
 }
 

@@ -342,8 +342,9 @@
 /* The link and "Copied" beside it, for a moment. The status stays in the page so it is announced. */
 .copyRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  column-gap: 0.75rem;
 }
 
 .copyNote {
@@ -355,6 +356,7 @@
 /* "Copy account ID": a quiet underlined link under the row text, full tap height. */
 .copyId {
   align-self: flex-start;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0;
   font-family: var(--font-body);
