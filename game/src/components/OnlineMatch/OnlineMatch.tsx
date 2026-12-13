@@ -604,7 +604,7 @@ export default function OnlineMatch({
               clock={room.clock ? <ChessClock view={room.clock} color={myColor} receivedAt={room.clockAt} now={clockNow} /> : undefined}
             />
             </div>
-            <div className={appStyles.opponentSlot}>
+            <div className={appStyles.opponentSlot} data-opponent-slot="">
             <PlayerBanner
               role={withRating(`Opponent · ${opponentColor === 'white' ? 'White' : 'Black'}`, room.ratings?.[opponentColor])}
               name={opponentName}
