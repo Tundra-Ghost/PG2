@@ -1,5 +1,7 @@
 import { dev2v1Outcome } from './online/dev2v1';
 import { reportUsage } from './online/usage';
+import { flushSync } from 'react-dom';
+import { changeScreen, navDirection, screenTransitionsOn } from './screenTransition';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, CoachLesson, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
 import type { BoardArrow, BoardPick } from './components/Board/Board';
@@ -262,11 +264,38 @@ function storyMeta(spec: StoryMatchSpec): string {
 const STORY_PLACES: Readonly<Record<number, string>> = { 1: 'Saturday Juniors', 2: 'The Clocktower', 3: 'The Old Palm House', 4: 'The Mirror Palace', 5: 'The Pigeon Sanctum' };
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(initialScreen);
+  const [screen, setScreenNow] = useState<Screen>(initialScreen);
+  /** The screen last asked for: ahead of `screen` while a screen change waits for its transition. */
+  const targetScreen = useRef(screen);
+  /** The screen Settings was opened over (prevScreen), for which way closing it goes. */
+  const settingsUnder = useRef<Screen>('menu');
+  /**
+   * Changes the screen. Between menus the panels lift in, or sink out going Back
+   * (screenTransition.ts); otherwise, or under Reduce Motion, it is a plain change.
+   */
+  const setScreen = useCallback((to: Screen) => {
+    const from = targetScreen.current;
+    targetScreen.current = to;
+    const direction = navDirection(from, to, settingsUnder.current);
+    // Closing Settings onto the screen it was opened over: only the sheet moves.
+    const sheetOnly = from === 'settings' && to === settingsUnder.current;
+    if (!direction || !screenTransitionsOn()) {
+      changeScreen(null, () => setScreenNow(to));
+      return;
+    }
+    changeScreen(direction, () => flushSync(() => setScreenNow(to)), sheetOnly);
+  }, []);
   const flockSweep = useFlockSweep(screen);
   /** Today's tour of the draft and match screens, as an index into TUTORIAL_STEPS. It runs in the Coach's M10 graduation match. */
   const [tutorialStep, setTutorialStep] = useState<number | null>(null);
   const [prevScreen, setPrevScreen] = useState<Screen>('menu');
+  useEffect(() => {
+    settingsUnder.current = prevScreen;
+  }, [prevScreen]);
+  // A change made without setScreen (none today) still moves the target on.
+  useEffect(() => {
+    targetScreen.current = screen;
+  }, [screen]);
   const [accountStart, setAccountStart] = useState<'signin' | 'register' | undefined>(undefined);
   const [match, setMatch] = useState<MatchLog>(() => ({ state: NO_MATCH, actions: [] }));
   /** The game part of the app (engine, board, draft). Null until it has loaded. */

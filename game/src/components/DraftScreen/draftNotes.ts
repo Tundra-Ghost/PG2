@@ -31,3 +31,19 @@ export function shortNote(note: string): string {
   if (note === 'Your draft is done.' || note === 'The draft is over.') return 'Draft done';
   return "Can't draft";
 }
+
+/**
+ * Whether the full reason says more than the button's short one. "Your draft is full" under a
+ * "Draft full" button just repeats it, 50 times over when the draft is full.
+ */
+export function noteAddsDetail(note: string): boolean {
+  const short = shortNote(note);
+  return !['Draft full', 'Category full', 'Draft done', 'Coming soon'].includes(short) && !short.startsWith('Wait for ');
+}
+
+/** Points left as words: "3 pts left" / "1 pt over" (short), or "3 points left" / "1 point over". */
+export function pointsLeftText(left: number, short = true): string {
+  const n = Math.abs(left);
+  const unit = (short ? 'pt' : 'point') + (n === 1 ? '' : 's');
+  return left < 0 ? `${n} ${unit} over` : `${n} ${unit} left`;
+}
