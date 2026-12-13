@@ -66,9 +66,9 @@ export function askForGames(
  * The online games this browser or account holds a seat in, for the Ongoing
  * games list. Asks the server each time `enabled` turns on.
  */
-export function useOnlineGameList(enabled: boolean, account: string | null): OnlineListState {
+export function useOnlineGameList(enabled: boolean, account: string | null, attempt = 0): OnlineListState {
   // Tagged with the account it belongs to, so a sign-out never shows the last player's games.
-  const [result, setResult] = useState<{ account: string | null; state: OnlineListState } | null>(null);
+  const [result, setResult] = useState<{ account: string | null; attempt: number; state: OnlineListState } | null>(null);
 
   useEffect(() => {
     if (!enabled) {
@@ -77,16 +77,17 @@ export function useOnlineGameList(enabled: boolean, account: string | null): Onl
     }
     const seats = readSavedSeats();
     if (seats.length === 0 && !account) {
-      setResult({ account, state: { status: 'ready', games: [] } });
+      setResult({ account, attempt, state: { status: 'ready', games: [] } });
       return;
     }
     const socket = io(SERVER_URL, {
       transports: ['websocket'],
       auth: callback => callback(readToken() ? { token: readToken() } : {}),
     });
-    return askForGames(socket as unknown as ListSocket, seats, state => setResult({ account, state }));
-  }, [enabled, account]);
+    return askForGames(socket as unknown as ListSocket, seats, state => setResult({ account, attempt, state }));
+    // `attempt` goes up on Retry, so the server is asked again.
+  }, [enabled, account, attempt]);
 
-  if (!result || result.account !== account) return { status: 'loading', seats: [] };
+  if (!result || result.account !== account || result.attempt !== attempt) return { status: 'loading', seats: [] };
   return result.state;
 }

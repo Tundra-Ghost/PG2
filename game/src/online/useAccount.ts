@@ -40,10 +40,33 @@ let accountReturn: AccountReturn = typeof window === 'undefined' ? null : takeAc
 
 export type SyncState = 'syncing' | 'synced' | 'offline';
 
+/**
+ * Where the saved session stands (#1017). Screens show a skeleton while `checking` and an
+ * error with Retry while `unknown`, never the signed-out screen: a signed-in player on a
+ * waking or unreachable server must not be asked to sign in or make a second account.
+ * - checking: a saved session is still being checked.
+ * - signedIn / signedOut: the server answered.
+ * - unknown: this browser has a session, but the server could not be reached to check it.
+ */
+export type SessionState = 'checking' | 'signedIn' | 'signedOut' | 'unknown';
+
+/** How often an unknown session is checked again in the background. */
+export const SESSION_RECHECK_MS = 30_000;
+
+export function sessionState(ready: boolean, signedIn: boolean, checkFailed: boolean): SessionState {
+  if (!ready) return 'checking';
+  if (signedIn) return 'signedIn';
+  return checkFailed ? 'unknown' : 'signedOut';
+}
+
 export interface AccountControls {
   account: Account | null;
   /** False until a saved session has been checked, so a returning player is not shown as a guest. */
   ready: boolean;
+  /** The session as screens should treat it: never show signed-out screens unless it is `signedOut`. */
+  session: SessionState;
+  /** Checks the saved session again (Retry after `unknown`). */
+  retrySession(): void;
   /** The sleeping game server is starting up. Requests wait for it. */
   waking: boolean;
   sync: SyncState;
@@ -105,6 +128,8 @@ export function useAccount(
 ): AccountControls {
   const [account, setAccount] = useState<Account | null>(null);
   const [ready, setReady] = useState(false);
+  /** The last session check could not reach the server (a session is saved, so the player may be signed in). */
+  const [checkFailed, setCheckFailed] = useState(false);
   const [waking, setWaking] = useState(false);
   const [sync, setSync] = useState<SyncState>('syncing');
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
@@ -135,6 +160,7 @@ export function useAccount(
         return false;
       }
       setAccount(next);
+      setCheckFailed(false);
       onSet?.();
       setSync('syncing');
       setIsAdmin(false);
@@ -241,23 +267,52 @@ export function useAccount(
     [start, startThenReady],
   );
 
+  /** A session check is running: Retry and the quiet re-checks never start a second one. */
+  const checking = useRef(false);
+  const checkSession = useCallback(() => {
+    if (checking.current) return;
+    checking.current = true;
+    currentAccount()
+      .finally(() => {
+        checking.current = false;
+      })
+      .then(found => {
+        setCheckFailed(false);
+        if (!found) return setReady(true);
+        // Ready once the account is set, so nothing takes this moment for a guest (a sign-out).
+        void startThenReady(found);
+      })
+      .catch(() => {
+        setCheckFailed(true);
+        setReady(true);
+        setSync('offline');
+      });
+  }, [startThenReady]);
+
+  const retrySession = useCallback(() => {
+    if (checking.current) return;
+    setReady(false);
+    checkSession();
+  }, [checkSession]);
+
+  // While the session is unknown, check again quietly now and then and when the device is back
+  // online, so the player gets in without pressing Retry once the server answers.
+  useEffect(() => {
+    if (!checkFailed) return;
+    const again = () => checkSession();
+    const timer = window.setInterval(again, SESSION_RECHECK_MS);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [checkFailed, checkSession]);
+
   useEffect(() => {
     const back = accountReturn;
     accountReturn = null;
-    const resume = () => {
-      currentAccount()
-        .then(found => {
-          if (!found) return setReady(true);
-          // Ready once the account is set, so nothing takes this moment for a guest (a sign-out).
-          void startThenReady(found);
-        })
-        .catch(() => {
-          setReady(true);
-          setSync('offline');
-        });
-    };
-    if (!handleReturn(back, resume)) resume();
-  }, [startThenReady, handleReturn]);
+    if (!handleReturn(back, checkSession)) checkSession();
+  }, [checkSession, handleReturn]);
 
   useEffect(() => {
     // A link opened in a tab that already has the game (only the fragment changes, so nothing reloads).
@@ -292,6 +347,8 @@ export function useAccount(
   return {
     account,
     ready,
+    session: sessionState(ready, Boolean(account), checkFailed),
+    retrySession,
     waking,
     sync,
     isAdmin,
@@ -307,6 +364,7 @@ export function useAccount(
       await disableTurnAlerts();
       await signOutAccount();
       setAccount(null);
+      setCheckFailed(false);
       adminCheckFor.current = null;
       setIsAdmin(false);
       setIsModerator(false);

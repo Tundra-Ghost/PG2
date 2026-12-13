@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { changeScreen, navDirection, screenTransitionsOn } from './screenTransition';
+import { changeScreen, isAbort, navDirection, screenTransitionsOn } from './screenTransition';
 
 describe('menu screen changes', () => {
   it('lifts a menu screen in, and goes Back to the park', () => {
@@ -28,6 +28,12 @@ describe('menu screen changes', () => {
     let ran = false;
     changeScreen(null, () => { ran = true; });
     expect(ran).toBe(true);
+  });
+
+  it('knows an abort from a real error', () => {
+    expect(isAbort(new DOMException('aborted', 'AbortError'))).toBe(true);
+    expect(isAbort(new DOMException('Viewport size changed', 'InvalidStateError'))).toBe(true);
+    expect(isAbort(new Error('boom'))).toBe(false);
   });
 
   describe('with View Transitions', () => {
@@ -88,6 +94,60 @@ describe('menu screen changes', () => {
       expect(el.style.props.get('view-transition-name')).toBe('park-out-0');
       await callbacks[1]!();
       expect(shown).toEqual(['replays']);
+    });
+
+    it('never leaves an aborted transition\'s promises unhandled (#1030)', async () => {
+      const unhandled: unknown[] = [];
+      const listen = (reason: unknown) => unhandled.push(reason);
+      // Node's process (the tests run in Node; the game has no Node types).
+      const proc = (globalThis as unknown as { process: { on(e: string, f: (r: unknown) => void): void; off(e: string, f: (r: unknown) => void): void } }).process;
+      proc.on('unhandledRejection', listen);
+      try {
+        const abort = () => Promise.reject(new DOMException('Transition was aborted because of invalid state. Viewport size changed', 'AbortError'));
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), setTimeout: (f: () => void) => f() });
+        vi.stubGlobal('document', {
+          body: { classList: { contains: () => false } },
+          documentElement: { dataset: {} },
+          querySelectorAll: () => [],
+          querySelector: () => null,
+          startViewTransition: () => ({ finished: abort(), ready: abort(), updateCallbackDone: abort(), skipTransition: () => {} }),
+        });
+        changeScreen('forward', () => {});
+        // Give the runtime a turn to report anything left unhandled.
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(unhandled).toEqual([]);
+      } finally {
+        proc.off('unhandledRejection', listen);
+      }
+    });
+
+    it('still reports a real error from the screen change itself', async () => {
+      const unhandled: unknown[] = [];
+      const listen = (reason: unknown) => unhandled.push(reason);
+      const proc = (globalThis as unknown as { process: { on(e: string, f: (r: unknown) => void): void; off(e: string, f: (r: unknown) => void): void } }).process;
+      proc.on('unhandledRejection', listen);
+      try {
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), setTimeout: (f: () => void) => f() });
+        vi.stubGlobal('document', {
+          body: { classList: { contains: () => false } },
+          documentElement: { dataset: {} },
+          querySelectorAll: () => [],
+          querySelector: () => null,
+          // Like the browser: run the update, and every promise follows its outcome.
+          startViewTransition: (cb: () => void | Promise<void>) => {
+            const done = Promise.resolve().then(cb);
+            return { finished: done, ready: done, updateCallbackDone: done, skipTransition: () => {} };
+          },
+        });
+        const broken = new Error('the new screen failed to render');
+        changeScreen('forward', () => {
+          throw broken;
+        });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(unhandled).toEqual([broken]);
+      } finally {
+        proc.off('unhandledRejection', listen);
+      }
     });
   });
 });
