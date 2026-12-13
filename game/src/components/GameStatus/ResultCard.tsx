@@ -20,13 +20,15 @@ interface ResultCardProps {
   footer?: ReactNode;
   /** Pinned over the whole screen at every size. 1v1 pins it on phones only; 2v1 has no card row to sit in. */
   fixed?: boolean;
+  /** The game, so the entrance plays once: reopening the card after See board shows it at once. */
+  revealKey?: string;
 }
 
 /** The end-of-game result card, the same in a 1v1 and a 2v1 match. */
-export default function ResultCard({ emoji, headline, sub, children, actionLabel, onAction, onSeeBoard, links, footer, fixed = false }: ResultCardProps) {
+export default function ResultCard({ emoji, headline, sub, children, actionLabel, onAction, onSeeBoard, links, footer, fixed = false, revealKey }: ResultCardProps) {
   // The entrance (reveal.tsx): title, ELO, Card Mastery rows, then the rest. A tap anywhere on the
-  // card or around it skips to the end; the tap still reaches what it lands on.
-  const reveal = useReveal();
+  // card or around it skips to the end. Nothing still hidden takes the tap (GameStatus.module.css).
+  const reveal = useReveal(revealKey);
   const playing = reveal.on && !reveal.skipped;
   return (
     <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? reveal.skip : undefined}>

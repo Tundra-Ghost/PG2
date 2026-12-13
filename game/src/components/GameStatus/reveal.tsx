@@ -14,8 +14,8 @@ export const REVEAL = {
   /** The ELO line fades in, then its numbers count up. */
   eloAt: 200,
   eloCountMs: 400,
-  /** The first Card Mastery row rises in; each next one this much later. Each bar fills with its row. */
-  rowsAt: 400,
+  /** The "Card Mastery" heading rises in; each row this much after the one above. Each bar fills with its row. */
+  rowsAt: 300,
   rowStaggerMs: 100,
   /** Everything else (buttons, links, the review) fades in. */
   restAt: 900,
@@ -40,19 +40,23 @@ export function useRevealState(): RevealState {
   return useContext(RevealContext);
 }
 
+/** Games whose card has already made its entrance: coming back from See board shows it at once. */
+const shown = new Set<string>();
+
 /**
  * The card's entrance: on until REVEAL_MS (scaled) or a tap. `skip` ends it at once. Under
- * Reduce Motion it never starts.
+ * Reduce Motion, or for a game (`key`) whose card already played it, it never starts.
  */
-export function useReveal(): RevealState & { skip: () => void } {
-  const [calm] = useState(prefersCalm);
-  const [skipped, setSkipped] = useState(calm);
+export function useReveal(key?: string): RevealState & { skip: () => void } {
+  const [off] = useState(() => prefersCalm() || (key !== undefined && shown.has(key)));
+  const [skipped, setSkipped] = useState(off);
   useEffect(() => {
-    if (calm) return;
+    if (key !== undefined) shown.add(key);
+    if (off) return;
     const timer = window.setTimeout(() => setSkipped(true), REVEAL_MS * motionScale());
     return () => window.clearTimeout(timer);
-  }, [calm]);
-  return { on: !calm, skipped, skip: () => setSkipped(true) };
+  }, [off, key]);
+  return { on: !off, skipped, skip: () => setSkipped(true) };
 }
 
 /** The numbers in an ELO line ("Ranked game: +12 ELO. Now 1512."), each shown `k` (0 to 1) of the way from where it started. */

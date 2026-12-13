@@ -16,7 +16,8 @@ describe('result card entrance', () => {
   });
 
   it('ends by 1.2 s at Normal speed, with three Card Mastery rows', () => {
-    expect(REVEAL.rowsAt + 2 * STAGGER_MS + FILL_MS).toBeLessThanOrEqual(REVEAL_MS);
+    // The heading, then three rows, the last one's bar filling as it rises.
+    expect(REVEAL.rowsAt + 3 * STAGGER_MS + FILL_MS).toBeLessThanOrEqual(REVEAL_MS);
     expect(REVEAL.eloAt + REVEAL.eloCountMs).toBeLessThanOrEqual(REVEAL_MS);
     expect(REVEAL.rowStaggerMs).toBe(STAGGER_MS);
     expect(REVEAL_MS).toBeLessThanOrEqual(1200);

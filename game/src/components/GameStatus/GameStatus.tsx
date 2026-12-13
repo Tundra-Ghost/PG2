@@ -172,6 +172,7 @@ export default function GameStatus({
 
       {isOver && !seeBoard && !splash && (
         <ResultCard
+          revealKey={state.id}
           emoji={msg!.emoji}
           headline={msg!.headline}
           sub={msg!.sub}

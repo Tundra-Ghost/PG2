@@ -1,7 +1,7 @@
 import { playClick } from '../../sound';
 import type { CSSProperties } from 'react';
 import { levelUpLine, masteryBarAt, type LevelUpRow } from '../../levelUps';
-import { useMasteryFill } from './masteryFill';
+import { STAGGER_MS, useMasteryFill } from './masteryFill';
 import { REVEAL, useRevealState } from './reveal';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './GameStatus.module.css';
@@ -33,7 +33,7 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
       <h3 id="level-ups-title" className={`${styles.levelUpsTitle} ${styles.revealRow}`} style={{ '--i': 0 } as CSSProperties}>Card Mastery</h3>
       <ul className={styles.levelUpRows}>
         {shown.map((row, index) => (
-          <li key={row.id} className={`${styles.levelUpRow} ${styles.revealRow}`} style={{ '--i': index } as CSSProperties}>
+          <li key={row.id} className={`${styles.levelUpRow} ${styles.revealRow}`} style={{ '--i': index + 1 } as CSSProperties}>
             <ModifierIcon id={row.id} size={32} className={styles.levelUpIcon} />
             <span className={styles.levelUpText}>
               <span className={styles.levelUpName}>{row.name}</span>
@@ -82,7 +82,8 @@ function FillingMastery({ row, index }: { row: LevelUpRow; index: number }) {
   // On the result card's entrance the bar fills as its row rises in; a tap shows the end.
   const reveal = useRevealState();
   const fill = useMasteryFill(Math.max(0, row.xp - row.gained), row.xp, index, `${row.id}:${row.xp}`, {
-    delayMs: reveal.on ? REVEAL.rowsAt : 0,
+    // Row `index` rises at rowsAt + (index + 1) steps (the heading goes first); its fill starts then.
+    delayMs: reveal.on ? REVEAL.rowsAt + STAGGER_MS : 0,
     skip: reveal.on && reveal.skipped,
   });
   const shownLevel = Math.min(masteryBarAt(row, fill.xp)?.level ?? row.level, row.level);

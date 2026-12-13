@@ -750,12 +750,26 @@
 }
 
 .overlayCard[data-reveal='on'] .revealRow {
-  animation: revealRise calc(220ms * var(--motion-scale, 1)) ease-out calc((400ms + var(--i, 0) * 100ms) * var(--motion-scale, 1)) both;
+  animation: revealRise calc(220ms * var(--motion-scale, 1)) ease-out calc((300ms + var(--i, 0) * 100ms) * var(--motion-scale, 1)) both;
 }
 
 .overlayCard[data-reveal='on'] > :not(.revealTitle):not(.revealElo):not([data-level-ups]),
 .overlayCard[data-reveal='on'] [data-level-ups] > :not(h3):not(ul) {
   animation: revealIn calc(200ms * var(--motion-scale, 1)) ease-out calc(900ms * var(--motion-scale, 1)) both;
+}
+
+/* Reginald's review and a Story closing line keep their own slide-in, just later: the same
+   animation name, so it does not play again when the entrance ends. */
+.overlayCard[data-reveal='on'] > :is(.review, .closing) {
+  animation: reviewIn 260ms ease-out calc(900ms * var(--motion-scale, 1)) both;
+}
+
+/* While the entrance plays, nothing still hidden takes a tap: a tap meant to skip lands on the
+   card (which skips), never on a button the player cannot see yet. */
+.overlayCard[data-reveal='on'] .revealRow,
+.overlayCard[data-reveal='on'] > :not(.revealTitle):not(.revealElo):not([data-level-ups]),
+.overlayCard[data-reveal='on'] [data-level-ups] > :not(h3):not(ul) {
+  pointer-events: none;
 }
 
 @keyframes revealLand {
