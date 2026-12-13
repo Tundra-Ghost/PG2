@@ -29,7 +29,6 @@ function AvatarIcon({ entry, className }: { entry: MatchChatEntry; className: st
 
 export default function DialogueBox({ entry, onDismiss, compact = false }: DialogueBoxProps) {
   const [count, setCount] = useState(0);
-  const [revealed, setRevealed] = useState(false);
   const [exiting, setExiting] = useState(false);
   const exitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,19 +48,18 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
   useEffect(() => {
     clearTimers();
     setCount(0);
-    setRevealed(false);
     setExiting(false);
     return clearTimers;
   }, [entry.id, clearTimers]);
 
   // Typewriter
   useEffect(() => {
-    if (revealed || count >= entry.text.length) return;
+    if (count >= entry.text.length) return;
     const t = setTimeout(() => setCount(c => c + 1), 26);
     return () => clearTimeout(t);
-  }, [revealed, count, entry.text.length]);
+  }, [count, entry.text.length]);
 
-  const done = revealed || count >= entry.text.length;
+  const done = count >= entry.text.length;
   const displayText = done ? entry.text : entry.text.slice(0, count);
 
   // Auto-dismiss after text completes
@@ -91,14 +89,16 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
           onDismiss();
         }}
         aria-label={`Close ${entry.author}'s line`}
+        aria-describedby={`dlg-text-${entry.id}`}
       >
         <div className={`${styles.nameplateRow} ${isPlayer ? styles.nameplateRowPlayer : ''}`}>
           <AvatarIcon entry={entry} className={`${styles.avatar} ${exprClass}`} />
-          <span className={styles.nameplate}>{entry.author}</span>
+          {!compact && <span className={styles.nameplate}>{entry.author}</span>}
         </div>
 
         <div className={styles.textArea}>
-          <span className={styles.text}>
+          <span className={styles.text} id={`dlg-text-${entry.id}`}>
+            {compact && <span className={styles.nameInline}>{entry.author}: </span>}
             {displayText}
             {!done && (
               <span className={styles.cursor} aria-hidden="true">
@@ -131,11 +131,12 @@ interface DialogueStageProps {
  */
 export function DialogueStage({ entry, onDismiss, raised = false }: DialogueStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const onBanner = useBannerSpot(entry?.id ?? null);
+  // Your own lines are not put on the opponent's banner: they keep the usual spot.
+  const onBanner = useBannerSpot(entry && entry.source !== 'player' ? entry.id : null);
   const dockedTop = useDockOffBoard(stageRef, onBanner ? null : entry?.id ?? null, raised);
   if (!entry) return null;
   const style: CSSProperties | undefined = onBanner
-    ? { top: 'auto', bottom: `${onBanner.bottom}px`, left: `${onBanner.left}px`, width: `${onBanner.width}px`, maxHeight: `${onBanner.maxHeight}px`, transform: 'none' }
+    ? ({ top: `${onBanner.top}px`, bottom: 'auto', left: `${onBanner.left}px`, width: `${onBanner.width}px`, transform: 'none', '--bubble-max': `${onBanner.maxHeight}px` } as CSSProperties)
     : dockedTop !== null
       ? { top: `${dockedTop}px` }
       : undefined;
@@ -165,30 +166,39 @@ function useBannerSpot(entryId: string | null): BannerSpot | null {
       setSpot(null);
       return;
     }
+    // Once found, the line keeps a spot on the banner (it may move with it, never jump to the
+    // bottom mid-line). Checked again every 400 ms: the banner can change size while a line
+    // shows ("Thinking hard…", a clock or streak), like the dock below.
+    let found = false;
     const measure = () => {
       const slot = document.querySelector('[data-opponent-slot]');
       const board = document.querySelector('[data-board-shape]');
       if (!slot || !board || !window.matchMedia(PHONE_QUERY).matches) {
-        setSpot(null);
+        if (!found) setSpot(null);
         return;
       }
       const s = slot.getBoundingClientRect();
+      const header = document.querySelector('header');
       const next = bannerSpot({
-        viewportHeight: window.innerHeight,
         slotTop: s.top,
-        slotBottom: s.bottom,
         slotLeft: s.left,
         slotRight: s.right,
         boardTop: board.getBoundingClientRect().top,
+        headerBottom: header ? header.getBoundingClientRect().bottom : 0,
       });
-      setSpot(prev => (prev && next && prev.bottom === next.bottom && prev.left === next.left && prev.width === next.width && prev.maxHeight === next.maxHeight ? prev : next));
+      if (!next) {
+        if (!found) setSpot(null);
+        return;
+      }
+      found = true;
+      setSpot(prev => (prev && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.maxHeight === next.maxHeight ? prev : next));
     };
     measure();
     window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+    const timer = window.setInterval(measure, 400);
     return () => {
       window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      window.clearInterval(timer);
     };
   }, [entryId]);
   return spot;

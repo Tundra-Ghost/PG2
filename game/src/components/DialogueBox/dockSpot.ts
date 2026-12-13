@@ -28,21 +28,20 @@ export function dockTop(i: DockInput): number | null {
 
 /** Where the phone speech bubble sits over the opponent's banner (#1019). All in CSS pixels. */
 export interface BannerSpotInput {
-  viewportHeight: number;
   /** The opponent's banner on screen. */
   slotTop: number;
-  slotBottom: number;
   slotLeft: number;
   slotRight: number;
   boardTop: number;
+  /** The bottom of the screen header (Menu and Settings). 0 when there is none; negative when scrolled away. */
+  headerBottom: number;
 }
 
 export interface BannerSpot {
-  /** Distance from the bubble's bottom edge to the bottom of the screen. */
-  bottom: number;
+  top: number;
   left: number;
   width: number;
-  /** The bubble grows upward from its bottom edge, never past the top of the screen. */
+  /** The bubble grows down from its top edge, never onto the board. */
   maxHeight: number;
 }
 
@@ -50,14 +49,15 @@ export interface BannerSpot {
 export const MIN_BUBBLE_PX = 44;
 
 /**
- * Phones (#1019): the bubble covers the opponent's own banner, bottom edge on the banner's
- * bottom (never below the top of the board), growing upward. So it never covers the board,
- * the player's own banner, the turn line or New Game. Null when the banner is off screen or
- * too short, and the box keeps its older spot.
+ * Phones (#1019): the bubble covers the opponent's own banner. Its top edge is the banner's
+ * top, never above the screen header (Menu and Settings stay clear), and it grows down no
+ * further than the top of the board. So it never covers the top bar, the board, the player's
+ * own banner, the turn line or New Game. Null when there is not room for one line, and the
+ * box keeps its older spot.
  */
 export function bannerSpot(i: BannerSpotInput): BannerSpot | null {
-  const anchor = Math.min(i.slotBottom, i.boardTop - DOCK_GAP_PX);
-  const maxHeight = anchor - DOCK_GAP_PX;
-  if (i.slotBottom <= 0 || anchor > i.viewportHeight || maxHeight < MIN_BUBBLE_PX) return null;
-  return { bottom: i.viewportHeight - anchor, left: i.slotLeft, width: i.slotRight - i.slotLeft, maxHeight };
+  const top = Math.max(i.slotTop, Math.max(i.headerBottom, 0) + DOCK_GAP_PX);
+  const maxHeight = i.boardTop - DOCK_GAP_PX - top;
+  if (maxHeight < MIN_BUBBLE_PX) return null;
+  return { top, left: i.slotLeft, width: i.slotRight - i.slotLeft, maxHeight };
 }

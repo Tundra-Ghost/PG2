@@ -312,57 +312,46 @@
 
 /* ---- Phones: a small bubble over the opponent's banner (#1019) ---- */
 
-/* The script sets left, bottom, width and max height from the banner; the bubble grows upward. */
+/* The script sets top, left, width and max height from the banner; it never covers the top bar or the board. */
 .stageBanner {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   --dlg-slide: -30%;
 }
 
-/* Portrait on the left, name over the line: the size of a banner, not a card. */
+/* Portrait on the left, "Name: line" beside it: the size of a banner, not a card. */
 .boxCompact {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: 0.6rem;
-  row-gap: 0.15rem;
+  flex-direction: row;
   align-items: center;
-  max-height: inherit;
+  gap: 0.6rem;
+  max-height: var(--bubble-max, none);
   overflow: hidden;
   padding: 0.45rem 0.75rem;
   border-radius: 12px;
 }
 
-.boxCompact .nameplateRow {
-  display: contents;
-}
-
-.boxCompact .avatar {
-  grid-row: 1 / span 2;
-  grid-column: 1;
-}
-
-.boxCompact .nameplate {
-  grid-column: 2;
-  justify-self: start;
-  font-size: 0.66rem;
-  padding: 0.08rem 0.6rem 0.08rem 0.45rem;
-}
-
 .boxCompact .textArea {
-  grid-column: 2;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 0;
   min-height: 0;
   text-align: left;
 }
 
-/* Long lines show three lines here; Moves & Chat keeps the whole line. */
+/* Two lines at most here; Moves & Chat keeps the whole line. */
 .boxCompact .text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   font-size: 0.84rem;
   line-height: 1.35;
+}
+
+.nameInline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  /* Not the theme accent: some are light, made for the dark nameplate. */
+  color: #173f6c;
 }

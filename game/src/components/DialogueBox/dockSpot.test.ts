@@ -28,19 +28,19 @@ describe('dockTop', () => {
 });
 
 describe('bannerSpot (#1019)', () => {
-  // A bot match at 360x740: the bot's banner 59 to 111, the board from 124.
-  const phone = { viewportHeight: 740, slotTop: 59, slotBottom: 111, slotLeft: 6, slotRight: 354, boardTop: 124 };
+  // A bot match at 360x740: header to 53, the bot's banner 59 to 111, the board from 124.
+  const phone = { slotTop: 59, slotLeft: 6, slotRight: 354, boardTop: 124, headerBottom: 53 };
 
-  it("sits on the opponent's banner and grows upward, clear of the board and your own banner", () => {
-    expect(bannerSpot(phone)).toEqual({ bottom: 740 - 111, left: 6, width: 348, maxHeight: 107 });
+  it("sits on the opponent's banner and grows down to the board, never onto it", () => {
+    expect(bannerSpot(phone)).toEqual({ top: 59, left: 6, width: 348, maxHeight: 61 });
   });
 
-  it('never reaches below the top of the board', () => {
-    expect(bannerSpot({ ...phone, slotBottom: 130 })!.bottom).toBe(740 - 120);
+  it('never covers the top bar (Menu and Settings)', () => {
+    expect(bannerSpot({ ...phone, slotTop: 40 })!.top).toBe(57);
   });
 
-  it('gives up when the banner is scrolled away or there is no room', () => {
-    expect(bannerSpot({ ...phone, slotTop: -80, slotBottom: -20 })).toBeNull();
-    expect(bannerSpot({ ...phone, slotBottom: 40, boardTop: 44 })).toBeNull();
+  it('stays on screen when the header has scrolled away, and gives up without room for a line', () => {
+    expect(bannerSpot({ ...phone, slotTop: -20, headerBottom: -60, boardTop: 70 })!.top).toBe(4);
+    expect(bannerSpot({ ...phone, boardTop: 90 })).toBeNull();
   });
 });
