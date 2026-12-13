@@ -556,3 +556,54 @@
     max-width: var(--menu-panel-wide);
   }
 }
+
+/* On park screens (the Park and the menus) the popup wears the park look: parchment in a wood
+   frame, a wood badge, ink text. The region also carries `park-sheet`, which flips the colour
+   tokens. Over a match it stays blue and white. */
+.toastPark .toast {
+  border: 2px solid var(--park-wood-dark);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 3px var(--park-wood),
+    0 0 0 5px var(--park-wood-dark),
+    0 10px 24px rgb(10 6 2 / 0.4);
+}
+
+.toastPark .toastBadge {
+  color: var(--park-cream);
+  background: var(--park-wood);
+  box-shadow: inset 0 -2px 0 var(--park-wood-dark);
+}
+
+.toastPark .toastCoo {
+  color: var(--ui-muted);
+}
+
+/* Rare on the park: dark wood with a warm gold ring. */
+.toastPark .toastRare {
+  background: var(--park-wood-dark);
+}
+
+.toastPark .toastRare .toastLabel,
+.toastPark .toastRare .toastCoo {
+  color: #f3e3c2;
+}
+
+.toastPark .toastRare .toastName {
+  color: var(--park-cream);
+}
+
+.toastPark .toastRare .toastBadge {
+  color: var(--park-wood-dark);
+  background: var(--park-cream);
+  box-shadow: 0 0 0 3px #f3c98a;
+}
+
+/* Park feathers: the pigeon's slate grey, and warm cream for rare ones. */
+.toastPark .feather {
+  background: #8a8298;
+}
+
+.toastPark .toastRare .feather {
+  background: #f3e3c2;
+}

@@ -3,6 +3,7 @@ import { ACHIEVEMENTS } from '../../gameCoreLite';
 import { playAchievement } from '../../sound';
 import AchievementIcon from './AchievementIcon';
 import styles from './Achievements.module.css';
+import { useOnParkScreen } from './onParkScreen';
 
 /** How long a popup stays up. Rare ones stay a little longer. */
 export const TOAST_MS = 3500;
@@ -34,6 +35,7 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   const [leaving, setLeaving] = useState(false);
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
+  const park = useOnParkScreen(id);
 
   // Once per popup: the music-box twinkle for rare cards, an arpeggio for the rest.
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   }, [id, rare, onDone]);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''}`} role="status" aria-live="polite">
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`} role="status" aria-live="polite">
       {def && (
         <button
           key={def.id}
