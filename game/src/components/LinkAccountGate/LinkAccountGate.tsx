@@ -20,13 +20,15 @@ export default function LinkAccountGate({ session, onRetrySession, playerName, o
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card}`}>
+        {/* Back, the title and the gear in one row, as in the lobby. */}
         <ParkTopBar
           onBack={() => {
             playClick();
             onBack();
           }}
-        />
-        <h1 className={styles.title}>Play Online</h1>
+        >
+          <h1 className={styles.title}>Play Online</h1>
+        </ParkTopBar>
         {session === 'checking' ? (
           <Skeleton label="Checking your account" shape="lines" count={3} />
         ) : session === 'unknown' ? (
@@ -37,10 +39,10 @@ export default function LinkAccountGate({ session, onRetrySession, playerName, o
               Online play needs an account. Link one to keep <strong>{playerName}</strong> and its progress
               on every device.
             </p>
-            <button className={styles.primary} onClick={onLink}>
+            <button className={`park-plank is-primary ${styles.action}`} onClick={onLink}>
               Link account
             </button>
-            <button className={styles.secondary} onClick={onSignIn}>
+            <button className={`park-plank ${styles.action}`} onClick={onSignIn}>
               I already have an account
             </button>
           </>

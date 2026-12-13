@@ -21,24 +21,26 @@
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
 
-.back {
-  min-height: 44px;
-  align-self: flex-start;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  color: rgb(var(--gold-rgb));
-  cursor: pointer;
-}
-
+/* The top row (Back, title, gear) is ParkTopBar (park-skin.css); the title sits between. */
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  line-height: 1;
   color: var(--ui-gold);
+}
+
+/* Phones: a slimmer card edge and a smaller title, so "Play Online" stays on one line at 360px. */
+@media (max-width: 700px) {
+  .card {
+    padding: 1.25rem 1rem;
+  }
+
+  .title {
+    font-size: 1.35rem;
+    white-space: nowrap;
+  }
 }
 
 .lede,
@@ -60,13 +62,15 @@
 }
 
 .error {
-  color: #e0705f;
+  /* #b83228 on the parchment is 5.6:1. */
+  color: var(--ui-chaos);
 }
 
 .error code {
   font-family: var(--font-mono);
 }
 
+/* In-match buttons of the 2v1 game (TeamMatch.tsx imports this file). The lobby uses planks (.action). */
 .primary,
 .secondary {
   min-height: 44px;
@@ -98,6 +102,18 @@
 .secondary:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Lobby buttons are park planks (park-skin.css: hover, press and focus come from there).
+   They are 48px tall here and wrap if a label is long. The doubled class beats .park-plank,
+   which loads after this file. */
+.action.action {
+  min-height: 48px;
+  padding-block: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
 }
 
 .divider {
@@ -136,6 +152,29 @@
   background: var(--ui-surface-2);
   color: var(--ui-parchment);
   border: 1px solid rgb(var(--gold-rgb) / 0.35);
+}
+
+/* The lobby's room code box: a wooden edge like the planks (#6e4220 on #fffaf0 is 9:1).
+   .input stays as it was for the 2v1 game's chat box (TeamMatch.tsx). */
+.codeInput {
+  min-height: 48px;
+  padding: 0.5rem 0.8rem;
+  letter-spacing: 0.2em;
+  background: #fffaf0;
+  border: 2px solid var(--park-wood);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 0 rgb(42 22 8 / 0.12);
+}
+
+.codeInput::placeholder {
+  letter-spacing: 0.12em;
+  color: rgb(var(--parchment-rgb) / 0.7);
+}
+
+.codeInput:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px #1b2433;
 }
 
 .waiting {
@@ -226,7 +265,11 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.6rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.2);
+  /* A parchment card, as .park-card. */
+  border: 2px solid rgb(var(--gold-rgb) / 0.45);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 .savedInfo {
@@ -256,12 +299,14 @@
 }
 
 .forget {
+  min-width: 44px;
+  min-height: 44px;
   background: transparent;
   border: none;
   color: rgb(var(--parchment-rgb) / 0.82);
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   cursor: pointer;
-  padding: 0 0.2rem;
+  padding: 0;
 }
 
 .forget:hover {
@@ -298,6 +343,11 @@
   .stageRow {
     display: contents;
   }
+}
+
+/* Lobby only: full-size tap targets for Modifier draft / Standard chess (TeamMatch shares .modeRow). */
+.lobbyModes > .modeBtn {
+  min-height: 44px;
 }
 
 .modeRow {

@@ -42,6 +42,10 @@ import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
 import { ParkTopBar } from '../ParkUI/ParkUI';
 
+/** Lobby buttons: the park's wooden planks (park-skin.css), the main action in Play blue. */
+const PRIMARY = `park-plank is-primary ${styles.action}`;
+const SECONDARY = `park-plank ${styles.action}`;
+
 function onlineOutcome(status: string): MatchOutcome {
   if (status === 'checkmate' || status === 'draw' || status === 'timeout' || status === 'resigned') return status;
   return 'abandoned';
@@ -334,8 +338,10 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <ParkTopBar onBack={() => { playClick(); leave(); }} />
-          <h1 className={styles.title}>Play Online</h1>
+          {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
+          <ParkTopBar onBack={() => { playClick(); leave(); }}>
+            <h1 className={styles.title}>Play Online</h1>
+          </ParkTopBar>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
               <p>{room.closedNotice}</p>
@@ -362,7 +368,7 @@ export default function OnlineMatch({
               <div className={styles.codeRow}>
                 <span className={styles.code}>{room.roomId}</span>
                 <button
-                  className={styles.secondary}
+                  className={SECONDARY}
                   onClick={() => {
                     void navigator.clipboard?.writeText(room.roomId ?? '');
                     setCopied(true);
@@ -384,13 +390,13 @@ export default function OnlineMatch({
                 {room.searching !== 'untimed' ? ` ${TIME_CONTROLS[room.searching].short}` : ''}
               </span>
               <p className={styles.hint}>Looking for an opponent who wants the same game. You can wait here.</p>
-              <button className={styles.secondary} onClick={() => { playClick(); room.cancelMatch(); }}>
+              <button className={SECONDARY} onClick={() => { playClick(); room.cancelMatch(); }}>
                 Stop looking
               </button>
             </div>
           ) : (
             <>
-              <RadioGroup className={styles.modeRow} aria-label="Game type">
+              <RadioGroup className={`${styles.modeRow} ${styles.lobbyModes}`} aria-label="Game type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard chess' },
@@ -428,7 +434,7 @@ export default function OnlineMatch({
               </RadioGroup>
               {account && (
                 <button
-                  className={styles.primary}
+                  className={PRIMARY}
                   disabled={room.connection !== 'online'}
                   onClick={() => {
                     playClick();
@@ -439,7 +445,7 @@ export default function OnlineMatch({
                 </button>
               )}
               <button
-                className={account ? styles.secondary : styles.primary}
+                className={account ? SECONDARY : PRIMARY}
                 disabled={room.connection !== 'online'}
                 onClick={() => {
                   playClick();
@@ -450,12 +456,12 @@ export default function OnlineMatch({
               </button>
               <p className={styles.hint}>
                 {account
-                  ? 'Ranked games change both ELO ratings. A room you share is Ranked too if your opponent is signed in. Friend challenges are Casual.'
-                  : 'Guest games are Casual and never change ELO. Sign in to play Ranked.'}
+                  ? 'Ranked games change both Elo ratings. A room you share is Ranked too if your opponent is signed in. Friend challenges are Casual.'
+                  : 'Guest games are Casual and never change Elo. Sign in to play Ranked.'}
               </p>
 
               {onTeam && (
-                <button className={styles.secondary} onClick={() => { playClick(); onTeam(); }}>
+                <button className={SECONDARY} onClick={() => { playClick(); onTeam(); }}>
                   2v1: You and a Friend vs the Bot
                 </button>
               )}
@@ -479,7 +485,7 @@ export default function OnlineMatch({
                 }}
               >
                 <input
-                  className={styles.input}
+                  className={`${styles.input} ${styles.codeInput}`}
                   value={code}
                   onChange={event => setCode(event.target.value.toUpperCase())}
                   placeholder="Room code"
@@ -488,7 +494,7 @@ export default function OnlineMatch({
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
+                <button className={SECONDARY} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
                   {joining ? 'Joining…' : 'Join'}
                 </button>
               </form>
@@ -640,8 +646,8 @@ export default function OnlineMatch({
             <VsIntro
               introKey={`${room.roomId}:${state.id}`}
               skip={room.timeControl === 'bullet'}
-              left={{ name: playerName, avatar: myAvatar, sub: room.ratings?.[myColor] != null ? `ELO ${room.ratings[myColor]}` : null }}
-              right={{ name: opponentName, avatar: opponentAvatar, sub: room.ratings?.[opponentColor] != null ? `ELO ${room.ratings[opponentColor]}` : null }}
+              left={{ name: playerName, avatar: myAvatar, sub: room.ratings?.[myColor] != null ? `Elo ${room.ratings[myColor]}` : null }}
+              right={{ name: opponentName, avatar: opponentAvatar, sub: room.ratings?.[opponentColor] != null ? `Elo ${room.ratings[opponentColor]}` : null }}
             />
           )}
 
@@ -761,8 +767,8 @@ function KindBadge({ kind }: { kind: MatchKind }) {
   return (
     <span
       className={`${styles.kind} ${ranked ? styles.kindRanked : styles.kindCasual}`}
-      title={ranked ? 'This game changes both ELO ratings.' : 'This game never changes ELO.'}
-      aria-label={ranked ? 'Ranked: this game changes both ELO ratings.' : 'Casual: this game never changes ELO.'}
+      title={ranked ? 'This game changes both Elo ratings.' : 'This game never changes Elo.'}
+      aria-label={ranked ? 'Ranked: this game changes both Elo ratings.' : 'Casual: this game never changes Elo.'}
     >
       {ranked ? 'Ranked' : 'Casual'}
     </span>
@@ -842,7 +848,7 @@ function SavedGames({ games, onResume, onForget }: SavedGamesProps) {
               </span>
             </div>
             <span className={status.yourTurn ? styles.yourTurn : styles.savedStatus}>{status.text}</span>
-            <button className={styles.secondary} onClick={() => { playClick(); onResume(game.roomId); }}>
+            <button className={SECONDARY} onClick={() => { playClick(); onResume(game.roomId); }}>
               {game.status === 'active' ? 'Resume' : 'View'}
             </button>
             {onForget && (
