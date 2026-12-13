@@ -3,7 +3,7 @@ import { DRAFT_EXPIRY_MS, RoomManager, type Player } from './rooms';
 import type { Square } from '@pigeon-chess/game-core';
 
 // #1021: a room left in its draft stopped showing as "Drafting" in Ongoing games only after
-// two weeks. Now it goes after DRAFT_EXPIRY_MS, once nobody is connected.
+// two weeks. Now it goes after DRAFT_EXPIRY_MS, once both players sat down and nobody is connected.
 
 const alice: Player = { id: 'a', username: 'alice' };
 const bob: Player = { id: 'b', username: 'bob' };
@@ -57,6 +57,26 @@ describe('left drafts expire (#1021)', () => {
     rooms.expireOld();
     expect(rooms.snapshot(roomId)).not.toBeNull();
     expect(rooms.summaries([{ roomId, token: white }])).toHaveLength(1);
+  });
+
+  it('a pick starts the window again', () => {
+    const { rooms, later } = setup();
+    const { roomId, white } = seat(rooms, true);
+    leaveBoth(rooms, roomId);
+    later(DRAFT_EXPIRY_MS - 1000);
+    expect(rooms.draftPick(roomId, 'white', 'MOD-C020')).toEqual({ ok: true });
+    later(DRAFT_EXPIRY_MS - 1000);
+    expect(rooms.summaries([{ roomId, token: white }])).toHaveLength(1);
+  });
+
+  it('keeps a friend challenge with a draft while it waits for the friend', () => {
+    const { rooms, later } = setup();
+    const created = rooms.create(alice, { draft: true, casual: true, challenge: true });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.setConnected(created.roomId, 'white', false);
+    later(DRAFT_EXPIRY_MS + 1);
+    rooms.expireOld();
+    expect(rooms.challengeWaiting(created.roomId)).toBe(true);
   });
 
   it('never touches a started game, however long it waits', () => {

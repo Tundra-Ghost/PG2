@@ -313,11 +313,13 @@ export interface RatingBook {
 export const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * A room still in its draft (no move played) that nobody has touched for this long, with
- * nobody connected, was left: it is deleted, so it stops showing as "Drafting" in Ongoing
- * games (#1021). A host waiting in the lobby stays connected, so their room is kept.
+ * A draft both players sat down to (no move played yet) that nobody has touched for this
+ * long, with nobody connected, was left: it is deleted, so it stops showing as "Drafting" in
+ * Ongoing games (#1021). An hour lets a phone sleep or a network drop mid-draft without
+ * losing the game; the 90-second stall leave already frees the player who is kept waiting.
+ * A room with one seat (a friend challenge waiting for the friend) is never touched.
  */
-export const DRAFT_EXPIRY_MS = 15 * 60 * 1000;
+export const DRAFT_EXPIRY_MS = 60 * 60 * 1000;
 
 /**
  * Live rooms, backed by a RoomStore so games survive a server restart or
@@ -780,11 +782,15 @@ export class RoomManager {
   expireStaleDrafts(): void {
     const cutoff = this.now() - DRAFT_EXPIRY_MS;
     for (const room of this.rooms.values()) {
-      if (room.updatedAt >= cutoff || !drafting(room) || room.state.moveHistory.length > 0) continue;
-      if (room.seats.white?.connected || room.seats.black?.connected) continue;
+      if (room.updatedAt >= cutoff || !drafting(room) || room.state.moveHistory.length > 0 || !room.seats.black) continue;
+      if (room.seats.white?.connected || room.seats.black.connected) continue;
       this.rooms.delete(room.id);
       this.store.remove(room.id);
       this.armFlag(room);
+      for (const color of ['white', 'black'] as const) {
+        this.skinTimes.delete(`${room.id}:${color}`);
+        this.skinTimes.delete(`avatar:${room.id}:${color}`);
+      }
     }
   }
 

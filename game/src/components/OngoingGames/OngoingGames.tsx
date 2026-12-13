@@ -107,7 +107,7 @@ export default function OngoingGames({
                       <img src={row.portrait} alt="" className={styles.portrait} />
                     ) : row.avatar ? (
                       <span className={styles.portrait} aria-hidden="true">
-                        <PigeonAvatar parts={row.avatar} size={40} />
+                        <PigeonAvatar parts={row.avatar} size={36} />
                       </span>
                     ) : (
                       <span className={styles.portrait} aria-hidden="true">
