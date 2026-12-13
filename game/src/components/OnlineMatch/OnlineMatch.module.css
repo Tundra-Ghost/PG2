@@ -359,6 +359,11 @@
   }
 }
 
+/* Lobby only: full-size tap targets for Modifier draft / Standard chess (TeamMatch shares .modeRow). */
+.lobbyModes > .modeBtn {
+  min-height: 44px;
+}
+
 .modeRow {
   display: grid;
   grid-template-columns: 1fr 1fr;

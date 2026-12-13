@@ -398,7 +398,7 @@ export default function OnlineMatch({
             </div>
           ) : (
             <>
-              <RadioGroup className={styles.modeRow} aria-label="Game type">
+              <RadioGroup className={`${styles.modeRow} ${styles.lobbyModes}`} aria-label="Game type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard chess' },
