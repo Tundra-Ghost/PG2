@@ -563,6 +563,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
         return result ? (
           <ResultCard
             fixed
+            revealKey={state.id}
             {...result}
             actionLabel="Leave Room"
             onAction={leave}

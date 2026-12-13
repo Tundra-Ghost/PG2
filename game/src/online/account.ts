@@ -204,7 +204,10 @@ export async function signOut(): Promise<void> {
 export async function currentAccount(): Promise<Account | null> {
   if (!readToken()) return null;
   const res = await apiCall('/api/auth/get-session');
-  if (!res.ok) return null;
+  // Only the server saying no means signed out. Anything else (a 5xx, a proxy page) means the
+  // session could not be checked: throw, so the player is not shown as a guest (#1017).
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`session check failed: ${res.status}`);
   const body = (await res.json()) as { user?: { username?: string; id?: string } } | null;
   if (!body?.user?.username) {
     writeToken(null);

@@ -12,6 +12,8 @@ export interface OngoingRow {
   updatedMs: number;
   opponent: string;
   portrait: string | null;
+  /** Online: the opponent's pigeon avatar parts, drawn like Friends draws them. Empty parts give the plain pigeon. */
+  avatar?: Partial<Record<string, string>>;
   /** "You play White". */
   side: string;
   /** "Your move", "Chick's move" or "Drafting". */
@@ -149,6 +151,8 @@ export function describeOnline(game: GameSummary, now: number = Date.now()): Ong
     updatedMs: game.updatedAt,
     opponent,
     portrait: null,
+    // A guest, an empty seat or an older server: the plain pigeon, never a letter (#1021).
+    avatar: game.opponentAvatar ?? {},
     side: `You play ${game.color === 'white' ? 'White' : 'Black'} · Room ${game.roomId}`,
     status,
     yourMove,

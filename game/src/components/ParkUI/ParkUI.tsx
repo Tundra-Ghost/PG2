@@ -54,7 +54,7 @@ export function BackButton({ label = 'Back', className, type = 'button', ...rest
   return (
     <button type={type} className={join('park-plank', 'park-back', className)} {...rest}>
       <BackArrow />
-      {label !== null && <span>{label}</span>}
+      {label !== null && <span className="park-back-label">{label}</span>}
     </button>
   );
 }

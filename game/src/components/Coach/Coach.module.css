@@ -589,6 +589,43 @@
   }
 }
 
+/* Wide desktop (#1023): a wider coach panel with bigger text, so it reads as a desktop panel
+   beside the board, not a phone sheet. The board stays the bigger of the two. */
+@media (min-width: 1200px) {
+  .lessonLayout {
+    gap: 1.6rem;
+    /* The board fills the height under the top bar and goal (frame included), up to 760 px. */
+    --board-size: max(420px, min(760px, calc(100dvh - 200px)));
+  }
+
+  .boardShell {
+    flex: 0 1 auto;
+  }
+
+  .boardShell > div {
+    max-width: none;
+  }
+
+  .sheet {
+    flex: 0 0 400px;
+    gap: 0.8rem;
+    padding: 1.1rem 1.2rem;
+  }
+
+  .speaker {
+    font-size: 0.8rem;
+  }
+
+  .sheet .line {
+    font-size: 1.2rem;
+    line-height: 1.45;
+  }
+
+  .goal {
+    font-size: 1.1rem;
+  }
+}
+
 /* Landscape phones: the coach sheet moves to the side of the board. */
 @media (orientation: landscape) and (max-height: 520px) {
   .lessonLayout {
@@ -1063,5 +1100,97 @@
   .tabOn {
     font-size: 0.82rem;
     padding: 0.4rem 0.15rem;
+  }
+}
+
+/* ── The lesson list in the park skin (#969) ───────────
+   The list is a menu screen, so it sits on the parchment panel like the others, with the same
+   top bar, title and chips. The coach's colour names are pointed at wood and ink here, so every
+   piece below follows. A lesson itself keeps the blue look above. */
+.listRoot {
+  --coach-ink: var(--ui-parchment);
+  --coach-blue: var(--park-wood);
+  --coach-blue-dark: var(--ui-gold-deep);
+  --coach-muted: var(--ui-muted);
+  --coach-line: rgb(var(--gold-rgb) / 0.4);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top)) clamp(0.6rem, 3vw, 2rem) max(1.5rem, env(safe-area-inset-bottom));
+  color: var(--coach-ink);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+.listPanel {
+  width: 100%;
+  max-width: 760px;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.listTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ui-gold);
+}
+
+.listRoot .intro,
+.listRoot .tab,
+.listRoot .lessonRow,
+.listRoot .laterRow,
+.listRoot .empty,
+.listRoot .chip,
+.listRoot .cardSearch {
+  background: var(--ui-surface);
+  border-radius: 6px;
+}
+
+.listRoot .tab,
+.listRoot .tabOn,
+.listRoot .chip,
+.listRoot .chipOn {
+  border-radius: 4px;
+}
+
+.listRoot .tabOn,
+.listRoot .chipOn {
+  color: var(--park-cream);
+  border-color: var(--park-wood-dark);
+  box-shadow: inset 0 -3px 0 var(--park-wood-dark);
+  text-shadow: 1px 1px 0 var(--park-wood-dark);
+}
+
+/* Continue: the blue Play plank. */
+.listRoot .primary {
+  color: var(--park-cream);
+  background: #1f5590;
+  border: 2px solid var(--park-wood-dark);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 var(--park-wood-dark);
+  text-shadow: 1px 1px 0 var(--park-wood-dark);
+}
+.listRoot .primary:hover:not(:disabled) {
+  background: #1f5590;
+}
+
+.listRoot .stateDone {
+  color: #2c6a2f;
+}
+
+/* Narrow phones: a lesson's Back shows just the arrow, so the lesson title has room. The word
+   stays for screen readers. */
+@media (max-width: 420px) {
+  .topBar :global(.park-back-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
