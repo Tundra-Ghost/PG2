@@ -743,7 +743,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           <div className={styles.tokenRow}>
             <p className={styles.tokenBadge}>
               <TokenIcon className={styles.tokenIcon} />
-              <strong>{save.prestige}</strong> Prestige Tokens
+              <strong>{save.prestige}</strong> {save.prestige === 1 ? 'Prestige Token' : 'Prestige Tokens'}
+              {signedIn ? ' on this device' : ''}
             </p>
             {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
               <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openTree(); }}>
@@ -751,9 +752,9 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
               </button>
             )}
           </div>
-          {signedIn && <p className={styles.meta}>These are this device's tokens. Your account's are on the Upgrades screen.</p>}
+          {signedIn && <p className={styles.meta}>Your account's tokens are on the Upgrades screen.</p>}
           {save.epilogueSeen && (
-            <button type="button" className={styles.ghost} onClick={() => { playClick(); openCredits(); }}>
+            <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openCredits(); }}>
               Watch the credits
             </button>
           )}

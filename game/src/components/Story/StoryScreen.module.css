@@ -487,7 +487,7 @@
 }
 
 /* ── Start screen (#1024) ─────────────────────────────── */
-/* Prestige Tokens as a badge: the token icon, the count in bold, the word. */
+/* Prestige Tokens: the token icon, the count in bold, the word. Flat, so it doesn't read as a button. */
 .tokenRow {
   display: flex;
   flex-wrap: wrap;
@@ -500,21 +500,16 @@
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  min-height: 44px;
-  padding: 0 0.9rem 0 0.6rem;
   font-family: var(--font-body);
   font-size: 0.95rem;
   color: var(--ui-parchment);
-  background: var(--ui-surface);
-  border: 2px solid rgb(var(--gold-rgb) / 0.45);
-  border-radius: 999px;
 }
 
 .tokenBadge strong {
   font-size: 1.15rem;
 }
 
-/* Gold star in a wood ring: the wood (#6e4220) carries the contrast on the cream. */
+/* A star in a ring, all in wood (#6e4220, 7:1 on the parchment). */
 .tokenIcon {
   width: 1.5rem;
   height: 1.5rem;
@@ -522,7 +517,7 @@
   color: var(--park-wood);
 }
 
-/* Planks: doubled classes beat .park-plank, which loads after this file. */
+/* Planks: the doubled classes win over .park-plank's size, whatever the load order. */
 .treePlank.treePlank {
   flex: 1 1 auto;
   font-size: 0.95rem;

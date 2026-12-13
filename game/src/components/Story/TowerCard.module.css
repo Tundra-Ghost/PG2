@@ -21,7 +21,8 @@
 /* First frame of the 5-frame sheet, pixel sharp; a still picture, so nothing moves. */
 .sprite {
   display: block;
-  height: 7.5rem;
+  /* 128px: the bell tower at exactly 1x, so its pixels stay even. */
+  height: 8rem;
   max-width: 100%;
   background: var(--sheet) no-repeat 0 0 / 500% 100%;
   image-rendering: pixelated;
@@ -48,8 +49,9 @@
   color: var(--ui-parchment);
 }
 
-/* Narrow phones: the picture is a little smaller so the line keeps room. */
-@media (max-width: 400px) {
+/* Narrow phones and short landscape screens: a smaller picture, so the line keeps room
+   and five towers don't take a long scroll. */
+@media (max-width: 400px), (max-height: 430px) {
   .card {
     grid-template-columns: 3.5rem minmax(0, 1fr);
     gap: 0.7rem;
