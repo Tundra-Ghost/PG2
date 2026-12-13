@@ -412,27 +412,6 @@
   line-height: 1.45;
 }
 
-.status {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.statusDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #8a6a48;
-}
-
-.statusOn .statusDot {
-  background: #2f7d1e;
-}
-
 .toggleRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
