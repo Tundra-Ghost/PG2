@@ -10,6 +10,7 @@ import { albumCount, albumNapkins, scrapbookPages, cardMastery, equippable, foun
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 import { StylePreview, previewLook } from './StylePreview';
 import { GOLD_MASTERY } from '../../skins/cardLooks';
 import { clearNewPick, readNewPicks } from '../../newPicks';
@@ -365,16 +366,12 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`${styles.page} ${styles.book}`}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<-'} Back
-        </button>
+        />
         <h1 className={styles.title}>Scrapbook</h1>
         <NewHere notices={newHere} note={newHere.some(n => n.kind === 'style' || n.kind === 'quirk') ? 'New Styles and Quirks are on Card Mastery.' : undefined} />
         <p className={styles.lede}>
