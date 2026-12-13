@@ -61,8 +61,13 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
     scene.setBoard(latestViews.current, files);
     latestOnScene.current?.(scene);
     let live = true;
+    // Ready once a frame with every piece is on the canvas, so the board's placeholder pieces
+    // can go in the same frame the real ones show (#967).
     void scene.piecesReady.then(() => {
-      if (live) latestOnReady.current?.();
+      if (!live) return;
+      game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+        if (live) latestOnReady.current?.();
+      });
     });
     return () => {
       live = false;

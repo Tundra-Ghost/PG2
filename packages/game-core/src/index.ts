@@ -147,6 +147,7 @@ export type {
   GameSummary,
   SeatRef,
   JoinRequest,
+  MasteryGainView,
   MatchKind,
   RatingChange,
   MoveRequest,

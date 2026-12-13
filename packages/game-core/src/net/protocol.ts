@@ -27,6 +27,17 @@ export type RatingChange = Record<Color, number>;
 /** How long a seat may hold up the draft or a start choice before the other may leave unrated. */
 export const STALL_LEAVE_MS = 90_000;
 
+/**
+ * Card Mastery that a finished online or 2v1 game gave one seat's account (#990).
+ * Sent only to that seat, and only its own drafted cards. Missing from older servers.
+ */
+export interface MasteryGainView {
+  /** XP each drafted card gained this game. */
+  gained: Record<string, number>;
+  /** Each of those cards' total Mastery XP after the game. */
+  xp: Record<string, number>;
+}
+
 export interface RoomSnapshot {
   roomId: string;
   seats: Record<Color, SeatStatus>;
@@ -77,6 +88,8 @@ export interface RoomSnapshot {
    * unrated (room:leave_unrated). Null or missing: nobody holds the game up.
    */
   stall?: { stalling: Color[]; waitedMs: number } | null;
+  /** This seat's own Card Mastery from the finished game. Only in the copy sent to that seat. */
+  masteryGain?: MasteryGainView | null;
 }
 
 export interface CreateRoomRequest {
@@ -132,6 +145,8 @@ export interface TeamRoomSnapshot {
   draft: TeamDraft | null;
   /** Each friend's skin packs (#245), or null before they sent them. Looks only. Missing from older servers. */
   skins?: Record<TeamSeat, SkinChoice | null>;
+  /** This seat's own Card Mastery from the finished game. Only in the copy sent to that seat. */
+  masteryGain?: MasteryGainView | null;
 }
 
 /** A 2v1 move: like MoveRequest, plus a revive on promotion. */

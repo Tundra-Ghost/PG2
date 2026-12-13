@@ -1,6 +1,6 @@
 # PG2
 
-Pigeon Chess Phase 0 prototype.
+Pigeon Chess: chess with modifier cards, a pigeon cast, and a Story mode.
 
 ## What This Repo Is
 
@@ -22,9 +22,9 @@ The project vision is defined in the GDD and TDD:
 
 pnpm workspace (TDD §02 layout, web app kept at `game/` so the GitHub Pages URL keeps working):
 
-- `packages/game-core`: pure TypeScript chess engine and modifier state machine. 94 of the bible's 100 modifier cards are built (`docs/modifier-bible.md` marks each card Built or Design). Also the bots (`Chick` and `Pigeon`), fog of war, the draft rules and the bot-vs-bot balance harness. No framework code.
+- `packages/game-core`: pure TypeScript chess engine and modifier state machine. Every card in the modifier bible is built (`docs/modifier-bible.md` marks each card Built or Design). Also the bots (`Egg`, `Chick`, `Pigeon` and `Magnus`), Story mode rules, achievements, fog of war, the draft rules and the bot-vs-bot balance harness. No framework code.
 - `apps/server`: Fastify + Socket.IO game server. Room codes, the online modifier draft, server-side move validation, seat reconnect, saved games, accounts, friends, feedback and surveys, and an admin dashboard with moderation tools.
-- `game/`: React + Vite client with a Phaser board. Tutorial, bot matches with the modifier draft (Random draft too), online play with a friend, a puzzle editor and player with share codes, profiles, stats and the card collection.
+- `game/`: React + Vite client with a Phaser board. The park menu, Coach lessons, bot matches with the modifier draft (Random draft too), Story runs through themed towers, 2v1 with a friend against a bot, online play, a puzzle editor and player with share codes, profiles, stats, achievements, skins, replays and the card collection.
 
 ## Community
 
