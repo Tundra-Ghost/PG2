@@ -56,5 +56,38 @@ describe('menu screen changes', () => {
       await callbacks[0]!();
       expect(shown).toEqual(['settings']);
     });
+
+    it('keeps a later transition\'s panel names when an earlier one is skipped', async () => {
+      const callbacks: (() => void | Promise<void>)[] = [];
+      const el = {
+        style: {
+          props: new Map<string, string>(),
+          setProperty(k: string, v: string) { this.props.set(k, v); },
+          removeProperty(k: string) { this.props.delete(k); },
+        },
+        getClientRects: () => [1],
+        matches: () => false,
+      };
+      vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), setTimeout: (f: () => void) => f() });
+      vi.stubGlobal('document', {
+        body: { classList: { contains: () => false } },
+        documentElement: { dataset: {} },
+        querySelectorAll: () => [el],
+        querySelector: () => null,
+        startViewTransition: (cb: () => void | Promise<void>) => {
+          callbacks.push(cb);
+          return { finished: new Promise(() => {}), skipTransition: () => {} };
+        },
+      });
+      vi.stubGlobal('performance', { now: () => 0 });
+      const shown: string[] = [];
+      changeScreen('forward', () => shown.push('puzzles'));
+      changeScreen('forward', () => shown.push('replays'));
+      // The skipped first change's callback runs, then the second change's old picture is taken.
+      await callbacks[0]!();
+      expect(el.style.props.get('view-transition-name')).toBe('park-out-0');
+      await callbacks[1]!();
+      expect(shown).toEqual(['replays']);
+    });
   });
 });

@@ -35,15 +35,19 @@ function panels(sheetOnly: boolean): HTMLElement[] {
   return found.filter(el => el.getClientRects().length > 0).slice(0, MAX_PANELS);
 }
 
-function tag(kind: 'out' | 'in', sheetOnly: boolean): HTMLElement[] {
-  return panels(sheetOnly).map((el, i) => {
+/** Every panel named right now, so one change can clear what an earlier one named. */
+const tagged = new Set<HTMLElement>();
+
+function tag(kind: 'out' | 'in', sheetOnly: boolean): void {
+  panels(sheetOnly).forEach((el, i) => {
     el.style.setProperty('view-transition-name', el.matches('.park-sheet') ? `park-sheet-${kind}` : `park-${kind}-${i}`);
-    return el;
+    tagged.add(el);
   });
 }
 
-function untag(els: HTMLElement[]) {
-  for (const el of els) el.style.removeProperty('view-transition-name');
+function untagAll(): void {
+  for (const el of tagged) el.style.removeProperty('view-transition-name');
+  tagged.clear();
 }
 
 /** Longest a screen change waits for the new screen's code before it plays anyway. */
@@ -85,6 +89,8 @@ export function screenTransitionsOn(): boolean {
  */
 export function changeScreen(direction: NavDirection | null, update: () => void, sheetOnly = false): void {
   const id = ++latest;
+  // Names left by an earlier change (still waiting, or skipped) go first, on either path.
+  if (tagged.size > 0) untagAll();
   if (!direction || !screenTransitionsOn()) {
     running?.skipTransition();
     update();
@@ -95,21 +101,20 @@ export function changeScreen(direction: NavDirection | null, update: () => void,
   running?.skipTransition();
   const root = doc.documentElement;
   root.dataset.nav = direction;
-  const old = tag('out', sheetOnly);
-  let fresh: HTMLElement[] = [];
+  tag('out', sheetOnly);
   const transition = doc.startViewTransition(async () => {
-    untag(old);
+    // Only the newest change touches the names: an older one's would be a later change's now.
     if (id !== latest) return;
+    untagAll();
     update();
     // A screen whose code is still loading shows a loading screen first: hold the old picture
     // (the browser keeps it up while this waits, and runs no frames) until the real screen is there.
     await screenLoaded(LOAD_WAIT_MS);
-    if (id === latest) fresh = tag('in', sheetOnly);
+    if (id === latest) tag('in', sheetOnly);
   });
   running = transition;
   const done = () => {
-    untag(old);
-    untag(fresh);
+    if (id === latest) untagAll();
     if (running === transition) {
       running = null;
       delete root.dataset.nav;
