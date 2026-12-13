@@ -78,6 +78,7 @@
 }
 
 .primary {
+  composes: park-main from global;
   /* Dark button: lighter on hover (park-skin.css, #966). */
   --hover-filter: brightness(1.2);
   --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
@@ -486,4 +487,8 @@
   .card {
     max-width: var(--menu-panel-list);
   }
+}
+
+.secondary {
+  composes: park-quiet from global;
 }

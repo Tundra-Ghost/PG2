@@ -320,6 +320,7 @@
 }
 
 .accountPrimary {
+  composes: park-main from global;
   min-height: 44px;
   padding: 0.75rem;
   color: var(--park-cream);
@@ -553,4 +554,8 @@
 /* Desktop: a roomier box, so Settings does not look like a phone screen in a big window (#976). */
 @media (min-width: 1024px) {
   .box { max-width: 600px; }
+}
+
+.accountSecondary {
+  composes: park-quiet from global;
 }

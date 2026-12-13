@@ -344,3 +344,11 @@
   margin: 0.1rem 0.5rem 0 0;
   color: var(--ui-parchment);
 }
+
+.primary {
+  composes: park-main from global;
+}
+
+.ghost {
+  composes: park-quiet from global;
+}
