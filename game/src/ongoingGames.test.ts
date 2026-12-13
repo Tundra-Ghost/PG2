@@ -131,6 +131,13 @@ describe('ongoing games rows', () => {
     expect(describeOnline(summary({ turn: 'white' }), NOW).status).toBe('Their move');
   });
 
+  it("draws the opponent's pigeon, never a letter (#1021)", () => {
+    expect(describeOnline(summary({ opponentAvatar: { hat: 'hat-cap' } }), NOW).avatar).toEqual({ hat: 'hat-cap' });
+    // A guest, an empty seat or an older server: the plain pigeon.
+    expect(describeOnline(summary({ opponentAvatar: null }), NOW).avatar).toEqual({});
+    expect(describeOnline(summary({}), NOW).avatar).toEqual({});
+  });
+
   it('words an online draft, an empty seat and an older server', () => {
     expect(describeOnline(summary({ drafting: true }), NOW).status).toBe('Drafting');
     const waiting = describeOnline(summary({ opponentJoined: false, opponentName: null }), NOW);
