@@ -3157,7 +3157,7 @@ export default function App() {
             <PlayerBanner
               role="Player"
               name={playerName}
-              metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
+              metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - Elo ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
               streak={getStreak(gameState, playerSide)}
@@ -3180,7 +3180,7 @@ export default function App() {
             <PlayerBanner
               role={storyMatch ? 'Story' : vsBot ? 'AI' : 'Opponent'}
               name={opponentName}
-              metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
+              metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - Elo ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
               badge={gameState.turn === botSide ? (vsBot && botThinking ? (botThinkingLong ? 'Thinking hard…' : 'Thinking…') : 'To Move') : 'Standing By'}
               badgeBusy={gameState.turn === botSide && vsBot && botThinking && botThinkingLong}
