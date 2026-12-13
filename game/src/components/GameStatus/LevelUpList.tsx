@@ -2,6 +2,7 @@ import { playClick } from '../../sound';
 import type { CSSProperties } from 'react';
 import { levelUpLine, masteryBarAt, type LevelUpRow } from '../../levelUps';
 import { useMasteryFill } from './masteryFill';
+import { REVEAL, useRevealState } from './reveal';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './GameStatus.module.css';
 
@@ -29,10 +30,10 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
   const more = rows.length - shown.length;
   return (
     <section className={styles.levelUps} aria-labelledby="level-ups-title" data-level-ups="">
-      <h3 id="level-ups-title" className={styles.levelUpsTitle}>Card Mastery</h3>
+      <h3 id="level-ups-title" className={`${styles.levelUpsTitle} ${styles.revealRow}`} style={{ '--i': 0 } as CSSProperties}>Card Mastery</h3>
       <ul className={styles.levelUpRows}>
         {shown.map((row, index) => (
-          <li key={row.id} className={styles.levelUpRow}>
+          <li key={row.id} className={`${styles.levelUpRow} ${styles.revealRow}`} style={{ '--i': index } as CSSProperties}>
             <ModifierIcon id={row.id} size={32} className={styles.levelUpIcon} />
             <span className={styles.levelUpText}>
               <span className={styles.levelUpName}>{row.name}</span>
@@ -78,7 +79,12 @@ export default function LevelUpList({ rows, onPick, onLater }: LevelUpListProps)
  * carries the values). Reduce Motion: the final row at once.
  */
 function FillingMastery({ row, index }: { row: LevelUpRow; index: number }) {
-  const fill = useMasteryFill(Math.max(0, row.xp - row.gained), row.xp, index, `${row.id}:${row.xp}`);
+  // On the result card's entrance the bar fills as its row rises in; a tap shows the end.
+  const reveal = useRevealState();
+  const fill = useMasteryFill(Math.max(0, row.xp - row.gained), row.xp, index, `${row.id}:${row.xp}`, {
+    delayMs: reveal.on ? REVEAL.rowsAt : 0,
+    skip: reveal.on && reveal.skipped,
+  });
   const shownLevel = Math.min(masteryBarAt(row, fill.xp)?.level ?? row.level, row.level);
   const filling = shownLevel < row.level;
   return (

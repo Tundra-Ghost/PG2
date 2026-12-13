@@ -4,6 +4,7 @@ import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import ResultCard from './ResultCard';
+import { EloLine } from './reveal';
 import { getStatusMessage, resultWinner, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
@@ -236,7 +237,7 @@ export default function GameStatus({
             </>
           }
         >
-            {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
+            {resultNote && <EloLine text={resultNote} />}
             {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} onRead={onClosingRead} />}
             {review && (
               <figure className={styles.review} data-review="">
