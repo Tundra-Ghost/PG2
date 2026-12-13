@@ -36,9 +36,13 @@
 
 .title {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display);
-  font-size: 2rem;
+  /* In the top bar between Back and the gear: one line at 360px. */
+  font-size: clamp(1.35rem, 5vw, 2rem);
   font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--ui-gold);
 }
 
@@ -150,17 +154,22 @@
   list-style: none;
 }
 
+/* Each achievement is a parchment card (as .park-card). Locked ones stay plain; unlocked ones get
+   a wood edge down the left, a filled wood badge and "Unlocked" with the date, so the two read
+   apart without colour alone. */
 .card {
   display: flex;
   gap: 0.7rem;
   padding: 0.75rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.18);
+  border: 2px solid rgb(var(--gold-rgb) / 0.35);
+  border-radius: 6px;
   background: var(--ui-surface-2);
 }
 
 .unlocked {
-  border-color: var(--ui-gold);
-  background: linear-gradient(rgb(var(--gold-rgb) / 0.1), rgb(var(--gold-rgb) / 0.1)), var(--ui-surface);
+  border-color: var(--park-wood);
+  background: var(--ui-surface);
+  box-shadow: inset 5px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 .badge {
@@ -177,9 +186,9 @@
 }
 
 .unlocked .badge {
-  color: var(--ui-surface);
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+  color: var(--park-cream);
+  background: var(--park-wood);
+  border-color: var(--park-wood-dark);
 }
 
 .cardText {
@@ -204,7 +213,17 @@
   color: var(--ui-muted);
 }
 
-.meta,
+.meta {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--ui-muted);
+}
+
+.unlocked .meta {
+  font-weight: 700;
+  color: var(--ui-gold-deep);
+}
+
 .count {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -218,14 +237,16 @@
   gap: 0.5rem;
 }
 
+/* Progress: a light track with a dark edge (seen even when empty) and a wood fill. */
 .bar {
   position: relative;
   flex: 1;
   display: block;
-  height: 8px;
+  height: 10px;
   overflow: hidden;
   border-radius: 4px;
-  background: rgb(var(--gold-rgb) / 0.18);
+  background: #efe6d3;
+  box-shadow: inset 0 0 0 1px #5a4128;
 }
 
 .totalBar {
@@ -237,15 +258,14 @@
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
-  background: var(--ui-gold);
+  background: var(--park-wood);
   border-radius: 4px;
 }
 
 /* Card extras: which games count, rare tag, Track button. */
 .where {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
   color: var(--ui-gold-deep);
 }
 
@@ -274,28 +294,19 @@
 }
 
 .pin {
-  min-height: 44px;
+  composes: park-quiet from global;
   min-width: 44px;
-  padding: 0 0.7rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--ui-gold);
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-gold);
-  cursor: pointer;
+  padding: 0 0.8rem;
 }
 
-.pinOn {
-  color: var(--ui-surface);
-  background: var(--ui-gold);
+/* Tracking: filled wood, so on and off read apart without colour alone. */
+:root .pinOn {
+  color: var(--park-cream);
+  background: var(--park-wood);
+  border-color: var(--park-wood-dark);
 }
 
-.pin:disabled {
-  color: #5b6f86;
-  border-color: #9fb1c6;
-  cursor: not-allowed;
-}
+/* Disabled (3 already tracked): park-quiet's own dimmed look. */
 
 .pin:focus-visible,
 .toast:focus-visible {
