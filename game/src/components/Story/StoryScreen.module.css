@@ -485,3 +485,51 @@
 .quirkPicker .quirkBadgeEmpty :global(.park-picker-caret) {
   border-top-color: currentColor;
 }
+
+/* ── Start screen (#1024) ─────────────────────────────── */
+/* Prestige Tokens as a badge: the token icon, the count in bold, the word. */
+.tokenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+}
+
+.tokenBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  min-height: 44px;
+  padding: 0 0.9rem 0 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--ui-parchment);
+  background: var(--ui-surface);
+  border: 2px solid rgb(var(--gold-rgb) / 0.45);
+  border-radius: 999px;
+}
+
+.tokenBadge strong {
+  font-size: 1.15rem;
+}
+
+/* Gold star in a wood ring: the wood (#6e4220) carries the contrast on the cream. */
+.tokenIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  color: var(--park-wood);
+}
+
+/* Planks: doubled classes beat .park-plank, which loads after this file. */
+.treePlank.treePlank {
+  flex: 1 1 auto;
+  font-size: 0.95rem;
+}
+
+.startPlank.startPlank {
+  align-self: stretch;
+  min-height: 48px;
+  font-size: 1rem;
+}
