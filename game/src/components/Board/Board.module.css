@@ -752,9 +752,9 @@
   color: var(--board-label, #c4defb);
 }
 
-/* A new board shows its squares at once, and its pieces (the Phaser picture) fade onto them once
-   the first picture has every piece (#967): never empty squares followed by a pop. No taps until
-   then. Reduce Motion: the pieces appear at once. */
+/* A new board shows its squares (the CSS checkerboard above) and its starting pieces as plain
+   images at once (PlaceholderPieces). The Phaser picture stays hidden until its first frame has
+   every piece, then takes over in one frame, so the swap cannot be seen (#967). No taps until then. */
 .board[data-board-waiting] {
   pointer-events: none;
 }
@@ -763,21 +763,40 @@
   opacity: 0;
 }
 
-.board:not([data-board-waiting]) > [data-board-renderer] {
-  animation: boardReveal 180ms ease-out;
+.placeholderPieces {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--board-files, 8), 1fr);
+  grid-template-rows: repeat(var(--board-ranks, 8), 1fr);
+  pointer-events: none;
 }
 
-@keyframes boardReveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.placeholderPieces > span {
+  /* Sizes below are in square units (cqw, cqh), so they scale with the board. */
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .board:not([data-board-waiting]) > [data-board-renderer] {
-    animation: none;
-  }
+/* A Pigeon Set piece: its sheet cropped to the first idle frame, smoothed and with no shadow, as
+   the board draws it. */
+.placeholderSprite {
+  display: block;
+  width: 80%;
+  height: 80%;
+  background-repeat: no-repeat;
 }
 
-:global(body.reduce-motion) .board:not([data-board-waiting]) > [data-board-renderer] {
-  animation: none;
+/* The board draws pieces at 64 of each 80 px square. An SVG piece has a soft shadow baked in on
+   the board (pieceTextures.ts: blur 5%, drop 2.5% of the piece), so the image gets the same. */
+.placeholderPieces img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 2cqh 4cqh rgb(0 0 0 / 0.5));
+  user-select: none;
 }

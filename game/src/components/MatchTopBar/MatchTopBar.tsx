@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import appStyles from '../../App.module.css';
 import styles from './MatchTopBar.module.css';
+import { BackButton } from '../ParkUI/ParkUI';
 
 /**
  * The top bar of every match (Story, bot, online, 2v1): the wooden Back plank
@@ -11,15 +12,13 @@ import styles from './MatchTopBar.module.css';
 export default function MatchTopBar({ onBack, onSettings, backLabel = 'Back to the menu', children }: { onBack: () => void; onSettings?: () => void; backLabel?: string; children?: ReactNode }) {
   return (
     <header className={`${appStyles.header} ${styles.bar}`}>
-      <button
-        type="button"
-        className={`park-plank park-back ${styles.back}`}
+      <BackButton
+        className={styles.back}
+        label="Menu"
         aria-label={backLabel}
         // The match's own back handler plays the click and asks before leaving a live match.
         onClick={onBack}
-      >
-        <span aria-hidden="true">&lt;-</span> Menu
-      </button>
+      />
       <span className={`${appStyles.title} ${styles.title}`}>Pigeon Chess</span>
       {children}
       <SettingsGear inline className={styles.gear} onOpen={onSettings} />

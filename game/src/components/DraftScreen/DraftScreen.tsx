@@ -24,9 +24,12 @@ import styles from './DraftScreen.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
+import PointsMeter from './PointsMeter';
+import { noteAddsDetail, pickNote, pointsLeftText, shortNote } from './draftNotes';
 import { DraftSide } from './DraftSide';
 import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
+import { BackButton } from '../ParkUI/ParkUI';
 import {
   BUDGET,
   MAX_COUNT,
@@ -264,7 +267,6 @@ export default function DraftScreen({
     [playerSelected],
   );
 
-  const remaining = BUDGET - playerTotalCost;
   const playerValidOptions = useMemo(
     () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked, streakOn }),
     [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked, streakOn],
@@ -353,7 +355,6 @@ export default function DraftScreen({
     [ranked, implementedIds, sideIds, otherSideIds, partnerIds],
   );
 
-  const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
   function isCardSelectable(card: ModifierCard): boolean {
     if (draftTurn !== 'player') return false;
@@ -484,18 +485,21 @@ export default function DraftScreen({
     }
     // The offline bot answers in under half a second: no note for that, just a short pause.
     const botMoment = waiting && !online && !practice && draftTurn === 'opponent';
-    const note = reason ?? (waiting && !botMoment
+    // Over budget: say how many points short, so the player knows what to drop (draftNotes.ts).
+    const note = pickNote(reason, card.cost, sideRemaining) ?? (waiting && !botMoment
       ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName}.`
       : null);
     const blocked = note !== null || botMoment;
+    // The line under the button only shows when it says more than the button does.
+    const showNote = note !== null && noteAddsDetail(note);
     const label = forBot ? 'Give' : 'Draft';
     return (
       <div className={styles.quick}>
         <button
-          className={styles.quickBtn}
+          className={`${styles.quickBtn} ${note ? styles.quickBlocked : ''}`}
           aria-disabled={blocked ? 'true' : undefined}
-          aria-label={`${label} ${card.name}`}
-          aria-describedby={note ? noteId : undefined}
+          aria-label={note ? `${label} ${card.name}: ${shortNote(note)}` : `${label} ${card.name}`}
+          aria-describedby={showNote ? noteId : undefined}
           onClick={() => {
             if (blocked || justPicked() || (online && pendingPick.current)) return;
             quickLock.current = { id: card.id, at: Date.now() };
@@ -507,9 +511,10 @@ export default function DraftScreen({
             pickFromDetail(card);
           }}
         >
-          + {label}
+          {/* Blocked: the button itself says why in a few words; the full reason stays underneath. */}
+          {note ? shortNote(note) : `+ ${label}`}
         </button>
-        {note && <span id={noteId} className={styles.quickNote}>{note}</span>}
+        {showNote && <span id={noteId} className={styles.quickNote}>{note}</span>}
       </div>
     );
   }
@@ -707,16 +712,15 @@ export default function DraftScreen({
     <div className={`${styles.root} menu-theme park-screen`}>
       <header className={styles.topBar}>
         <div className={styles.topRow}>
-          <button
-            className={`park-plank park-back ${styles.backBtn}`}
+          <BackButton
+            className={styles.backBtn}
+            label={null}
             onClick={() => {
               playClick();
               onBack();
             }}
             aria-label={online ? 'Leave the room' : 'Back to bot select'}
-          >
-            &lt;-
-          </button>
+          />
           <div className={styles.titleBlock}>
             <h2 className={styles.heading}>Draft Modifiers</h2>
             <span className={`${styles.turn} ${draftTurn === 'player' ? styles.turnYou : ''}`} aria-live="polite">
@@ -775,31 +779,7 @@ export default function DraftScreen({
               </button>
             ))}
           </RadioGroup>
-        ) : (
-        <div className={styles.meters}>
-          <div className={styles.meter}>
-            <div className={styles.meterLabel}>
-              <span>Budget</span>
-              <span className={remaining < 0 ? styles.over : ''}>{playerTotalCost} / {BUDGET} pts</span>
-            </div>
-            <div className={styles.track}>
-              <div className={styles.fill} style={{ width: `${barPct}%` }} />
-            </div>
-          </div>
-          <div className={styles.pickDots} aria-label={`${playerSelected.length} of ${MAX_COUNT} picks`}>
-            {Array.from({ length: MAX_COUNT }, (_, i) => {
-              const card = playerSelected[i];
-              return (
-                <span
-                  key={i}
-                  className={`${styles.pickDot} ${card ? styles.pickDotOn : ''}`}
-                  style={card ? { background: CATEGORY_COLORS[card.category] } : undefined}
-                />
-              );
-            })}
-          </div>
-        </div>
-        )}
+        ) : null}
 
         <div className={styles.toolbar}>
           <div className={styles.searchRow}>
@@ -938,7 +918,7 @@ export default function DraftScreen({
                     setDetailId(card.id);
                   }}
                 >
-                  <ModCardFace card={card} tag={tag} tagStrong={mine} />
+                  <ModCardFace card={card} tag={tag} tagStrong={mine} costOnArt />
                 </button>
                 <button
                   className={`${styles.star} ${favorite ? styles.starOn : ''}`}
@@ -984,14 +964,20 @@ export default function DraftScreen({
         {/* A notice docked full width just above the bottom bar (online: Leave unrated). */}
         {banner}
       <footer className={styles.actionBar} data-draft-bar>
-        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${BUDGET - playerTotalCost} points left`}`}>
+        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${pointsLeftText(BUDGET - playerTotalCost, false)}`}`}>
           <span className={styles.barAvatar} aria-hidden="true">
             {playerAvatar ? <img src={playerAvatar} alt="" /> : playerName.slice(0, 1).toUpperCase()}
           </span>
           <MiniHand cards={playerSelected} />
           <span className={styles.barText}>
             <span><strong>{practice ? playerSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks</span>
-            {!practice && <span className={styles.barLeft}>{BUDGET - playerTotalCost} pts left</span>}
+            {!practice && (
+              <span className={styles.barLeft}>
+                {pointsLeftText(BUDGET - playerTotalCost)}
+              </span>
+            )}
+            {/* The one points meter on phones: each pick a block in its category colour. */}
+            {!practice && <PointsMeter cards={playerSelected} budget={BUDGET} label="Your points" className={styles.barMeter} />}
           </span>
         </button>
         {actions}
@@ -1085,7 +1071,7 @@ export default function DraftScreen({
 
             {(() => {
               const mine = sideIds.includes(detailCard.id);
-              const reason = mine ? null : blockerFor(detailCard);
+              const reason = mine ? null : pickNote(blockerFor(detailCard), detailCard.cost, sideRemaining);
               const waiting = !mine && !reason && draftTurn !== 'player';
               return (
                 <div className={styles.detailActions}>

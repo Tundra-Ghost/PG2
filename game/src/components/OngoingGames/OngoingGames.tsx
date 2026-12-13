@@ -4,7 +4,8 @@ import { abandonLabel, describeSave, resumeLabel, type OngoingRow } from '../../
 import type { SavedBotGame } from '../../savedBotGames';
 import LeaveMatchDialog from '../LeaveMatchDialog/LeaveMatchDialog';
 import styles from './OngoingGames.module.css';
-import { ParkEmpty, Plank } from '../ParkUI/ParkUI';
+import { ParkEmpty, ParkTopBar, Plank } from '../ParkUI/ParkUI';
+import { Skeleton } from '../LoadState/LoadState';
 
 interface OngoingGamesProps {
   games: SavedBotGame[];
@@ -16,8 +17,10 @@ interface OngoingGamesProps {
   notice?: string | null;
   /** Online games, already described. They are resigned from inside the match, not here. */
   online?: OngoingRow[];
-  /** A line about the online games: still checking, or the server is out of reach. */
+  /** A line about the online games, e.g. the server is out of reach. */
   onlineNote?: string | null;
+  /** Still asking the server for online games: skeleton rows show where they will appear. */
+  onlineLoading?: boolean;
   onResumeOnline?: (roomId: string) => void;
 }
 
@@ -33,6 +36,7 @@ export default function OngoingGames({
   notice,
   online = [],
   onlineNote,
+  onlineLoading = false,
   onResumeOnline,
 }: OngoingGamesProps) {
   const [confirming, setConfirming] = useState<SavedBotGame | null>(null);
@@ -49,15 +53,12 @@ export default function OngoingGames({
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<-'} Back
-        </button>
+        />
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           Ongoing games
         </h1>
@@ -69,7 +70,9 @@ export default function OngoingGames({
           {notice ?? ''}
         </p>
 
-        {entries.length === 0 ? (
+        {entries.length === 0 && onlineLoading ? (
+          <Skeleton label="Checking your online games" shape="list" count={2} />
+        ) : entries.length === 0 ? (
           <ParkEmpty
             action={(
               <Plank
@@ -135,6 +138,7 @@ export default function OngoingGames({
             })}
           </ul>
         )}
+        {entries.length > 0 && onlineLoading && <Skeleton label="Checking your online games" shape="list" count={1} />}
       </div>
 
       {confirming && confirmRow && (

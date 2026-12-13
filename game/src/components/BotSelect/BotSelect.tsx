@@ -6,6 +6,7 @@ import { BOTS, type BotId } from '../../opponents';
 import { BOT_COLOR_CHOICES, type BotColorChoice } from '../../botColor';
 import styles from './BotSelect.module.css';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
+import { BackButton } from '../ParkUI/ParkUI';
 
 export type BotMatchMode = 'run' | 'quick' | 'practice';
 
@@ -56,15 +57,13 @@ export default function BotSelect({
       <div className={styles.scroll}>
         <div className={`park-panel ${styles.content}`}>
           <header className={styles.header}>
-            <button
-              className={`park-plank park-back ${styles.backBtn}`}
+            <BackButton
+              className={styles.backBtn}
               onClick={() => {
                 playClick();
                 onBack();
               }}
-            >
-              {'<- Back'}
-            </button>
+            />
             <div className={styles.heading}>
               <h2 className={styles.title}>Choose Opponent</h2>
               <p className={styles.sub}>{subtitle}</p>
@@ -80,7 +79,7 @@ export default function BotSelect({
                   key={option.mode}
                   role="radio"
                   aria-checked={mode === option.mode}
-                  className={`${styles.modeBtn} ${mode === option.mode ? styles.modeOn : ''}`}
+                  className={`${styles.modeBtn} ${mode === option.mode ? `${styles.modeOn} park-chip-on` : ''}`}
                   onClick={() => {
                     playClick();
                     onModeChange(option.mode);
@@ -99,7 +98,7 @@ export default function BotSelect({
                   key={id}
                   role="radio"
                   aria-checked={clock === id}
-                  className={`${styles.modeBtn} ${styles.clockBtn} ${clock === id ? styles.modeOn : ''}`}
+                  className={`${styles.modeBtn} ${styles.clockBtn} ${clock === id ? `${styles.modeOn} park-chip-on` : ''}`}
                   onClick={() => {
                     playClick();
                     onClockChange(id);
@@ -119,7 +118,7 @@ export default function BotSelect({
                   key={option.id}
                   role="radio"
                   aria-checked={color === option.id}
-                  className={`${styles.modeBtn} ${color === option.id ? styles.modeOn : ''}`}
+                  className={`${styles.modeBtn} ${color === option.id ? `${styles.modeOn} park-chip-on` : ''}`}
                   onClick={() => {
                     playClick();
                     onColorChange(option.id);

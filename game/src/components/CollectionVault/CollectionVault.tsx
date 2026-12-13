@@ -12,6 +12,7 @@ import styles from './CollectionVault.module.css';
 import { CategoryIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesSheet, catStyle, modCardClass } from '../ModCard/ModCard';
 import { vaultStatus } from './vaultStatus';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 type CategoryFilter = 'ALL' | ModifierCategory;
 type StatusFilter = 'all' | 'implemented' | 'design';
@@ -102,16 +103,12 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.panel}`}>
       <header className={`${styles.header} ${showStatus ? '' : styles.headerNoStatus}`}>
-        <button
-          type="button"
-          className={`park-plank park-back ${styles.backButton}`}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<- Back'}
-        </button>
+        />
 
         <div className={styles.titleBlock}>
           <span className={styles.kicker}>Collection</span>
@@ -152,7 +149,8 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             <button
               key={item.key}
               type="button"
-              className={`${styles.filterButton} ${category === item.key ? styles.filterActive : ''}`}
+              aria-pressed={category === item.key}
+              className={`${styles.filterButton} ${category === item.key ? `${styles.filterActive} park-chip-on` : ''}`}
               style={
                 item.key !== 'ALL'
                   ? ({ '--filter-color': CATEGORY_COLORS[item.key] } as React.CSSProperties)
@@ -174,7 +172,8 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             <button
               key={item.key}
               type="button"
-              className={`${styles.filterButton} ${status === item.key ? styles.filterActive : ''}`}
+              aria-pressed={status === item.key}
+              className={`${styles.filterButton} ${status === item.key ? `${styles.filterActive} park-chip-on` : ''}`}
               onClick={() => {
                 playClick();
                 setStatus(item.key);

@@ -1,0 +1,44 @@
+/* A segmented points meter (PointsMeter.tsx). The track has a dark edge, so an empty meter still
+   shows; each block has a dark edge too, and blocks sit 2px apart. */
+.meter {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  padding: 2px;
+  border-radius: 4px;
+  background: #efe6d3;
+  box-shadow: inset 0 0 0 1px #5a4128;
+  overflow: hidden;
+}
+
+.block {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgb(17 32 50 / 0.55);
+  transition: width 0.2s ease;
+}
+
+/* The room refunds gave back: a striped green zone at the meter's end, under the blocks. */
+.refund {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, #2f6b00 0 2px, #d7e8c8 2px 5px);
+  opacity: 0.8;
+}
+
+/* Over budget: a red edge (the text beside it says how far over). */
+.over {
+  box-shadow: inset 0 0 0 2px #b83228;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block { transition: none; }
+}
+:global(body.reduce-motion) .block { transition: none; }

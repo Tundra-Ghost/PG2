@@ -34,11 +34,13 @@ import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
+import { LoadError, Skeleton } from '../LoadState/LoadState';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
 import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 function onlineOutcome(status: string): MatchOutcome {
   if (status === 'checkmate' || status === 'draw' || status === 'timeout' || status === 'resigned') return status;
@@ -332,7 +334,7 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); leave(); }}>&lt;- Back</button>
+          <ParkTopBar onBack={() => { playClick(); leave(); }} />
           <h1 className={styles.title}>Play Online</h1>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
@@ -344,7 +346,7 @@ export default function OnlineMatch({
           )}
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
-          <ConnectionLine connection={room.connection} />
+          <ConnectionLine connection={room.connection} onRetry={room.reconnect} />
           <p className={styles.hint}>
             {account
               ? `Signed in as ${account}. Your games follow you to any device.`
@@ -397,7 +399,7 @@ export default function OnlineMatch({
                     key={option.label}
                     role="radio"
                     aria-checked={withDraft === option.draft}
-                    className={`${styles.modeBtn} ${withDraft === option.draft ? styles.modeOn : ''}`}
+                    className={`${styles.modeBtn} ${withDraft === option.draft ? `${styles.modeOn} park-chip-on` : ''}`}
                     onClick={() => {
                       playClick();
                       setWithDraft(option.draft);
@@ -413,7 +415,7 @@ export default function OnlineMatch({
                     key={id}
                     role="radio"
                     aria-checked={timeControl === id}
-                    className={`${styles.modeBtn} ${styles.clockBtn} ${timeControl === id ? styles.modeOn : ''}`}
+                    className={`${styles.modeBtn} ${styles.clockBtn} ${timeControl === id ? `${styles.modeOn} park-chip-on` : ''}`}
                     onClick={() => {
                       playClick();
                       setTimeControl(id);
@@ -916,12 +918,17 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   );
 }
 
-function ConnectionLine({ connection }: { connection: 'connecting' | 'online' | 'offline' }) {
+function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
   if (connection === 'online') return <p className={styles.online}>Connected to the game server.</p>;
-  if (connection === 'connecting') return <p className={styles.hint}>Connecting to the game server...</p>;
+  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
   return (
-    <p className={styles.error}>
-      Can't reach the game server. It is not hosted yet. To test locally, run <code>pnpm dev:server</code>.
-    </p>
+    <>
+      <LoadError what="The game server" message="Can't reach the game server right now." onRetry={onRetry} />
+      {import.meta.env.DEV && (
+        <p className={styles.hint}>
+          Local test: run <code>pnpm dev:server</code>.
+        </p>
+      )}
+    </>
   );
 }

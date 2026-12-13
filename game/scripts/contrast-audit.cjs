@@ -109,8 +109,20 @@ const AUDIT = () => {
   return out;
 };
 
+/** Waits (up to 3 s) until no finite animation or transition is running, so a fade-in is never read mid-way. */
+async function settle(page) {
+  await page
+    .waitForFunction(
+      () => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity),
+      undefined,
+      { timeout: 3000 },
+    )
+    .catch(() => {});
+}
+
 async function audit(page, label) {
   await page.waitForTimeout(700);
+  await settle(page);
   let rows;
   try {
     rows = await page.evaluate(AUDIT);
