@@ -168,6 +168,8 @@
 }
 
 .filterActive {
+  /* Filled by .park-chip-on; the category keeps its colour on the bottom edge. */
+  --chip-accent: var(--filter-color, var(--park-wood-dark));
   color: color-mix(in srgb, var(--filter-color, var(--ui-gold)) 50%, #0b1726);
   background: color-mix(in srgb, var(--filter-color, var(--ui-gold)) 14%, transparent);
   border-color: color-mix(in srgb, var(--filter-color, var(--ui-gold)) 58%, transparent);
