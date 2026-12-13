@@ -10,6 +10,10 @@ describe('result card entrance', () => {
     expect(countedText('Ranked game: -8 ELO. Now 1492.', 0)).toBe('Ranked game: 0 ELO. Now 1500.');
   });
 
+  it('counts with either spelling of Elo', () => {
+    expect(countedText('Ranked game: +12 Elo. Now 1512.', 0)).toBe('Ranked game: +0 Elo. Now 1500.');
+  });
+
   it('leaves a line with no ELO number alone', () => {
     expect(countedText('Casual game: ELO unchanged.', 0.5)).toBe('Casual game: ELO unchanged.');
     expect(countedText('Ranked game: updating ELO...', 0)).toBe('Ranked game: updating ELO...');

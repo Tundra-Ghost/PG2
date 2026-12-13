@@ -61,12 +61,13 @@ export function useReveal(key?: string): RevealState & { skip: () => void } {
 
 /** The numbers in an ELO line ("Ranked game: +12 ELO. Now 1512."), each shown `k` (0 to 1) of the way from where it started. */
 export function countedText(text: string, k: number): string {
-  const change = text.match(/([+-]?\d+) ELO/);
+  // "ELO" or "Elo": the word is kept as written.
+  const change = text.match(/([+-]?\d+) (elo)\b/i);
   if (!change) return text;
   const delta = Number(change[1]);
   const ease = 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
   const shown = Math.round(delta * ease);
-  let out = text.replace(change[0], `${delta > 0 ? '+' : ''}${shown} ELO`);
+  let out = text.replace(change[0], `${delta > 0 ? '+' : ''}${shown} ${change[2]}`);
   const now = text.match(/Now (\d+)/);
   if (now) out = out.replace(now[0], `Now ${Math.round(Number(now[1]) - delta + delta * ease)}`);
   return out;
@@ -78,7 +79,7 @@ export function countedText(text: string, k: number): string {
  */
 export function EloLine({ text }: { text: string }) {
   const { on, skipped } = useRevealState();
-  const counts = on && !skipped && /\d+ ELO/.test(text);
+  const counts = on && !skipped && /\d+ elo\b/i.test(text);
   const [k, setK] = useState(counts ? 0 : 1);
   const frame = useRef(0);
   useEffect(() => {
