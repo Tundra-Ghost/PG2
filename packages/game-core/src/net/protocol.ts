@@ -216,6 +216,8 @@ export interface GameSummary {
   opponentJoined: boolean;
   /** The opponent's account username, or null for a guest or an empty seat. */
   opponentName: string | null;
+  /** The opponent's pigeon avatar parts, as Friends shows it. Null for an empty seat; missing from older servers. */
+  opponentAvatar?: Partial<Record<string, string>> | null;
   /** Recorded moves by either side (plies). */
   moveCount: number;
   /** Full moves as chess counts them, skipping Ctrl+Z and extra turns. Missing from older servers. */
