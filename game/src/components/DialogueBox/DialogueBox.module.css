@@ -309,3 +309,60 @@
     padding-left: 2.2rem;
   }
 }
+
+/* ---- Phones: a small bubble over the opponent's banner (#1019) ---- */
+
+/* The script sets left, bottom, width and max height from the banner; the bubble grows upward. */
+.stageBanner {
+  display: flex;
+  align-items: flex-end;
+  --dlg-slide: -30%;
+}
+
+/* Portrait on the left, name over the line: the size of a banner, not a card. */
+.boxCompact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.6rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  max-height: inherit;
+  overflow: hidden;
+  padding: 0.45rem 0.75rem;
+  border-radius: 12px;
+}
+
+.boxCompact .nameplateRow {
+  display: contents;
+}
+
+.boxCompact .avatar {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+}
+
+.boxCompact .nameplate {
+  grid-column: 2;
+  justify-self: start;
+  font-size: 0.66rem;
+  padding: 0.08rem 0.6rem 0.08rem 0.45rem;
+}
+
+.boxCompact .textArea {
+  grid-column: 2;
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+}
+
+/* Long lines show three lines here; Moves & Chat keeps the whole line. */
+.boxCompact .text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}

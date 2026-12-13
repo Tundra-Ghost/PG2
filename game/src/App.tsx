@@ -3162,7 +3162,7 @@ export default function App() {
               }}
             />
             </div>
-            <div className={styles.opponentSlot}>
+            <div className={styles.opponentSlot} data-opponent-slot="">
             <PlayerBanner
               role={storyMatch ? 'Story' : vsBot ? 'AI' : 'Opponent'}
               name={opponentName}
