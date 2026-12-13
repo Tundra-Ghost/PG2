@@ -76,7 +76,8 @@
 }
 
 .error {
-  color: #e0705f;
+  /* #b83228 on the parchment is 5.6:1. */
+  color: var(--ui-chaos);
 }
 
 .error code {
@@ -118,8 +119,9 @@
 }
 
 /* Lobby buttons are park planks (park-skin.css: hover, press and focus come from there).
-   They are 48px tall here, in plain words, and wrap if a label is long. */
-.action {
+   They are 48px tall here and wrap if a label is long. The doubled class beats .park-plank,
+   which loads after this file. */
+.action.action {
   min-height: 48px;
   padding-block: 0.5rem;
   font-size: 1rem;

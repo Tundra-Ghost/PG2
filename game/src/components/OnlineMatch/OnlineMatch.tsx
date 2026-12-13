@@ -443,7 +443,7 @@ export default function OnlineMatch({
                     room.findMatch(timeControl, withDraft);
                   }}
                 >
-                  Find ranked game
+                  Find Ranked Game
                 </button>
               )}
               <button
@@ -454,7 +454,7 @@ export default function OnlineMatch({
                   room.createRoom(withDraft, timeControl);
                 }}
               >
-                Create room
+                Create Room
               </button>
               <p className={styles.hint}>
                 {account
@@ -464,7 +464,7 @@ export default function OnlineMatch({
 
               {onTeam && (
                 <button className={SECONDARY} onClick={() => { playClick(); onTeam(); }}>
-                  2v1: you and a friend vs the bot
+                  2v1: You and a Friend vs the Bot
                 </button>
               )}
 

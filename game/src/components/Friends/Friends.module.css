@@ -122,13 +122,14 @@
   box-shadow: 0 0 0 8px #1b2433;
 }
 
-/* Planks (park-skin.css) bring the hover, press and focus; these set size only. */
-.plank {
+/* Planks (park-skin.css) bring the hover, press and focus; these set size only.
+   The doubled classes beat .park-plank, which loads after this file. */
+.plank.plank {
   flex-shrink: 0;
   white-space: nowrap;
 }
 
-.big {
+.big.big {
   min-height: 48px;
   font-size: 1rem;
   white-space: normal;
@@ -148,12 +149,6 @@
   background: transparent;
   border: none;
   cursor: pointer;
-}
-
-.ghost:focus-visible {
-  outline: 3px solid #ffd75e;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 8px #1b2433;
 }
 
 
@@ -379,7 +374,6 @@
   }
 }
 
-/* Accept and Decline on a challenge are full-size touch targets (#408): planks and .ghost are 44px. */
 
 /* The friend's pigeon from their avatar editor. */
 .pigeon {
