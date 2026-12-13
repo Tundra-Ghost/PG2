@@ -76,7 +76,7 @@ interface UnlockToastProps {
 export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: UnlockToastProps) {
   const [leaving, setLeaving] = useState(false);
   const key = notice?.key ?? null;
-  const park = useOnParkScreen(key);
+  const { park, top } = useOnParkScreen(key);
 
   // Once per unlock: a toast held back (an achievement popup, a bot line) and shown again stays quiet.
   useEffect(() => {
@@ -101,7 +101,12 @@ export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: 
   const swiped = useRef(false);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`} role="status" aria-live="polite">
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`}
+      // On a phone's park screen, start below Back and the gear so they stay tappable.
+      style={park && top !== null && !bottom ? { top } : undefined}
+      role="status"
+      aria-live="polite"
+    >
       {notice && (
         <div key={notice.key} className={`${own.wrap} ${leaving ? styles.toastLeaving : ''}`}>
           <button

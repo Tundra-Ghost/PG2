@@ -35,7 +35,7 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   const [leaving, setLeaving] = useState(false);
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
-  const park = useOnParkScreen(id);
+  const { park, top } = useOnParkScreen(id);
 
   // Once per popup: the music-box twinkle for rare cards, an arpeggio for the rest.
   useEffect(() => {
@@ -55,7 +55,12 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   }, [id, rare, onDone]);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`} role="status" aria-live="polite">
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`}
+      // On a phone's park screen, start below Back and the gear so they stay tappable.
+      style={park && top !== null && !bottom ? { top } : undefined}
+      role="status"
+      aria-live="polite"
+    >
       {def && (
         <button
           key={def.id}
