@@ -1,12 +1,18 @@
-/* Screen changes between menus (screenTransition.ts). The page itself swaps at once, so the
-   park behind never moves; only the panels the code names take part. Forward: the new panels lift
+/* Screen changes between menus (screenTransition.ts). The page itself fades across in place, so
+   the park behind never moves; only the panels the code names take part. Forward: the new panels lift
    in (fade and an 8 px rise) while the old ones fade. Back: the old panels sink out. Phones: a
    dialog sheet slides up from the bottom and back down. 180 ms at Normal; --motion-scale is
    Animation Speed. Reduce Motion never starts one. */
 
-::view-transition-old(root),
-::view-transition-new(root) {
+/* The page fades from the old backdrop to the new one under the panels (never a jump to a
+   half-built picture); the old one stays put underneath until the new one covers it. Nothing
+   moves. */
+::view-transition-old(root) {
   animation: none;
+}
+
+::view-transition-new(root) {
+  animation: park-fade-in calc(180ms * var(--motion-scale, 1)) ease-out both;
 }
 
 ::view-transition-group(*) {
