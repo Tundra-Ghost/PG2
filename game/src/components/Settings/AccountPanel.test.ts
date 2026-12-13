@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import AccountPanel from './AccountPanel';
@@ -24,22 +24,23 @@ function render(signedIn: boolean, discord: boolean, known = true, startMode: 's
   return renderToStaticMarkup(createElement(AccountPanel, { controls, startMode }));
 }
 
-describe('Settings > Account Discord row (#568)', () => {
-  it('says Discord sign-in is not available yet when the server has no Discord, signed in or out', () => {
-    expect(render(true, false)).toContain('Discord sign-in is not available yet');
-    expect(render(false, false)).toContain('Discord sign-in is not available yet');
+describe('Settings > Account Discord row (#568, #1020)', () => {
+  it('leaves Discord and Email out while the server has neither, signed in or out', () => {
+    for (const html of [render(true, false), render(false, false), render(false, false, true, 'register')]) {
+      expect(html).not.toContain('not available yet');
+      expect(html).not.toContain('Discord');
+      expect(html).not.toMatch(/>Email</);
+    }
   });
 
   it('offers Discord when the server has it', () => {
     expect(render(true, true)).toContain('Link it to sign in with Discord');
     expect(render(false, true)).toContain('Sign in with Discord');
-    expect(render(true, true)).not.toContain('Discord sign-in is not available yet');
-    expect(render(false, true)).not.toContain('Discord sign-in is not available yet');
   });
 
   it('says nothing about Discord before the server has answered', () => {
-    expect(render(true, false, false)).not.toContain('Discord sign-in is not available yet');
-    expect(render(false, false, false)).not.toContain('Discord sign-in is not available yet');
+    expect(render(true, false, false)).not.toContain('Discord');
+    expect(render(false, false, false)).not.toContain('Discord');
   });
 });
 
@@ -56,5 +57,23 @@ describe('Sign-up form Discord option', () => {
     const html = render(false, false, true, 'register');
     expect(html).not.toContain('Sign up with Discord');
     expect(html).not.toContain('link Discord later');
+  });
+});
+
+describe('Settings > Account id (#1020)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the raw id out of sight behind a copy link where the browser can copy', () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.resolve() } });
+    const html = render(true, false);
+    expect(html).toContain('Copy account ID');
+    expect(html).not.toContain('acc-1');
+  });
+
+  it('shows the id to copy by hand where the browser cannot copy', () => {
+    vi.stubGlobal('navigator', {});
+    const html = render(true, false);
+    expect(html).not.toContain('Copy account ID');
+    expect(html).toContain('acc-1');
   });
 });

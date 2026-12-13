@@ -186,18 +186,6 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
   );
 }
 
-function LockedRow({ label, sub }: { label: string; sub?: string }) {
-  return (
-    <div className={`${styles.row} ${styles.rowLocked}`}>
-      <div className={styles.rowBody}>
-        <span className={styles.rowLabel}>{label}</span>
-        {sub && <span className={styles.rowSub}>{sub}</span>}
-      </div>
-      <span className={styles.badge}>SOON</span>
-    </div>
-  );
-}
-
 function StaticRow({ label, sub }: { label: string; sub?: string }) {
   return (
     <div className={`${styles.row} ${styles.rowStatic}`}>
@@ -453,7 +441,6 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.postGameSurveys}
                 onChange={v => update({ postGameSurveys: v })}
               />
-              <LockedRow label="Clock" sub="Time controls for Quick Play and ranked" />
             </>
           )}
 
@@ -477,8 +464,6 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.subtitles}
                 onChange={v => update({ subtitles: v })}
               />
-              <LockedRow label="Colour-Blind Mode"  sub="Alternate board and highlight palette" />
-              <LockedRow label="Large Piece Mode"   sub="Increases piece size to 130%" />
             </>
           )}
 

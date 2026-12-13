@@ -154,22 +154,18 @@
   color: var(--ui-parchment);
 }
 
+/* Row descriptions: plain sentence case in the body font, so a long one stays readable
+   (#1020). Wood on the parchment is 7:1. */
 .rowSub {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.35;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
   color: rgb(var(--gold-rgb));
 }
 
 .rowDisabled {
   opacity: 0.85;
   pointer-events: none;
-}
-
-.rowLocked {
-  opacity: 0.85;
 }
 
 .rowStatic {
@@ -253,19 +249,6 @@
 .slider:disabled {
   opacity: 0.30;
   cursor: not-allowed;
-}
-
-/* ── Soon badge ─────────────────────────────────────── */
-.badge {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
-  border: 1px solid rgb(var(--gold-rgb) / 0.28);
-  padding: 0.18rem 0.42rem;
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 /* ── Responsive ─────────────────────────────────────── */
@@ -357,6 +340,37 @@
   cursor: pointer;
 }
 
+/* The link and "Copied" beside it, for a moment. The status stays in the page so it is announced. */
+.copyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.copyNote {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: rgb(var(--gold-rgb));
+}
+
+/* "Copy account ID": a quiet underlined link under the row text, full tap height. */
+.copyId {
+  align-self: flex-start;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ui-gold-light);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .accountError {
   margin: 0;
   font-family: var(--font-body);
@@ -368,7 +382,7 @@
   margin: 0;
   padding: 0 1.1rem 0.9rem;
   font-family: var(--font-body);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   line-height: 1.5;
   color: rgb(var(--parchment-rgb) / 0.82);
 }
@@ -435,7 +449,7 @@
   color: var(--ui-gold-light);
 }
 
-/* Long ids the player may need to copy, e.g. the account id. */
+/* Long ids the player may need to copy: an email address, or the account id where the browser can't copy it. */
 .selectAll {
   user-select: all;
   overflow-wrap: anywhere;
@@ -553,7 +567,10 @@
 
 /* Desktop: a roomier box, so Settings does not look like a phone screen in a big window (#976). */
 @media (min-width: 1024px) {
-  .box { max-width: 600px; }
+  .box { max-width: 680px; }
+  /* Bigger type over the park on a big screen (#1020). */
+  .rowLabel { font-size: 1rem; }
+  .rowSub { font-size: 0.92rem; }
 }
 
 .accountSecondary {

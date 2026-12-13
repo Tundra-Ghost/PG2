@@ -1,5 +1,5 @@
 import { discordRoleNote } from './discordRoleNote';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
@@ -50,6 +50,52 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   );
 }
 
+/** The account id is for support only, so it stays out of sight: a link copies it (#1020).
+ *  Where the browser can't copy (no clipboard over plain http, permission refused), the id shows
+ *  instead, selectable, so it can always be copied by hand. */
+function CopyAccountId({ id }: { id: string }) {
+  const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard;
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  // No clipboard at all: show the id from the start, selectable.
+  if (!canCopy) {
+    return (
+      <span className={styles.rowSub}>
+        Account ID: <span className={styles.selectAll}>{id}</span>
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className={styles.copyRow}>
+        <button
+          type="button"
+          className={styles.copyId}
+          onClick={() => {
+            playClick();
+            navigator.clipboard.writeText(id).then(
+              () => {
+                setState('copied');
+                if (timer.current) clearTimeout(timer.current);
+                timer.current = setTimeout(() => setState(s => (s === 'copied' ? 'idle' : s)), 2000);
+              },
+              // The button stays (and keeps focus); the id shows below it to copy by hand.
+              () => setState('failed'),
+            );
+          }}
+        >
+          Copy account ID
+        </button>
+        <span className={styles.copyNote} role="status">
+          {state === 'copied' ? 'Copied' : state === 'failed' ? "Couldn't copy. Select it below." : ''}
+        </span>
+      </span>
+      {state === 'failed' && <span className={`${styles.rowSub} ${styles.selectAll}`}>{id}</span>}
+    </>
+  );
+}
+
 function AccountNotice({ controls }: { controls: AccountControls }) {
   const notice = controls.notice;
   if (!notice) return null;
@@ -92,14 +138,7 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
 
   return (
     <>
-      {!links.discord && controls.features.known && !controls.features.discord && (
-        <div className={`${styles.row} ${styles.rowStatic}`}>
-          <div className={styles.rowBody}>
-            <span className={styles.rowLabel}>Discord</span>
-            <span className={styles.rowSub}>Discord sign-in is not available yet</span>
-          </div>
-        </div>
-      )}
+      {/* Discord and Email rows show only once they work: a "not available yet" row reads as unfinished (#1020). */}
       {(links.discord || controls.features.discord) && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
@@ -190,16 +229,7 @@ function EmailRows({ controls }: { controls: AccountControls }) {
   );
 
   if (!email) {
-    if (!controls.features.email) {
-      return (
-        <div className={`${styles.row} ${styles.rowStatic}`}>
-          <div className={styles.rowBody}>
-            <span className={styles.rowLabel}>Email</span>
-            <span className={styles.rowSub}>Email linking is not available yet</span>
-          </div>
-        </div>
-      );
-    }
+    if (!controls.features.email) return null;
     return (
       <form
         className={styles.accountForm}
@@ -409,10 +439,8 @@ function DiscordSignUp({ controls }: { controls: AccountControls }) {
 }
 
 function DiscordSignIn({ controls }: { controls: AccountControls }) {
-  // Like the Email row: say it is coming rather than leave it out (#568).
-  if (!controls.features.discord) {
-    return controls.features.known ? <p className={styles.accountNote}>Discord sign-in is not available yet</p> : null;
-  }
+  // Shown only once Discord sign-in works (#1020 replaced the "not available yet" line from #568).
+  if (!controls.features.discord) return null;
   return (
     <>
       <span className={styles.accountOr}>or</span>
@@ -487,11 +515,7 @@ export default function AccountPanel({
           <div className={styles.rowBody}>
             <span className={styles.rowLabel}>Signed in as {controls.account.username}</span>
             <span className={styles.rowSub}>{SYNC_TEXT[controls.sync]}</span>
-            {controls.account.id && (
-              <span className={styles.rowSub}>
-                Account id: <span className={styles.selectAll}>{controls.account.id}</span>
-              </span>
-            )}
+            {controls.account.id && <CopyAccountId id={controls.account.id} />}
           </div>
           <button
             type="button"
@@ -641,9 +665,6 @@ export default function AccountPanel({
         {busy ? (controls.waking ? 'Waking the server…' : 'One moment…') : SUBMIT[mode]}
       </button>
       {mode === 'signin' && <DiscordSignIn controls={controls} />}
-      {mode === 'register' && !controls.features.discord && controls.features.known && (
-        <p className={styles.accountNote}>Discord sign-in is not available yet</p>
-      )}
       <div className={styles.accountLinks}>
         {mode !== 'signin' && (
           <button type="button" className={styles.accountSwitch} onClick={() => switchTo('signin')}>
