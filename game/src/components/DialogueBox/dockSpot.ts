@@ -25,3 +25,39 @@ export function dockTop(i: DockInput): number | null {
   const top = Math.max(i.headerBottom, 0) + DOCK_GAP_PX;
   return top + i.boxHeight <= i.boardTop ? top : null;
 }
+
+/** Where the phone speech bubble sits over the opponent's banner (#1019). All in CSS pixels. */
+export interface BannerSpotInput {
+  /** The opponent's banner on screen. */
+  slotTop: number;
+  slotLeft: number;
+  slotRight: number;
+  boardTop: number;
+  /** The bottom of the screen header (Menu and Settings). 0 when there is none; negative when scrolled away. */
+  headerBottom: number;
+}
+
+export interface BannerSpot {
+  top: number;
+  left: number;
+  width: number;
+  /** The bubble grows down from its top edge, never onto the board. */
+  maxHeight: number;
+}
+
+/** The smallest room the bubble needs: a portrait and one line. */
+export const MIN_BUBBLE_PX = 44;
+
+/**
+ * Phones (#1019): the bubble covers the opponent's own banner. Its top edge is the banner's
+ * top, never above the screen header (Menu and Settings stay clear), and it grows down no
+ * further than the top of the board. So it never covers the top bar, the board, the player's
+ * own banner, the turn line or New Game. Null when there is not room for one line, and the
+ * box keeps its older spot.
+ */
+export function bannerSpot(i: BannerSpotInput): BannerSpot | null {
+  const top = Math.max(i.slotTop, Math.max(i.headerBottom, 0) + DOCK_GAP_PX);
+  const maxHeight = i.boardTop - DOCK_GAP_PX - top;
+  if (maxHeight < MIN_BUBBLE_PX) return null;
+  return { top, left: i.slotLeft, width: i.slotRight - i.slotLeft, maxHeight };
+}

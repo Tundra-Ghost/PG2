@@ -1,0 +1,63 @@
+/* A tower on the Story start screen (TowerCard.tsx): art on the left, text and Start on the right. */
+.card {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.75rem;
+}
+
+.art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  align-self: start;
+  padding: 0.5rem 0.25rem 0.3rem;
+  border-radius: 4px;
+  /* Evening sky over a strip of grass, like the park behind. */
+  background: linear-gradient(180deg, #34475f, #5a6f87 84%, #6f8f4e 84%);
+}
+
+/* First frame of the 5-frame sheet, pixel sharp; a still picture, so nothing moves. */
+.sprite {
+  display: block;
+  /* 128px: the bell tower at exactly 1x, so its pixels stay even. */
+  height: 8rem;
+  max-width: 100%;
+  background: var(--sheet) no-repeat 0 0 / 500% 100%;
+  image-rendering: pixelated;
+}
+
+.glyph {
+  width: 2.75rem;
+  height: 5.5rem;
+  color: var(--park-wood);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.lede {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ui-parchment);
+}
+
+/* Narrow phones and short landscape screens: a smaller picture, so the line keeps room
+   and five towers don't take a long scroll. */
+@media (max-width: 400px), (max-height: 430px) {
+  .card {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+
+  .sprite {
+    height: 6.25rem;
+  }
+}

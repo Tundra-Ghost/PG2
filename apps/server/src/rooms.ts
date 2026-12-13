@@ -313,6 +313,15 @@ export interface RatingBook {
 export const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
+ * A draft both players sat down to (no move played yet) that nobody has touched for this
+ * long, with nobody connected, was left: it is deleted, so it stops showing as "Drafting" in
+ * Ongoing games (#1021). An hour lets a phone sleep or a network drop mid-draft without
+ * losing the game; the 90-second stall leave already frees the player who is kept waiting.
+ * A room with one seat (a friend challenge waiting for the friend) is never touched.
+ */
+export const DRAFT_EXPIRY_MS = 60 * 60 * 1000;
+
+/**
  * Live rooms, backed by a RoomStore so games survive a server restart or
  * sleep and can be finished over several days.
  * Every rule decision goes through game-core. Clients only send intents.
@@ -747,6 +756,7 @@ export class RoomManager {
    * game, so both players' game lists can hand them the replay (BUGS.md).
    */
   expireOld(): void {
+    this.expireStaleDrafts();
     const cutoff = this.now() - ROOM_EXPIRY_MS;
     for (const room of this.rooms.values()) {
       if (room.updatedAt >= cutoff) continue;
@@ -765,6 +775,22 @@ export class RoomManager {
       this.rooms.delete(room.id);
       this.store.remove(room.id);
       this.armFlag(room);
+    }
+  }
+
+  /** Deletes left drafts (DRAFT_EXPIRY_MS). Nothing was played, so nothing is rated or recorded. */
+  expireStaleDrafts(): void {
+    const cutoff = this.now() - DRAFT_EXPIRY_MS;
+    for (const room of this.rooms.values()) {
+      if (room.updatedAt >= cutoff || !drafting(room) || room.state.moveHistory.length > 0 || !room.seats.black) continue;
+      if (room.seats.white?.connected || room.seats.black.connected) continue;
+      this.rooms.delete(room.id);
+      this.store.remove(room.id);
+      this.armFlag(room);
+      for (const color of ['white', 'black'] as const) {
+        this.skinTimes.delete(`${room.id}:${color}`);
+        this.skinTimes.delete(`avatar:${room.id}:${color}`);
+      }
     }
   }
 
@@ -1475,6 +1501,8 @@ export class RoomManager {
    * yet are linked to that player. A wrong token reveals nothing.
    */
   summaries(seats: SeatRef[], player?: Player): GameSummary[] {
+    // The hourly sweep is too slow for left drafts: clear them before listing.
+    this.expireStaleDrafts();
     const found = new Map<string, { room: Room; color: Color }>();
     for (const ref of seats.slice(0, 50)) {
       const room = this.rooms.get(String(ref?.roomId ?? '').toUpperCase());
@@ -1516,6 +1544,7 @@ export class RoomManager {
       status: room.state.status,
       opponentJoined: Boolean(room.seats.white && room.seats.black),
       opponentName: room.seats[color === 'white' ? 'black' : 'white']?.player?.username ?? null,
+      opponentAvatar: this.seatAvatar(room.seats[color === 'white' ? 'black' : 'white']),
       moveCount: room.state.moveHistory.length,
       fullMoves: fullMovesPlayed(room.state),
       updatedAt: room.updatedAt,

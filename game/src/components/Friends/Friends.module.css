@@ -1,4 +1,4 @@
-/* Friends: the same dark board-room card as the Online lobby. */
+/* Friends: the same park panel, header and planks as the Online lobby. */
 .root {
   min-height: 100vh;
   display: flex;
@@ -25,24 +25,13 @@
   max-width: 860px;
 }
 
-.back {
-  min-height: 44px;
-  align-self: flex-start;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  color: rgb(var(--gold-rgb));
-  cursor: pointer;
-}
-
+/* The top row (Back, title, gear) is ParkTopBar (park-skin.css); the title sits between. */
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 900;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1;
   color: var(--ui-gold);
 }
 
@@ -97,58 +86,57 @@
 .input {
   flex: 1;
   min-width: 0;
-  padding: 0.65rem 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: var(--ui-parchment);
-  background: rgb(var(--ink-rgb) / 0.6);
-  border: 1px solid rgb(var(--gold-rgb) / 0.22);
+  background: #fffaf0;
+  /* A wooden edge like the planks; #6e4220 on #fffaf0 is 9:1. */
+  border: 2px solid var(--park-wood);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 0 rgb(42 22 8 / 0.12);
 }
 
-.input:focus {
-  outline: none;
-  border-color: var(--ui-gold);
+.input::placeholder {
+  color: rgb(var(--parchment-rgb) / 0.7);
 }
 
-.primary,
-.secondary,
+.input:focus-visible {
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px #1b2433;
+}
+
+/* Planks (park-skin.css) bring the hover, press and focus; these set size only.
+   The doubled classes beat .park-plank, which loads after this file. */
+.plank.plank {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.big.big {
+  min-height: 48px;
+  font-size: 1rem;
+  white-space: normal;
+}
+
+/* Quiet actions (Decline, Cancel, Remove): plain words, underlined, full-size tap target. */
 .ghost {
   flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ui-parchment2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: none;
   cursor: pointer;
 }
 
-.primary {
-  /* Dark button: lighter on hover (park-skin.css, #966). */
-  --hover-filter: brightness(1.2);
-  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
-  padding: 0.85rem 1rem;
-  color: var(--ui-ink);
-  background: var(--ui-gold);
-  border: 1px solid var(--ui-gold);
-}
-
-.secondary {
-  padding: 0.55rem 0.8rem;
-  color: var(--ui-gold);
-  background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.5);
-}
-
-.secondary:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.ghost {
-  padding: 0.45rem 0.6rem;
-  color: rgb(var(--parchment-rgb) / 0.82);
-  background: transparent;
-  border: none;
-}
 
 .group {
   display: flex;
@@ -159,9 +147,9 @@
 .groupTitle {
   margin: 0.25rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgb(var(--gold-rgb));
 }
@@ -183,14 +171,17 @@
   gap: 0.7rem;
   padding: 0.6rem 0.7rem;
   text-align: left;
-  background: rgb(var(--ink-rgb) / 0.35);
-  border: 1px solid rgb(var(--gold-rgb) / 0.12);
+  /* A parchment card, as .park-card. */
+  background: var(--ui-surface);
+  border: 2px solid rgb(var(--gold-rgb) / 0.45);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
   cursor: pointer;
 }
 
 .friendOpen {
-  border-color: var(--ui-gold);
-  background: rgb(var(--gold-rgb) / 0.08);
+  border-color: var(--park-wood-dark);
+  box-shadow: inset 4px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 .friendText {
@@ -201,32 +192,34 @@
 }
 
 .status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
   color: rgb(var(--parchment-rgb) / 0.82);
 }
 
+/* A filled dot beside the status word: green online, wood in a game, grey offline.
+   Each is at least 3:1 on the cream card (#3f7d1c 4.9:1, #6e4220 9:1, #857a68 4.1:1). */
 .dot {
   width: 0.6rem;
   height: 0.6rem;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid rgb(var(--parchment-rgb) / 0.35);
 }
 
 .online {
-  background: #9bc700;
-  border-color: #9bc700;
+  background: #3f7d1c;
 }
 
 .inGame {
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+  background: var(--park-wood);
 }
 
 .offline {
-  background: transparent;
+  background: #857a68;
 }
 
 .badge {
@@ -254,6 +247,9 @@
 
 .chatName {
   flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 700;
@@ -267,8 +263,9 @@
   height: min(52vh, 420px);
   overflow-y: auto;
   padding: 0.75rem;
-  background: rgb(var(--ink-rgb) / 0.45);
-  border: 1px solid rgb(var(--gold-rgb) / 0.1);
+  background: var(--ui-surface);
+  border: 2px solid rgb(var(--gold-rgb) / 0.45);
+  border-radius: 6px;
 }
 
 .mine,
@@ -322,6 +319,11 @@
     padding: 1.25rem 1rem;
   }
 
+  /* One line for the title at 360px. */
+  .title {
+    font-size: 1.35rem;
+  }
+
   .layout.chatOpen {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -336,25 +338,28 @@
   }
 }
 
+/* Challenge: the two pickers side by side, the Challenge plank full width under them. */
 .challengeRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
-  align-items: stretch;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+}
+
+.challengeRow > .plank {
+  grid-column: 1 / -1;
 }
 
 .picker {
-  flex: 1 1 9.5rem;
   min-width: 0;
-  max-width: 14rem;
 }
 
-/* Accept and Decline on a challenge are full-size touch targets (#408). */
-.challenge .secondary,
-.challenge .ghost {
-  min-height: 44px;
+/* Narrow phones: "Modifier draft" would be cut off at half width, so the pickers stack. */
+@media (max-width: 400px) {
+  .challengeRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
+
 
 /* The friend's pigeon from their avatar editor. */
 .pigeon {
