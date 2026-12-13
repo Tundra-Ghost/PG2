@@ -793,6 +793,7 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
+    overflow: hidden;
     min-height: 44px;
     text-decoration: none;
   }
