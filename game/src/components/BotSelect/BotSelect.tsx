@@ -124,7 +124,7 @@ export default function BotSelect({
                     onColorChange(option.id);
                   }}
                 >
-                  {option.id === 'random' ? option.label : `Play ${option.label}`}
+                  {option.id === 'random' ? option.label : `Play ${option.label.toLowerCase()}`}
                 </button>
               ))}
             </RadioGroup>

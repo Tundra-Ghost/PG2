@@ -145,6 +145,7 @@
 }
 
 .filterButton {
+  composes: park-chip from global;
   min-height: 40px;
   min-height: 2.35rem;
   padding: 0 0.7rem;
