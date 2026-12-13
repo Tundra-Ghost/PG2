@@ -6,6 +6,7 @@ import { BOTS, type BotId } from '../../opponents';
 import { BOT_COLOR_CHOICES, type BotColorChoice } from '../../botColor';
 import styles from './BotSelect.module.css';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
+import { BackButton } from '../ParkUI/ParkUI';
 
 export type BotMatchMode = 'run' | 'quick' | 'practice';
 
@@ -56,15 +57,13 @@ export default function BotSelect({
       <div className={styles.scroll}>
         <div className={`park-panel ${styles.content}`}>
           <header className={styles.header}>
-            <button
-              className={`park-plank park-back ${styles.backBtn}`}
+            <BackButton
+              className={styles.backBtn}
               onClick={() => {
                 playClick();
                 onBack();
               }}
-            >
-              {'<- Back'}
-            </button>
+            />
             <div className={styles.heading}>
               <h2 className={styles.title}>Choose Opponent</h2>
               <p className={styles.sub}>{subtitle}</p>

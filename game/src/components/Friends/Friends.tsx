@@ -6,8 +6,8 @@ import { playClick } from '../../sound';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import styles from './Friends.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 import { LoadError, Skeleton } from '../LoadState/LoadState';
-import { SettingsGear } from '../SettingsGear/SettingsGear';
 
 interface FriendsProps {
   /** The signed-in username, or null for a guest. */
@@ -29,14 +29,12 @@ const STATUS_TEXT: Record<FriendStatus, string> = {
 const PRIMARY = `park-plank is-primary ${styles.plank} ${styles.big}`;
 const SECONDARY = `park-plank ${styles.plank}`;
 
-/** Back, the title and the gear in one row, as on Choose Opponent. */
+/** Back, the title and the gear in one row (ParkTopBar puts its children between them). */
 function FriendsHeader({ onBack }: { onBack: () => void }) {
   return (
-    <header className={styles.header}>
-      <button className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); onBack(); }}>&lt;- Back</button>
+    <ParkTopBar onBack={() => { playClick(); onBack(); }}>
       <h1 className={styles.title}>Friends</h1>
-      <SettingsGear inline className={styles.gear} />
-    </header>
+    </ParkTopBar>
   );
 }
 

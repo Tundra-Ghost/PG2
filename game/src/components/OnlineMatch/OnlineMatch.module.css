@@ -21,21 +21,7 @@
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
 
-.back {
-  flex-shrink: 0;
-}
-
-/* Header: Back, the title and the gear in one row, as on Choose Opponent. */
-.header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.gear {
-  margin-left: auto;
-}
-
+/* The top row (Back, title, gear) is ParkTopBar (park-skin.css); the title sits between. */
 .title {
   margin: 0;
   font-family: var(--font-display);

@@ -9,12 +9,15 @@ import defaultFrame from '../../assets/park/default-frame.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { startIdleLoop } from './idleLoop';
+import FlockSweep, { type Sweep } from '../FlockSweep/FlockSweep';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
 import PigeonAvatar, { pigeonLayers } from '../PigeonAvatar/PigeonAvatar';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
 export interface ParkMenuProps {
+  /** The flock crossing the sky on the way back to the park (FlockSweep), drawn under the signs. */
+  flock?: Sweep | null;
   onPlay: (mode: 'run' | 'quick') => void;
   onStory: () => void;
   onPuzzles: () => void;
@@ -380,6 +383,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         {prop(PROPS.tree, styles.treeA)}
         {prop(PROPS.tree, styles.treeB)}
       </div>
+      <FlockSweep sweep={props.flock ?? null} />
       <div className={`${styles.layer} ${styles.groundLayer}`} style={layerStyle(DEPTH.ground)} aria-hidden="true">
         <img src={LAYERS.ground} alt="" className={styles.ground} decoding="async" />
         {/* Bushes along the far edge of the lawn hide the join with the railings. */}

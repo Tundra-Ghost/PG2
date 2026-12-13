@@ -18,7 +18,7 @@
   padding-bottom: 1.1rem;
   border-bottom: 2px dashed rgb(var(--gold-rgb) / 0.35);
 }
-.header > :first-child { grid-area: back; justify-self: start; }
+.header > :first-child { grid-area: back; }
 .heading { grid-area: heading; min-width: 0; }
 .art {
   grid-area: art;
@@ -149,11 +149,12 @@
 
 @media (min-width: 720px) {
   .header {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'back heading art new';
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'back back back'
+      'heading art new';
     align-items: end;
   }
-  .header > :first-child { align-self: start; }
   .art { width: 128px; height: 128px; }
   .primaryButton { align-self: center; }
 }

@@ -8,6 +8,7 @@ import { markUpdateReady, reloadAllowedNow, saveAndReload } from './updateCheck'
 import { registerOffline } from './offline';
 import './styles/global.css';
 import './styles/park-skin.css';
+import './styles/screen-transition.css';
 
 // Screens focus their heading when they open. Before the player has pressed a key, the browser
 // counts that as keyboard focus and draws a ring (opening /replays directly). The ring on those

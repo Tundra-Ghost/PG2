@@ -38,9 +38,9 @@ import { LoadError, Skeleton } from '../LoadState/LoadState';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
-import { SettingsGear } from '../SettingsGear/SettingsGear';
 import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 /** Lobby buttons: the park's wooden planks (park-skin.css), the main action in Play blue. */
 const PRIMARY = `park-plank is-primary ${styles.action}`;
@@ -338,12 +338,10 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          {/* The same header as Choose Opponent: Back, the title, and the gear in one row. */}
-          <header className={styles.header}>
-            <button className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); leave(); }}>&lt;- Back</button>
+          {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
+          <ParkTopBar onBack={() => { playClick(); leave(); }}>
             <h1 className={styles.title}>Play Online</h1>
-            <SettingsGear inline className={styles.gear} />
-          </header>
+          </ParkTopBar>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
               <p>{room.closedNotice}</p>

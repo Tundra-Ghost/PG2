@@ -10,7 +10,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 1rem;
   align-items: center;
   padding: 0.8rem 1rem;
@@ -223,10 +223,12 @@
 
 @media (max-width: 640px) {
   .header {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  .header > .button:last-child {
+  /* Back, title and gear on the first row; Restart under them. */
+  .restart {
+    grid-row: 2;
     grid-column: 1 / -1;
   }
 

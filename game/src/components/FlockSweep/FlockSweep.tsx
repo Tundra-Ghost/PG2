@@ -6,9 +6,12 @@ import styles from './FlockSweep.module.css';
 /** Matches (online included), drafts and replays get no flock (art direction 15.5). */
 const noFlock = (s: Screen) => isMatchScreen(s) || s === 'replay';
 
-/** Where each bird starts (vertical %, delay ms, size scale). Seven birds, under the phone cap of 8. */
+/**
+ * Where each bird starts (vertical %, delay ms, size scale). Seven birds, under the phone cap of 8.
+ * All in the sky: the park's lawn draws over the flock, from about 42% down on phones.
+ */
 const BIRDS: ReadonlyArray<readonly [number, number, number]> = [
-  [18, 0, 1], [30, 40, 0.8], [44, 15, 1.1], [56, 70, 0.9], [26, 95, 0.7], [66, 30, 1], [38, 110, 0.75],
+  [12, 0, 1], [19, 40, 0.8], [26, 15, 1.1], [33, 70, 0.9], [16, 95, 0.7], [37, 30, 1], [23, 110, 0.75],
 ];
 
 /** How long the sweep stays mounted: the slowest bird's delay plus its flight. */
@@ -16,15 +19,15 @@ const SWEEP_MS = 400;
 
 export interface Sweep {
   id: number;
-  /** Back to the menu: the flock flies right to left. */
-  back: boolean;
   /** When the screen changed (performance.now()). */
   at: number;
 }
 
 /**
  * Notes a screen change during render (no extra render of the app) and returns the sweep to
- * play, if any. Matches and Reduce Motion get none.
+ * play, if any. Since the menu panels lift in and sink out (screen changes), the flock only
+ * flies going Back to the park, where it crosses the sky under the signs and buttons. Matches,
+ * closing Settings and Reduce Motion get none.
  */
 export function useFlockSweep(screen: Screen): Sweep | null {
   const prev = useRef(screen);
@@ -32,17 +35,21 @@ export function useFlockSweep(screen: Screen): Sweep | null {
   if (prev.current !== screen) {
     const from = prev.current;
     prev.current = screen;
-    if (!noFlock(from) && !noFlock(screen) && !prefersCalm()) {
-      sweep.current = { id: (sweep.current?.id ?? 0) + 1, back: screen === 'menu', at: performance.now() };
+    if (flockFor(from, screen) && !prefersCalm()) {
+      sweep.current = { id: (sweep.current?.id ?? 0) + 1, at: performance.now() };
     }
   }
-  // A sweep from a menu change never carries into a match that opens right after it.
-  return noFlock(screen) ? null : sweep.current;
+  return screen === 'menu' ? sweep.current : null;
+}
+
+/** Whether a screen change gets the flock: only Back to the park, from a menu screen. */
+export function flockFor(from: Screen, to: Screen): boolean {
+  return to === 'menu' && from !== 'menu' && from !== 'settings' && !noFlock(from);
 }
 
 /**
- * A short flock of pigeons sweeps across the screen when the player moves between menu
- * screens. It is decoration only: it never takes pointer input and never delays the new
+ * A short flock of pigeons sweeps across the park's sky when the player comes back to it.
+ * The park draws it under its signs and buttons (ParkMenu). It is decoration only: it never takes pointer input and never delays the new
  * screen, which renders underneath at once.
  */
 export default function FlockSweep({ sweep }: { sweep: Sweep | null }) {
@@ -60,7 +67,7 @@ function Flock({ sweep }: { sweep: Sweep }) {
 
   if (!on) return null;
   return (
-    <div className={`${styles.flock} ${sweep.back ? styles.back : ''}`} aria-hidden="true">
+    <div className={styles.flock} aria-hidden="true">
       {BIRDS.map(([top, delay, k], i) => (
         <span
           key={i}
