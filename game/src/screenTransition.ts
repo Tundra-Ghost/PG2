@@ -15,26 +15,28 @@ const OWN_MOTION: ReadonlySet<Screen> = new Set<Screen>(['game', 'replay', 'coac
 
 /**
  * Which way a screen change goes, or null for none: the same screen, a match screen, or Settings
- * opening (its sheet has its own entrance). Going to the park menu, or closing Settings, is Back.
+ * opening (its sheet has its own entrance). Going to the park menu is Back, and so is closing
+ * Settings back to the screen under it (`under`); a screen opened from Settings goes forward.
  */
-export function navDirection(from: Screen, to: Screen): NavDirection | null {
+export function navDirection(from: Screen, to: Screen, under?: Screen): NavDirection | null {
   if (from === to || to === 'settings') return null;
   if (OWN_MOTION.has(from) || OWN_MOTION.has(to) || isMatchScreen(from) && isMatchScreen(to)) return null;
   if (isMatchScreen(to) && to !== 'draft') return null;
-  return to === 'menu' || from === 'settings' ? 'back' : 'forward';
+  if (from === 'settings') return to === under || to === 'menu' ? 'back' : 'forward';
+  return to === 'menu' ? 'back' : 'forward';
 }
 
 /** Most panels one screen tags; more than this many just change with the page. */
 export const MAX_PANELS = 8;
 
-/** The panels of the screen on show: each child of .park-screen, and a dialog sheet. */
-function panels(): HTMLElement[] {
-  const found = Array.from(document.querySelectorAll<HTMLElement>('.park-screen > *, .park-sheet[role="dialog"]'));
+/** The panels of the screen on show: each child of .park-screen, and a dialog sheet (only the sheet when `sheetOnly`). */
+function panels(sheetOnly: boolean): HTMLElement[] {
+  const found = Array.from(document.querySelectorAll<HTMLElement>(sheetOnly ? '.park-sheet[role="dialog"]' : '.park-screen > *, .park-sheet[role="dialog"]'));
   return found.filter(el => el.getClientRects().length > 0).slice(0, MAX_PANELS);
 }
 
-function tag(kind: 'out' | 'in'): HTMLElement[] {
-  return panels().map((el, i) => {
+function tag(kind: 'out' | 'in', sheetOnly: boolean): HTMLElement[] {
+  return panels(sheetOnly).map((el, i) => {
     el.style.setProperty('view-transition-name', el.matches('.park-sheet') ? `park-sheet-${kind}` : `park-${kind}-${i}`);
     return el;
   });
@@ -45,7 +47,7 @@ function untag(els: HTMLElement[]) {
 }
 
 /** Longest a screen change waits for the new screen's code before it plays anyway. */
-export const LOAD_WAIT_MS = 400;
+export const LOAD_WAIT_MS = 300;
 
 /** Resolves once no loading screen is up, or after `ms`. */
 function screenLoaded(ms: number): Promise<void> {
@@ -65,38 +67,44 @@ interface ViewTransitionLike {
 }
 
 let running: ViewTransitionLike | null = null;
+/** Counts screen changes, so a change still waiting for its transition never undoes a later one. */
+let latest = 0;
 
-/**
- * Runs `update` (it must change the screen synchronously, e.g. inside flushSync) as a screen
- * change going `direction`. With no direction, no View Transitions or Reduce Motion it just runs.
- */
-type TransitionDoc = Document & { startViewTransition?: (cb: () => void) => ViewTransitionLike };
+type TransitionDoc = Document & { startViewTransition?: (cb: () => void | Promise<void>) => ViewTransitionLike };
 
 /** True when a screen change can play: the browser has View Transitions and motion is on. */
 export function screenTransitionsOn(): boolean {
   return typeof document !== 'undefined' && typeof (document as TransitionDoc).startViewTransition === 'function' && !prefersCalm();
 }
 
-export function changeScreen(direction: NavDirection | null, update: () => void): void {
+/**
+ * Runs `update` (it must change the screen synchronously, e.g. inside flushSync) as a screen
+ * change going `direction`. With no direction, no View Transitions or Reduce Motion it just runs.
+ * `sheetOnly`: only the dialog sheet moves (closing Settings over the screen it was opened on,
+ * which stays put). A later change wins: an earlier one still waiting skips its update.
+ */
+export function changeScreen(direction: NavDirection | null, update: () => void, sheetOnly = false): void {
+  const id = ++latest;
   if (!direction || !screenTransitionsOn()) {
     running?.skipTransition();
     update();
     return;
   }
-  const doc = document as TransitionDoc & { startViewTransition: (cb: () => void) => ViewTransitionLike };
+  const doc = document as TransitionDoc & { startViewTransition: (cb: () => void | Promise<void>) => ViewTransitionLike };
   // A second change while one plays: the first one ends at once.
   running?.skipTransition();
   const root = doc.documentElement;
   root.dataset.nav = direction;
-  const old = tag('out');
+  const old = tag('out', sheetOnly);
   let fresh: HTMLElement[] = [];
   const transition = doc.startViewTransition(async () => {
     untag(old);
+    if (id !== latest) return;
     update();
     // A screen whose code is still loading shows a loading screen first: hold the old picture
     // (the browser keeps it up while this waits, and runs no frames) until the real screen is there.
     await screenLoaded(LOAD_WAIT_MS);
-    fresh = tag('in');
+    if (id === latest) fresh = tag('in', sheetOnly);
   });
   running = transition;
   const done = () => {
@@ -110,7 +118,3 @@ export function changeScreen(direction: NavDirection | null, update: () => void)
   transition.finished.then(done, done);
 }
 
-/** Ends a screen change still playing (a plain change, such as into a match, comes next). */
-export function endScreenTransition(): void {
-  running?.skipTransition();
-}
