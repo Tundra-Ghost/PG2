@@ -38,8 +38,13 @@ import { LoadError, Skeleton } from '../LoadState/LoadState';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
+
+/** Lobby buttons: the park's wooden planks (park-skin.css), the main action in Play blue. */
+const PRIMARY = `park-plank is-primary ${styles.action}`;
+const SECONDARY = `park-plank ${styles.action}`;
 
 function onlineOutcome(status: string): MatchOutcome {
   if (status === 'checkmate' || status === 'draw' || status === 'timeout' || status === 'resigned') return status;
@@ -333,8 +338,12 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); leave(); }}>&lt;- Back</button>
-          <h1 className={styles.title}>Play Online</h1>
+          {/* The same header as Choose Opponent: Back, the title, and the gear in one row. */}
+          <header className={styles.header}>
+            <button className={`park-plank park-back ${styles.back}`} onClick={() => { playClick(); leave(); }}>&lt;- Back</button>
+            <h1 className={styles.title}>Play Online</h1>
+            <SettingsGear inline className={styles.gear} />
+          </header>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
               <p>{room.closedNotice}</p>
@@ -361,7 +370,7 @@ export default function OnlineMatch({
               <div className={styles.codeRow}>
                 <span className={styles.code}>{room.roomId}</span>
                 <button
-                  className={styles.secondary}
+                  className={SECONDARY}
                   onClick={() => {
                     void navigator.clipboard?.writeText(room.roomId ?? '');
                     setCopied(true);
@@ -383,7 +392,7 @@ export default function OnlineMatch({
                 {room.searching !== 'untimed' ? ` ${TIME_CONTROLS[room.searching].short}` : ''}
               </span>
               <p className={styles.hint}>Looking for an opponent who wants the same game. You can wait here.</p>
-              <button className={styles.secondary} onClick={() => { playClick(); room.cancelMatch(); }}>
+              <button className={SECONDARY} onClick={() => { playClick(); room.cancelMatch(); }}>
                 Stop looking
               </button>
             </div>
@@ -427,25 +436,25 @@ export default function OnlineMatch({
               </RadioGroup>
               {account && (
                 <button
-                  className={styles.primary}
+                  className={PRIMARY}
                   disabled={room.connection !== 'online'}
                   onClick={() => {
                     playClick();
                     room.findMatch(timeControl, withDraft);
                   }}
                 >
-                  Find Ranked Game
+                  Find ranked game
                 </button>
               )}
               <button
-                className={account ? styles.secondary : styles.primary}
+                className={account ? SECONDARY : PRIMARY}
                 disabled={room.connection !== 'online'}
                 onClick={() => {
                   playClick();
                   room.createRoom(withDraft, timeControl);
                 }}
               >
-                Create Room
+                Create room
               </button>
               <p className={styles.hint}>
                 {account
@@ -454,8 +463,8 @@ export default function OnlineMatch({
               </p>
 
               {onTeam && (
-                <button className={styles.secondary} onClick={() => { playClick(); onTeam(); }}>
-                  2v1: You and a Friend vs the Bot
+                <button className={SECONDARY} onClick={() => { playClick(); onTeam(); }}>
+                  2v1: you and a friend vs the bot
                 </button>
               )}
 
@@ -478,7 +487,7 @@ export default function OnlineMatch({
                 }}
               >
                 <input
-                  className={styles.input}
+                  className={`${styles.input} ${styles.codeInput}`}
                   value={code}
                   onChange={event => setCode(event.target.value.toUpperCase())}
                   placeholder="Room code"
@@ -487,7 +496,7 @@ export default function OnlineMatch({
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
+                <button className={SECONDARY} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
                   {joining ? 'Joining…' : 'Join'}
                 </button>
               </form>
@@ -841,7 +850,7 @@ function SavedGames({ games, onResume, onForget }: SavedGamesProps) {
               </span>
             </div>
             <span className={status.yourTurn ? styles.yourTurn : styles.savedStatus}>{status.text}</span>
-            <button className={styles.secondary} onClick={() => { playClick(); onResume(game.roomId); }}>
+            <button className={SECONDARY} onClick={() => { playClick(); onResume(game.roomId); }}>
               {game.status === 'active' ? 'Resume' : 'View'}
             </button>
             {onForget && (
