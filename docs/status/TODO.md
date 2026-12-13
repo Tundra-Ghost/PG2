@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 9 Dec 2026. The manager keeps this file current.
+Last updated: 13 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -10,6 +10,7 @@ Last updated: 9 Dec 2026. The manager keeps this file current.
    Until then, stats count from 4 Dec only.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
+   Still silent or borrowing another sound (found 9 Dec): sheet open and close, draft unpick, Start match, level-up and XP tick, tab flick, check, checkmate, promote, pick-up, illegal move, premove, stalemate, pigeon move and capture, clock low, flag fall, clock press, your turn, resign, Reginald, Elo up and down, draft hover, budget full, random, lock, opponent reveal, ability arm, target, cancel and ready, UI hover, back, toggles, slider, error, success, notify, update ready, screen change, and all coos and voices.
 
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
@@ -36,15 +37,24 @@ Last updated: 9 Dec 2026. The manager keeps this file current.
 
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
-- **3D board (beta):** complete on main as an opt-in setting. Playtest round 14 (log #938): 7 issues, all fixed and closed.
-- **Animator:** Animation Speed setting (Relaxed, Normal, Fast), draft coming.
-- **Builder 95, 96, 97, 98, graphic artist:** standing by for new work.
+- **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stopped on usage limits from 9 to 13 Dec and were restarted on 13 Dec.
+- **Graphic artist 2:** selected chips, one Back button, Coach restyle (approved, being updated to main), then the achievement toast.
+- **Graphic artist 1:** draft screen polish B (Start match leads, one points meter).
+- **Animator:** menu panels lift in and sink out on Back.
+- **Playtester:** round 17 polish audit and retests.
+- **Builder 95, 96, 97, 98:** standing by for round 17 items.
 - When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
 - Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
 
 ### Done 9 Dec
 
+- Card Mastery: card icons and XP bars on the result splash and in the Scrapbook, with a fill animation; rows on online and 2v1 results too.
+- Polish: one hover, press and focus style on all park buttons; bigger small text; two shared desktop panel widths; desktop Play layout; empty states; run stats; solved puzzle panel; Skins pickers no longer cut off; Achievements section buttons; draft cards (lighter Draft button, cost on top, points short shown); idle pill contrast.
+- Motion and feel: Animation Speed setting; landing squash; match start draws pieces at once; puzzle feathers in pigeon colours; Coach pigeon idles; light phone haptics with a Vibration switch.
+- Sound: opponent, bot and 2v1 friend moves play their sounds; quieter UI taps and clicks where they were missing.
+- Loading: shared loading skeletons and a friendly error with Retry.
+- 2v1 ends on the same result card as 1v1.
 - 3D board: standing walls, hedges, vents and statue plinth; tile looks; motion (hops, knight arcs, YEET throws, mine and lava bits, camera turn, walls rise and sink, cup reveal); focus ring on the tile; readable clue, sneeze and infected badges.
 - 3D on phones: every rank tappable (the steep tilt is chosen per board size: 40° to 55°), no blank frame when the YEET bar shows, a clear note when 3D is not available.
 - Hidden pieces show no marks (Jump Scare dark round, disguises); Tax Day marks the right pawn online; Shell Game card text matches its rule.
