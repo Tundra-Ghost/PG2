@@ -441,7 +441,7 @@ export default function OnlineMatch({
                     room.findMatch(timeControl, withDraft);
                   }}
                 >
-                  Find Ranked Game
+                  Find ranked game
                 </button>
               )}
               <button
@@ -452,7 +452,7 @@ export default function OnlineMatch({
                   room.createRoom(withDraft, timeControl);
                 }}
               >
-                Create Room
+                Create room
               </button>
               <p className={styles.hint}>
                 {account
