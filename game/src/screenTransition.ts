@@ -53,6 +53,11 @@ function untagAll(): void {
 /** An aborted or skipped transition's promise: nothing to do. */
 function ignoreAbort(): void {}
 
+/** The browser gave up on the transition (Chrome names it either way); the screen still changed. */
+export function isAbort(error: unknown): boolean {
+  return typeof DOMException !== 'undefined' && error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError');
+}
+
 /** Longest a screen change waits for the new screen's code before it plays anyway. */
 export const LOAD_WAIT_MS = 300;
 
@@ -129,7 +134,11 @@ export function changeScreen(direction: NavDirection | null, update: () => void,
   // A transition the browser aborts (the viewport changed size, a newer change skipped it) rejects
   // its other promises too. That is not an error: the screen still changes. Without these, each
   // abort reached the error reporter as a crash (#1030).
+  // A real error from the update itself (the new screen failed to render) also rejects these;
+  // updateCallbackDone passes it on, so it is still reported, once.
   transition.ready?.catch(ignoreAbort);
-  transition.updateCallbackDone?.catch(ignoreAbort);
+  transition.updateCallbackDone?.catch((error: unknown) => {
+    if (!isAbort(error)) throw error;
+  });
 }
 
