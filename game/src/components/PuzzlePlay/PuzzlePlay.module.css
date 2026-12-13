@@ -237,12 +237,31 @@
   }
 }
 
-/* Desktop: the goal panel grows with the window, so it does not look phone-sized (#976). */
+/* Desktop: the goal panel grows with the window, so it does not look phone-sized (#976, #1023).
+   With no modifier column, the panel and the board sit together in the middle, instead of a
+   third column kept empty on the right. The board stays the biggest thing on screen. */
 @media (min-width: 1200px) {
-  .layout { grid-template-columns: minmax(260px, 340px) minmax(0, auto) minmax(240px, 320px); }
-  .goalPanel { padding: 1.1rem 1.2rem; }
-  .goal { font-size: 1.35rem; }
+  .layout { grid-template-columns: minmax(300px, 380px) minmax(0, auto) minmax(240px, 320px); gap: 1.5rem; }
+  .layout:not(:has(.modifiers)) { grid-template-columns: minmax(320px, 400px) minmax(0, auto); }
+  /* The board fills the height under the header (frame and padding included), up to 760 px. */
+  .layout { --board-size: max(420px, min(760px, calc(100dvh - 225px))); }
+  .goalPanel { padding: 1.4rem 1.5rem; gap: 0.8rem; }
+  .goal { font-size: 1.45rem; }
+  .turn, .info { font-size: 1.05rem; }
   .pip, .pipUsed { width: 1.4rem; height: 0.65rem; }
+  .solvedKicker { font-size: 0.85rem; }
+  .solvedTitle { font-size: 2.3rem; }
+  .solvedLine { font-size: 1.2rem; }
+  /* Normal buttons, not small caps: Next puzzle is the main one, Play again the second. */
+  .solvedActions > button {
+    min-height: 3rem;
+    padding: 0 1.2rem;
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 
 /* Solved celebration (#970): the panel slides up into place and feathers burst from the

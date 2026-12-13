@@ -18,6 +18,7 @@ import {
 } from './statsView';
 import styles from './PlayerStats.module.css';
 import { LoadError, Skeleton } from '../LoadState/LoadState';
+import type { SessionState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 
 /**
@@ -41,7 +42,18 @@ const PERSONAL_ORDER: PersonalRecordKey[] = [
 type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; value: T };
 
 /** `deviceStats`: this device's older stat cards, shown under My stats only. */
-export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boolean; deviceStats?: ReactNode }) {
+export default function PlayerStats({
+  signedIn,
+  deviceStats,
+  session = signedIn ? 'signedIn' : 'signedOut',
+  onRetrySession = () => undefined,
+}: {
+  signedIn: boolean;
+  deviceStats?: ReactNode;
+  /** Where the saved session stands; only `signedOut` asks the player to sign in (#1017). */
+  session?: SessionState;
+  onRetrySession?: () => void;
+}) {
   const [view, setView] = useState<'mine' | 'records'>('mine');
   const [mine, setMine] = useState<Load<{ stats: OwnStats; visibility: StatsVisibility }>>({ state: 'loading' });
   const [board, setBoard] = useState<Load<RecordsBoard>>({ state: 'loading' });
@@ -136,6 +148,20 @@ export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boole
           />
         )}
         {board.state === 'ready' && <RecordsPage board={board.value} />}
+      </section>
+    );
+  }
+
+  if (!signedIn && (session === 'checking' || session === 'unknown')) {
+    return (
+      <section className={styles.root} aria-label="Your stats">
+        {tabs}
+        {session === 'checking' ? (
+          <Skeleton label="Checking your account" shape="tiles" count={6} />
+        ) : (
+          <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={onRetrySession} />
+        )}
+        {deviceStats}
       </section>
     );
   }

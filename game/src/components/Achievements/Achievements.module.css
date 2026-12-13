@@ -386,6 +386,15 @@
   transform: translateY(12px);
 }
 
+/* Desktop puzzle screens: the board fills the height, so the popup sits bottom left, in the
+   empty space under the goal panel, clear of the board (#1023). Phones keep it bottom centre. */
+@media (min-width: 1200px) {
+  .toastRegionBottom {
+    left: max(1.5rem, env(safe-area-inset-left));
+    transform: none;
+  }
+}
+
 .toast {
   width: 100%;
   min-height: 56px;
