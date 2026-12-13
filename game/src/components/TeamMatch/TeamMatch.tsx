@@ -492,7 +492,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
                     type="button"
                     role="radio"
                     aria-checked={withDraft === option.draft}
-                    className={`${styles.toggle} ${withDraft === option.draft ? styles.toggleOn : ''}`}
+                    className={`${styles.toggle} ${withDraft === option.draft ? `${styles.toggleOn} park-chip-on` : ''}`}
                     onClick={() => {
                       playClick();
                       setWithDraft(option.draft);
