@@ -19,9 +19,9 @@ export const RECORD_LABELS: Record<PersonalRecordKey, { label: string; unit: Rec
   mostEvents: { label: 'Most card events in a game', unit: 'count' },
   longestWinStreak: { label: 'Longest win streak', unit: 'games' },
   longestRankedWinStreak: { label: 'Longest ranked win streak', unit: 'games', rankedOnly: true },
-  peakElo: { label: 'Peak ELO', unit: 'elo', rankedOnly: true },
-  bestWin: { label: 'Best win (opponent ELO)', unit: 'elo', rankedOnly: true },
-  biggestEloGain: { label: 'Biggest ELO gain', unit: 'elo', rankedOnly: true },
+  peakElo: { label: 'Peak Elo', unit: 'elo', rankedOnly: true },
+  bestWin: { label: 'Best win (opponent Elo)', unit: 'elo', rankedOnly: true },
+  biggestEloGain: { label: 'Biggest Elo gain', unit: 'elo', rankedOnly: true },
   fastestBossWin: { label: 'Fastest boss win', unit: 'moves' },
   mostGamesInADay: { label: 'Most games in one day', unit: 'games' },
 };
@@ -34,10 +34,10 @@ export const GAME_RECORD_KEYS: readonly PersonalRecordKey[] = [
 
 export const FIRST_LABELS: Record<FirstKey, string> = {
   'first-ranked-win': 'First ranked win',
-  'elo-1500': 'First to 1500 ELO',
-  'elo-1800': 'First to 1800 ELO',
-  'elo-2000': 'First to 2000 ELO',
-  'elo-2200': 'First to 2200 ELO',
+  'elo-1500': 'First to 1500 Elo',
+  'elo-1800': 'First to 1800 Elo',
+  'elo-2000': 'First to 2000 Elo',
+  'elo-2200': 'First to 2200 Elo',
   'boss-prodigy': 'First to beat Wren',
   'boss-archivist': 'First to beat the Archivist',
   'boss-groundskeeper': 'First to beat the Groundskeeper',

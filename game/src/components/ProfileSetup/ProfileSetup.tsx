@@ -426,7 +426,7 @@ export default function ProfileSetup({
               </div>
               <div className={styles.heroMeta}>
                 <span className={styles.chip}>Level {level}</span>
-                <span className={styles.chip}>ELO {viewProfile.elo}</span>
+                <span className={styles.chip}>Elo {viewProfile.elo}</span>
                 <span className={styles.chip}>Days {daysOn}</span>
                 <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
               </div>

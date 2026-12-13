@@ -6,6 +6,7 @@ import AchievementIcon from './AchievementIcon';
 import { TOAST_MS } from './AchievementToast';
 import styles from './Achievements.module.css';
 import own from './UnlockToast.module.css';
+import { useOnParkScreen } from './onParkScreen';
 
 /** A wrapped gift: skins, items and Rare Napkins. Same line style as the achievement icons. */
 function GiftIcon({ size }: { size: number }) {
@@ -75,6 +76,7 @@ interface UnlockToastProps {
 export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: UnlockToastProps) {
   const [leaving, setLeaving] = useState(false);
   const key = notice?.key ?? null;
+  const { park, top } = useOnParkScreen(key);
 
   // Once per unlock: a toast held back (an achievement popup, a bot line) and shown again stays quiet.
   useEffect(() => {
@@ -99,7 +101,12 @@ export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: 
   const swiped = useRef(false);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''}`} role="status" aria-live="polite">
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`}
+      // On a phone's park screen, start below Back and the gear so they stay tappable.
+      style={park && top !== null && !bottom ? { top } : undefined}
+      role="status"
+      aria-live="polite"
+    >
       {notice && (
         <div key={notice.key} className={`${own.wrap} ${leaving ? styles.toastLeaving : ''}`}>
           <button

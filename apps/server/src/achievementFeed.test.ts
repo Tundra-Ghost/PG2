@@ -52,7 +52,7 @@ describe('feed lines', () => {
   });
 
   it('names the ELO milestone or the mega-rare achievement', () => {
-    expect(feedLine('Gerald', 'ach_sky_king')).toBe('🕊️ **Gerald** reached 1800 ELO! (King of the Sky)');
+    expect(feedLine('Gerald', 'ach_sky_king')).toBe('🕊️ **Gerald** reached 1800 Elo! (King of the Sky)');
     expect(feedLine('Gerald', 'ach_unstoppable')).toBe('🕊️ **Gerald** unlocked the mega-rare achievement **Unstoppable**!');
   });
 });
@@ -182,7 +182,7 @@ describe('achievement feed routes', () => {
     accounts.ratings.set(maude.id, 1420);
     await call('/api/achievements', gerald.token);
     await call('/api/achievements', maude.token);
-    expect(posts).toEqual(['🕊️ **Gerald** reached 1400 ELO! (Ladder Climber)']);
+    expect(posts).toEqual(['🕊️ **Gerald** reached 1400 Elo! (Ladder Climber)']);
     // Unlocked once: a second refresh posts nothing.
     await call('/api/achievements', gerald.token);
     expect(posts).toHaveLength(1);

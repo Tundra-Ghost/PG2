@@ -3374,7 +3374,7 @@
                     "id": "ranked",
                     "look": "button",
                     "label": "Find Ranked Game",
-                    "detail": "Changes both ELO ratings"
+                    "detail": "Changes both Elo ratings"
                   },
                   {
                     "id": "room",
@@ -3398,7 +3398,7 @@
           },
           "lines": [
             "Online play needs an account. There are two kinds of game: Ranked and Casual.",
-            "Ranked changes your ELO. Casual never does.",
+            "Ranked changes your Elo. Casual never does.",
             "{Tap} the button that finds you a ranked opponent."
           ],
           "points": [
@@ -3419,7 +3419,7 @@
             "room": "A room is for someone you know. Use Find Ranked Game.",
             "join": "That joins a room. Use Find Ranked Game."
           },
-          "praise": "Found one. A ranked game, so ELO is on the line."
+          "praise": "Found one. A ranked game, so Elo is on the line."
         },
         {
           "scene": {
@@ -3431,7 +3431,7 @@
                     "id": "won",
                     "side": "you",
                     "label": "You won · Ranked",
-                    "detail": "ELO 1200 to 1216",
+                    "detail": "Elo 1200 to 1216",
                     "tag": "+16"
                   },
                   {
@@ -3439,13 +3439,13 @@
                     "side": "you",
                     "label": "You won · Casual",
                     "detail": "Friend challenge",
-                    "tag": "ELO unchanged"
+                    "tag": "Elo unchanged"
                   },
                   {
                     "id": "lost",
                     "side": "them",
                     "label": "You lost · Ranked",
-                    "detail": "ELO 1216 to 1201",
+                    "detail": "Elo 1216 to 1201",
                     "tag": "-15"
                   }
                 ]
@@ -3453,7 +3453,7 @@
             ]
           },
           "lines": [
-            "ELO is your rating. Everyone starts at 1200.",
+            "Elo is your rating. Everyone starts at 1200.",
             "Win a ranked game and it goes up. Lose one and it goes down."
           ],
           "points": [
@@ -3463,13 +3463,13 @@
               "lost"
             ]
           ],
-          "goalText": "{Tap} the win that raised your ELO.",
+          "goalText": "{Tap} the win that raised your Elo.",
           "answer": [
             "won"
           ],
           "wrong": {
-            "casual": "Casual games never change ELO. Friend challenges are Casual.",
-            "lost": "That one was a loss. ELO went down."
+            "casual": "Casual games never change Elo. Friend challenges are Casual.",
+            "lost": "That one was a loss. Elo went down."
           },
           "praise": "Yes. Beat a higher rated player and you gain more."
         },
@@ -3517,7 +3517,7 @@
                     "id": "challenge",
                     "look": "button",
                     "label": "Challenge (Casual)",
-                    "detail": "Never changes ELO"
+                    "detail": "Never changes Elo"
                   }
                 ]
               }

@@ -271,6 +271,20 @@
   align-self: flex-end;
 }
 
+.hintPointer {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hintTouch {
+    display: none;
+  }
+
+  .hintPointer {
+    display: inline;
+  }
+}
+
 /* ---- Responsive ---- */
 
 @media (max-width: 720px) {

@@ -121,7 +121,8 @@ import {
 } from '@pigeon-chess/game-core';
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
 import { applyRunAction, buyLocalTree, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
-import RedemptionTree from './RedemptionTree';
+import RedemptionTree, { TokenIcon } from './RedemptionTree';
+import TowerCard from './TowerCard';
 import { storyMatchElsewhere } from '../../story/storyTabLock';
 import { Picker } from '../ParkUI/Picker';
 import type { QuirkMenu } from '../../quirkBadge';
@@ -738,24 +739,37 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
       return (
         <div className={styles.section}>
           <Tip show={save.runsFinished === 0} id="start" />
-          <p className={styles.meta}>{signedIn ? "Prestige Tokens on this device (your account's are on the Upgrades screen)" : 'Prestige Tokens'}: {save.prestige}</p>
-          {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
-            <button type="button" className={styles.ghost} onClick={() => { playClick(); openTree(); }}>
-              Upgrades: Redemption Tree
-            </button>
-          )}
+          {/* Tokens as a badge, with the Upgrades plank beside it (#1024). */}
+          <div className={styles.tokenRow}>
+            <p className={styles.tokenBadge}>
+              <TokenIcon className={styles.tokenIcon} />
+              <strong>{save.prestige}</strong> {save.prestige === 1 ? 'Prestige Token' : 'Prestige Tokens'}
+              {signedIn ? ' on this device' : ''}
+            </p>
+            {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
+              <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openTree(); }}>
+                Upgrades: Redemption Tree
+              </button>
+            )}
+          </div>
+          {signedIn && <p className={styles.meta}>Your account's tokens are on the Upgrades screen.</p>}
           {save.epilogueSeen && (
-            <button type="button" className={styles.ghost} onClick={() => { playClick(); openCredits(); }}>
+            <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openCredits(); }}>
               Watch the credits
             </button>
           )}
-          {openTowers(save.cleared).map(t => (
-            <div key={t} className={styles.section}>
-              <p className={styles.lede}>{TOWER_INTRO[t].lede}</p>
-              <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(t); }}>
+          {openTowers(save.cleared).map((t, i, open) => (
+            <TowerCard key={t} tower={t} lede={TOWER_INTRO[t].lede}>
+              {/* The newest tower is the one blue call to action; earlier ones are wood. */}
+              <button
+                type="button"
+                className={`park-plank ${i === open.length - 1 ? 'is-primary' : ''} ${styles.startPlank}`}
+                disabled={starting}
+                onClick={() => { playClick(); void startRun(t); }}
+              >
                 Start Tower {t}
               </button>
-            </div>
+            </TowerCard>
           ))}
         </div>
       );

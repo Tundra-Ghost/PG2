@@ -6,8 +6,8 @@ import { playClick } from '../../sound';
 import styles from './Notices.module.css';
 
 const RESET_TEXT = {
-  account: 'Your account was reset. Your name and ELO stay.',
-  device: 'This device was cleared. Your ELO stays.',
+  account: 'Your account was reset. Your name and Elo stay.',
+  device: 'This device was cleared. Your Elo stays.',
 } as const;
 
 /** Read once per page load: React may call a state initializer twice. */
