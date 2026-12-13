@@ -222,13 +222,25 @@
 }
 
 @media (max-width: 640px) {
+  /* Phones (#1022): Back and the gear on the first row, the title on its own full-width row under
+     them, then Restart. The title no longer squeezes between the two buttons. */
   .header {
     grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.6rem 1rem;
   }
 
-  /* Back, title and gear on the first row; Restart under them. */
-  .restart {
+  .header > [data-settings-gear] {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .titleBlock {
     grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .restart {
+    grid-row: 3;
     grid-column: 1 / -1;
   }
 
