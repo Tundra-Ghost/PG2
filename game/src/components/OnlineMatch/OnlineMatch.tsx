@@ -40,7 +40,7 @@ import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
 import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
-import { ParkTopBar } from '../ParkUI/ParkUI';
+import { ParkTopBar, ConnectionStatus } from '../ParkUI/ParkUI';
 
 function onlineOutcome(status: string): MatchOutcome {
   if (status === 'checkmate' || status === 'draw' || status === 'timeout' || status === 'resigned') return status;
@@ -919,7 +919,7 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
 }
 
 function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
-  if (connection === 'online') return <p className={styles.online}>Connected to the game server.</p>;
+  if (connection === 'online') return <ConnectionStatus state="online" />;
   if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
   return (
     <>

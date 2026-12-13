@@ -9,6 +9,7 @@
  *   <BackButton onClick={…} />                           the one Back button: a plank with a drawn arrow
  *   <ParkTopBar onBack={…} />                            a screen's top row: Back on the left, the gear on the right
  *   <ParkCard>…</ParkCard>                               a parchment card
+ *   <ConnectionStatus state="online" />                  the game server line: a dot and a word
  *   <Picker label="Title" value={v} options={…} onChange={…} />   a themed dropdown (Picker.tsx)
  *   <ParkEmpty action={<Plank …>Play a bot</Plank>}>No replays yet.</ParkEmpty>   an empty list
  */
@@ -71,6 +72,19 @@ export function ParkTopBar({ onBack, backLabel, backAriaLabel, className, childr
       {children}
       <SettingsGear inline className="park-topbar-gear" />
     </div>
+  );
+}
+
+/** The words for each game server state, shared by Play Online and 2v1 (#1025). */
+export const CONNECTION_WORDS = { online: 'Connected', connecting: 'Connecting…', offline: 'Offline. Retrying…' } as const;
+
+/** The one way to show the game server connection: a coloured dot and a short line. */
+export function ConnectionStatus({ state, className }: { state: keyof typeof CONNECTION_WORDS; className?: string }) {
+  return (
+    <p className={join('park-conn', `is-${state}`, className)} role="status">
+      <span className="park-conn-dot" aria-hidden="true" />
+      {CONNECTION_WORDS[state]}
+    </p>
   );
 }
 
