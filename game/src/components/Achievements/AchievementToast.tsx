@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ACHIEVEMENTS } from '../../gameCoreLite';
 import { playAchievement } from '../../sound';
+import { motionScale } from '../../settings';
 import AchievementIcon from './AchievementIcon';
 import styles from './Achievements.module.css';
 import { useOnParkScreen } from './onParkScreen';
@@ -47,7 +48,8 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
     if (!id) return;
     const stay = rare ? RARE_TOAST_MS : TOAST_MS;
     const leave = window.setTimeout(() => setLeaving(true), stay);
-    const done = window.setTimeout(onDone, stay + 200);
+    // The leave plays for 200 ms at Normal speed (Achievements.module.css, toastOut).
+    const done = window.setTimeout(onDone, stay + 200 * motionScale());
     return () => {
       window.clearTimeout(leave);
       window.clearTimeout(done);
