@@ -38,7 +38,27 @@
   box-shadow: inset 0 0 0 2px #b83228;
 }
 
+/* A new block grows in from nothing; a removed one shrinks away (draftMotion.ts, one beat). */
+.blockNew {
+  animation: blockGrow calc(220ms * var(--motion-scale, 1)) ease-out;
+}
+
+.blockGone {
+  animation: blockShrink calc(220ms * var(--motion-scale, 1)) ease-in forwards;
+}
+
+@keyframes blockGrow {
+  from { width: 0; opacity: 0.4; }
+}
+
+@keyframes blockShrink {
+  to { width: 0; margin-right: -2px; opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .block { transition: none; }
+  .blockNew, .blockGone { animation: none; }
 }
 :global(body.reduce-motion) .block { transition: none; }
+:global(body.reduce-motion) .blockNew,
+:global(body.reduce-motion) .blockGone { animation: none; }
