@@ -7,7 +7,7 @@ import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
-import { ParkPanel, ParkScreen, Plank, WoodSign, ParkTopBar, ConnectionStatus } from '../ParkUI/ParkUI';
+import { ParkPanel, ParkScreen, Plank, WoodSign, ParkTopBar } from '../ParkUI/ParkUI';
 import OpponentCards from '../OpponentCards/OpponentCards';
 import { opponentCardRows } from '../OpponentCards/opponentCards';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
@@ -30,6 +30,7 @@ import { copyText } from '../../clipboard';
 import type { Dev2v1Outcome } from '../../online/dev2v1';
 import styles from './TeamMatch.module.css';
 import { webglAvailable } from '../Board3D/webgl';
+import { ConnectionLine } from '../OnlineMatch/ConnectionLine';
 
 interface TeamMatchProps {
   settings: AppSettings;
@@ -451,7 +452,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           <p className={styles.lede}>
             Team up against one bigger bot army on a 12x8 board. Each of you has two kings and an HP bar. Mate the bot to win. Always casual.
           </p>
-          <ConnectionStatus state={online ? 'online' : room.connection === 'connecting' ? 'connecting' : 'offline'} />
+          <ConnectionLine connection={room.connection} onRetry={room.reconnect} />
           {room.roomId ? (
             <div className={`park-card ${styles.roomBox}`}>
               <span className={styles.sectionLabel}>Room code</span>
