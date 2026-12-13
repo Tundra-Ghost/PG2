@@ -1,7 +1,8 @@
 /* Screen-change flock (art direction 15.5). Decoration only: no pointer input, transform and
    opacity only, about 300ms per bird and 400ms in all. */
+/* Inside the park, after its back layer: the objects, signs and buttons draw over it. */
 .flock {
-  position: fixed; inset: 0; z-index: 9000;
+  position: absolute; inset: 0;
   pointer-events: none; overflow: hidden;
 }
 .bird {
@@ -12,16 +13,9 @@
   will-change: transform, opacity;
 }
 .bird svg { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+/* The flock crosses from right to left: it only flies on the way back to the park. */
+.bird svg { transform: scaleX(-1); }
 @keyframes sweep {
-  0% { transform: translate3d(-60px, 24px, 0); opacity: 0; }
-  15% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { transform: translate3d(calc(100vw + 20px), -40px, 0); opacity: 0; }
-}
-/* Back to the menu: the flock flies the other way. */
-.back .bird { animation-name: sweep-back; }
-.back .bird svg { transform: scaleX(-1); }
-@keyframes sweep-back {
   0% { transform: translate3d(calc(100vw + 20px), 24px, 0); opacity: 0; }
   15% { opacity: 1; }
   85% { opacity: 1; }

@@ -63,7 +63,7 @@ import type { StoryVoiceMemory } from './story/storyVoices';
 import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
-import FlockSweep, { useFlockSweep } from './components/FlockSweep/FlockSweep';
+import { useFlockSweep } from './components/FlockSweep/FlockSweep';
 import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
@@ -2478,7 +2478,6 @@ export default function App() {
 
   const settingsOverlay = (
     <>
-      <FlockSweep sweep={flockSweep} />
       {/* The menus have their own Settings sign; a screen with its own button takes the corner. */}
       <SettingsCorner hidden={screen === 'settings' || baseScreenNow === 'menu'} />
       {settingsLayer}
@@ -2527,6 +2526,7 @@ export default function App() {
         {showPark ? (
           <Suspense fallback={<ParkFallback onList={() => setListMenu(true)} />}>
             <ParkMenu
+              flock={flockSweep}
               onPlay={handleMenuPlay}
               onStory={() => {
                 setLastStoryMatch(null);
