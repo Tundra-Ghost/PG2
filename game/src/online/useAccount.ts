@@ -50,6 +50,9 @@ export type SyncState = 'syncing' | 'synced' | 'offline';
  */
 export type SessionState = 'checking' | 'signedIn' | 'signedOut' | 'unknown';
 
+/** How often an unknown session is checked again in the background. */
+export const SESSION_RECHECK_MS = 30_000;
+
 export function sessionState(ready: boolean, signedIn: boolean, checkFailed: boolean): SessionState {
   if (!ready) return 'checking';
   if (signedIn) return 'signedIn';
@@ -264,8 +267,15 @@ export function useAccount(
     [start, startThenReady],
   );
 
+  /** A session check is running: Retry and the quiet re-checks never start a second one. */
+  const checking = useRef(false);
   const checkSession = useCallback(() => {
+    if (checking.current) return;
+    checking.current = true;
     currentAccount()
+      .finally(() => {
+        checking.current = false;
+      })
       .then(found => {
         setCheckFailed(false);
         if (!found) return setReady(true);
@@ -280,9 +290,23 @@ export function useAccount(
   }, [startThenReady]);
 
   const retrySession = useCallback(() => {
+    if (checking.current) return;
     setReady(false);
     checkSession();
   }, [checkSession]);
+
+  // While the session is unknown, check again quietly now and then and when the device is back
+  // online, so the player gets in without pressing Retry once the server answers.
+  useEffect(() => {
+    if (!checkFailed) return;
+    const again = () => checkSession();
+    const timer = window.setInterval(again, SESSION_RECHECK_MS);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [checkFailed, checkSession]);
 
   useEffect(() => {
     const back = accountReturn;

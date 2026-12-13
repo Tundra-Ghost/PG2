@@ -7,6 +7,8 @@ import Friends from '../components/Friends/Friends';
 import LinkAccountGate from '../components/LinkAccountGate/LinkAccountGate';
 import PlayerStats from '../components/PlayerStats/PlayerStats';
 import OngoingGames from '../components/OngoingGames/OngoingGames';
+import AccountPanel from '../components/Settings/AccountPanel';
+import type { AccountControls } from './useAccount';
 import type { SocialControls } from './useSocial';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -67,4 +69,30 @@ describe('signed-in players never see signed-out screens while the session is un
     expect(html).toContain("Can&#x27;t reach the game server to check your online games.");
     expect(html).not.toContain('No games in progress');
   });
+
+  it('Settings > Account: no sign-in, register or Discord forms while checking or unknown', () => {
+    const render = (session: 'checking' | 'unknown' | 'signedOut') =>
+      renderToStaticMarkup(
+        createElement(AccountPanel, {
+          controls: {
+            account: null,
+            ready: session !== 'checking',
+            session,
+            retrySession: noop,
+            notice: null,
+            recoveryCode: null,
+            emailVerifyToken: null,
+            emailResetToken: null,
+            features: { discord: true, email: true, known: true },
+          } as unknown as AccountControls,
+        }),
+      );
+    for (const session of ['checking', 'unknown'] as const) {
+      expect(render(session)).not.toContain('Sign in');
+      expect(render(session)).not.toContain('type="password"');
+    }
+    expect(render('unknown')).toContain('>Retry</button>');
+    expect(render('signedOut')).toContain('type="password"');
+  });
 });
+

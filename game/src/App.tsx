@@ -2555,7 +2555,7 @@ export default function App() {
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
               newDots={unlockNotices.dots}
-              onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
+              onLinkAccount={account.session !== 'signedOut' ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
               pigeon={myPigeon}
@@ -2599,7 +2599,7 @@ export default function App() {
           friendsBadge={social.unread + social.list.incoming.length}
           profile={profile}
           pigeon={myPigeon}
-          linked={Boolean(account.account) || !account.ready}
+          linked={account.session !== 'signedOut'}
           onPark={() => setListMenu(false)}
           // The same dots as the Park menu: new unlocks, and the Coach's new-lesson dot.
           newDots={coachHasNew ? new Set([...unlockNotices.dots, 'coach' as const]) : unlockNotices.dots}
@@ -2711,7 +2711,7 @@ export default function App() {
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
             editable
-            guest={account.ready && !account.account}
+            guest={account.session === 'signedOut'}
             onLinkAccount={goToLinkAccount}
             onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
             discord={
