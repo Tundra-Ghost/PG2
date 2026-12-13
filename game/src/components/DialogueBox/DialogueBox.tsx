@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { MatchChatEntry } from '../../matchChat';
 import styles from './DialogueBox.module.css';
-import { dockTop } from './dockSpot';
+import { bannerSpot, dockTop, type BannerSpot } from './dockSpot';
 
 interface DialogueBoxProps {
   entry: MatchChatEntry;
   onDismiss: () => void;
+  /** Phones: a small bubble over the opponent's banner, no hint line (#1019). */
+  compact?: boolean;
 }
 
 function cap(s: string): string {
@@ -25,9 +27,8 @@ function AvatarIcon({ entry, className }: { entry: MatchChatEntry; className: st
   );
 }
 
-export default function DialogueBox({ entry, onDismiss }: DialogueBoxProps) {
+export default function DialogueBox({ entry, onDismiss, compact = false }: DialogueBoxProps) {
   const [count, setCount] = useState(0);
-  const [revealed, setRevealed] = useState(false);
   const [exiting, setExiting] = useState(false);
   const exitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,19 +48,18 @@ export default function DialogueBox({ entry, onDismiss }: DialogueBoxProps) {
   useEffect(() => {
     clearTimers();
     setCount(0);
-    setRevealed(false);
     setExiting(false);
     return clearTimers;
   }, [entry.id, clearTimers]);
 
   // Typewriter
   useEffect(() => {
-    if (revealed || count >= entry.text.length) return;
+    if (count >= entry.text.length) return;
     const t = setTimeout(() => setCount(c => c + 1), 26);
     return () => clearTimeout(t);
-  }, [revealed, count, entry.text.length]);
+  }, [count, entry.text.length]);
 
-  const done = revealed || count >= entry.text.length;
+  const done = count >= entry.text.length;
   const displayText = done ? entry.text : entry.text.slice(0, count);
 
   // Auto-dismiss after text completes
@@ -81,24 +81,24 @@ export default function DialogueBox({ entry, onDismiss }: DialogueBoxProps) {
     >
       <button
         type="button"
-        className={`${styles.box} ${themeClass} ${isPlayer ? styles.boxPlayer : ''}`}
+        className={`${styles.box} ${themeClass} ${isPlayer ? styles.boxPlayer : ''} ${compact ? styles.boxCompact : ''}`}
+        // One tap closes the line at once (#1019); it also closes by itself after a few seconds.
+        // The whole line is kept in Moves & Chat.
         onClick={() => {
-          if (!done) {
-            clearTimers();
-            setRevealed(true);
-          } else {
-            dismiss();
-          }
+          clearTimers();
+          onDismiss();
         }}
-        aria-label={done ? 'Advance dialogue' : 'Skip typewriter animation'}
+        aria-label={`Close ${entry.author}'s line`}
+        aria-describedby={`dlg-text-${entry.id}`}
       >
         <div className={`${styles.nameplateRow} ${isPlayer ? styles.nameplateRowPlayer : ''}`}>
           <AvatarIcon entry={entry} className={`${styles.avatar} ${exprClass}`} />
-          <span className={styles.nameplate}>{entry.author}</span>
+          {!compact && <span className={styles.nameplate}>{entry.author}</span>}
         </div>
 
         <div className={styles.textArea}>
-          <span className={styles.text}>
+          <span className={styles.text} id={`dlg-text-${entry.id}`}>
+            {compact && <span className={styles.nameInline}>{entry.author}: </span>}
             {displayText}
             {!done && (
               <span className={styles.cursor} aria-hidden="true">
@@ -108,9 +108,11 @@ export default function DialogueBox({ entry, onDismiss }: DialogueBoxProps) {
           </span>
         </div>
 
-        <div className={styles.hint} aria-hidden="true">
-          {done ? '▶  Tap to continue' : '▶  Tap to reveal'}
-        </div>
+        {!compact && (
+          <div className={styles.hint} aria-hidden="true">
+            ▶  Tap to close
+          </div>
+        )}
       </button>
     </div>
   );
@@ -129,20 +131,77 @@ interface DialogueStageProps {
  */
 export function DialogueStage({ entry, onDismiss, raised = false }: DialogueStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const dockedTop = useDockOffBoard(stageRef, entry?.id ?? null, raised);
+  // Your own lines are not put on the opponent's banner: they keep the usual spot.
+  const onBanner = useBannerSpot(entry && entry.source !== 'player' ? entry.id : null);
+  const dockedTop = useDockOffBoard(stageRef, onBanner ? null : entry?.id ?? null, raised);
   if (!entry) return null;
+  const style: CSSProperties | undefined = onBanner
+    ? ({ top: `${onBanner.top}px`, bottom: 'auto', left: `${onBanner.left}px`, width: `${onBanner.width}px`, transform: 'none', '--bubble-max': `${onBanner.maxHeight}px` } as CSSProperties)
+    : dockedTop !== null
+      ? { top: `${dockedTop}px` }
+      : undefined;
   // On the body, so no panel's stacking order can paint over it.
   return createPortal(
     <div
       ref={stageRef}
-      className={`${styles.stage} ${raised ? styles.stageRaised : ''} ${dockedTop !== null ? styles.stageTop : ''}`}
-      style={dockedTop !== null ? { top: `${dockedTop}px` } : undefined}
+      className={`${styles.stage} ${raised && !onBanner ? styles.stageRaised : ''} ${dockedTop !== null ? styles.stageTop : ''} ${onBanner ? styles.stageBanner : ''}`}
+      style={style}
       data-dialogue-stage=""
     >
-      <DialogueBox key={entry.id} entry={entry} onDismiss={onDismiss} />
+      <DialogueBox key={entry.id} entry={entry} onDismiss={onDismiss} compact={!!onBanner} />
     </div>,
     document.body,
   );
+}
+
+/**
+ * Phones (#1019): the spot over the opponent's banner at the top (`[data-opponent-slot]`), so
+ * the line never covers the board, your own banner, the turn line or New Game. Measured when a
+ * line starts and on resize; null on larger screens, or when there is no banner in view.
+ */
+function useBannerSpot(entryId: string | null): BannerSpot | null {
+  const [spot, setSpot] = useState<BannerSpot | null>(null);
+  useLayoutEffect(() => {
+    if (!entryId || typeof window.matchMedia !== 'function') {
+      setSpot(null);
+      return;
+    }
+    // Once found, the line keeps a spot on the banner (it may move with it, never jump to the
+    // bottom mid-line). Checked again every 400 ms: the banner can change size while a line
+    // shows ("Thinking hard…", a clock or streak), like the dock below.
+    let found = false;
+    const measure = () => {
+      const slot = document.querySelector('[data-opponent-slot]');
+      const board = document.querySelector('[data-board-shape]');
+      if (!slot || !board || !window.matchMedia(PHONE_QUERY).matches) {
+        if (!found) setSpot(null);
+        return;
+      }
+      const s = slot.getBoundingClientRect();
+      const header = document.querySelector('header');
+      const next = bannerSpot({
+        slotTop: s.top,
+        slotLeft: s.left,
+        slotRight: s.right,
+        boardTop: board.getBoundingClientRect().top,
+        headerBottom: header ? header.getBoundingClientRect().bottom : 0,
+      });
+      if (!next) {
+        if (!found) setSpot(null);
+        return;
+      }
+      found = true;
+      setSpot(prev => (prev && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.maxHeight === next.maxHeight ? prev : next));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const timer = window.setInterval(measure, 400);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.clearInterval(timer);
+    };
+  }, [entryId]);
+  return spot;
 }
 
 const PHONE_QUERY = '(max-width: 720px) and (min-height: 521px)';

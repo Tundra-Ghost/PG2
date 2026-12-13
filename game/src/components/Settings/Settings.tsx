@@ -108,7 +108,7 @@ function VolumeSlider({
  * Turn Alerts: off by default. Turning it on asks the browser for permission (from this tap)
  * and subscribes this device; the row says why when it cannot.
  */
-function TurnAlertsRow({ value, signedIn, onChange }: { value: boolean; signedIn: boolean; onChange: (on: boolean) => void }) {
+function TurnAlertsRow({ value, signedIn, sessionUnknown = false, onChange }: { value: boolean; signedIn: boolean; sessionUnknown?: boolean; onChange: (on: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // Fetched before any tap, so the tap can go straight to the permission question.
@@ -121,7 +121,9 @@ function TurnAlertsRow({ value, signedIn, onChange }: { value: boolean; signedIn
   }, [signedIn]);
   const support = alertSupport();
   const blocker = !signedIn
-    ? 'Sign in to get turn alerts.'
+    ? sessionUnknown
+      ? "Can't reach the game server to check your account."
+      : 'Sign in to get turn alerts.'
     : supportNote(support) ?? (key === undefined ? 'Checking…' : key === null ? NOT_AVAILABLE : null);
   const sub = note ?? blocker ?? 'A notice on this device when it is your turn in an online game and you are not in it';
   return (
@@ -408,6 +410,8 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               <TurnAlertsRow
                 value={s.turnAlerts}
                 signedIn={Boolean(account.account)}
+                // Checking or out of reach: never "Sign in" to a player who may be signed in (#1017).
+                sessionUnknown={account.session === 'checking' || account.session === 'unknown'}
                 onChange={on => updateLater({ turnAlerts: on, turnAlertsAsked: true })}
               />
               <Toggle
