@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { playClick } from '../../sound';
 import styles from './GameStatus.module.css';
+import { RevealProvider, useReveal } from './reveal';
 
 interface ResultCardProps {
   emoji: string;
@@ -19,16 +20,29 @@ interface ResultCardProps {
   footer?: ReactNode;
   /** Pinned over the whole screen at every size. 1v1 pins it on phones only; 2v1 has no card row to sit in. */
   fixed?: boolean;
+  /** The game, so the entrance plays once: reopening the card after See board shows it at once. */
+  revealKey?: string;
 }
 
 /** The end-of-game result card, the same in a 1v1 and a 2v1 match. */
-export default function ResultCard({ emoji, headline, sub, children, actionLabel, onAction, onSeeBoard, links, footer, fixed = false }: ResultCardProps) {
+export default function ResultCard({ emoji, headline, sub, children, actionLabel, onAction, onSeeBoard, links, footer, fixed = false, revealKey }: ResultCardProps) {
+  // The entrance (reveal.tsx): title, ELO, Card Mastery rows, then the rest. A tap anywhere on the
+  // card or around it skips to the end. Nothing still hidden takes the tap (GameStatus.module.css).
+  const reveal = useReveal(revealKey);
+  const playing = reveal.on && !reveal.skipped;
   return (
-    <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay}>
-      <div className={styles.overlayCard} role="dialog" aria-labelledby="game-result" data-result-card="">
-        <div className={styles.overlayEmoji} aria-hidden="true">{emoji}</div>
-        <div id="game-result" className={styles.overlayHeadline}>{headline}</div>
-        <div className={styles.overlaySub}>{sub}</div>
+    <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? reveal.skip : undefined}>
+      <div
+        className={styles.overlayCard}
+        role="dialog"
+        aria-labelledby="game-result"
+        data-result-card=""
+        data-reveal={playing ? 'on' : undefined}
+      >
+        <RevealProvider value={reveal}>
+        <div className={`${styles.overlayEmoji} ${styles.revealTitle}`} aria-hidden="true">{emoji}</div>
+        <div id="game-result" className={`${styles.overlayHeadline} ${styles.revealTitle}`}>{headline}</div>
+        <div className={`${styles.overlaySub} ${styles.revealTitle}`}>{sub}</div>
         {children}
         <button className={styles.newGameBtn} onClick={onAction}>
           {actionLabel}
@@ -47,6 +61,7 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
           {links}
         </div>
         {footer}
+        </RevealProvider>
       </div>
     </div>
   );
