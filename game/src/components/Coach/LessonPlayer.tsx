@@ -73,6 +73,8 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   /** A line said during the task: why a move was wrong, what a card did. */
   const [remark, setRemark] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Show me is playing its move: the board shows it without a vibration. */
+  const [demo, setDemo] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
   const timers = useRef<number[]>([]);
@@ -196,10 +198,12 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
     setBusy(true);
     setRemark(say('Like this. Now you.'));
     setRun(shownMove.before);
+    setDemo(true);
     setShown(after);
     later(SHOW_MS, () => {
       setShown(null);
       setBusy(false);
+      setDemo(false);
     });
   }
 
@@ -291,6 +295,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               onUndo={() => act({ t: 'undo' })}
               controlColor="white"
               orientation="white"
+              haptics={demo ? 'off' : 'mine'}
               onInfo={info => phase.kind === 'task' && setRemark(info)}
               readOnly={!live}
               reserveAbilityRoom

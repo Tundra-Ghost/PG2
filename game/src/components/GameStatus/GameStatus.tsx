@@ -3,6 +3,7 @@ import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState,
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
+import ResultCard from './ResultCard';
 import { getStatusMessage, resultWinner, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
@@ -169,44 +170,18 @@ export default function GameStatus({
       )}
 
       {isOver && !seeBoard && !splash && (
-        <div className={styles.overlay}>
-          <div className={styles.overlayCard} role="dialog" aria-labelledby="game-result" data-result-card="">
-            <div className={styles.overlayEmoji} aria-hidden="true">{msg!.emoji}</div>
-            <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
-            <div className={styles.overlaySub}>{msg!.sub}</div>
-            {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
-            {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} onRead={onClosingRead} />}
-            {review && (
-              <figure className={styles.review} data-review="">
-                <CharacterAvatar id="reginald" size={44} />
-                <div className={styles.reviewBody}>
-                  <blockquote className={styles.reviewLine}>{review}</blockquote>
-                  <figcaption className={styles.reviewBy}>Reginald Beak, Chief Critic</figcaption>
-                </div>
-              </figure>
-            )}
-            {levelUps}
-            {tracker}
-            <button
-              className={styles.newGameBtn}
-              onClick={() => {
-                playClick();
-                onNewGame();
-              }}
-            >
-              {actionLabel}
-            </button>
-            <div className={styles.overlayLinks}>
-              <button
-                type="button"
-                className={styles.overlayLink}
-                onClick={() => {
-                  playClick();
-                  setSeeBoard(true);
-                }}
-              >
-                See board
-              </button>
+        <ResultCard
+          emoji={msg!.emoji}
+          headline={msg!.headline}
+          sub={msg!.sub}
+          actionLabel={actionLabel}
+          onAction={() => {
+            playClick();
+            onNewGame();
+          }}
+          onSeeBoard={() => setSeeBoard(true)}
+          links={
+            <>
               {onWatchReplay && (
                 <button
                   type="button"
@@ -251,12 +226,30 @@ export default function GameStatus({
                   Quick debrief
                 </button>
               )}
-            </div>
+            </>
+          }
+          footer={
+            <>
             {/* Always on the card, so screen readers hear the note when its text arrives. */}
             <div className={`${styles.overlaySub} ${styles.shareNote}`} role="status">{shareNote}</div>
             {cardFooter && <div className={styles.overlayFooter}>{cardFooter}</div>}
-          </div>
-        </div>
+            </>
+          }
+        >
+            {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
+            {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} onRead={onClosingRead} />}
+            {review && (
+              <figure className={styles.review} data-review="">
+                <CharacterAvatar id="reginald" size={44} />
+                <div className={styles.reviewBody}>
+                  <blockquote className={styles.reviewLine}>{review}</blockquote>
+                  <figcaption className={styles.reviewBy}>Reginald Beak, Chief Critic</figcaption>
+                </div>
+              </figure>
+            )}
+            {levelUps}
+            {tracker}
+        </ResultCard>
       )}
 
       {isOver && seeBoard && (

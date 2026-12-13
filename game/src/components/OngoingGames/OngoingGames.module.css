@@ -217,3 +217,14 @@
 .abandon:hover {
   background: rgb(184 50 40 / 0.08);
 }
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .root {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .card {
+    max-width: var(--menu-panel-list);
+  }
+}

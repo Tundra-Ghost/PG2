@@ -65,6 +65,57 @@
   gap: 1.25rem;
 }
 
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Phones: one row that scrolls sideways, so the list starts on the first screen. */
+@media (max-width: 600px) {
+  .jump {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -0.25rem;
+    padding: 0 0.25rem 0.35rem;
+    scrollbar-width: thin;
+  }
+
+  .jumpLink {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.jumpLink {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ui-gold-deep);
+  text-decoration: none;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-gold);
+}
+
+.jumpLink:hover {
+  background: var(--ui-surface-2);
+}
+
+.jumpLink:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+.jumpCount {
+  color: var(--ui-muted);
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -72,6 +123,7 @@
 }
 
 .sectionTitle {
+  scroll-margin-top: 1rem;
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -155,7 +207,7 @@
 .meta,
 .count {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--ui-muted);
 }
@@ -192,7 +244,7 @@
 /* Card extras: which games count, rare tag, Track button. */
 .where {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   color: var(--ui-gold-deep);
 }
@@ -202,7 +254,7 @@
   padding: 0.05rem 0.35rem;
   vertical-align: middle;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -226,7 +278,7 @@
   min-width: 44px;
   padding: 0 0.7rem;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--ui-gold);
   background: var(--ui-surface);
@@ -386,7 +438,7 @@
 
 .toastLabel {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ui-muted);
@@ -543,5 +595,16 @@
 
   .grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .root {
+    padding-top: var(--menu-panel-top);
+  }
+
+  .page {
+    max-width: var(--menu-panel-wide);
   }
 }

@@ -48,6 +48,7 @@ import { TeamRoomManager } from './teamRooms';
 import { createFarmGuard, deviceHash, validDeviceId } from './farmGuard';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
 import { readBuildInfo, versionInfo, type BuildInfo } from './version';
+import { createMasteryGains } from './masteryGains';
 
 /** How often the Discord role job runs. */
 const DISCORD_ROLE_EVERY_MS = 5 * 60 * 1000;
@@ -188,12 +189,16 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   };
   rooms.playerStats = playerStats;
   teamRooms.playerStats = playerStats;
+  // Mastery each finished online or 2v1 game gave, until its room reads it for the result card (#990).
+  const masteryGains = createMasteryGains();
   const achievements = options.accounts
     ? createAchievementStore(options.accounts.db, {
         elo: id => options.accounts!.ratings.get(id),
         onUnlock: (id, unlocked) => feed?.announce(id, unlocked),
         onGame: (id, facts) => {
-          progression?.recordGame(id, facts);
+          const gain = progression?.recordGame(id, facts) ?? null;
+          // Only rooms read gains back; a bot or local game's card is built in the browser.
+          if (gain && facts.opponent === 'online') masteryGains.put(id, facts.gameId, gain);
           // Bot, local and Coach games the browser reports. Online, 2v1 and Story games add their own, richer line.
           if (playerStats && facts.opponent !== 'online' && facts.matchMode !== 'story' && allowClientStat(id)) {
             try {
@@ -252,6 +257,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       : null;
   teamRooms.ownedItems = rooms.ownedItems;
   teamRooms.achievements = achievements;
+  rooms.masteryGain = (id, gameId) => masteryGains.take(id, gameId);
+  teamRooms.masteryGain = rooms.masteryGain;
   // Fair play: saved results, reports, mutes and ranked bans.
   const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
   if (conduct) isMuted = id => conduct.isMuted(id);
@@ -532,10 +539,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   };
 
   const teamChannel = (roomId: string) => `team:${roomId}`;
-  /** Both friends get the same view: hidden information is redacted per team. */
+  /** One friend's seat in a 2v1 room: the game view is the same for both, but each gets only their own Mastery (#990). */
+  const teamSeatChannel = (roomId: string, seatName: 'A' | 'B') => `team:${roomId}#${seatName}`;
+  /** Both friends get the same game view: hidden information is redacted per team. */
   const broadcastTeam = (roomId: string) => {
-    const snapshot = teamRooms.snapshot(roomId);
-    if (snapshot) io.to(teamChannel(roomId)).emit('team:state', snapshot);
+    for (const seatName of ['A', 'B'] as const) {
+      const snapshot = teamRooms.snapshot(roomId, seatName);
+      if (snapshot) io.to(teamSeatChannel(roomId, seatName)).emit('team:state', snapshot);
+    }
   };
   const SQUARE = /^[a-l][1-8]$/;
 
@@ -554,6 +565,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const old = teamSeat;
       teamSeat = null;
       void socket.leave(teamChannel(old.roomId));
+      void socket.leave(teamSeatChannel(old.roomId, old.seat));
       teamRooms.setConnected(old.roomId, old.seat, false);
       broadcastTeam(old.roomId);
     };
@@ -563,6 +575,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       teamSeat = { roomId, seat: seatName };
       teamRooms.setConnected(roomId, seatName, true);
       void socket.join(teamChannel(roomId));
+      void socket.join(teamSeatChannel(roomId, seatName));
       socket.emit('chat:history', teamRooms.chatHistory(roomId));
       broadcastTeam(roomId);
     };

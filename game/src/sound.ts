@@ -53,12 +53,15 @@ function getSfx(path: string): HTMLAudioElement {
   return sfxCache.get(path)!;
 }
 
-function playSfx(path: string) {
+/** UI taps (buttons, tabs) play at half the effects volume, so they never compete with the board. */
+export const UI_VOLUME = 0.5;
+
+function playSfx(path: string, scale = 1) {
   if (!opts.sfxEnabled || opts.sfxVolume <= 0 || typeof Audio === 'undefined') return;
   const src = getSfx(path);
   // Use new Audio(src) rather than cloneNode — more reliable cross-browser
   const clone = new Audio(src.src);
-  clone.volume = opts.sfxVolume;
+  clone.volume = Math.min(1, Math.max(0, opts.sfxVolume * scale));
   clone.play().catch(() => { /* swallow — user hasn't interacted yet */ });
 }
 
@@ -73,9 +76,9 @@ export function getSoundOptions(): Readonly<SoundOptions> {
   return opts;
 }
 
-export function playSound(name: SoundName) {
+export function playSound(name: SoundName, scale = 1) {
   const url = soundUrl(name);
-  if (url) playSfx(url);
+  if (url) playSfx(url, scale);
 }
 
 /**
@@ -94,7 +97,8 @@ export function playRecorded(sfxName: string): boolean {
 export function playMove()    { playSound('move'); }
 export function playCapture() { playSound('capture'); }
 export function playCastle()  { playSound('castle'); }
-export function playClick()   { playSound('click'); }
+/** A UI tap: menu buttons, tabs, switches. Quieter than board sounds (UI_VOLUME). */
+export function playClick()   { playSound('click', UI_VOLUME); }
 
 // Draft hand: the cards dealing in, and a card flipping when it is picked
 export function playCardDeal() { playSound('card-deal'); }

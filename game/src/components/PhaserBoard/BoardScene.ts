@@ -252,6 +252,8 @@ export class BoardScene extends Phaser.Scene {
 
   /** Texture loads started so far: the first picture waits for these (piecesReady). */
   private loading: Promise<void>[] = [];
+  /** Set once create() has listed what the first picture waits for. */
+  private firstPictureAsked = false;
   private markPiecesReady: () => void = () => {};
   /**
    * Resolves once the first picture has every piece on its own image, so the board can stay
@@ -593,6 +595,7 @@ export class BoardScene extends Phaser.Scene {
     this.time.addEvent({ delay: SPRITE_TICK_MS, loop: true, callback: () => this.stepSprites() });
     this.redraw();
     // Loads started from here on (a later skin change) do not hold the first picture.
+    this.firstPictureAsked = true;
     void Promise.all(this.loading).then(() => this.markPiecesReady());
   }
 
@@ -1841,9 +1844,12 @@ export class BoardScene extends Phaser.Scene {
     const key = lazySheetKey(pieceTextureKey(type, color, set));
     if (this.lazyRequested.has(key)) return;
     this.lazyRequested.add(key);
-    void this.addSpriteSheet(set, type, color, key, facingFor(color, this.bottom)).then(() => {
+    const job = this.addSpriteSheet(set, type, color, key, facingFor(color, this.bottom)).then(() => {
       if (this.sys.isActive() && this.textures.exists(key)) this.redraw();
     });
+    // A sheet the first picture needs holds piecesReady too, so the board's placeholder never
+    // hands over to a stand-in (#967).
+    if (!this.firstPictureAsked) this.loading.push(job);
   }
 
   /**

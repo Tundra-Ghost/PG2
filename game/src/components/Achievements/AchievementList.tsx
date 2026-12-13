@@ -8,7 +8,16 @@ import {
 } from '../../gameCoreLite';
 import { MAX_PINS } from '../../achievementPins';
 import AchievementIcon from './AchievementIcon';
+import { prefersCalm } from '../../settings';
 import styles from './Achievements.module.css';
+
+/** Scrolls to a section and moves focus to its heading. A button, not a #link: the URL hash carries sign-in. */
+function jumpTo(id: string) {
+  const heading = document.getElementById(`ach-${id}`);
+  if (!heading) return;
+  heading.scrollIntoView?.({ block: 'start', behavior: prefersCalm() ? 'auto' : 'smooth' });
+  heading.focus({ preventScroll: true });
+}
 
 /** What one card shows. Secret cards stay "???" until unlocked. */
 export function achievementCard(def: AchievementDefinition, progress: AchievementProgress) {
@@ -26,6 +35,16 @@ export function achievementCard(def: AchievementDefinition, progress: Achievemen
   };
 }
 
+/** One entry per section that has cards: its name and how many are unlocked, for the jump row. */
+export function achievementSections(progress: AchievementProgress, visible: AchievementDefinition[] = visibleAchievements()) {
+  return ACHIEVEMENT_CATEGORIES.flatMap(category => {
+    const items = visible.filter(def => def.category === category.id);
+    if (items.length === 0) return [];
+    const done = items.filter(def => progress.unlocked[def.id]).length;
+    return [{ id: category.id, name: category.name, items, done, total: items.length }];
+  });
+}
+
 interface AchievementListProps {
   progress: AchievementProgress;
   pins?: string[];
@@ -36,15 +55,22 @@ interface AchievementListProps {
 export default function AchievementList({ progress, pins = [], onTogglePin }: AchievementListProps) {
   const visible = visibleAchievements();
   const full = pins.length >= MAX_PINS;
+  const sections = achievementSections(progress, visible);
   return (
     <div className={styles.sections}>
-      {ACHIEVEMENT_CATEGORIES.map(category => {
-        const items = visible.filter(def => def.category === category.id);
-        if (items.length === 0) return null;
-        const done = items.filter(def => progress.unlocked[def.id]).length;
+      {/* Over 100 cards make a very long page on a phone: a row of links jumps to each section. */}
+      <nav className={styles.jump} aria-label="Achievement sections">
+        {sections.map(section => (
+          <button key={section.id} type="button" className={styles.jumpLink} onClick={() => jumpTo(section.id)}>
+            {section.name} <span className={styles.jumpCount}>{section.done}/{section.total}</span>
+          </button>
+        ))}
+      </nav>
+      {sections.map(({ id, name, items, done }) => {
+        const category = { id, name };
         return (
           <section key={category.id} className={styles.section} aria-labelledby={`ach-${category.id}`}>
-            <h2 id={`ach-${category.id}`} className={styles.sectionTitle}>
+            <h2 id={`ach-${category.id}`} className={styles.sectionTitle} tabIndex={-1}>
               <AchievementIcon category={category.id} size={18} />
               {category.name} <span className={styles.sectionCount}>{done}/{items.length}</span>
             </h2>

@@ -1034,6 +1034,8 @@ export default function App() {
     if (window.history.state?.replayLink) setScreen('menu');
     else window.history.back();
   }
+  /** Bumped by Retry on a shared link that failed to load. */
+  const [replayTry, setReplayTry] = useState(0);
   // A shared link: this device's copy keeps your seat; otherwise fetch it from the server.
   useEffect(() => {
     if (!OPENED_REPLAY_ID) return;
@@ -1059,7 +1061,7 @@ export default function App() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [replayTry]);
   /** Finished games, for the Replays list. */
   const [replays, setReplays] = useState<MatchRecord[]>([]);
   function openReplays() {
@@ -2627,7 +2629,14 @@ export default function App() {
         {sharedStatus === REPLAY_LOADING ? (
           <LoadingScreen title="Replay" line="Finding that replay…" />
         ) : (
-          <SharedReplayStatus message={sharedStatus} onBack={() => setScreen('menu')} />
+          <SharedReplayStatus
+            message={sharedStatus}
+            onBack={() => setScreen('menu')}
+            onRetry={() => {
+              setSharedStatus(REPLAY_LOADING);
+              setReplayTry(n => n + 1);
+            }}
+          />
         )}
         {settingsOverlay}
       </div>
@@ -2660,10 +2669,9 @@ export default function App() {
               ? null
               : onlineList.status === 'offline' && onlineList.seats.length > 0
                 ? "Can't reach the server right now, so online games show without details."
-                : onlineList.status === 'loading'
-                  ? 'Checking your online games…'
-                  : null
+                : null
           }
+          onlineLoading={Boolean(account.account) && onlineList.status === 'loading'}
           onResumeOnline={roomId => {
             setPendingRoomId(roomId);
             setOnlineBackTo('ongoing');
@@ -2785,6 +2793,7 @@ export default function App() {
         {/* A slow phone connection must never show an empty page while the online screen loads (#366). */}
         <Suspense fallback={<LoadingScreen title="Online" line="Setting up the table…" />}>
         <OnlineMatch
+          onCardPick={openCardPick}
           playerName={playerName}
           playerAvatar={myPigeonSrc}
           pigeon={myPigeon}
@@ -2834,6 +2843,7 @@ export default function App() {
       <div onClick={handleUnlock}>
         <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <TeamMatch
+            onCardPick={openCardPick}
             settings={settings}
             joinRoomId={pendingTeamRoom}
             devOutcome={OPENED_DEV_2V1}

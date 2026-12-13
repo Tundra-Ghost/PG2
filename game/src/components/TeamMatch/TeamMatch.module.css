@@ -451,6 +451,9 @@
 }
 
 .toggleOn {
+  /* Dark button: lighter on hover (park-skin.css, #966). */
+  --hover-filter: brightness(1.2);
+  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
   border-color: var(--park-wood-dark);
   background: var(--park-wood);
   color: var(--park-cream);
@@ -535,4 +538,16 @@
   margin: 0;
   color: #9b2a1a;
   font-weight: 600;
+}
+
+/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
+@media (min-width: 1024px) {
+  .lobbyRoot {
+    align-items: flex-start;
+    padding-top: var(--menu-panel-top);
+  }
+
+  .lobby {
+    max-width: var(--menu-panel-list);
+  }
 }

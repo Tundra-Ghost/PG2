@@ -96,7 +96,7 @@ export default function ResultSplash({ outcome, line, onDone }: ResultSplashProp
       type="button"
       className={`${styles.splash} ${styles[outcome]} ${calm ? styles.calm : ''}`}
       onClick={close}
-      aria-label={`${WORDS[outcome]}. ${line}. Tap to continue.`}
+      aria-label={`${WORDS[outcome]}. ${line}. Continue.`}
       data-result-splash={outcome}
     >
       <span className={styles.burst} aria-hidden="true" />
@@ -110,8 +110,9 @@ export default function ResultSplash({ outcome, line, onDone }: ResultSplashProp
       <span className={styles.stack} aria-hidden="true">
         <span className={styles.sign}>{WORDS[outcome]}</span>
         <span className={styles.line}>{line}</span>
+        {/* Under the sign, not at the screen's foot, so it never sits on a button there. */}
+        <span className={styles.skip}>Continue</span>
       </span>
-      <span className={styles.skip} aria-hidden="true">Tap to continue</span>
     </button>
   );
 }

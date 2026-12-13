@@ -17,6 +17,8 @@ import {
   type SectionId,
 } from './statsView';
 import styles from './PlayerStats.module.css';
+import { LoadError, Skeleton } from '../LoadState/LoadState';
+import { playClick } from '../../sound';
 
 /**
  * The Stats screen's server half (docs/stats/catalog.md): the player's own
@@ -107,18 +109,13 @@ export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boole
     }
   }
 
-  const retry = (onClick: () => void) => (
-    <button type="button" className={styles.retry} onClick={onClick}>
-      Try again
-    </button>
-  );
 
   const tabs = (
     <div className={styles.switch} role="group" aria-label="Stats pages">
-      <button type="button" aria-pressed={view === 'mine'} className={view === 'mine' ? styles.switchOn : styles.switchOff} onClick={() => setView('mine')}>
+      <button type="button" aria-pressed={view === 'mine'} className={view === 'mine' ? styles.switchOn : styles.switchOff} onClick={() => { playClick(); setView('mine'); }}>
         My stats
       </button>
-      <button type="button" aria-pressed={view === 'records'} className={view === 'records' ? styles.switchOn : styles.switchOff} onClick={() => setView('records')}>
+      <button type="button" aria-pressed={view === 'records'} className={view === 'records' ? styles.switchOn : styles.switchOff} onClick={() => { playClick(); setView('records'); }}>
         Records and firsts
       </button>
     </div>
@@ -128,15 +125,15 @@ export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boole
     return (
       <section className={styles.root} aria-label="Records and firsts">
         {tabs}
-        {board.state === 'loading' && <p className={styles.note}>Loading records…</p>}
+        {board.state === 'loading' && <Skeleton label="Loading records" shape="list" count={5} />}
         {board.state === 'error' && (
-          <>
-            <p className={styles.note}>Records could not load. Check your connection.</p>
-            {retry(() => {
+          <LoadError
+            what="Records"
+            onRetry={() => {
               setBoard({ state: 'loading' });
               setBoardTry(n => n + 1);
-            })}
-          </>
+            }}
+          />
         )}
         {board.state === 'ready' && <RecordsPage board={board.value} />}
       </section>
@@ -156,13 +153,8 @@ export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boole
   return (
     <section className={styles.root} aria-label="Your stats">
       {tabs}
-      {mine.state === 'loading' && <p className={styles.note}>Loading your stats…</p>}
-      {mine.state === 'error' && (
-        <>
-          <p className={styles.note}>Your stats could not load. Check your connection.</p>
-          {retry(() => setMineTry(n => n + 1))}
-        </>
-      )}
+      {mine.state === 'loading' && <Skeleton label="Loading your stats" shape="tiles" count={6} />}
+      {mine.state === 'error' && <LoadError what="Your stats" onRetry={() => setMineTry(n => n + 1)} />}
       {stats && stats.all.games === 0 && <p className={styles.note}>No games counted yet. Finish a game and your stats start here.</p>}
       {stats && stats.all.games > 0 && (
         <>

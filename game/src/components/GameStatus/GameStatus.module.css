@@ -84,7 +84,8 @@
   font-size: 0.54rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(45, 108, 179, 0.48);
+  /* Solid, not faded: 4.5:1 or better on the status card (was 1.9:1). */
+  color: #1f5590;
 }
 
 .overlay {
@@ -712,4 +713,16 @@
   font-family: var(--font-body);
   font-size: 0.85rem;
   color: var(--ui-parchment);
+}
+
+/* 2v1: no status card to hang from and no Moves & Chat bar under it, so the result covers
+   the screen at every size, centred. Last in the file, so it wins over the phone rules. */
+.overlay.overlayFixed {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
 }

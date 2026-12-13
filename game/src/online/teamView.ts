@@ -1,5 +1,5 @@
 import { PAYOFF_NAME } from '../streak/streakText';
-import { chessEngine, modifierName, isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
+import { chessEngine, getWinner, modifierName, isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
 
 /** Starting HP of each friend in 2v1 (the bar's full width). */
 export const TEAM_START_HP = 26;
@@ -38,6 +38,21 @@ export function turnLine(state: GameState, mySeat: TeamSeat | null, names: Parti
   if (!seat) return '';
   if (seat === mySeat) return 'Your move.';
   return `${names[seat] ?? seatName(seat)} to move.`;
+}
+
+/**
+ * The 2v1 result card's text, in the same shape as a 1v1 result (emoji, headline, sub),
+ * so both modes end on the same card. Null while the game runs.
+ */
+export function teamResult(state: GameState, mySeat: TeamSeat | null, names: Partial<Record<TeamSeat, string | null>> = {}): { emoji: string; headline: string; sub: string } | null {
+  if (state.status === 'active') return null;
+  const winner = getWinner(state);
+  // The turn line's reason, without the verdict the headline already gives.
+  const sub = turnLine(state, mySeat, names).replace(/\s*(You win!|The bot wins\.)$/, '');
+  if (winner === 'white') return { emoji: '♔', headline: 'You win', sub };
+  if (winner === 'black') return { emoji: '♚', headline: 'The bot wins', sub };
+  if (winner === 'draw') return { emoji: '🕊️', headline: 'Draw', sub: sub === 'Draw.' ? 'Nobody wins this one.' : sub };
+  return { emoji: '🕊️', headline: 'Game over', sub: '' };
 }
 
 /** True when it is this friend's move. */

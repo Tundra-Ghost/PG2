@@ -5,6 +5,7 @@ import { groupReplays, replayRow, runMatchTitle, shareNote, shareReplay, type Re
 import { MAX_PINS, keptWithoutPin, pinReplay, readPins } from '../../replays';
 import { ParkEmpty, Plank } from '../ParkUI/ParkUI';
 import styles from '../OngoingGames/OngoingGames.module.css';
+import { LoadError } from '../LoadState/LoadState';
 import own from './ReplaysList.module.css';
 
 interface ReplaysListProps {
@@ -242,16 +243,16 @@ function RunGroup({ run, onOpen, onRemove, pins, onPin }: { run: ReplayRunGroup;
   );
 }
 
-/** Shown while a shared link loads, or when it cannot. */
-export function SharedReplayStatus({ message, onBack }: { message: string; onBack: () => void }) {
+/** Shown when a shared link cannot load, with Retry. */
+export function SharedReplayStatus({ message, onBack, onRetry }: { message: string; onBack: () => void; onRetry: () => void }) {
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button type="button" className={styles.back} onClick={onBack}>
+        <button type="button" className={styles.back} onClick={() => { playClick(); onBack(); }}>
           <span aria-hidden="true">{'<-'}</span> Menu
         </button>
         <h1 className={styles.title}>Replay</h1>
-        <p className={styles.lede} role="status">{message}</p>
+        <LoadError what="That replay" message={message} onRetry={onRetry} />
       </div>
     </div>
   );

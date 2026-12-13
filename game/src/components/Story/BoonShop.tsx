@@ -4,6 +4,7 @@ import PieceArt from '../Piece/PieceArt';
 import { boonOnSquare, boonReplaces, boonTile, napkinTile, PICKER_ROWS, RARITY_SHAPE, RARITY_WORD, type ShopTileView } from '../../story/shopView';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './BoonShop.module.css';
+import { playClick } from '../../sound';
 
 /**
  * The Story shop's Boon and Napkin screens (story-run-shop.md section 6):
@@ -139,7 +140,7 @@ export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; 
       </p>
       {tile.blocked && <p className={styles.replaces}>{tile.blocked}.</p>}
       <div className={styles.buyRow}>
-        <button type="button" className={styles.cancel} onClick={onCancel}>Cancel</button>
+        <button type="button" className={styles.cancel} onClick={() => { playClick(); onCancel(); }}>Cancel</button>
         <button type="button" className={styles.buy} disabled={!picked || tile.blocked !== null} onClick={() => picked && onConfirm(picked)}>
           {replaces ? `Replace and buy for ${tile.price} Feathers` : `Buy for ${tile.price} Feathers`}
         </button>
@@ -261,7 +262,7 @@ export function BreadCartStrip({ run, boon, napkin, onDone, ...actions }: { run:
       {line}
       {empty ? <p className={styles.short}>Sold out. Thank you, Viktor.</p> : <Shelf run={run} boons={boon ? [boon] : []} napkins={napkin ? [napkin] : []} actions={actions} buying={buying} />}
       <p className={styles.feathers}>You have {run.feathers} Feathers.</p>
-      <button type="button" className={styles.done} onClick={onDone}>Done</button>
+      <button type="button" className={styles.done} onClick={() => { playClick(); onDone(); }}>Done</button>
     </div>
   );
 }
