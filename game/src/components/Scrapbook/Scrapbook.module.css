@@ -512,6 +512,7 @@
 }
 
 .wholeButton {
+  composes: park-quiet from global;
   flex: none;
   min-height: 44px;
   padding: 0 0.7rem;
@@ -830,4 +831,8 @@
 /* Napkin Album: napkins are paper, never cards (dashed edge). */
 .napkin {
   border-style: dashed;
+}
+
+.useButton {
+  composes: park-quiet from global;
 }

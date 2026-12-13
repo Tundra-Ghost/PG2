@@ -130,8 +130,8 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   // Online and ranked
   { id: 'ach_first_contact', name: 'First Contact', description: 'Finish an online game.', category: 'online', where: ['online'] },
   { id: 'ach_ranked_debut', name: 'Ranked Debut', description: 'Finish 5 ranked games.', category: 'online', where: ['ranked'] },
-  { id: 'ach_ladder_climber', name: 'Ladder Climber', description: 'Reach 1400 ELO.', category: 'online', reward: 'frame:ladder' },
-  { id: 'ach_city_master', name: 'City Master', description: 'Reach 1600 ELO.', category: 'online', rare: true, reward: 'frame:city' },
+  { id: 'ach_ladder_climber', name: 'Ladder Climber', description: 'Reach 1400 Elo.', category: 'online', reward: 'frame:ladder' },
+  { id: 'ach_city_master', name: 'City Master', description: 'Reach 1600 Elo.', category: 'online', rare: true, reward: 'frame:city' },
   { id: 'ach_hot_streak', name: 'Hot Streak', description: 'Win 5 ranked games in a row.', category: 'online', where: ['ranked'], rare: true, reward: 'title:on_fire' },
 
   // Clock
@@ -190,7 +190,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_crumb_crown', name: 'Crumb Royalty', description: 'Unlock every Modifiers achievement.', category: 'collection', rare: true, reward: 'avatar:crumb_crown' },
 
   // Mythic goals
-  { id: 'ach_sky_king', name: 'King of the Sky', description: 'Reach 1800 ELO.', category: 'online', rare: true, reward: 'title:pigeon_king' },
+  { id: 'ach_sky_king', name: 'King of the Sky', description: 'Reach 1800 Elo.', category: 'online', rare: true, reward: 'title:pigeon_king' },
   { id: 'ach_century', name: 'Century Flock', description: 'Win 100 games.', category: 'starter', rare: true, reward: 'board:moonlit_park' },
   { id: 'ach_magnus_slayer', name: 'Giant Slayer', description: 'Beat Magnus 10 times.', category: 'bot', rare: true, reward: 'avatar:golden_feathers' },
   { id: 'ach_completionist', name: 'Scrapbook Keeper', description: 'Unlock 50 achievements.', category: 'collection', rare: true, reward: 'frame:aurora' },
@@ -206,7 +206,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_safe_hands', name: 'Safe Hands', description: 'Win a 2v1 game without losing a piece.', category: 'online', where: ['online'], hint: '2v1 games', rare: true },
   { id: 'ach_bench_warmer', name: 'Bench Warmer', description: 'Finish 50 ranked games.', category: 'online', where: ['ranked'] },
   { id: 'ach_unstoppable', name: 'Unstoppable', description: 'Win 10 ranked games in a row. Wins against new accounts, your own device, or the same player more than twice a day are skipped.', category: 'online', where: ['ranked'], rare: true, megaRare: true },
-  { id: 'ach_bird_of_prey', name: 'Bird of Prey', description: 'Reach 2000 ELO.', category: 'online', hint: 'Ranked games', rare: true, megaRare: true },
+  { id: 'ach_bird_of_prey', name: 'Bird of Prey', description: 'Reach 2000 Elo.', category: 'online', hint: 'Ranked games', rare: true, megaRare: true },
   { id: 'ach_birds_of_a_feather', name: 'Birds of a Feather', description: 'Win with every piece in the Pigeon Set.', category: 'collection', where: SERIOUS },
   { id: 'ach_costume_party', name: 'Costume Party', description: 'Win games in 5 different main piece sets.', category: 'collection', where: SERIOUS },
   { id: 'ach_pocket_lint', name: 'Pocket Lint', description: 'Find 25 items for the Scrapbook.', category: 'collection', hint: 'Scrapbook' },

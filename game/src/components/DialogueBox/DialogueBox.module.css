@@ -271,6 +271,20 @@
   align-self: flex-end;
 }
 
+.hintPointer {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hintTouch {
+    display: none;
+  }
+
+  .hintPointer {
+    display: inline;
+  }
+}
+
 /* ---- Responsive ---- */
 
 @media (max-width: 720px) {
@@ -308,4 +322,50 @@
   .textArea {
     padding-left: 2.2rem;
   }
+}
+
+/* ---- Phones: a small bubble over the opponent's banner (#1019) ---- */
+
+/* The script sets top, left, width and max height from the banner; it never covers the top bar or the board. */
+.stageBanner {
+  display: flex;
+  align-items: flex-start;
+  --dlg-slide: -30%;
+}
+
+/* Portrait on the left, "Name: line" beside it: the size of a banner, not a card. */
+.boxCompact {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  max-height: var(--bubble-max, none);
+  overflow: hidden;
+  padding: 0.45rem 0.75rem;
+  border-radius: 12px;
+}
+
+.boxCompact .textArea {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+}
+
+/* Two lines at most here; Moves & Chat keeps the whole line. */
+.boxCompact .text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.nameInline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  /* Not the theme accent: some are light, made for the dark nameplate. */
+  color: #173f6c;
 }

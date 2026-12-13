@@ -301,8 +301,8 @@ export function buildSections(stats: OwnStats): StatSection[] {
       title: SECTION_TITLES.rating,
       rows: stats.elo.ranked === 0 ? [] : [
         { label: 'Ranked games', value: n(stats.elo.ranked) },
-        { label: 'Peak ELO', value: stats.records.peakElo ? n(stats.records.peakElo.value) : '–' },
-        { label: 'Lowest ELO', value: stats.elo.low !== null ? n(stats.elo.low) : '–' },
+        { label: 'Peak Elo', value: stats.records.peakElo ? n(stats.records.peakElo.value) : '–' },
+        { label: 'Lowest Elo', value: stats.elo.low !== null ? n(stats.elo.low) : '–' },
         { label: 'Best win', value: stats.records.bestWin ? `against ${n(stats.records.bestWin.value)}` : '–' },
         { label: 'Biggest gain', value: stats.records.biggestEloGain ? `+${n(stats.records.biggestEloGain.value)}` : '–' },
         { label: 'Upsets (beat someone 200+ higher)', value: n(stats.elo.upsets) },

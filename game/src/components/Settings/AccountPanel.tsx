@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
+import { LoadError, Skeleton } from '../LoadState/LoadState';
 import ExportSave from './ExportSave';
 import ResetProgress from './ResetProgress';
 import AchievementFeedRow from './AchievementFeedRow';
@@ -461,6 +462,21 @@ export default function AccountPanel({
 
   if (controls.recoveryCode) {
     return <RecoveryCode code={controls.recoveryCode} onDone={controls.dismissRecoveryCode} />;
+  }
+
+  if (!controls.account && (controls.session === 'checking' || controls.session === 'unknown')) {
+    // A saved session not checked yet, or the server out of reach: no sign-in or sign-up forms,
+    // so a signed-in player never makes a second account (#1017).
+    return (
+      <>
+        {notice}
+        {controls.session === 'checking' ? (
+          <Skeleton label="Checking your account" shape="lines" count={3} />
+        ) : (
+          <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={controls.retrySession} />
+        )}
+      </>
+    );
   }
 
   if (controls.account) {

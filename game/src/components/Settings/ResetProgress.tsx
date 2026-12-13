@@ -22,7 +22,7 @@ export default function ResetProgress({ accountId }: { accountId: string | null 
       <div className={`${styles.row} ${styles.rowStatic}`}>
         <div className={styles.rowBody}>
           <span className={styles.rowLabel}>{label}</span>
-          <span className={styles.rowSub}>Start over. Your ELO stays.</span>
+          <span className={styles.rowSub}>Start over. Your Elo stays.</span>
         </div>
         <button
           type="button"
@@ -64,7 +64,7 @@ export default function ResetProgress({ accountId }: { accountId: string | null 
       <p className={styles.accountNote}>
         This deletes your achievements, collection, favorites, skin and avatar choices, stats, match history,
         replays and story runs{signedIn ? ' on every device' : ' in this browser'}. It can't be undone.
-        Your name and ELO stay.
+        Your name and Elo stay.
         {signedIn ? ' You can do this once every 30 days. Other devices are signed out.' : ''}
       </p>
       <label className={styles.accountField}>

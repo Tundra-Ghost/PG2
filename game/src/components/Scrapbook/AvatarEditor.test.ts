@@ -51,7 +51,7 @@ describe('Avatar editor', () => {
 
   it('spells out achievement goals and keeps secrets', () => {
     const ladder = COLLECTION.find(item => item.id === 'frame:ladder')!;
-    expect(howToGet(ladder)).toContain('Reach 1400 ELO');
+    expect(howToGet(ladder)).toContain('Reach 1400 Elo');
     for (const item of COLLECTION.filter(i => i.secret)) expect(howToGet(item)).toBe('How to get it: ???');
   });
 });

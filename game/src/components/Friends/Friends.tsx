@@ -6,12 +6,16 @@ import { playClick } from '../../sound';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import styles from './Friends.module.css';
-import { ParkTopBar, BackArrow } from '../ParkUI/ParkUI';
+import type { SessionState } from '../../online/useAccount';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 import { LoadError, Skeleton } from '../LoadState/LoadState';
 
 interface FriendsProps {
   /** The signed-in username, or null for a guest. */
   account: string | null;
+  /** Where the saved session stands; only `signedOut` shows the sign-in prompt (#1017). */
+  session?: SessionState;
+  onRetrySession?: () => void;
   social: SocialControls;
   onBack: () => void;
   onSignIn: () => void;
@@ -25,20 +29,48 @@ const STATUS_TEXT: Record<FriendStatus, string> = {
   offline: 'Offline',
 };
 
-export default function Friends({ account, social, onBack, onSignIn, onPlay }: FriendsProps) {
+/** Buttons are the park's wooden planks (park-skin.css), the main one in Play blue. */
+const PRIMARY = `park-plank is-primary ${styles.plank} ${styles.big}`;
+const SECONDARY = `park-plank ${styles.plank}`;
+
+/** Back, the title and the gear in one row (ParkTopBar puts its children between them). */
+function FriendsHeader({ onBack }: { onBack: () => void }) {
+  return (
+    <ParkTopBar onBack={() => { playClick(); onBack(); }}>
+      <h1 className={styles.title}>Friends</h1>
+    </ParkTopBar>
+  );
+}
+
+export default function Friends({ account, session = 'signedOut', onRetrySession = () => undefined, social, onBack, onSignIn, onPlay }: FriendsProps) {
   const [name, setName] = useState('');
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  if (!account && (session === 'checking' || session === 'unknown')) {
+    // A saved session not checked yet, or the server out of reach: never the sign-in prompt (#1017).
+    return (
+      <div className={`${styles.root} menu-theme park-screen`}>
+        <div className={`park-panel ${styles.card}`}>
+          <FriendsHeader onBack={onBack} />
+          {session === 'checking' ? (
+            <Skeleton label="Checking your account" shape="list" count={3} />
+          ) : (
+            <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={onRetrySession} />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (!account) {
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <ParkTopBar onBack={() => { playClick(); onBack(); }} />
-          <h1 className={styles.title}>Friends</h1>
+          <FriendsHeader onBack={onBack} />
           <p className={styles.lede}>
             Sign in to add friends, see who is online, send messages and challenge them to a game.
           </p>
-          <button className={styles.primary} onClick={() => { playClick(); onSignIn(); }}>
+          <button className={PRIMARY} onClick={() => { playClick(); onSignIn(); }}>
             Sign in or create an account
           </button>
         </div>
@@ -59,9 +91,8 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
 
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
-      <div className={`park-panel ${styles.card} ${styles.wide}`}>
-        <ParkTopBar onBack={() => { playClick(); onBack(); }} />
-        <h1 className={styles.title}>Friends</h1>
+      <div className={`park-panel ${styles.card} ${social.open ? styles.wide : ''}`}>
+        <FriendsHeader onBack={onBack} />
         {social.failed && !social.connected && <LoadError what="Friends" onRetry={social.reconnect} />}
 
         <div className={`${styles.layout} ${social.open ? styles.chatOpen : ''}`}>
@@ -77,7 +108,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                 spellCheck={false}
                 maxLength={30}
               />
-              <button className={styles.secondary} type="submit" disabled={!name.trim()}>Add</button>
+              <button className={SECONDARY} type="submit" disabled={!name.trim()}>Add</button>
             </form>
             {notice && <p className={notice.ok ? styles.ok : styles.error}>{notice.text}</p>}
 
@@ -85,9 +116,9 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
               <div className={styles.group}>
                 <h2 className={styles.groupTitle}>Challenges</h2>
                 {social.challenges.map(({ from, roomId, team }) => (
-                  <div key={roomId} className={`${styles.row} ${styles.challenge}`}>
+                  <div key={roomId} className={styles.row}>
                     <span className={styles.name}>{team ? `${from} invites you to 2v1` : `${from} challenges you`}</span>
-                    <button className={styles.secondary} onClick={() => { playClick(); social.accept(from); onPlay(roomId); }}>Accept</button>
+                    <button className={SECONDARY} onClick={() => { playClick(); social.accept(from); onPlay(roomId); }}>Accept</button>
                     <button className={styles.ghost} onClick={() => social.decline(from, roomId)}>Decline</button>
                   </div>
                 ))}
@@ -100,7 +131,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                 {incoming.map(username => (
                   <div key={username} className={styles.row}>
                     <span className={styles.name}>{username}</span>
-                    <button className={styles.secondary} onClick={() => { playClick(); void social.respond(username, true); }}>Accept</button>
+                    <button className={SECONDARY} onClick={() => { playClick(); void social.respond(username, true); }}>Accept</button>
                     <button className={styles.ghost} onClick={() => void social.respond(username, false)}>Decline</button>
                   </div>
                 ))}
@@ -117,11 +148,13 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                   className={`${styles.friend} ${social.open === friend.username ? styles.friendOpen : ''}`}
                   onClick={() => { playClick(); social.openConversation(friend.username); }}
                 >
-                  <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
                   <PigeonAvatar parts={friend.avatar ?? {}} size={36} className={styles.pigeon} />
                   <span className={styles.friendText}>
                     <span className={styles.name}>{friend.username}</span>
-                    <span className={styles.status}>{friend.challenge ? (friend.challengeTeam ? 'Invites you to 2v1' : 'Challenges you') : STATUS_TEXT[friend.status]}</span>
+                    <span className={styles.status}>
+                      <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
+                      {friend.challenge ? (friend.challengeTeam ? 'Invites you to 2v1' : 'Challenges you') : STATUS_TEXT[friend.status]}
+                    </span>
                   </span>
                   {friend.unread > 0 && <span className={styles.badge} aria-label={`${friend.unread} unread`}>{friend.unread}</span>}
                 </button>
@@ -193,8 +226,9 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
   return (
     <section className={styles.chat} aria-label={`Conversation with ${friend}`}>
       <header className={styles.chatHeader}>
-        <button className={styles.ghost} onClick={() => { playClick(); social.openConversation(null); }} aria-label="Back to friends"><BackArrow /></button>
-        <span className={styles.chatName}>{friend}</span>
+        <h2 className={styles.chatName}>{friend}</h2>
+        {/* A plain link, so it doesn't read as a second Back button under the header's. */}
+        <button className={styles.ghost} onClick={() => { playClick(); social.openConversation(null); }}>All friends</button>
       </header>
       <div className={styles.challengeRow}>
         <Picker
@@ -219,7 +253,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
             { value: 'standard', label: 'Standard chess' },
           ]}
         />
-        <button className={styles.secondary} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
+        <button className={SECONDARY} onClick={() => void challenge()} title="Friend games are Casual: they never change Elo.">Challenge (Casual)</button>
       </div>
 
       <div className={styles.messages}>
@@ -228,7 +262,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
           <div key={message.id} className={message.from === me ? styles.mine : styles.theirs}>
             <p className={styles.bubble}>{message.text}</p>
             {message.roomId && (
-              <button className={styles.secondary} onClick={() => { playClick(); onPlay(message.roomId!); }}>
+              <button className={SECONDARY} onClick={() => { playClick(); onPlay(message.roomId!); }}>
                 {message.from === me ? `Open game ${message.roomId}` : `Join game ${message.roomId}`}
               </button>
             )}
@@ -247,7 +281,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
           aria-label={`Message ${friend}`}
           maxLength={500}
         />
-        <button className={styles.secondary} type="submit" disabled={!draft.trim()}>Send</button>
+        <button className={SECONDARY} type="submit" disabled={!draft.trim()}>Send</button>
       </form>
 
       <div className={styles.chatFooter}>

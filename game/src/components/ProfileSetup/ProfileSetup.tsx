@@ -27,6 +27,7 @@ import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import styles from './ProfileSetup.module.css';
+import type { SessionState } from '../../online/useAccount';
 import { Picker } from '../ParkUI/Picker';
 import PlayerStats from '../PlayerStats/PlayerStats';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -127,7 +128,7 @@ interface ProfileSetupProps {
   /** Opens the pigeon editor (Scrapbook > Pigeons). Gets the profile with any unsaved edits saved first. */
   onEditPigeon?: (saved: LocalProfile | null) => void;
   /** The Stats screen: show the server's full stats and the Records page (PlayerStats). Opens on the Stats tab. */
-  serverStats?: { signedIn: boolean };
+  serverStats?: { signedIn: boolean; session?: SessionState; onRetrySession?: () => void };
 }
 
 type TabId = 'overview' | 'stats' | 'titles' | 'achievements' | 'history' | 'edit';
@@ -425,7 +426,7 @@ export default function ProfileSetup({
               </div>
               <div className={styles.heroMeta}>
                 <span className={styles.chip}>Level {level}</span>
-                <span className={styles.chip}>ELO {viewProfile.elo}</span>
+                <span className={styles.chip}>Elo {viewProfile.elo}</span>
                 <span className={styles.chip}>Days {daysOn}</span>
                 <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
               </div>
@@ -541,6 +542,8 @@ export default function ProfileSetup({
               return serverStats ? (
                 <PlayerStats
                   signedIn={serverStats.signedIn}
+                  session={serverStats.session}
+                  onRetrySession={serverStats.onRetrySession}
                   deviceStats={
                     <>
                       <h3 className={styles.deviceHeading}>On this device</h3>

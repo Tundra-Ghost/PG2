@@ -178,9 +178,10 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
   );
 }
 
-function TokenIcon() {
+/** A Prestige Token: a star in a ring. Also on the Story start screen's token badge. */
+export function TokenIcon({ className }: { className?: string }) {
   return (
-    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={className ?? styles.icon} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" />
       <path d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.5L12 14.8 8.9 16.5l.7-3.5L7 10.6l3.5-.4z" fill="currentColor" />
     </svg>
