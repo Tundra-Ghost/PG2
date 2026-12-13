@@ -726,3 +726,63 @@
   overscroll-behavior: contain;
   align-items: safe center;
 }
+
+/* Text only screen readers hear (the ELO line's final text while its copy counts up). */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── The result card's entrance (reveal.tsx; the numbers live in REVEAL there) ──
+   While it plays the card carries data-reveal="on": the title lands, the ELO line fades in and
+   counts, each Card Mastery row rises in turn as its bar fills, then the rest fades in. A tap
+   skips it (the attribute goes, so everything shows). Reduce Motion never sets it. */
+.overlayCard[data-reveal='on'] .revealTitle {
+  animation: revealLand calc(260ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.overlayCard[data-reveal='on'] .revealElo {
+  animation: revealIn calc(180ms * var(--motion-scale, 1)) ease-out calc(200ms * var(--motion-scale, 1)) both;
+}
+
+.overlayCard[data-reveal='on'] .revealRow {
+  animation: revealRise calc(220ms * var(--motion-scale, 1)) ease-out calc((300ms + var(--i, 0) * 100ms) * var(--motion-scale, 1)) both;
+}
+
+.overlayCard[data-reveal='on'] > :not(.revealTitle):not(.revealElo):not([data-level-ups]),
+.overlayCard[data-reveal='on'] [data-level-ups] > :not(h3):not(ul) {
+  animation: revealIn calc(200ms * var(--motion-scale, 1)) ease-out calc(900ms * var(--motion-scale, 1)) both;
+}
+
+/* Reginald's review and a Story closing line keep their own slide-in, just later: the same
+   animation name, so it does not play again when the entrance ends. */
+.overlayCard[data-reveal='on'] > :is(.review, .closing) {
+  animation: reviewIn 260ms ease-out calc(900ms * var(--motion-scale, 1)) both;
+}
+
+/* While the entrance plays, nothing still hidden takes a tap: a tap meant to skip lands on the
+   card (which skips), never on a button the player cannot see yet. */
+.overlayCard[data-reveal='on'] .revealRow,
+.overlayCard[data-reveal='on'] > :not(.revealTitle):not(.revealElo):not([data-level-ups]),
+.overlayCard[data-reveal='on'] [data-level-ups] > :not(h3):not(ul) {
+  pointer-events: none;
+}
+
+@keyframes revealLand {
+  from { opacity: 0; transform: translateY(-10px) scale(1.06); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes revealRise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes revealIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

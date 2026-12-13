@@ -6,6 +6,7 @@ import LeaveMatchDialog from '../LeaveMatchDialog/LeaveMatchDialog';
 import styles from './OngoingGames.module.css';
 import { ParkEmpty, ParkTopBar, Plank } from '../ParkUI/ParkUI';
 import { LoadError, Skeleton } from '../LoadState/LoadState';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 
 interface OngoingGamesProps {
   games: SavedBotGame[];
@@ -108,6 +109,10 @@ export default function OngoingGames({
                   >
                     {row.portrait ? (
                       <img src={row.portrait} alt="" className={styles.portrait} />
+                    ) : row.avatar ? (
+                      <span className={styles.portrait} aria-hidden="true">
+                        <PigeonAvatar parts={row.avatar} size={36} />
+                      </span>
                     ) : (
                       <span className={styles.portrait} aria-hidden="true">
                         {row.opponent.slice(0, 1)}
