@@ -5,7 +5,7 @@ import type { SavedBotGame } from '../../savedBotGames';
 import LeaveMatchDialog from '../LeaveMatchDialog/LeaveMatchDialog';
 import styles from './OngoingGames.module.css';
 import { ParkEmpty, ParkTopBar, Plank } from '../ParkUI/ParkUI';
-import { Skeleton } from '../LoadState/LoadState';
+import { LoadError, Skeleton } from '../LoadState/LoadState';
 
 interface OngoingGamesProps {
   games: SavedBotGame[];
@@ -21,6 +21,8 @@ interface OngoingGamesProps {
   onlineNote?: string | null;
   /** Still asking the server for online games: skeleton rows show where they will appear. */
   onlineLoading?: boolean;
+  /** The online games could not be checked: say so with Retry, never "No games in progress" (#1017). */
+  onlineError?: { message: string; onRetry: () => void } | null;
   onResumeOnline?: (roomId: string) => void;
 }
 
@@ -37,6 +39,7 @@ export default function OngoingGames({
   online = [],
   onlineNote,
   onlineLoading = false,
+  onlineError = null,
   onResumeOnline,
 }: OngoingGamesProps) {
   const [confirming, setConfirming] = useState<SavedBotGame | null>(null);
@@ -70,7 +73,8 @@ export default function OngoingGames({
           {notice ?? ''}
         </p>
 
-        {entries.length === 0 && onlineLoading ? (
+        {onlineError && <LoadError what="Your online games" message={onlineError.message} onRetry={onlineError.onRetry} />}
+        {entries.length === 0 && onlineError ? null : entries.length === 0 && onlineLoading ? (
           <Skeleton label="Checking your online games" shape="list" count={2} />
         ) : entries.length === 0 ? (
           <ParkEmpty
