@@ -154,22 +154,18 @@
   color: var(--ui-parchment);
 }
 
+/* Row descriptions: plain sentence case in the body font, so a long one stays readable
+   (#1020). Wood on the parchment is 7:1. */
 .rowSub {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.35;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
   color: rgb(var(--gold-rgb));
 }
 
 .rowDisabled {
   opacity: 0.85;
   pointer-events: none;
-}
-
-.rowLocked {
-  opacity: 0.85;
 }
 
 .rowStatic {
@@ -253,19 +249,6 @@
 .slider:disabled {
   opacity: 0.30;
   cursor: not-allowed;
-}
-
-/* ── Soon badge ─────────────────────────────────────── */
-.badge {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
-  border: 1px solid rgb(var(--gold-rgb) / 0.28);
-  padding: 0.18rem 0.42rem;
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 /* ── Responsive ─────────────────────────────────────── */
@@ -353,6 +336,22 @@
   background: none;
   border: none;
   text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Copy account ID": a quiet underlined link under the row text, full tap height. */
+.copyId {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ui-gold-light);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -552,5 +551,8 @@
 
 /* Desktop: a roomier box, so Settings does not look like a phone screen in a big window (#976). */
 @media (min-width: 1024px) {
-  .box { max-width: 600px; }
+  .box { max-width: 680px; }
+  /* Bigger type over the park on a big screen (#1020). */
+  .rowLabel { font-size: 1rem; }
+  .rowSub { font-size: 0.92rem; }
 }
