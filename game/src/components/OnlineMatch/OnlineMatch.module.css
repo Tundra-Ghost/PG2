@@ -45,6 +45,18 @@
   color: var(--ui-gold);
 }
 
+/* Phones: a slimmer card edge and a smaller title, so "Play Online" stays on one line at 360px. */
+@media (max-width: 700px) {
+  .card {
+    padding: 1.25rem 1rem;
+  }
+
+  .title {
+    font-size: 1.35rem;
+    white-space: nowrap;
+  }
+}
+
 .lede,
 .hint,
 .online,

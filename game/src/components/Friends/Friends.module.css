@@ -156,12 +156,6 @@
   box-shadow: 0 0 0 8px #1b2433;
 }
 
-.chatBack {
-  min-width: 44px;
-  padding: 0;
-  font-family: var(--font-mono);
-  text-decoration: none;
-}
 
 .group {
   display: flex;
@@ -217,32 +211,34 @@
 }
 
 .status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   color: rgb(var(--parchment-rgb) / 0.82);
 }
 
+/* A filled dot beside the status word: green online, wood in a game, grey offline.
+   Each is at least 3:1 on the cream card (#3f7d1c 4.9:1, #6e4220 9:1, #857a68 4.1:1). */
 .dot {
   width: 0.6rem;
   height: 0.6rem;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid rgb(var(--parchment-rgb) / 0.35);
 }
 
 .online {
-  background: #9bc700;
-  border-color: #9bc700;
+  background: #3f7d1c;
 }
 
 .inGame {
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+  background: var(--park-wood);
 }
 
 .offline {
-  background: transparent;
+  background: #857a68;
 }
 
 .badge {
@@ -270,6 +266,9 @@
 
 .chatName {
   flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 700;
@@ -337,6 +336,11 @@
 @media (max-width: 700px) {
   .card {
     padding: 1.25rem 1rem;
+  }
+
+  /* One line for the title at 360px. */
+  .title {
+    font-size: 1.35rem;
   }
 
   .layout.chatOpen {

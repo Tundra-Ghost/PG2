@@ -458,8 +458,8 @@ export default function OnlineMatch({
               </button>
               <p className={styles.hint}>
                 {account
-                  ? 'Ranked games change both ELO ratings. A room you share is Ranked too if your opponent is signed in. Friend challenges are Casual.'
-                  : 'Guest games are Casual and never change ELO. Sign in to play Ranked.'}
+                  ? 'Ranked games change both Elo ratings. A room you share is Ranked too if your opponent is signed in. Friend challenges are Casual.'
+                  : 'Guest games are Casual and never change Elo. Sign in to play Ranked.'}
               </p>
 
               {onTeam && (
@@ -648,8 +648,8 @@ export default function OnlineMatch({
             <VsIntro
               introKey={`${room.roomId}:${state.id}`}
               skip={room.timeControl === 'bullet'}
-              left={{ name: playerName, avatar: myAvatar, sub: room.ratings?.[myColor] != null ? `ELO ${room.ratings[myColor]}` : null }}
-              right={{ name: opponentName, avatar: opponentAvatar, sub: room.ratings?.[opponentColor] != null ? `ELO ${room.ratings[opponentColor]}` : null }}
+              left={{ name: playerName, avatar: myAvatar, sub: room.ratings?.[myColor] != null ? `Elo ${room.ratings[myColor]}` : null }}
+              right={{ name: opponentName, avatar: opponentAvatar, sub: room.ratings?.[opponentColor] != null ? `Elo ${room.ratings[opponentColor]}` : null }}
             />
           )}
 
@@ -769,8 +769,8 @@ function KindBadge({ kind }: { kind: MatchKind }) {
   return (
     <span
       className={`${styles.kind} ${ranked ? styles.kindRanked : styles.kindCasual}`}
-      title={ranked ? 'This game changes both ELO ratings.' : 'This game never changes ELO.'}
-      aria-label={ranked ? 'Ranked: this game changes both ELO ratings.' : 'Casual: this game never changes ELO.'}
+      title={ranked ? 'This game changes both Elo ratings.' : 'This game never changes Elo.'}
+      aria-label={ranked ? 'Ranked: this game changes both Elo ratings.' : 'Casual: this game never changes Elo.'}
     >
       {ranked ? 'Ranked' : 'Casual'}
     </span>

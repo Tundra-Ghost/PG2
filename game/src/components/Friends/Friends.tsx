@@ -73,7 +73,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
 
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
-      <div className={`park-panel ${styles.card} ${styles.wide}`}>
+      <div className={`park-panel ${styles.card} ${social.open ? styles.wide : ''}`}>
         <FriendsHeader onBack={onBack} />
         {social.failed && !social.connected && <LoadError what="Friends" onRetry={social.reconnect} />}
 
@@ -130,11 +130,13 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                   className={`${styles.friend} ${social.open === friend.username ? styles.friendOpen : ''}`}
                   onClick={() => { playClick(); social.openConversation(friend.username); }}
                 >
-                  <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
                   <PigeonAvatar parts={friend.avatar ?? {}} size={36} className={styles.pigeon} />
                   <span className={styles.friendText}>
                     <span className={styles.name}>{friend.username}</span>
-                    <span className={styles.status}>{friend.challenge ? (friend.challengeTeam ? 'Invites you to 2v1' : 'Challenges you') : STATUS_TEXT[friend.status]}</span>
+                    <span className={styles.status}>
+                      <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
+                      {friend.challenge ? (friend.challengeTeam ? 'Invites you to 2v1' : 'Challenges you') : STATUS_TEXT[friend.status]}
+                    </span>
                   </span>
                   {friend.unread > 0 && <span className={styles.badge} aria-label={`${friend.unread} unread`}>{friend.unread}</span>}
                 </button>
@@ -206,8 +208,9 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
   return (
     <section className={styles.chat} aria-label={`Conversation with ${friend}`}>
       <header className={styles.chatHeader}>
-        <button className={`${styles.ghost} ${styles.chatBack}`} onClick={() => { playClick(); social.openConversation(null); }} aria-label="Back to friends">&lt;-</button>
-        <span className={styles.chatName}>{friend}</span>
+        <h2 className={styles.chatName}>{friend}</h2>
+        {/* A plain link, so it doesn't read as a second Back button under the header's. */}
+        <button className={styles.ghost} onClick={() => { playClick(); social.openConversation(null); }}>All friends</button>
       </header>
       <div className={styles.challengeRow}>
         <Picker
@@ -232,7 +235,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
             { value: 'standard', label: 'Standard chess' },
           ]}
         />
-        <button className={SECONDARY} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
+        <button className={SECONDARY} onClick={() => void challenge()} title="Friend games are Casual: they never change Elo.">Challenge (Casual)</button>
       </div>
 
       <div className={styles.messages}>
