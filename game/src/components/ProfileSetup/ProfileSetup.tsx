@@ -270,6 +270,13 @@ export default function ProfileSetup({
   const offlineHistory = historyGroup(viewProfile.matchHistory, 'offline');
   const onlineHistory = historyGroup(viewProfile.matchHistory, 'online');
   const canSave = editable && draftName.trim().length >= 2;
+  // Something to save (#1026): Save shows on the card, and is live in Edit, only after a change.
+  const dirty = !profile
+    || draftName.trim() !== profile.displayName
+    || draftMotto.trim() !== (profile.motto ?? '')
+    || draftRegion !== profile.region
+    || draftCountry.trim() !== (profile.country ?? '')
+    || draftSelectedTitleId !== profile.selectedTitleId;
 
   const titleLabel = heading ?? (editable ? 'Your Profile' : `${viewProfile.displayName} Profile`);
   const titleSub =
@@ -394,7 +401,7 @@ export default function ProfileSetup({
                   onLinkAccount();
                 }}
               >
-                Link Account
+                Link account
               </button>
               {onDiscordSignUp && (
                 <button
@@ -444,19 +451,21 @@ export default function ProfileSetup({
                       handleEditPigeon();
                     }}
                   >
-                    Edit Pigeon
+                    Edit pigeon
                   </button>
                 )}
-                <button
-                  className={styles.primaryBtn}
-                  onClick={() => {
-                    playClick();
-                    handleSave();
-                  }}
-                  disabled={!canSave}
-                >
-                  Save Profile
-                </button>
+                {dirty && (
+                  <button
+                    className={styles.primaryBtn}
+                    onClick={() => {
+                      playClick();
+                      handleSave();
+                    }}
+                    disabled={!canSave}
+                  >
+                    Save profile
+                  </button>
+                )}
               </div>
             ) : null}
           </section>
@@ -708,7 +717,7 @@ export default function ProfileSetup({
                         handleEditPigeon();
                       }}
                     >
-                      Edit Pigeon
+                      Edit pigeon
                     </button>
                   )}
                   <button
@@ -717,9 +726,9 @@ export default function ProfileSetup({
                       playClick();
                       handleSave();
                     }}
-                    disabled={!canSave}
+                    disabled={!canSave || !dirty}
                   >
-                    Save Changes
+                    {dirty ? 'Save changes' : 'Saved'}
                   </button>
                 </div>
               </div>
