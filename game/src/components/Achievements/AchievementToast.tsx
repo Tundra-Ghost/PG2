@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { ACHIEVEMENTS } from '../../gameCoreLite';
 import { playAchievement } from '../../sound';
 import { motionScale } from '../../settings';
 import AchievementIcon from './AchievementIcon';
 import styles from './Achievements.module.css';
-import { useOnParkScreen } from './onParkScreen';
+import { parkScreenShowing, useOnParkScreen } from './onParkScreen';
 
 /** How long a popup stays up. Rare ones stay a little longer. */
 export const TOAST_MS = 3500;
@@ -37,6 +37,12 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
   const { park, top } = useOnParkScreen(id);
+  // Whether this popup hangs in (a park screen, at the top): decided once per popup, before it is
+  // painted, so a screen change while it is up does not play the entrance again.
+  const [hangIn, setHangIn] = useState(false);
+  useLayoutEffect(() => {
+    if (id) setHangIn(!bottom && parkScreenShowing());
+  }, [id, bottom]);
 
   // Once per popup: the music-box twinkle for rare cards, an arpeggio for the rest.
   useEffect(() => {
@@ -67,7 +73,7 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
         <button
           key={def.id}
           type="button"
-          className={`${styles.toast} ${rare ? styles.toastRare : ''} ${leaving ? styles.toastLeaving : ''}`}
+          className={`${styles.toast} ${rare ? styles.toastRare : ''} ${hangIn ? styles.toastHangIn : ''} ${leaving ? styles.toastLeaving : ''}`}
           onClick={onOpen}
         >
           <span className={styles.toastBadgeWrap} aria-hidden="true">

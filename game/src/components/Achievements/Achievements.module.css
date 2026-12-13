@@ -692,8 +692,9 @@
 
 /* Park screens: the toast hangs in like a sign. It drops on its top edge, swings a little past
    level and settles, about a third of a second. Over a match it keeps its slide (toastIn); at the
-   bottom of a puzzle screen it keeps its slide up. */
-.toastPark:not(.toastRegionBottom) .toast:not(.toastLeaving) {
+   bottom of a puzzle screen it keeps its slide up. AchievementToast decides once per popup
+   (toastHangIn), so a screen change while it is up never replays the entrance. */
+.toastHangIn:not(.toastLeaving) {
   transform-origin: 50% 0;
   animation: toastHang calc(340ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.8, 0.4, 1) both;
 }
@@ -706,7 +707,7 @@
 }
 
 /* Rare on the park: once it has settled, the badge's gold ring shimmers once. */
-.toastPark .toastRare .toastBadge {
+.toastHangIn.toastRare .toastBadge {
   animation: ringShimmer calc(700ms * var(--motion-scale, 1)) ease-out calc(280ms * var(--motion-scale, 1)) 1 both;
 }
 
@@ -718,15 +719,17 @@
 
 /* Reduce Motion: none of it (the toast just appears and goes; the rules above in this file). */
 :global(body.reduce-motion) .toastLeaving,
-:global(body.reduce-motion) .toastPark:not(.toastRegionBottom) .toast:not(.toastLeaving),
-:global(body.reduce-motion) .toastPark .toastRare .toastBadge {
+:global(body.reduce-motion) .toastHangIn:not(.toastLeaving),
+:global(body.reduce-motion) .toastHangIn.toastRare .toastBadge {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .toastLeaving,
-  .toastPark:not(.toastRegionBottom) .toast:not(.toastLeaving),
-  .toastPark .toastRare .toastBadge {
+  .toastRegionBottom .toastLeaving,
+  .toastHangIn:not(.toastLeaving),
+  .toastHangIn.toastRare .toastBadge,
+  .toastRare .toastBadge {
     animation: none;
   }
 }
