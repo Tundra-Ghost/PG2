@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, pickBlocker } from '@pigeon-chess/game-core';
-import { noteAddsDetail, pickNote, shortNote } from './draftNotes';
+import { noteAddsDetail, pickNote, pointsLeftText, shortNote } from './draftNotes';
 
 describe('draft pick notes', () => {
   it('says how many points a card is short, from the rules\' own over-budget reason', () => {
@@ -54,5 +54,16 @@ describe('noteAddsDetail', () => {
     expect(noteAddsDetail('Needs 1 more pt: 1 left.')).toBe(true);
     expect(noteAddsDetail('Shares squares with Thinking With Portals, already in this match.')).toBe(true);
     expect(noteAddsDetail('Needs a fog card in the match first.')).toBe(true);
+  });
+});
+
+describe('pointsLeftText', () => {
+  it('says left or over', () => {
+    expect(pointsLeftText(3)).toBe('3 pts left');
+    expect(pointsLeftText(0)).toBe('0 pts left');
+    expect(pointsLeftText(-2)).toBe('2 pts over');
+    expect(pointsLeftText(-1, false)).toBe('1 point over');
+    expect(pointsLeftText(1)).toBe('1 pt left');
+    expect(pointsLeftText(5, false)).toBe('5 points left');
   });
 });

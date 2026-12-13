@@ -456,7 +456,6 @@
   gap: 0.5rem;
 }
 
-.primaryBtn,
 .secondaryBtn {
   padding: 0.8rem 1rem;
   font-family: var(--font-mono);
@@ -465,12 +464,6 @@
   text-transform: uppercase;
   border-radius: 10px;
   cursor: pointer;
-}
-
-.primaryBtn {
-  color: var(--ui-ink);
-  background: var(--ui-gold);
-  border: 1px solid var(--ui-gold);
 }
 
 /* Start match (and Done picking): the screen's one solid call to action, the same blue as the park's
@@ -486,11 +479,13 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   text-transform: none;
+  border-radius: 10px;
+  cursor: pointer;
   box-shadow: 0 3px 0 #102c4d;
 }
 .primaryBtn:hover { background: #2a64a8; }
 .primaryBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #102c4d; }
-.primaryBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 3px 0 #102c4d, 0 0 0 6px #1b2433; }
+.primaryBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 3px 0 #102c4d, 0 0 0 8px #1b2433; }
 
 .waitNote {
   margin-left: auto;
@@ -797,6 +792,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
     min-height: 44px;
     text-decoration: none;
   }
@@ -821,6 +817,8 @@
   /* Narrow phones: the bar also holds Random and the main button, so the pigeon steps aside. */
   @media (max-width: 400px) {
     .barAvatar { display: none; }
+    /* The meter already shows each pick as a block in its colour, so the mini cards go too. */
+    .actionBar .miniHand { display: none; }
   }
 
   .barText {
@@ -1027,7 +1025,7 @@
 /* One-tap Draft button under each card (a wooden plank). The card itself still opens the details. */
 .quick { display: grid; grid-template-rows: 44px minmax(calc(2 * 1.3 * 12px), auto); gap: 2px; }
 /* A lighter outlined button, so the cards lead and Start match stays the one solid call to action.
-   Drafted cards flip to the solid blue with a check, so your picks show at a glance. */
+   Drafted cards turn wood brown with a check, so your picks show at a glance. */
 .quickBtn {
   min-height: 44px;
   padding: 0 12px;
@@ -1044,7 +1042,7 @@
   .quickOn:hover:not([aria-disabled='true']) { background: #5c371a; }
 }
 .quickBtn:active:not([aria-disabled='true']) { transform: translateY(1px); }
-.quickBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
+.quickBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 8px #1b2433; }
 /* Drafted: wood brown, so the blue Start match stays the one blue call to action. Cream on #6e4220 is about 8:1. */
 .quickOn { border-color: var(--park-wood-dark); background: var(--park-wood); color: var(--park-cream); }
 .quickBtn[aria-disabled='true'] { border-color: #8a7d68; background: #efe6d3; color: #5a4128; cursor: not-allowed; }
@@ -1116,11 +1114,11 @@
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
   }
 
   :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
-    padding-bottom: 8px;
+    padding-bottom: 10px;
   }
 
   .cardWrap { min-height: 0; scroll-snap-align: start; }
@@ -1142,8 +1140,10 @@
   .opponent { max-width: 11rem; }
   .opponent .miniHand { display: none; }
 
-  .actionBar { padding-block: 0.3rem calc(0.3rem + env(safe-area-inset-bottom)); }
-  /* Short screens: the meter shows the points, so the text line goes. */
+  .actionBar { padding-block: 0.3rem calc(0.5rem + env(safe-area-inset-bottom)); }
+  .actionBar .primaryBtn { min-height: 44px; padding-block: 0.5rem; }
+  /* Short screens: the meter shows how full the budget is, so the "pts left" line goes.
+     The exact number is in the bar's label and in the summary it opens. */
   .barLeft { display: none; }
 
   /* A sheet taller than the screen scrolls; its Close stays pinned at the bottom (#631). */

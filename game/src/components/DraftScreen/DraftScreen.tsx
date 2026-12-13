@@ -25,7 +25,7 @@ import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import PointsMeter from './PointsMeter';
-import { noteAddsDetail, pickNote, shortNote } from './draftNotes';
+import { noteAddsDetail, pickNote, pointsLeftText, shortNote } from './draftNotes';
 import { DraftSide } from './DraftSide';
 import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
@@ -964,7 +964,7 @@ export default function DraftScreen({
         {/* A notice docked full width just above the bottom bar (online: Leave unrated). */}
         {banner}
       <footer className={styles.actionBar} data-draft-bar>
-        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${BUDGET - playerTotalCost < 0 ? `${playerTotalCost - BUDGET} points over` : `${BUDGET - playerTotalCost} points left`}`}`}>
+        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${pointsLeftText(BUDGET - playerTotalCost, false)}`}`}>
           <span className={styles.barAvatar} aria-hidden="true">
             {playerAvatar ? <img src={playerAvatar} alt="" /> : playerName.slice(0, 1).toUpperCase()}
           </span>
@@ -973,7 +973,7 @@ export default function DraftScreen({
             <span><strong>{practice ? playerSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks</span>
             {!practice && (
               <span className={styles.barLeft}>
-                {BUDGET - playerTotalCost < 0 ? `${playerTotalCost - BUDGET} pts over` : `${BUDGET - playerTotalCost} pts left`}
+                {pointsLeftText(BUDGET - playerTotalCost)}
               </span>
             )}
             {/* The one points meter on phones: each pick a block in its category colour. */}
