@@ -31,3 +31,12 @@ export function shortNote(note: string): string {
   if (note === 'Your draft is done.' || note === 'The draft is over.') return 'Draft done';
   return "Can't draft";
 }
+
+/**
+ * Whether the full reason says more than the button's short one. "Your draft is full" under a
+ * "Draft full" button just repeats it, 50 times over when the draft is full.
+ */
+export function noteAddsDetail(note: string): boolean {
+  const short = shortNote(note);
+  return !['Draft full', 'Category full', 'Draft done', 'Coming soon'].includes(short) && !short.startsWith('Wait for ');
+}

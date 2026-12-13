@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, pickBlocker } from '@pigeon-chess/game-core';
-import { pickNote, shortNote } from './draftNotes';
+import { noteAddsDetail, pickNote, shortNote } from './draftNotes';
 
 describe('draft pick notes', () => {
   it('says how many points a card is short, from the rules\' own over-budget reason', () => {
@@ -40,5 +40,19 @@ describe('draft pick notes', () => {
     expect(shortNote('You already claimed this shared modifier.')).toBe('Taken by you');
     expect(shortNote('Another player has it.')).toBe('Taken by another player');
     expect(shortNote('Something new.')).toBe("Can't draft");
+  });
+});
+
+describe('noteAddsDetail', () => {
+  it('hides a reason that only repeats the button', () => {
+    expect(noteAddsDetail('Your draft is full (5 modifiers).')).toBe(false);
+    expect(noteAddsDetail('You already have 2 from this category.')).toBe(false);
+    expect(noteAddsDetail('Wait for Egg.')).toBe(false);
+    expect(noteAddsDetail('Your draft is done.')).toBe(false);
+  });
+  it('keeps a reason with more to say', () => {
+    expect(noteAddsDetail('Needs 1 more pt: 1 left.')).toBe(true);
+    expect(noteAddsDetail('Shares squares with Thinking With Portals, already in this match.')).toBe(true);
+    expect(noteAddsDetail('Needs a fog card in the match first.')).toBe(true);
   });
 });

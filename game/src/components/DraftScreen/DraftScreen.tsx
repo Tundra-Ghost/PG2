@@ -25,7 +25,7 @@ import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import PointsMeter from './PointsMeter';
-import { pickNote, shortNote } from './draftNotes';
+import { noteAddsDetail, pickNote, shortNote } from './draftNotes';
 import { DraftSide } from './DraftSide';
 import { warmMatchBoard } from '../PhaserBoard/warmBoard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
@@ -489,6 +489,8 @@ export default function DraftScreen({
       ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName}.`
       : null);
     const blocked = note !== null || botMoment;
+    // The line under the button only shows when it says more than the button does.
+    const showNote = note !== null && noteAddsDetail(note);
     const label = forBot ? 'Give' : 'Draft';
     return (
       <div className={styles.quick}>
@@ -496,7 +498,7 @@ export default function DraftScreen({
           className={`${styles.quickBtn} ${note ? styles.quickBlocked : ''}`}
           aria-disabled={blocked ? 'true' : undefined}
           aria-label={note ? `${label} ${card.name}: ${shortNote(note)}` : `${label} ${card.name}`}
-          aria-describedby={note ? noteId : undefined}
+          aria-describedby={showNote ? noteId : undefined}
           onClick={() => {
             if (blocked || justPicked() || (online && pendingPick.current)) return;
             quickLock.current = { id: card.id, at: Date.now() };
@@ -511,7 +513,7 @@ export default function DraftScreen({
           {/* Blocked: the button itself says why in a few words; the full reason stays underneath. */}
           {note ? shortNote(note) : `+ ${label}`}
         </button>
-        {note && <span id={noteId} className={styles.quickNote}>{note}</span>}
+        {showNote && <span id={noteId} className={styles.quickNote}>{note}</span>}
       </div>
     );
   }

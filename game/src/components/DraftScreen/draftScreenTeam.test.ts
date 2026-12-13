@@ -47,7 +47,8 @@ describe('2v1 draft on the shared draft screen', () => {
     const mine = grid(render('player'));
     expect(mine).toContain(`aria-label="Draft ${name}"`);
     expect(mine).not.toMatch(new RegExp(`aria-disabled="true" aria-label="Draft ${name}"`));
-    expect(grid(render('opponent'))).toContain('Wait for The bot.');
+    // The button itself says who you are waiting for.
+    expect(grid(render('opponent'))).toContain(`aria-label="Draft ${name}: Wait for The bot"`);
   });
 
   it("tags your friend's picks with their name and shows three sides", () => {
