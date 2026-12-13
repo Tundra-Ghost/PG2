@@ -8,6 +8,7 @@ import AvatarEditor from '../Scrapbook/AvatarEditor';
 import SkinsPanel from '../Settings/SkinsPanel';
 import styles from '../Scrapbook/Scrapbook.module.css';
 import skin from './SkinsScreen.module.css';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface SkinsScreenProps {
   save: ProgressionSave;
@@ -37,16 +38,12 @@ export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, o
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={styles.page}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          {'<-'} Back
-        </button>
+        />
         <h1 className={styles.title}>Skins</h1>
         <NewHere notices={newHere} />
         <p className={styles.lede}>

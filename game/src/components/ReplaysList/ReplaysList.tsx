@@ -7,6 +7,7 @@ import { ParkEmpty, Plank } from '../ParkUI/ParkUI';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import { LoadError } from '../LoadState/LoadState';
 import own from './ReplaysList.module.css';
+import { ParkTopBar, BackButton } from '../ParkUI/ParkUI';
 
 interface ReplaysListProps {
   records: MatchRecord[];
@@ -55,16 +56,12 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack, onPlay 
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button
-          type="button"
-          className={styles.back}
-          onClick={() => {
+        <ParkTopBar
+          onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          <span aria-hidden="true">{'<-'}</span> Back
-        </button>
+        />
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           Replays
         </h1>
@@ -248,9 +245,7 @@ export function SharedReplayStatus({ message, onBack, onRetry }: { message: stri
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button type="button" className={styles.back} onClick={() => { playClick(); onBack(); }}>
-          <span aria-hidden="true">{'<-'}</span> Menu
-        </button>
+        <ParkTopBar onBack={() => { playClick(); onBack(); }} backLabel="Menu" />
         <h1 className={styles.title}>Replay</h1>
         <LoadError what="That replay" message={message} onRetry={onRetry} />
       </div>
