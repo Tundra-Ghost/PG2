@@ -65,10 +65,14 @@ export default function PointsMeter({ cards, budget, label, className }: PointsM
     const prevBlocks = last.current;
     known.current = new Set(blocks.map(b => b.id));
     last.current = blocks;
-    if (!before || prefersCalm()) return;
-    const added = blocks.filter(b => !before.has(b.id)).map(b => b.id);
-    const removed = prevBlocks.filter(b => !known.current!.has(b.id)).map(b => b.id);
-    if (added.length === 0 && removed.length === 0) return;
+    const added = before && !prefersCalm() ? blocks.filter(b => !before.has(b.id)).map(b => b.id) : [];
+    const removed = before && !prefersCalm() ? prevBlocks.filter(b => !known.current!.has(b.id)).map(b => b.id) : [];
+    // Nothing new or gone (a reorder): clear any beat left over from a change cut short.
+    if (added.length === 0 && removed.length === 0) {
+      setFresh(f => (f.size ? new Set() : f));
+      setGone(g => (g.ids.size ? { ids: new Set(), blocks: [] } : g));
+      return;
+    }
     setFresh(new Set(added));
     setGone({ ids: new Set(removed), blocks: prevBlocks });
     const timer = window.setTimeout(() => {

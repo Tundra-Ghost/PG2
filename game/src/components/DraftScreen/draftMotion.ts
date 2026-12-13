@@ -45,9 +45,13 @@ export function useJustRemoved(ids: readonly string[]): ReadonlySet<string> {
   useEffect(() => {
     const before = prev.current;
     prev.current = ids;
-    if (!before || prefersCalm()) return;
-    const out = removedIds(before, ids);
-    if (out.length === 0) return;
+    const out = before && !prefersCalm() ? removedIds(before, ids) : [];
+    // Nothing just removed (a pick, or one quickly after an unpick): clear any mark left over,
+    // or a card re-picked within a beat would keep it.
+    if (out.length === 0) {
+      setGone(g => (g.size ? new Set() : g));
+      return;
+    }
     setGone(new Set(out));
     const timer = window.setTimeout(() => setGone(new Set()), BEAT_MS * motionScale());
     return () => window.clearTimeout(timer);

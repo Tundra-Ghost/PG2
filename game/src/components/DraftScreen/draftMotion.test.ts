@@ -22,7 +22,7 @@ describe('draft screen beats', () => {
     expect(shown.map(b => `${b.id}${'leaving' in b ? '-' : ''}`)).toEqual(['a', 'b-', 'c']);
   });
 
-  it('keeps each beat under 250 ms at Normal speed (its class stays one beat)', () => {
+  it('keeps each beat\'s class on for one short beat (the CSS beats are 200 to 240 ms)', () => {
     expect(BEAT_MS).toBeLessThanOrEqual(300);
   });
 });
