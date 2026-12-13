@@ -594,6 +594,16 @@
 @media (min-width: 1200px) {
   .lessonLayout {
     gap: 1.6rem;
+    /* The board fills the height under the top bar and goal (frame included), up to 760 px. */
+    --board-size: max(420px, min(760px, calc(100dvh - 200px)));
+  }
+
+  .boardShell {
+    flex: 0 1 auto;
+  }
+
+  .boardShell > div {
+    max-width: none;
   }
 
   .sheet {
