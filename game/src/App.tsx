@@ -624,7 +624,9 @@ export default function App() {
   const clockSeen = useRef<LocalClock>({ id: '', view: null, at: 0 });
   const social = useSocial(account.account?.username ?? null);
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
-  const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
+  /** Bumped by Retry when the online games could not be checked. */
+  const [onlineListTry, setOnlineListTry] = useState(0);
+  const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null, onlineListTry);
   /** A room the Online screen should sit down in when it opens. */
   const [pendingRoomId, setPendingRoomId] = useState<string | null>(OPENED_ROOM);
   const clearPendingRoom = useCallback(() => setPendingRoomId(null), []);
@@ -2553,7 +2555,7 @@ export default function App() {
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
               newDots={unlockNotices.dots}
-              onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
+              onLinkAccount={account.session !== 'signedOut' ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
               pigeon={myPigeon}
@@ -2597,7 +2599,7 @@ export default function App() {
           friendsBadge={social.unread + social.list.incoming.length}
           profile={profile}
           pigeon={myPigeon}
-          linked={Boolean(account.account) || !account.ready}
+          linked={account.session !== 'signedOut'}
           onPark={() => setListMenu(false)}
           // The same dots as the Park menu: new unlocks, and the Coach's new-lesson dot.
           newDots={coachHasNew ? new Set([...unlockNotices.dots, 'coach' as const]) : unlockNotices.dots}
@@ -2671,7 +2673,15 @@ export default function App() {
                 ? "Can't reach the server right now, so online games show without details."
                 : null
           }
-          onlineLoading={Boolean(account.account) && onlineList.status === 'loading'}
+          onlineLoading={account.session === 'checking' || (Boolean(account.account) && onlineList.status === 'loading')}
+          onlineError={
+            // The session or the server could not be reached: say so, never "No games in progress" (#1017).
+            account.session === 'unknown'
+              ? { message: "Can't reach the game server to check your online games.", onRetry: account.retrySession }
+              : account.account && onlineList.status === 'offline' && onlineList.seats.length === 0
+                ? { message: "Can't reach the game server to check your online games.", onRetry: () => setOnlineListTry(n => n + 1) }
+                : null
+          }
           onResumeOnline={roomId => {
             setPendingRoomId(roomId);
             setOnlineBackTo('ongoing');
@@ -2701,7 +2711,7 @@ export default function App() {
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
             editable
-            guest={account.ready && !account.account}
+            guest={account.session === 'signedOut'}
             onLinkAccount={goToLinkAccount}
             onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
             discord={
@@ -2740,8 +2750,9 @@ export default function App() {
             profile={profile}
             editable={false}
             heading="The Roost"
-            subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
-            serverStats={{ signedIn: Boolean(account.account) }}
+            // Only a player the server says is signed out is asked to sign in (#1017).
+            subtitle={account.session !== 'signedOut' ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
+            serverStats={{ signedIn: Boolean(account.account), session: account.session, onRetrySession: account.retrySession }}
             achievements={achievements.progress}
             onOpenAchievements={() => openAchievements('roost')}
             pigeon={myPigeon}
@@ -2758,6 +2769,8 @@ export default function App() {
       <div onClick={handleUnlock}>
         <Friends
           account={account.account?.username ?? null}
+          session={account.session}
+          onRetrySession={account.retrySession}
           social={social}
           onBack={() => setScreen('menu')}
           onSignIn={goToSettings}
@@ -2776,7 +2789,8 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <LinkAccountGate
-          checking={!account.ready}
+          session={account.session}
+          onRetrySession={account.retrySession}
           playerName={playerName}
           onLink={goToLinkAccount}
           onSignIn={goToSettings}

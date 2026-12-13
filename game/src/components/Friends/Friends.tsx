@@ -6,12 +6,16 @@ import { playClick } from '../../sound';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import styles from './Friends.module.css';
+import type { SessionState } from '../../online/useAccount';
 import { ParkTopBar, BackArrow } from '../ParkUI/ParkUI';
 import { LoadError, Skeleton } from '../LoadState/LoadState';
 
 interface FriendsProps {
   /** The signed-in username, or null for a guest. */
   account: string | null;
+  /** Where the saved session stands; only `signedOut` shows the sign-in prompt (#1017). */
+  session?: SessionState;
+  onRetrySession?: () => void;
   social: SocialControls;
   onBack: () => void;
   onSignIn: () => void;
@@ -25,9 +29,26 @@ const STATUS_TEXT: Record<FriendStatus, string> = {
   offline: 'Offline',
 };
 
-export default function Friends({ account, social, onBack, onSignIn, onPlay }: FriendsProps) {
+export default function Friends({ account, session = 'signedOut', onRetrySession = () => undefined, social, onBack, onSignIn, onPlay }: FriendsProps) {
   const [name, setName] = useState('');
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  if (!account && (session === 'checking' || session === 'unknown')) {
+    // A saved session not checked yet, or the server out of reach: never the sign-in prompt (#1017).
+    return (
+      <div className={`${styles.root} menu-theme park-screen`}>
+        <div className={`park-panel ${styles.card}`}>
+          <ParkTopBar onBack={() => { playClick(); onBack(); }} />
+          <h1 className={styles.title}>Friends</h1>
+          {session === 'checking' ? (
+            <Skeleton label="Checking your account" shape="list" count={3} />
+          ) : (
+            <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={onRetrySession} />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (!account) {
     return (
