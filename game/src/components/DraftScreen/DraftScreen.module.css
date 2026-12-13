@@ -1041,11 +1041,12 @@
 /* Hover only where the device really hovers, so a tap on a phone leaves no stuck tint. */
 @media (hover: hover) {
   .quickBtn:hover:not([aria-disabled='true']) { background: #e4edf8; text-decoration: underline; text-underline-offset: 3px; }
-  .quickOn:hover:not([aria-disabled='true']) { background: #184a7e; }
+  .quickOn:hover:not([aria-disabled='true']) { background: #5c371a; }
 }
 .quickBtn:active:not([aria-disabled='true']) { transform: translateY(1px); }
 .quickBtn:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
-.quickOn { background: #1f5590; color: #f6f9fd; }
+/* Drafted: wood brown, so the blue Start match stays the one blue call to action. Cream on #6e4220 is about 8:1. */
+.quickOn { border-color: var(--park-wood-dark); background: var(--park-wood); color: var(--park-cream); }
 .quickBtn[aria-disabled='true'] { border-color: #8a7d68; background: #efe6d3; color: #5a4128; cursor: not-allowed; }
 /* A card you can't draft: a dashed, flat button that says why in a few words (#5a4128 on #efe6d3, 7.6:1). */
 .quickBlocked {
@@ -1056,7 +1057,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.quickOn[aria-disabled='true'] { border-color: #1f5590; background: #1f5590; color: #f6f9fd; }
+.quickOn[aria-disabled='true'] { border-color: var(--park-wood-dark); background: var(--park-wood); color: var(--park-cream); }
 .quickNote {
   overflow-wrap: anywhere;
   color: var(--ui-parchment);
