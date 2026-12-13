@@ -148,6 +148,7 @@ import { discordShareNote, shareToDiscord } from './discordShare';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
+import { devToastId, friendListUpdate } from './friendAchievements';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -623,6 +624,28 @@ export default function App() {
   /** The local chess clock as last drawn, so a finished game can read the time left. */
   const clockSeen = useRef<LocalClock>({ id: '', view: null, at: 0 });
   const social = useSocial(account.account?.username ?? null);
+  // #1046: a new friend can unlock Flock Together on the server. Read achievements again so its
+  // popup shows now, on the Friends screen or wherever the player is.
+  const friendCount = social.list.friends.length;
+  const seenFriends = useRef<number | null>(null);
+  const signedInAs = account.account?.username ?? null;
+  // Each account starts its own count.
+  useEffect(() => {
+    seenFriends.current = null;
+  }, [signedInAs]);
+  const refreshForFriends = achievements.refresh;
+  const achievementsLoaded = achievements.loaded;
+  useEffect(() => {
+    const update = friendListUpdate({ connected: social.connected, achievementsLoaded }, seenFriends.current, friendCount);
+    seenFriends.current = update.seen;
+    if (update.refresh) refreshForFriends();
+  }, [friendCount, social.connected, achievementsLoaded, refreshForFriends]);
+  // Dev builds: `?devToast=<achievement id>` shows that popup, to check its look on any screen.
+  const previewAchievement = achievements.preview;
+  useEffect(() => {
+    const id = devToastId(window.location.search, import.meta.env.DEV);
+    if (id) previewAchievement(id);
+  }, [previewAchievement]);
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   /** Bumped by Retry when the online games could not be checked. */
   const [onlineListTry, setOnlineListTry] = useState(0);
