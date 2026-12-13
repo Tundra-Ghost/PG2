@@ -84,7 +84,8 @@
   font-size: 0.54rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(45, 108, 179, 0.48);
+  /* Solid, not faded: 4.5:1 or better on the status card (was 1.9:1). */
+  color: #1f5590;
 }
 
 .overlay {

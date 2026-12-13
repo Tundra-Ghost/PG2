@@ -86,3 +86,24 @@ export function keepSeats(roomIds: string[], store: KeyValueStore | null = stora
   write(next, store);
   return next;
 }
+
+/** The game this tab is showing (sessionStorage), so a reload drops you back into it. */
+export const SEAT_KEY = 'pigeon-chess-online-seat';
+
+/**
+ * Forgets every 1v1 seat this browser holds: the tab's seat and the saved games list.
+ * Run when the account changes, as for 2v1 (#815): a seat belongs to whoever played before,
+ * and its room would show them that player's game and Card Mastery (#990).
+ */
+export function clearOnlineSeats(
+  session: () => Pick<Storage, 'removeItem'> | undefined = () => sessionStorage,
+  local: () => Pick<Storage, 'removeItem'> | undefined = () => localStorage,
+): void {
+  for (const [store, key] of [[session, SEAT_KEY], [local, SAVED_KEY]] as const) {
+    try {
+      store()?.removeItem(key);
+    } catch {
+      // Storage blocked: nothing was kept.
+    }
+  }
+}
