@@ -373,7 +373,7 @@ export default function MainMenu({
                   {!linked && <span className={styles.guestTag}>Guest</span>}
                 </span>
                 <span className={styles.profileMeta}>
-                  Lv {profileLevel} / ELO {profile.elo} / {selectedTitle}
+                  Lv {profileLevel} / Elo {profile.elo} / {selectedTitle}
                 </span>
               </span>
             </button>

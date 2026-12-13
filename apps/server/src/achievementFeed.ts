@@ -118,7 +118,7 @@ export function feedLine(player: string, achievementId: string): string {
   const who = `**${safeName(player)}**`;
   const check = CHECKS[achievementId];
   if (ELO_MILESTONES.includes(achievementId) && check?.type === 'stat') {
-    return `🕊️ ${who} reached ${check.goal} ELO! (${names.get(achievementId)})`;
+    return `🕊️ ${who} reached ${check.goal} Elo! (${names.get(achievementId)})`;
   }
   return `🕊️ ${who} unlocked the mega-rare achievement **${names.get(achievementId)}**!`;
 }

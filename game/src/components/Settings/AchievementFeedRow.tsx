@@ -28,7 +28,7 @@ export default function AchievementFeedRow({ username }: { username: string }) {
       <div className={styles.rowBody}>
         <span className={styles.rowLabel}>Share big wins on Discord</span>
         <span className={styles.rowSub}>
-          Posts your game name in our Discord when you unlock a mega-rare achievement or reach 1400, 1600, 1800 or 2000 ELO. Off unless you turn it on.
+          Posts your game name in our Discord when you unlock a mega-rare achievement or reach 1400, 1600, 1800 or 2000 Elo. Off unless you turn it on.
         </span>
         {failed && (
           <span className={styles.rowSub} role="alert">

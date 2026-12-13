@@ -28,7 +28,7 @@ import { playClick } from '../../sound';
  */
 
 const VISIBILITY_OPTIONS: PickerOption<StatsVisibility>[] = [
-  { value: 'summary', label: 'Summary', description: 'Games, wins, losses, draws, peak ELO, favourite card.' },
+  { value: 'summary', label: 'Summary', description: 'Games, wins, losses, draws, peak Elo, favourite card.' },
   { value: 'full', label: 'Everything', description: 'All your stats, less who you play most and your losing runs.' },
   { value: 'hidden', label: 'Hidden', description: 'Nobody sees your stats. Records show you as "A pigeon".' },
 ];
