@@ -1,7 +1,8 @@
 /* Screen-change flock (art direction 15.5). Decoration only: no pointer input, transform and
    opacity only, about 300ms per bird and 400ms in all. */
+/* Inside the park, after its back layer: the objects, signs and buttons draw over it. */
 .flock {
-  position: fixed; inset: 0; z-index: 9000;
+  position: absolute; inset: 0;
   pointer-events: none; overflow: hidden;
 }
 .bird {

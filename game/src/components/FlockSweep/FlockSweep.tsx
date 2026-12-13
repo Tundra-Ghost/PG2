@@ -24,7 +24,9 @@ export interface Sweep {
 
 /**
  * Notes a screen change during render (no extra render of the app) and returns the sweep to
- * play, if any. Matches and Reduce Motion get none.
+ * play, if any. Since the menu panels lift in and sink out (screen changes), the flock only
+ * flies going Back to the park, where it crosses the sky under the signs and buttons. Matches,
+ * closing Settings and Reduce Motion get none.
  */
 export function useFlockSweep(screen: Screen): Sweep | null {
   const prev = useRef(screen);
@@ -32,22 +34,27 @@ export function useFlockSweep(screen: Screen): Sweep | null {
   if (prev.current !== screen) {
     const from = prev.current;
     prev.current = screen;
-    if (!noFlock(from) && !noFlock(screen) && !prefersCalm()) {
-      sweep.current = { id: (sweep.current?.id ?? 0) + 1, back: screen === 'menu', at: performance.now() };
+    if (flockFor(from, screen) && !prefersCalm()) {
+      sweep.current = { id: (sweep.current?.id ?? 0) + 1, back: true, at: performance.now() };
     }
   }
-  // A sweep from a menu change never carries into a match that opens right after it.
-  return noFlock(screen) ? null : sweep.current;
+  return screen === 'menu' ? sweep.current : null;
+}
+
+/** Whether a screen change gets the flock: only Back to the park, from a menu screen. */
+export function flockFor(from: Screen, to: Screen): boolean {
+  return to === 'menu' && from !== 'menu' && from !== 'settings' && !noFlock(from);
 }
 
 /**
- * A short flock of pigeons sweeps across the screen when the player moves between menu
- * screens. It is decoration only: it never takes pointer input and never delays the new
+ * A short flock of pigeons sweeps across the park's sky when the player comes back to it. The
+ * park draws it under its signs and buttons (ParkMenu). It is decoration only: it never takes pointer input and never delays the new
  * screen, which renders underneath at once.
  */
 export default function FlockSweep({ sweep }: { sweep: Sweep | null }) {
   return sweep ? <Flock key={sweep.id} sweep={sweep} /> : null;
 }
+
 
 function Flock({ sweep }: { sweep: Sweep }) {
   // A remount long after the change (another part of the screen loading) must not replay it.
