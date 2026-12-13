@@ -89,5 +89,30 @@ describe('menu screen changes', () => {
       await callbacks[1]!();
       expect(shown).toEqual(['replays']);
     });
+
+    it('never leaves an aborted transition\'s promises unhandled (#1030)', async () => {
+      const unhandled: unknown[] = [];
+      const listen = (reason: unknown) => unhandled.push(reason);
+      // Node's process (the tests run in Node; the game has no Node types).
+      const proc = (globalThis as unknown as { process: { on(e: string, f: (r: unknown) => void): void; off(e: string, f: (r: unknown) => void): void } }).process;
+      proc.on('unhandledRejection', listen);
+      try {
+        const abort = () => Promise.reject(new DOMException('Transition was aborted because of invalid state. Viewport size changed', 'AbortError'));
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), setTimeout: (f: () => void) => f() });
+        vi.stubGlobal('document', {
+          body: { classList: { contains: () => false } },
+          documentElement: { dataset: {} },
+          querySelectorAll: () => [],
+          querySelector: () => null,
+          startViewTransition: () => ({ finished: abort(), ready: abort(), updateCallbackDone: abort(), skipTransition: () => {} }),
+        });
+        changeScreen('forward', () => {});
+        // Give the runtime a turn to report anything left unhandled.
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(unhandled).toEqual([]);
+      } finally {
+        proc.off('unhandledRejection', listen);
+      }
+    });
   });
 });
