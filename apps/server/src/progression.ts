@@ -9,6 +9,8 @@ import {
   coachGraduationRewards,
   emptyProgression,
   type GameFacts,
+  type MasteryGainView,
+  type MasterySave,
   grantItems,
   mergeProgression,
   normalizeProgression,
@@ -28,8 +30,11 @@ export interface ProgressionStore {
   /** Joins a browser's save (a guest's, on sign-in, or one played offline) into the account. */
   merge(userId: string, incoming: ProgressionSave): ProgressionSave;
   save(userId: string, next: ProgressionSave): ProgressionSave;
-  /** Counts a finished game for Mastery, and grants the Coach's track rewards for a graduation match. */
-  recordGame(userId: string, facts: GameFacts): void;
+  /**
+   * Counts a finished game for Mastery, and grants the Coach's track rewards for a graduation match.
+   * Returns the Mastery it gave, for the result card (#990), or null when no card gained XP.
+   */
+  recordGame(userId: string, facts: GameFacts): MasteryGainView | null;
   /** Item id -> ISO date for everything the account owns. */
   owned(userId: string): Record<string, string>;
   /** Share of players (0 to 100, whole numbers) holding each Rare or rarer item. Cached for 10 minutes. */
@@ -110,6 +115,7 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
       const rewards = coachGraduationRewards(facts);
       if (rewards.length > 0) next = grantItems(next, rewards).save;
       if (next !== current) save(userId, next);
+      return masteryGainView(update.gained, update.save);
     },
     owned(userId) {
       return ownedItems(get(userId), achievements.get(userId).unlocked);
@@ -151,4 +157,14 @@ export function registerProgressionRoutes(app: FastifyInstance, accounts: Accoun
     load(userId);
     return reply(userId, store.get(userId));
   });
+}
+
+/** The result card's view of a Mastery update: only the cards that gained XP, and their totals after it. */
+export function masteryGainView(gained: Record<string, number>, mastery: MasterySave): MasteryGainView | null {
+  const ids = Object.keys(gained).filter(id => gained[id] > 0);
+  if (ids.length === 0) return null;
+  return {
+    gained: Object.fromEntries(ids.map(id => [id, gained[id]])),
+    xp: Object.fromEntries(ids.map(id => [id, mastery.cards[id]?.xp ?? gained[id]])),
+  };
 }

@@ -2,6 +2,7 @@ import { FRESH_OFFER_RULES, LONG_MAP_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, 
 import { appBase, pathFor } from '../routes';
 import { SERVER_URL } from './serverUrl';
 import { clearTeamSeats } from './teamSeatStore';
+import { clearOnlineSeats } from './savedGames';
 
 /**
  * Player accounts on the game server. Sessions are bearer tokens kept in
@@ -126,6 +127,8 @@ export async function apiCall(path: string, init: { method?: string; body?: unkn
       return res;
     }
   } catch {
+    // Offline: waking the server cannot work, so fail now and let the screen say so.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
     // Unreachable: most often the server is asleep. Fall through and wake it.
   }
   awake = false;
@@ -157,8 +160,9 @@ async function signedIn(res: Response): Promise<AccountResult> {
   const body = (await res.json()) as { token?: string; user?: { username?: string; id?: string } };
   if (!body.token || !body.user?.username) return { ok: false, reason: 'Something went wrong.' };
   writeToken(body.token);
-  // A 2v1 seat kept in this browser belongs to whoever played before (#815).
+  // Seats kept in this browser belong to whoever played before (#815, #990).
   clearTeamSeats();
+  clearOnlineSeats();
   return { ok: true, account: { username: body.user.username, id: body.user.id } };
 }
 
@@ -193,6 +197,7 @@ export async function signOut(): Promise<void> {
   }
   writeToken(null);
   clearTeamSeats();
+  clearOnlineSeats();
 }
 
 /** The signed-in account, or null. A dead session is forgotten. */

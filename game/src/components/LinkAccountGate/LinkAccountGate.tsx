@@ -1,6 +1,7 @@
 import { playClick } from '../../sound';
 import styles from '../OnlineMatch/OnlineMatch.module.css';
 import { ParkTopBar } from '../ParkUI/ParkUI';
+import { Skeleton } from '../LoadState/LoadState';
 
 interface LinkAccountGateProps {
   /** A saved session is still being checked. */
@@ -24,7 +25,7 @@ export default function LinkAccountGate({ checking, playerName, onLink, onSignIn
         />
         <h1 className={styles.title}>Play Online</h1>
         {checking ? (
-          <p className={styles.lede}>Checking your account…</p>
+          <Skeleton label="Checking your account" shape="lines" count={3} />
         ) : (
           <>
             <p className={styles.lede}>

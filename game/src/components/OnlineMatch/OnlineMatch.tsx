@@ -25,6 +25,8 @@ import DraftScreen from '../DraftScreen/DraftScreen';
 import StallLeave from './StallLeave';
 import QuirkChoice from '../QuirkChoice/QuirkChoice';
 import { quirkChoiceRows, quirkChoiceText } from '../QuirkChoice/quirkChoiceView';
+import LevelUpList from '../GameStatus/LevelUpList';
+import { useOnlineLevelUps } from '../../onlineLevelUps';
 import GameStatus from '../GameStatus/GameStatus';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import MoveHistory from '../MoveHistory/MoveHistory';
@@ -32,6 +34,7 @@ import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
+import { LoadError, Skeleton } from '../LoadState/LoadState';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
@@ -45,6 +48,8 @@ function onlineOutcome(status: string): MatchOutcome {
 }
 
 interface OnlineMatchProps {
+  /** From the result card's Card Mastery rows: the card's page in the Scrapbook, to pick its Style or Quirk. */
+  onCardPick?: (cardId: string) => void;
   playerName: string;
   /** This player's own pigeon avatar as an image, from their Scrapbook. */
   playerAvatar: string | null;
@@ -109,8 +114,10 @@ export default function OnlineMatch({
   onTurnAlertsAnswer,
   onBack,
   onSettings,
+  onCardPick,
 }: OnlineMatchProps) {
   const room = useOnlineRoom(account, settings.upgradedCards, pigeon ?? null);
+  const levelUps = useOnlineLevelUps(room.masteryGain, room.roomId && room.state ? `${room.roomId}:${room.state.id}` : null);
   // Skin packs (#245): your board and pieces, and the opponent's pieces and move effect.
   const ownSkins = useSkinChoice();
   const othersKey = JSON.stringify(room.skins);
@@ -339,7 +346,7 @@ export default function OnlineMatch({
           )}
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
-          <ConnectionLine connection={room.connection} />
+          <ConnectionLine connection={room.connection} onRetry={room.reconnect} />
           <p className={styles.hint}>
             {account
               ? `Signed in as ${account}. Your games follow you to any device.`
@@ -706,6 +713,9 @@ export default function OnlineMatch({
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               tracker={tracker}
+              levelUps={levelUps.rows.length > 0
+                ? <LevelUpList rows={levelUps.rows} onPick={id => onCardPick?.(id)} onLater={levelUps.later} />
+                : null}
               onDebrief={
                 debriefReady
                   ? () => {
@@ -908,12 +918,17 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   );
 }
 
-function ConnectionLine({ connection }: { connection: 'connecting' | 'online' | 'offline' }) {
+function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
   if (connection === 'online') return <p className={styles.online}>Connected to the game server.</p>;
-  if (connection === 'connecting') return <p className={styles.hint}>Connecting to the game server...</p>;
+  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
   return (
-    <p className={styles.error}>
-      Can't reach the game server. It is not hosted yet. To test locally, run <code>pnpm dev:server</code>.
-    </p>
+    <>
+      <LoadError what="The game server" message="Can't reach the game server right now." onRetry={onRetry} />
+      {import.meta.env.DEV && (
+        <p className={styles.hint}>
+          Local test: run <code>pnpm dev:server</code>.
+        </p>
+      )}
+    </>
   );
 }

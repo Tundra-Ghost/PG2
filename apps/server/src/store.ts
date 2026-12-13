@@ -19,8 +19,10 @@ import {
   type TeamDraft,
   type TeamSeat,
   ownedSkins,
+  type MasteryGainView,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
+import { restoredGain } from './masteryGains';
 import { diskSpace, REPLAY_RESERVE_BYTES, type DiskSpace } from './disk';
 import { GUEST_OWNED } from './guestOwned';
 import type { TeamRoom } from './teamRooms';
@@ -216,7 +218,7 @@ function validChoosing(value: unknown): value is NonNullable<Room['choosing']> {
 interface SavedRoom {
   id: string;
   state: WireGameState;
-  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice; upgraded?: boolean; mastery?: Record<string, number> }>>;
+  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice; upgraded?: boolean; mastery?: Record<string, number>; masteryGain?: MasteryGainView }>>;
   /** A Quirk start choice still being made (rooms.ts Room.choosing). */
   choosing?: Room['choosing'];
   drawOffer: Color | null;
@@ -276,6 +278,8 @@ export class FileStore implements RoomStore {
                 ...(seat!.upgraded === true ? { upgraded: true } : {}),
                 // Flair levels read when the draft ended stay the same after a restart.
                 ...(seat!.mastery && typeof seat!.mastery === 'object' ? { mastery: seat!.mastery } : {}),
+                // The result card's Card Mastery (#990) still shows after a restart.
+                ...(restoredGain(seat!.masteryGain) ? { masteryGain: restoredGain(seat!.masteryGain) } : {}),
               },
             ]),
           ),
@@ -329,6 +333,7 @@ export class FileStore implements RoomStore {
             ...(seat!.skins ? { skins: seat!.skins } : {}),
             ...(seat!.upgraded ? { upgraded: true } : {}),
             ...(seat!.mastery ? { mastery: seat!.mastery } : {}),
+            ...(seat!.masteryGain ? { masteryGain: seat!.masteryGain } : {}),
           },
         ]),
       ),
@@ -498,7 +503,7 @@ export class MemoryTeamStore implements TeamRoomStore {
 interface SavedTeamRoom {
   id: string;
   state: WireGameState | null;
-  seats: Partial<Record<TeamSeat, { token: string; player?: Player; skins?: SkinChoice }>>;
+  seats: Partial<Record<TeamSeat, { token: string; player?: Player; skins?: SkinChoice; masteryGain?: MasteryGainView }>>;
   draft: TeamDraft | null;
   chat: ChatMessage[];
   seed: number;
@@ -536,6 +541,7 @@ export class FileTeamStore implements TeamRoomStore {
                 connected: false,
                 ...(holder!.player ? { player: holder!.player } : {}),
                 ...(holder!.skins ? { skins: restoredSkins(holder!.skins, holder!.player) } : {}),
+                ...(restoredGain(holder!.masteryGain) ? { masteryGain: restoredGain(holder!.masteryGain) } : {}),
               },
             ]),
           ),
@@ -563,7 +569,12 @@ export class FileTeamStore implements TeamRoomStore {
       seats: Object.fromEntries(
         Object.entries(room.seats).map(([seat, holder]) => [
           seat,
-          { token: holder!.token, ...(holder!.player ? { player: holder!.player } : {}), ...(holder!.skins ? { skins: holder!.skins } : {}) },
+          {
+            token: holder!.token,
+            ...(holder!.player ? { player: holder!.player } : {}),
+            ...(holder!.skins ? { skins: holder!.skins } : {}),
+            ...(holder!.masteryGain ? { masteryGain: holder!.masteryGain } : {}),
+          },
         ]),
       ),
       draft: room.draft,
