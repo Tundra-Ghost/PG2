@@ -21,6 +21,8 @@ export interface AchievementControls {
   announce: string[];
   /** Drops the first announced id once its popup has shown. */
   dismiss(): void;
+  /** Queues a popup without unlocking anything: the dev-only `?devToast=` check (friendAchievements.ts). */
+  preview(id: string): void;
   /** Counts a finished bot or local game. */
   recordGame(facts: GameFacts): void;
   /** Reads the account's achievements again, e.g. after an online game the server judged. */
@@ -192,6 +194,7 @@ export function useAchievements(
     progress: state.progress,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),
+    preview: useCallback((id: string) => setAnnounce(queue => (queue.includes(id) ? queue : [...queue, id])), []),
     recordGame,
     refresh,
     applyStats,

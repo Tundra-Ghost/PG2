@@ -148,6 +148,7 @@ import { discordShareNote, shareToDiscord } from './discordShare';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
+import { devToastId, friendsGrew } from './friendAchievements';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -623,6 +624,22 @@ export default function App() {
   /** The local chess clock as last drawn, so a finished game can read the time left. */
   const clockSeen = useRef<LocalClock>({ id: '', view: null, at: 0 });
   const social = useSocial(account.account?.username ?? null);
+  // #1046: a new friend can unlock Flock Together on the server. Read achievements again so its
+  // popup shows now, on the Friends screen or wherever the player is.
+  const friendCount = social.list.friends.length;
+  const seenFriends = useRef<number | null>(null);
+  const refreshForFriends = achievements.refresh;
+  useEffect(() => {
+    if (!social.connected) return;
+    if (friendsGrew(seenFriends.current, friendCount)) refreshForFriends();
+    seenFriends.current = friendCount;
+  }, [friendCount, social.connected, refreshForFriends]);
+  // Dev builds: `?devToast=<achievement id>` shows that popup, to check its look on any screen.
+  const previewAchievement = achievements.preview;
+  useEffect(() => {
+    const id = devToastId(window.location.search, import.meta.env.DEV);
+    if (id) previewAchievement(id);
+  }, [previewAchievement]);
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   /** Bumped by Retry when the online games could not be checked. */
   const [onlineListTry, setOnlineListTry] = useState(0);
