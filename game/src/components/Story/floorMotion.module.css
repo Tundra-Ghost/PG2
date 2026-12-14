@@ -29,8 +29,9 @@
   animation: none;
 }
 
-/* The pick confirm: the picked card pops, the rest step back. */
-.pickOn {
+/* The pick confirm: the picked card pops, the rest step back. The tap that picks also ends the
+   deal (.done), so these rules come after .done .deal with the same weight and win. */
+.group .pickOn {
   animation: pickOn calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.7, 0.4, 1) both;
 }
 
@@ -43,7 +44,7 @@
   }
 }
 
-.pickOff {
+.group .pickOff {
   animation: pickOff calc(220ms * var(--motion-scale, 1)) ease-out both;
 }
 
@@ -56,14 +57,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .deal,
-  .pickOn,
-  .pickOff {
+  .group .pickOn,
+  .group .pickOff {
     animation: none;
   }
 }
 
 :global(body.reduce-motion) .deal,
-:global(body.reduce-motion) .pickOn,
-:global(body.reduce-motion) .pickOff {
+:global(body.reduce-motion) .group .pickOn,
+:global(body.reduce-motion) .group .pickOff {
   animation: none;
 }

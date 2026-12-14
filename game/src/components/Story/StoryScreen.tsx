@@ -542,7 +542,10 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const run = session?.run ?? null;
   const pending = session?.pending ?? null;
   // The reward and relic picks confirm before they count (floorMotion.tsx); each offer starts clean.
-  const confirm = usePickConfirm(pending && (pending.t === 'reward' || pending.t === 'relic') ? `${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none');
+  const offerKey = pending && (pending.t === 'reward' || pending.t === 'relic') ? `${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none';
+  const confirm = usePickConfirm(offerKey);
+  /** The newest act, so a pick that counts after its confirm acts on the newest save (a Satchel use may come first). */
+  const actLatest = useRef<(action: RunAction, after?: StoryLine[]) => void>(() => undefined);
   const tower = (save.record?.tower ?? 1) as 1 | 2 | 3 | 4 | 5;
   /** Tower 1's first run: the teaching map and its tips. */
   const tutorial = Boolean(save.record?.teachingMap) && tower === 1;
@@ -601,6 +604,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchKey]);
 
+  actLatest.current = (action, after) => act(action, after);
   function act(action: RunAction, after?: StoryLine[]) {
     // Another tab may have moved this run on (a match played, a reward picked) since this tab read it.
     // Never write over that: show the run as it is now instead (BUGS.md, known limits).
@@ -972,7 +976,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
         const visibleCards = opponentCards.filter(id => CARDS.has(id));
         return (
           <div className={styles.section}>
-            <DealIn>
+            <DealIn key={`${save.record?.actions.length ?? 0}:match`}>
             <h2 className={`${styles.h2} ${dealClass}`} style={dealStyle(0)}>
               {pending.node.type === 'tough' ? eliteName(pending.node, 'Tough Match') : boss ? 'Boss' : 'Match'}: {npc.name}
             </h2>
@@ -1130,11 +1134,11 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           <div className={styles.section}>
             <h2 className={styles.h2}>Pick a card</h2>
             <Tip show={tutorial} id="reward" />
-            <DealIn>
+            <DealIn key={offerKey}>
               <ul className={styles.list}>
                 {pending.offer.map((id, i) => (
                   <li key={id} className={`${dealClass} ${confirm.classFor(id)}`} style={dealStyle(i)}>
-                    <button type="button" {...cardHost(id, confirm.picked === id)} aria-pressed={confirm.picked === id || undefined} onClick={() => confirm.pick(id, () => act({ t: 'reward', cardId: id }))}>
+                    <button type="button" {...cardHost(id, confirm.picked === id)} onClick={() => confirm.pick(id, () => actLatest.current({ t: 'reward', cardId: id }))}>
                       <CardLine id={id} />
                     </button>
                     <CardDetails id={id} />
@@ -1154,14 +1158,20 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           <div className={styles.section}>
             <h2 className={styles.h2}>Pick a relic</h2>
             <Tip show={tutorial} id="relic" />
-            <DealIn>
+            <DealIn key={offerKey}>
             <ul className={styles.list}>
               {pending.offer.map((id, i) => (
                 <li key={id} className={`${dealClass} ${confirm.classFor(id)}`} style={dealStyle(i)}>
                   <button
                     type="button"
                     className={`${styles.option} ${replaceFor === id || confirm.picked === id ? styles.picked : ''}`}
-                    onClick={() => (!relicRoom(run, id) ? setReplaceFor(id) : confirm.pick(id, () => act({ t: 'relic', relicId: id })))}
+                    onClick={() => {
+                      // A confirm playing: this tap counts it at once (floorMotion.tsx), never starts another choice.
+                      if (confirm.busy) return confirm.flush();
+                      if (!relicRoom(run, id)) return setReplaceFor(id);
+                      setReplaceFor(null);
+                      confirm.pick(id, () => actLatest.current({ t: 'relic', relicId: id }));
+                    }}
                   >
                     <span className={styles.cardText}>
                       <span className={styles.cardName}>{relicName(id)}</span>
@@ -1177,7 +1187,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
                 <h3 className={styles.h3}>You hold {run.relics.length} relics. Replace one:</h3>
                 <div className={styles.row}>
                   {run.relics.map(id => (
-                    <button key={id} type="button" className={styles.ghost} disabled={pouchHeld(run, id)} onClick={() => act({ t: 'relic', relicId: replaceFor, replaceId: id })}>
+                    <button key={id} type="button" className={styles.ghost} disabled={pouchHeld(run, id)} onClick={() => (confirm.busy ? confirm.flush() : act({ t: 'relic', relicId: replaceFor, replaceId: id }))}>
                       {relicName(id)}
                     </button>
                   ))}
