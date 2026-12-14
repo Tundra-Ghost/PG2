@@ -95,7 +95,7 @@ describe('unlimited practice drafts', () => {
 describe('cards the bot ignores (BOT_IGNORES)', () => {
   // A fog card and a timed-event card on the other side, so the support cards are on offer.
   const PARTNERS = [FOG_CARDS[0], TIMED_EVENT_CARDS[0]];
-  const ignored = [MODIFIER_IDS.recalculating, MODIFIER_IDS.commitmentIssues, MODIFIER_IDS.speedrun, MODIFIER_IDS.noIDontThinkIWill, MODIFIER_IDS.footprints, MODIFIER_IDS.flashlight, MODIFIER_IDS.crystalBall];
+  const ignored = [MODIFIER_IDS.recalculating, MODIFIER_IDS.commitmentIssues, MODIFIER_IDS.speedrun, MODIFIER_IDS.noIDontThinkIWill, MODIFIER_IDS.fiftyFirstMoves, MODIFIER_IDS.footprints, MODIFIER_IDS.flashlight, MODIFIER_IDS.crystalBall];
 
   it('the bot never drafts them, in vs-bot drafts or a random draft', () => {
     const botOptions = getValidOptions([], PARTNERS, implemented, { forBot: true }).map(card => card.id);

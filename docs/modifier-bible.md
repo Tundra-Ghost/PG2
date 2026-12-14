@@ -16,7 +16,7 @@
 ## Change log
 
 **Draft: bots skip cards they ignore (2026-12-14)**
-- Manager ruling. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009) or No, I Don't Think I Will (B003), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer and never sees a flip, so those drafts would cost it nothing or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before. Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
+- Manager ruling: bots don't draft cards they can't use or can't feel. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009), No, I Don't Think I Will (B003) or 50 First Moves (B005), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer and never sees a flip, so those drafts would cost it nothing or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before. Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
 
 **Text: Recalculating… fake dots (2026-12-14)**
 - Display only: fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now, and a piece with no such square shows none. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
@@ -603,6 +603,7 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 
 - Conflict: I've Been Waiting For This. A banked en passant is lost in a blackout.
 - Changed from v0.2: hides only the owner's view.
+- Bots never draft it: the bot never reads the move history, so the curse would cost it almost nothing (only the rare en passant ban bites).
 
 ### MOD-B006 · They Were The Traitor
 **Subtitle:** 1 Impostor Remains · *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**

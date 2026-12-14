@@ -464,6 +464,7 @@ export const BOT_IGNORES: readonly string[] = [
   MODIFIER_IDS.commitmentIssues,
   MODIFIER_IDS.speedrun,
   MODIFIER_IDS.noIDontThinkIWill, // the flip is input only: the bot never feels it
+  MODIFIER_IDS.fiftyFirstMoves, // hides the owner's move history, which the bot never reads
   // Boons the bot never uses, so they would only waste its points:
   MODIFIER_IDS.footprints, // drawn on the board, never read by the bot
   MODIFIER_IDS.flashlight, // a free ability, and the bot never uses free abilities
