@@ -84,8 +84,16 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     margin-inline: -0.25rem;
-    padding: 0 0.25rem 0.35rem;
+    /* The wide end padding lets the last chip scroll fully clear of the fade (#1086). */
+    /* Top room for the focus ring, which the scrolling row would otherwise clip. */
+    margin-top: -0.35rem;
+    padding: 0.35rem 2.5rem 0.35rem 0.25rem;
+    /* A focused chip stops clear of the fade (2.5rem) plus its ring. */
+    scroll-padding-inline: 0.25rem 2.75rem;
     scrollbar-width: thin;
+    /* A fade at the right edge shows the row goes on (#1086). */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
   }
 
   .jumpLink {

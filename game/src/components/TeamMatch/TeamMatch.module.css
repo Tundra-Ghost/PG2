@@ -594,3 +594,63 @@
   border-color: #0d233c;
   font-weight: 700;
 }
+
+/* One line per name row at any width (#1090): the name shortens with "…" and "You" is a small tag
+   that never wraps, so both banners keep the same layout. */
+.friendHead {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.3rem;
+}
+
+.friendName {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: normal;
+}
+
+.friendName .seatChip {
+  flex: none;
+  margin-right: 0;
+}
+
+.friendLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.youSlot {
+  flex: 1;
+  min-height: 1.2rem;
+  display: flex;
+  align-items: center;
+}
+
+.youTag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #9cc8f7;
+  color: #0d233c;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.kings {
+  flex: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

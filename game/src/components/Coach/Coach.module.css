@@ -1142,7 +1142,8 @@
 
 .listPanel {
   width: 100%;
-  max-width: 760px;
+  /* The shared list width (#977, #1093): a list of lessons. */
+  max-width: var(--menu-panel-list);
   padding: clamp(1rem, 3vw, 1.75rem);
 }
 

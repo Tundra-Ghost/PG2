@@ -11,7 +11,8 @@
 
 .card {
   width: 100%;
-  max-width: 640px;
+  /* The shared list width (#977, #1093): one short card. */
+  max-width: var(--menu-panel-list);
   display: flex;
   flex-direction: column;
   gap: 0.9rem;

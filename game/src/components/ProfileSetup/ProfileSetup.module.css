@@ -249,9 +249,21 @@
 
 /* On a phone the tabs sit in rows of three, so every tab shows; nothing is cut off at the edge (#1067). */
 @media (max-width: 600px) {
+  /* Six columns, each tab two wide (three to a row). A short last row stretches to fill it, so
+     five tabs read 3 + 2 with no empty cell (#1092). */
   .tabBar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tabBar > * {
+    grid-column: span 2;
+  }
+  .tabBar > :nth-child(3n + 1):nth-last-child(2),
+  .tabBar > :nth-child(3n + 2):last-child {
+    grid-column: span 3;
+  }
+  .tabBar > :nth-child(3n + 1):last-child {
+    grid-column: span 6;
   }
   /* A third of a 360px panel: "Achievements" in bold needs a slightly smaller size and slim padding.
      :root lifts these over the base .tab rule below and park-chip. */
@@ -267,6 +279,13 @@
 @media (max-width: 359px) {
   :root .tab {
     font-size: 0.72rem;
+  }
+}
+
+/* 320px with six tabs (Your Profile): "Achievements" in a third of the row needs one more step. */
+@media (max-width: 340px) {
+  :root .tab {
+    font-size: 0.68rem;
   }
 }
 

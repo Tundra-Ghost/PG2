@@ -345,7 +345,7 @@ export default function ModifierPanel({
     >
       <header className={styles.header}>
         <div className={styles.headerCopy}>
-          <span className={styles.headerTitle}>Active Modifiers</span>
+          <span className={styles.headerTitle}>Active modifiers</span>
           {!collapsed && (
             <span className={styles.headerSub}>
               {total > 0

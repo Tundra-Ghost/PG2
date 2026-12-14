@@ -10,7 +10,8 @@
 
 .page {
   width: 100%;
-  max-width: 960px;
+  /* The shared wide width (#977, #1093): a grid of cards. Skins uses this page too. */
+  max-width: var(--menu-panel-wide);
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
