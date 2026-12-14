@@ -459,6 +459,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const lastWrite = useRef<StorySave | null>(null);
   /** Why "Abandon run" did nothing (another tab is playing the match). Shown by the button. */
   const [abandonNote, setAbandonNote] = useState<string | null>(null);
+  /** "Abandon run" asks first, in the panel; Keep playing is the safe default (Story audit). */
+  const [askAbandon, setAskAbandon] = useState(false);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   // The credits: after the epilogue (first Flock win), or on request once seen.
   const [showCredits, setShowCredits] = useState(false);
@@ -1481,17 +1483,9 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
               <li>Prestige Tokens earned: {tokens}{signedIn ? '' : ` (total ${save.prestige})`}</li>
             </ul>
             <div className={styles.row}>
-              <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
-                Replay the last scene
-              </button>
+              {/* The main action first, then the rest, the scene replay last (Story audit). */}
               <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(run.tower); }}>
                 New run
-              </button>
-              <button type="button" className={styles.ghost} onClick={() => { playClick(); openTree(); }}>
-                Upgrades
-              </button>
-              <button type="button" className={styles.ghost} onClick={() => { playClick(); setShowHub(true); }}>
-                Back to the towers
               </button>
               {run.tower === 1 && won && openTowers(save.cleared).includes(2) && (
                 <button type="button" className={styles.primary} disabled={starting} onClick={() => { playClick(); void startRun(2); }}>
@@ -1513,6 +1507,15 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
                   Climb Tower 5
                 </button>
               )}
+              <button type="button" className={styles.ghost} onClick={() => { playClick(); openTree(); }}>
+                Upgrades
+              </button>
+              <button type="button" className={styles.ghost} onClick={() => { playClick(); setShowHub(true); }}>
+                Back to the towers
+              </button>
+              <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
+                Replay the last scene
+              </button>
             </div>
           </div>
         );
@@ -1533,7 +1536,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
         </h1>
         <NewHere notices={newHere} note={newHere.length ? 'Rare Napkins can now turn up in the shop.' : undefined} />
         {header}
-        {hasShop && showRunBar && !scene && !showCredits && session && save.record && (
+        {/* Not once the run is over: nothing in it can be played any more (Story audit). */}
+        {hasShop && showRunBar && !scene && !showCredits && session && save.record && pending?.t !== 'over' && (
           <SatchelButton ref={satchelButton} count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />
         )}
         {satchelOpen && session && save.record && (
@@ -1599,17 +1603,48 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
                 setAbandonNote(ABANDON_ELSEWHERE);
                 return;
               }
-              if (!window.confirm('Abandon this run? You keep Prestige for the floors cleared.')) return;
-              // The other tab may have started the match while the question was open.
-              if (await storyMatchElsewhere()) {
-                setAbandonNote(ABANDON_ELSEWHERE);
-                return;
-              }
-              act({ t: 'abandon' });
+              playClick();
+              setAskAbandon(true);
             }}
           >
             Abandon run
           </button>
+        )}
+        {run && pending && pending.t !== 'over' && !scene && askAbandon && (
+          <div className={styles.confirmBox} role="group" aria-labelledby="abandon-ask">
+            <p id="abandon-ask" className={styles.confirmText}>
+              Abandon this run? You keep Prestige for the floors cleared.
+            </p>
+            <div className={styles.row}>
+              <button
+                type="button"
+                className={styles.primary}
+                autoFocus
+                onClick={() => {
+                  playClick();
+                  setAskAbandon(false);
+                }}
+              >
+                Keep playing
+              </button>
+              <button
+                type="button"
+                className={styles.ghost}
+                onClick={async () => {
+                  playClick();
+                  setAskAbandon(false);
+                  // The other tab may have started the match while the question was open.
+                  if (await storyMatchElsewhere()) {
+                    setAbandonNote(ABANDON_ELSEWHERE);
+                    return;
+                  }
+                  act({ t: 'abandon' });
+                }}
+              >
+                Abandon run
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

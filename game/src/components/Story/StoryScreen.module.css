@@ -50,6 +50,25 @@
   color: #a12a20;
 }
 
+/* "Abandon run?" asked in the panel, not by the browser (Story audit). */
+.confirmBox {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 2px solid rgb(var(--gold-rgb) / 0.75);
+  border-radius: 6px;
+  background: var(--ui-surface);
+}
+
+.confirmText {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-parchment);
+}
+
 .title {
   margin: 0;
   font-family: var(--font-display);
