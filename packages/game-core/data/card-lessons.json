@@ -2084,6 +2084,7 @@
     },
     {
       "card": "MOD-B007",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -2096,7 +2097,7 @@
           ],
           "lines": [
             "Conscientious Objector is a curse. One random pawn of yours will not capture. If it promotes, the new piece will not either.",
-            "It still moves and blocks. Here, your only pawn is the objector. It will not take the knight. Take it with the rook."
+            "It still moves and blocks, but attacks nothing: no check, no guarding. Here, your only pawn is the objector. It will not take the knight. Take it with the rook."
           ],
           "goalText": "Take the knight on d5.",
           "goals": [
