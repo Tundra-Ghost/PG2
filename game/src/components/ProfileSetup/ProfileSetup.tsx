@@ -443,7 +443,7 @@ export default function ProfileSetup({
                 Not in the profile viewer over a match (parkSkin false): the match has its own gear, and Settings would open under the viewer. */}
             {parkSkin && <SettingsGear inline className={styles.gear} />}
           </header>
-          <NewHere notices={newHere} note={newHere.length ? 'Choose it under Edit.' : undefined} />
+          <NewHere notices={newHere} note={newHere.length ? 'Choose one under Edit.' : undefined} />
 
           {guest && onLinkAccount && (
             <section className={styles.linkBanner}>
