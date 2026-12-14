@@ -18,6 +18,12 @@
 **Rules: Spoiler Alert (2026-12-14)**
 - Owner request ("it's just not fun and it feels tedious"). Spoiler Alert (D019), rules version 2: a mark is owed only when your Spoiler fires. Each side's chance starts at 10%, grows by 5 points after each turn it misses and resets to 10% when it fires; the roll is seeded, and the server rolls online. Both chances show under the board, and the feed announces a Spoiler. Older replays keep version 1 (every move marks). The card binds far less often now, so the balance analyst should recheck its cost (3).
 
+**Rules: I Hereby Declare (2026-12-14)**
+- I Hereby Declare (C001), rules version 2: enemy abilities are blocked only when a piece they move lands on or crosses the line. From the card audit, manager ruling. Older replays keep version 1.
+
+**Rules: This Is My Swamp (2026-12-14)**
+- This Is My Swamp (A006), rules version 2: abilities that leave the piece in place work from the Swamp at any range. From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: Conscientious Objector (2026-12-14)**
 - Conscientious Objector (B007), rules version 2: the pacifist attacks nothing (no check, no guarding). From the card audit, manager ruling. Older replays keep version 1.
 
@@ -348,6 +354,7 @@ The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its 
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
 - Conflict: The Magic Roundabout. Both use the centre; only one may be in a match, whoever drafts it.
 - Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
+- Changed (2026-12-14): rules version 2 (manager ruling). Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!, and any that act from a distance) are not limited by the 1-square rule. A piece stuck in the mud still cannot act. Older replays keep version 1.
 
 ### MOD-A007 · Gravitational Anomaly
 **Subtitle:** Don't Think About It · *Ref: Interstellar / Gravity Falls* · **Tier S** · Cost 5 · Curse 2 · Scope: Shared · Modes: All except Ranked S1 · **Built**
@@ -919,6 +926,7 @@ Select the King and press the ability button, then click a square on the King's 
 - Synergy: This Is My Swamp. Decree a line through the Swamp.
 - Conflict: Heavy Is The Crown. A slow King delays the decree.
 - Changed from v0.2: the line must pass through the King's square. Attacks still cross it.
+- Changed (2026-12-14): rules version 2 (manager ruling). An enemy ability is judged by where pieces end up: it is blocked only if a piece it moves (its own, or one it pulls, such as GET OVER HERE!) lands on or crosses the line. A FOR THE EMPEROR shot across the line, a Sacrifice, a bribe and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused. Older replays keep version 1.
 
 ### MOD-C002 · Forgive Me, For I Have Moved
 *Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**

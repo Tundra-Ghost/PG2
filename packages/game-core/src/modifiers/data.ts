@@ -144,7 +144,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The four central squares (d4, d5, e4, e5) are the Swamp. Any piece in the Swamp moves at 1 square per turn. Knights and other leapers are trapped for 2 turns upon entering.',
     flavor: '"Viktor entered the Swamp to seize the centre. The Swamp seized Viktor. They are negotiating terms."',
     prototypeRules:
-      'A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper when it hops) that lands in the Swamp is stuck for 2 turns, then leaps out normally (a Nightrider with a single jump). The Elephant follows the 1-square rule. Swamp pieces still give check at full range.',
+      'A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper when it hops) that lands in the Swamp is stuck for 2 turns, then leaps out normally (a Nightrider with a single jump). The Elephant follows the 1-square rule. Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!) work at any range. Swamp pieces still give check at full range.',
   },
   {
     id: 'MOD-A007',
@@ -728,7 +728,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The King declares a No-Fly Zone on his own row or column. For 3 turns, no enemy piece may land on that line or cross it. Pigeons are exempt — they cannot read executive orders.',
     flavor: '"The King has issued an executive order banning rooks from the d-file. Enforcement is ongoing."',
     prototypeRules:
-      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. Pigeons ignore it. Then the king waits 8 of your turns.',
+      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. An enemy ability is blocked only if a piece it moves, or a piece it pulls, lands on or crosses the line; a shot across it or a Sacrifice still works. Pigeons ignore it. Then the king waits 8 of your turns.',
   },
   {
     id: 'MOD-C002',
