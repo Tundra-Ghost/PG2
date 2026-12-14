@@ -343,6 +343,7 @@
   color: var(--park-cream);
   background: var(--park-wood);
   border-color: var(--park-wood-dark);
+  --quiet-hover-edge: var(--park-wood-dark);
 }
 
 
