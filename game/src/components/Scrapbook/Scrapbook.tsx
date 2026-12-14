@@ -7,7 +7,7 @@ import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../g
 import { playClick, playPageTurn } from '../../sound';
 import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
 import { readNapkinAlbum, type NapkinAlbum } from '../../story/napkinAlbum';
-import { albumCount, albumNapkins, scrapbookPages, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
+import { albumCount, albumNapkins, newFindsPage, scrapbookPages, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
@@ -336,6 +336,21 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
     if (focusCard) onPage?.(index);
     // Only when a card is opened from the level-up list.
   }, [focusCard]);
+  // New finds open on the first page that has one (#1161), so the "New:" line is about this page.
+  // App passes them an effect after this mounts, so the page is chosen the first time they arrive.
+  const [newDecided, setNewDecided] = useState(false);
+  const [newChosen, setNewChosen] = useState<number | null>(null);
+  const choice = newFindsPage(pages, newHere.map(n => n.key), newDecided, Boolean(focusCard));
+  if (choice.decided && !newDecided) {
+    setNewDecided(true);
+    if (choice.page !== null && choice.page !== index) {
+      setIndex(choice.page);
+      setNewChosen(choice.page);
+    }
+  }
+  useEffect(() => {
+    if (newChosen !== null) onPage?.(newChosen);
+  }, [newChosen]);
   const [held, setHeld] = useState<Record<string, number>>({});
   // New finds since the last visit (unlocks.ts): items shine on their page, new Styles and Quirks on Card Mastery (newMoment.ts).
   const newItems = new Set(newHere.filter(n => n.key.startsWith('item:')).map(n => n.key.slice(5)));
@@ -359,6 +374,8 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
   const turn = (to: number) => {
     const next = Math.max(0, Math.min(last, to));
     if (next === index) return;
+    // A page turned by hand wins over new finds that arrive later.
+    setNewDecided(true);
     playPageTurn();
     setIndex(next);
     onPage?.(next);
