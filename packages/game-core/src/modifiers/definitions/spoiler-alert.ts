@@ -189,7 +189,8 @@ export const spoilerAlertDef: ModifierDefinition = {
       modifierId: ID,
       title: 'Spoiler Alert',
       color,
-      message: `Spoiler! ${side} must mark the piece it will move next.`,
+      // One short line under the board at 360, with a player's name in place of the side (#1201).
+      message: `${side} marks a piece.`,
     });
   },
 
@@ -208,7 +209,9 @@ export const spoilerAlertDef: ModifierDefinition = {
       // The Spoiler fired: mark the piece (or, without a mark, the piece that moves) and settle the debt.
       const id = state.pieces.get((move.spoiler ?? move.from) as Square)?.id;
       const roll = { ...current.roll, due: { ...current.roll?.due, [color]: false } };
-      const nextMarks: SpoilerState = { ...current, roll, ...(id ? { [color]: id } : {}) };
+      const { [color]: _old, ...others } = current;
+      // No piece to mark (a move sent without a square): the old, used mark goes anyway.
+      const nextMarks: SpoilerState = { ...others, roll, ...(id ? { [color]: id } : {}) };
       return { state: { ...state, modifierState: { ...state.modifierState, [ID]: nextMarks } }, move };
     }
     if (!needsSpoilerMark(state, move)) return { state, move };

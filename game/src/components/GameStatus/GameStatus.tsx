@@ -143,11 +143,13 @@ export default function GameStatus({
               </span>
             )}
             {state.status === 'active' && spoiler && (() => {
-              const due = (['white', 'black'] as Color[]).find(color => spoiler[color].due);
-              const text = `Spoiler: White ${spoiler.white.chance}%, Black ${spoiler.black.chance}%`;
+              // Only the side to move can be marking now; a side that passed may still owe one.
+              const due = spoiler[state.turn].due ? state.turn : undefined;
               return (
-                <span className={`${styles.sky} ${due ? styles.pingDue : styles.ping}`} aria-label={due ? `${text}. ${due === 'white' ? 'White' : 'Black'} must mark a piece this move.` : text}>
-                  {due ? `${due === 'white' ? 'White' : 'Black'} Spoiler: mark a piece` : text}
+                <span className={`${styles.sky} ${due ? styles.pingDue : styles.ping}`}>
+                  {due
+                    ? `Spoiler: ${due === 'white' ? 'White' : 'Black'} must mark a piece`
+                    : `Spoiler: White ${spoiler.white.chance}%, Black ${spoiler.black.chance}%`}
                 </span>
               );
             })()}

@@ -170,10 +170,16 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black\'s had to move; White\'s could land where it already was.',
   },
   {
+    card: MODIFIER_IDS.moneyball,
+    version: 3,
+    since: '2026-12-14T18:51:00Z',
+    what: 'Each of your pieces an enemy takes earns a Token, however it is taken: a Berserker or Reject Queen extra capture, a Pigeon hop and a vent jump now count. A piece your own side takes (your own cannon shot) earns nothing. Before, only the move\'s own capture counted, whoever made it.',
+  },
+  {
     card: MODIFIER_IDS.spoilerAlert,
     version: 2,
     since: '2026-12-14T21:03:00Z',
-    what: 'A mark is owed only when your Spoiler fires. Each side rolls at the start of its turn: the chance starts at 10% and grows by 5 points after each roll that does not fire, and resets to 10% when it does. Before, every move marked the next piece.',
+    what: 'A mark is owed only when your Spoiler fires. Each side rolls at the start of its turn: the chance starts at 10% and grows by 5 points after each roll that does not fire, and resets to 10% when it does. A mark binds the next move only. Before, every move marked the next piece.',
   },
 ];
 

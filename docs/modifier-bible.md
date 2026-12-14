@@ -18,6 +18,10 @@
 **Rules: Spoiler Alert (2026-12-14)**
 - Owner request ("it's just not fun and it feels tedious"). Spoiler Alert (D019), rules version 2: a mark is owed only when your Spoiler fires. Each side's chance starts at 10%, grows by 5 points after each turn it misses and resets to 10% when it fires; the roll is seeded, and the server rolls online. Both chances show under the board, and the feed announces a Spoiler. Older replays keep version 1 (every move marks). The card binds far less often now, so the balance analyst should recheck its cost (3).
 
+**Rules: Moneyball (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
+- Moneyball (E008), rules version 3 (manager ruling): a Token for each of your pieces the enemy takes, however it takes it. Pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop, a vent jump or an enemy cannon shot now count. A piece your own side takes (your own cannon shot, a sacrifice, your own vent jump) earns nothing. Before, only the move's own capture counted, whoever made it.
+
 **Rules: Known Unknowns (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
 - Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
@@ -294,6 +298,7 @@ Three hidden Vents spawn on ranks 3 to 6. A non-king piece that lands on a Vent 
 - Ruling: a Vent also jams on a void exit (wall, flock, statue, storm) or a Sticky Feet piece.
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
 - Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
+- Interaction: Moneyball. A vent jump that takes an enemy piece earns that piece's owner a Mercenary Token. A jump onto your own piece earns nothing (Moneyball rules version 3).
 
 ### MOD-A004 · Winter Is Coming
 **Subtitle:** To Your Pieces · *Ref: Game of Thrones* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -953,6 +958,7 @@ Press the ability button, then click the target. The rook stays put and destroys
 *Nobody asked where the rook got a cannon.*
 
 - Synergy: BOY. A Berserker rook with a cannon is very strong.
+- Interaction: Moneyball. A shot that destroys an enemy piece earns its owner a Mercenary Token. Shooting your own piece earns nothing (Moneyball rules version 3).
 
 ### MOD-C007 · This Is Necessary
 **Subtitle:** The Snap · *Ref: Thanos snap* · **Tier A** · Cost 4 · Curse 0 · Any non-king piece · Once per piece · Modes: All · **Built**
@@ -961,7 +967,7 @@ Select a non-king piece and press Sacrifice. It leaves the board and you gain a 
 
 *Was this necessary? Yes. Was it worth it? Ask the knight.*
 
-- Synergy: Moneyball. Sacrificed pieces would make Mercenary Tokens.
+- Interaction: Moneyball. A sacrificed piece earns no Mercenary Token: only a piece the enemy takes does.
 - Changed from v0.2: added the "no check with a token" rule against double-move mates.
 
 ### MOD-C008 · I've Been Waiting For This
@@ -1394,7 +1400,7 @@ Each turn a side may get a Spoiler. The chance starts at 10% and grows by 5 poin
 *Viktor has been told the ending. He is disappointed. He will still play the move.*
 
 - Ruling: if the marked piece has no legal move, any move is allowed.
-- Ruling (rules version 2, owner request, 2026-12-14): a mark is owed only when your Spoiler fires. Each side has its own chance. At the start of each of its turns it rolls with the match's seeded randomness (the server rolls online, so replays and both players agree): 10% at first, 5 points more after each roll that misses, back to 10% when one fires. A fired Spoiler is announced in the feed, and that move must mark a piece; the mark binds the side's next move only, then it is used up. A side whose turn is skipped while it owes a mark keeps owing it and does not roll again. Both chances show under the board. Everything else is as before: check cancels the mark, a marked piece with no legal move gives way, demand cards are judged first, bots mark their busiest piece, and fog hides an enemy mark out of sight. Before (rules version 1), every move marked the next piece; old replays, saves and Story proofs keep it.
+- Ruling (rules version 2, owner request, 2026-12-14): a mark is owed only when your Spoiler fires. Each side has its own chance. At the start of each of its turns it rolls with the match's seeded randomness (the server rolls online, so replays and both players agree): 10% at first, 5 points more after each roll that misses, back to 10% when one fires. A fired Spoiler is announced in the feed, and that move must mark a piece; the mark binds the side's next move only, then it is used up. A side that owes a mark keeps owing it when its turn is skipped or when it passes (shooing Gerald, the streak payoff, a Recalculating… fake dot), and it does not roll again until it has marked. Both chances show under the board. Everything else is as before: check cancels the mark, a marked piece with no legal move gives way, demand cards are judged first, bots mark their busiest piece, and fog hides an enemy mark out of sight. Before (rules version 1), every move marked the next piece; old replays, saves and Story proofs keep it.
 - Not Forgive Me: that card targets one enemy piece; this binds both players when their Spoiler fires. They interact as below.
 - Ruling: a non-free ability is a move, so the mark sent with it is kept. A Forgive Me declaration also counts as a move: its mark is kept, and the confessing piece can be marked (#238).
 - Built: the mark is part of the move (Move.spoiler, the marked piece's square before the move; the card then tracks that piece), so saved games replay it (#233) and online it travels with the move. After you pick a move the board shows your piece on its new square (nothing else changes in the preview, so it gives no hidden or random result away) and you tap one of your pieces; Cancel takes the move back. Only a piece already on the board can be marked, not one the move places (a Moneyball drop). The step does not pause the Speedrun clock. Both players see an amber ring on each marked piece. The next move by that side must start from the marked piece (a normal move or one of its abilities). The mark is cancelled while that side is in check, and gives way when the marked piece has no legal move or is gone. Free abilities (Flashlight) need no mark. Bots mark the piece with the most moves after their move. Takeovers (YOU DIED) and Speedrun timeouts mark the piece that moved. Castling counts as a King move, so a marked rook does not allow castling. Under fog or hidden pieces, an enemy mark you could not see is not shown, and online it is not sent (enemy moves are sent without their mark).
@@ -1433,6 +1439,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 - Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1500,20 +1507,23 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
 - Ruling (rules version 2, 2026-12-08): the extra capture never takes a King the rules protect, even when the first capture gave check. In 2v1 a friend's spare King is an ordinary piece and can be taken; the bot's King and a friend's last King cannot. Older replays keep version 1.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E007 · Reject Queen, Embrace Knight
 **Subtitle:** The Underpromoter · *Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner's pawns promote to knight, bishop or rook only. The promoted piece chains one extra capture on its first capture after promotion.
 - Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E008 · Moneyball
 **Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 6 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
-Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
+Each of the owner's pieces an enemy captures gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
-- Ruling: only captures earn tokens. Pieces lost to lava, storm or gravity do not.
+- Ruling: only captures earn tokens. Pieces lost to lava, storm, gravity or a mine do not.
+- Ruling (rules version 3, manager ruling): a Token for each of your pieces the enemy takes, however it takes it. A piece taken by a Berserker extra capture (BOY.), a Reject Queen chain capture, a Pigeon hop (Hatoful Gambit), a vent jump (Vent Tiles) or the enemy's FOR THE EMPEROR shot goes on the buy-back list and earns a Token, like the move's own capture. A piece your own side takes earns nothing: your own FOR THE EMPEROR shot on your own piece, your own vent jump onto your own piece, a This Is Necessary sacrifice. Before (rules versions 1 and 2), only the move's own capture counted, and it counted whoever made it. Games from before the change replay with the old rule.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.

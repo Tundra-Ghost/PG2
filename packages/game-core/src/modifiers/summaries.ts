@@ -93,7 +93,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-D016': 'Every 10 rounds the lights go out and both players move blind.',
   'MOD-D017': 'See timed board events two rounds earlier than everyone else.',
   'MOD-D018': 'See which enemy abilities are ready, and when the rest will be.',
-  'MOD-D019': 'Both players must reveal which piece they will move next.',
+  'MOD-D019': 'Random Spoilers make you reveal which piece you will move next.',
   'MOD-D020': 'For 6 rounds every piece but the Kings looks the same to both players.',
   'MOD-E009': 'Your Queen can also jump like a knight, to empty squares only.',
   'MOD-E010': 'A bishop becomes an Archbishop: a bishop, or a knight jump to an empty square.',

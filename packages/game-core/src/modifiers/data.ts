@@ -1337,7 +1337,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     tier: 'A',
     scope: 'shared',
     description:
-      'Each turn a side may get a Spoiler: 10% at first, 5 points more each turn it misses. When it fires, that move must mark the piece you will move next. Both players see the mark. In check, the mark is cancelled.',
+      'Each turn a side may get a Spoiler: 10% at first, 5 points more each turn it misses. When it fires it goes back to 10%, and that move must mark the piece you will move next. Both players see the mark. In check, the mark is cancelled.',
     flavor: '"Viktor has been told the ending. He is disappointed. He will still play the move."',
     prototypeRules:
       'At the start of each of your turns your Spoiler may fire. The chance starts at 10%, grows by 5 points after each turn it does not fire, and goes back to 10% when it does; both sides\' chances show under the board, and the feed announces a Spoiler. When yours fires, after you pick your move, tap the piece you will move next (the preview shows your piece on its new square; a piece the move places cannot be marked). Both players see an amber ring on each side\'s marked piece. Your next move must be with that piece (a move or one of its abilities). In check, the mark is cancelled and any legal move goes. If the marked piece has no legal move, or it was captured, any move goes. Castling counts as a King move. Free abilities (Flashlight) are not moves and do not need a mark. Bots mark their busiest piece; moves the game plays for you mark the piece that moved. Under fog you do not see an enemy mark on a square you cannot see.',
@@ -1484,10 +1484,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'Each piece you lose generates a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held, 2 drops a game.',
+      'Each of your pieces an enemy captures earns a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held, 2 drops a game.',
     flavor: '"Viktor lost a bishop. Viktor ran the numbers. Viktor bought the bishop back at a discount."',
     prototypeRules:
-      'Each of your pieces captured earns a Mercenary Token (max 1). Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8. At most 2 drops a game: after the second, you earn no more Tokens.',
+      'Each of your pieces an enemy captures earns a Mercenary Token (max 1), including pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop or a vent jump. A piece your own side takes (your own cannon shot, a sacrifice) earns nothing. Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8. At most 2 drops a game: after the second, you earn no more Tokens.',
   },
 
   // Asymmetric Armies 009-020
