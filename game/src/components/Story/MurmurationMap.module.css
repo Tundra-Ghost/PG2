@@ -369,8 +369,10 @@
   text-underline-offset: 3px;
 }
 
-.open:hover .badge {
-  transform: translateY(-3px) scale(1.04);
+@media (hover: hover) {
+  .open:hover .badge {
+    transform: translateY(-3px) scale(1.04);
+  }
 }
 
 .open:active .badge {

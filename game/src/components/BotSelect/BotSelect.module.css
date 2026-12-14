@@ -93,11 +93,6 @@
   margin-top: 0.1rem;
 }
 
-.backBtn:hover {
-  color: var(--ui-gold);
-  border-color: rgb(var(--gold-rgb) / 0.45);
-}
-
 .heading {
   display: flex;
   flex-direction: column;
@@ -161,11 +156,17 @@
 
 /* The bot you are on (pointer, keyboard or finger) gets the Friends "active row" look: a dark
    wood edge and a wood bar down the left, so the one you are about to play is obvious. */
-.card:hover:not(:disabled),
 .card:focus-visible,
 .card:active:not(:disabled) {
   border-color: var(--park-wood-dark);
   box-shadow: inset 5px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
+}
+
+@media (hover: hover) {
+  .card:hover:not(:disabled) {
+    border-color: var(--park-wood-dark);
+    box-shadow: inset 5px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
+  }
 }
 
 .cardLocked {
@@ -272,10 +273,16 @@
   transition: color 0.18s, transform 0.18s;
 }
 
-.card:hover:not(:disabled) .cardPlay,
 .card:focus-visible .cardPlay {
   color: var(--ui-gold);
   transform: translateX(3px);
+}
+
+@media (hover: hover) {
+  .card:hover:not(:disabled) .cardPlay {
+    color: var(--ui-gold);
+    transform: translateX(3px);
+  }
 }
 
 .badge {
