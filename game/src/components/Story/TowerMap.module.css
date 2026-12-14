@@ -134,7 +134,7 @@
 .draw path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: drawOn calc(420ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
+  animation: drawOn 420ms cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
   /* Timing comes from the group (mapMotion.ts): after the marker lands, scaled by Animation Speed. */
   animation-delay: inherit;
   animation-duration: inherit;

@@ -73,7 +73,7 @@
 .next {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: draw calc(600ms * var(--motion-scale, 1)) ease-out both;
+  animation: draw 600ms ease-out both;
 }
 
 @keyframes draw {
