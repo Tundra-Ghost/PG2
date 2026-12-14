@@ -303,8 +303,8 @@ export default function ModifierPanel({
   state,
   collapsed = false,
   onToggleCollapsed,
-  playerLabel = 'Your Draft',
-  opponentLabel = 'Opponent Draft',
+  playerLabel = 'Your draft',
+  opponentLabel = 'Opponent draft',
   mastery,
   cardStyles,
   playerColor,
@@ -335,7 +335,7 @@ export default function ModifierPanel({
 
   const sections = [
     { title: playerLabel, mods: buckets.white, emptyLabel: 'No player-owned modifiers.' },
-    { title: 'Shared Effects', mods: buckets.both, emptyLabel: 'No shared modifiers.' },
+    { title: 'Shared effects', mods: buckets.both, emptyLabel: 'No shared modifiers.' },
     { title: opponentLabel, mods: buckets.black, emptyLabel: 'No opponent-owned modifiers.' },
   ];
 

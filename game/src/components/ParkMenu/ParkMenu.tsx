@@ -339,6 +339,8 @@ export default function ParkMenu(props: ParkMenuProps) {
         <button
           key={o.id}
           type="button"
+          // Scenery, not the header: a top-right popup never moves down for it (onParkScreen.ts).
+          data-park-object=""
           className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.phoneMore ? styles.phoneMore : ''} ${o.dock ? styles.docked : ''}`}
           style={layerStyle(DEPTH[o.layer])}
           // Phones upright: the dock holds Play, Story and Online, so their park objects are scenery there.

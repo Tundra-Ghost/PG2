@@ -84,11 +84,12 @@
   border-radius: 12px;
   background: rgba(168, 202, 240, 0.9);
   color: rgba(12, 32, 55, 0.94);
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
+  font-weight: 600;
 }
 
 .headerTitle {
@@ -99,11 +100,12 @@
 }
 
 .moveCount {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
   color: rgba(171, 202, 237, 0.9);
+  font-weight: 600;
 }
 
 .list {
@@ -271,7 +273,7 @@
 
 .entryActor {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(171, 202, 237, 0.9);
@@ -279,7 +281,7 @@
 
 .entryDetail {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(171, 202, 237, 0.9);
