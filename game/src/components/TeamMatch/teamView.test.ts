@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { halfViewSize, homeView, teamBoardView, waitingHint } from './TeamMatch';
+import { cutSide, halfViewSize, homeView, teamBoardView, waitingHint } from './TeamMatch';
 
 describe('homeView (#314)', () => {
   it('opens each friend on their own half of the zoomed phone board', () => {
@@ -60,5 +60,12 @@ describe('teamBoardView: flat zoom or 3D focus', () => {
 
   it('keeps the whole 3D board on a short landscape phone, with no half buttons', () => {
     expect(teamBoardView(true, 'left', true, true)).toEqual({ zoomed: false, viewButtons: false });
+  });
+});
+
+describe('cutSide: where the zoomed board fades', () => {
+  it('fades the side that is cut off', () => {
+    expect(cutSide('left')).toBe('right');
+    expect(cutSide('right')).toBe('left');
   });
 });

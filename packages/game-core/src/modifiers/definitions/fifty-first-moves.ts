@@ -52,6 +52,9 @@ export const fiftyFirstMovesDef: ModifierDefinition = {
     const phase = state.flags.fullMoveNumber % BLACKOUT_EVERY;
     if (state.flags.fullMoveNumber < BLACKOUT_EVERY || (phase !== 0 && phase !== BLACKOUT_LENGTH)) return state;
     const forgetting = phase === 0;
+    // Name the cursed side (or both) in the feed.
+    const cursed = (['white', 'black'] as Color[]).filter(color => affectsColor(state, ID, color));
+    const who = cursed.length === 1 ? (cursed[0] === 'white' ? 'White forgets' : 'Black forgets') : 'Both sides forget';
     return appendGameEvent(state, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
@@ -60,7 +63,7 @@ export const fiftyFirstMovesDef: ModifierDefinition = {
       // One event for both sides at once: no side, so each owner still counts it.
       color: null,
       message: forgetting
-        ? 'The move history is gone. Nobody remembers anything for 3 moves.'
+        ? `${who} the move history for 3 moves.`
         : 'Memories return. The move history is back.',
     });
   },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { moveFeedSide } from './feedSide';
 
-describe('Moves & Chat feed sides (#315)', () => {
+describe('Moves and chat feed sides (#315)', () => {
   it('puts the viewer\'s own moves on the player side, whichever colour they play', () => {
     expect(moveFeedSide('black', 'black')).toBe('player');
     expect(moveFeedSide('white', 'black')).toBe('opponent');

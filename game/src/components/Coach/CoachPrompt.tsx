@@ -32,7 +32,8 @@ export default function CoachPrompt({
   label: string;
   footer?: ReactNode;
 }) {
-  // On the Park and menu screens the prompt wears the park look; over a match it stays blue.
+  // On the Park and menu screens the prompt wears the park frame; over a match it keeps the blue card.
+  // Its buttons are the shared main and quiet buttons in both places.
   const { park } = useOnParkScreen(label);
   const first = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLElement>(null);
@@ -83,7 +84,7 @@ export default function CoachPrompt({
               key={choice.label}
               ref={i === 0 ? first : undefined}
               type="button"
-              className={`${choice.primary ? styles.primary : styles.secondary} ${park ? (choice.primary ? 'park-main' : 'park-quiet') : ''}`}
+              className={choice.primary ? styles.primary : styles.secondary}
               onClick={() => {
                 playClick();
                 choice.onPick();

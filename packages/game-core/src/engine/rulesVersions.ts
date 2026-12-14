@@ -151,6 +151,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T18:25:00Z',
     what: 'The pacifist attacks nothing: it never gives check and guards no square. Before, only its captures were blocked, so it could still check, mate and keep the enemy King away.',
   },
+  {
+    card: MODIFIER_IDS.deathAndTaxes,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.',
+  },
+  {
+    card: MODIFIER_IDS.mine,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

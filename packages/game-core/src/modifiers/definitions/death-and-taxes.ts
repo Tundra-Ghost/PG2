@@ -3,6 +3,8 @@ import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck, pieceAttackSquares } from '../../engine/moveGenerator';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
+import { enPassantPawnSquare } from '../../engine/push';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor, ownMoveNumber } from '../owner';
 import { getShownType } from './sus';
@@ -133,9 +135,11 @@ export const deathAndTaxesDef: ModifierDefinition = {
     next.modifierState = { ...next.modifierState, [ID]: { ...mine, collected: { ...collected(state), [color]: cycle } } };
     const pawn = getTaxedPawn(state, color);
     if (!pawn) return next;
+    // A taxed pawn that just double-stepped can no longer be taken en passant. Rules v1
+    // cleared en passant on any tax, even when another pawn had made the double step.
+    const clearsEnPassant = rulesVersion(state, ID) < 2 ? !!state.flags.enPassantSquare : enPassantPawnSquare(state, color) === pawn;
     next.pieces.delete(pawn);
-    // A taxed pawn that just double-stepped can no longer be taken en passant.
-    if (next.flags.enPassantSquare) next.flags = { ...next.flags, enPassantSquare: null };
+    if (clearsEnPassant) next.flags = { ...next.flags, enPassantSquare: null };
     return appendGameEvent(next, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
