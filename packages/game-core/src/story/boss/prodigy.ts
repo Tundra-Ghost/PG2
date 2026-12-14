@@ -22,6 +22,7 @@ import {
   type ProdigyPhase,
 } from './prodigyData';
 import { houseRuleBusy, registerEffectSlot } from '../house/framework';
+import { creditExtraCapture } from '../../modifiers/definitions/moneyball';
 
 /**
  * The boss framework and Tower 1's boss, Wren the Prodigy (docs/story/README.md
@@ -274,7 +275,7 @@ function updatePiece(next: GameState, id: string, change: (p: Piece) => Piece): 
 }
 
 /** Starts a planned rule on `next`. Returns the active rule, or null if it was skipped or is instant, with a message. */
-function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend | null; message: string; squares: Square[] } {
+function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend | null; message: string; squares: Square[]; victim?: { piece: Piece; by: Color } } {
   const active: ActivePretend = { ...plan, endsAt: next.turnNumber + durationPlies(plan.rule) };
   switch (plan.rule) {
     case 'lava': {
@@ -332,6 +333,7 @@ function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend 
         active: null,
         message: victim ? `Margaret hops ${margaret.square}-${to} and takes the ${victim.type}.` : `Margaret hops ${margaret.square}-${to}.`,
         squares: [margaret.square, to],
+        ...(victim ? { victim: { piece: victim, by: margaret.color } } : {}),
       };
     }
   }
@@ -442,6 +444,8 @@ function turnStart(input: GameState): GameState {
     s.active = started.active;
     s.plan = null;
     next = event(next, PRETEND_RULES[rule].name, started.message, started.squares);
+    // Moneyball counts a piece Margaret's hop takes as lost (rules version 3), after the hop's event.
+    if (started.victim) next = creditExtraCapture(next, started.victim.piece, started.victim.by);
   } else if (!s.plan && !s.active && round - 1 >= s.nextAnnounce && !houseRuleBusy(next)) {
     const plan = announce(next, s, round);
     if (plan) {

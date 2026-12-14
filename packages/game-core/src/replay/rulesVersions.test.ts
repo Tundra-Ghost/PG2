@@ -201,7 +201,8 @@ describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', (
 
   it('a game finished before the change plays both cards on version 1; one after, on version 2', () => {
     expect(latestRulesVersion(RUBBER)).toBe(2);
-    expect(latestRulesVersion(MONEY)).toBe(2);
+    // Moneyball changed again on 14 Dec (version 3); 9 Dec is still version 2.
+    expect(latestRulesVersion(MONEY)).toBe(3);
     expect(rulesAt([RUBBER, MONEY], OLD)).toEqual({ [RUBBER]: 1, [MONEY]: 1 });
     expect(rulesAt([RUBBER, MONEY], NEW)).toEqual({ [RUBBER]: 2, [MONEY]: 2 });
     // A record written before the change lists YOU DIED only: the two cards were still on version 1.
@@ -214,7 +215,7 @@ describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', (
     expect(rulesVersion(state, MONEY)).toBe(1);
     const today = startReplayState('g', 77, [RUBBER, MONEY], [], {}, undefined, currentRules([RUBBER, MONEY]));
     expect(rulesVersion(today, RUBBER)).toBe(2);
-    expect(rulesVersion(today, MONEY)).toBe(2);
+    expect(rulesVersion(today, MONEY)).toBe(3);
   });
 });
 
@@ -505,6 +506,38 @@ describe('14 Dec 2026: Known Unknowns moves both Blind Spots at a shift (rules v
     }).filter(Boolean).length;
     expect(whiteStays({ [KNOWN]: 1 })).toBeGreaterThan(0);
     expect(whiteStays(currentRules([KNOWN]))).toBe(0);
+  });
+});
+
+describe('14 Dec 2026: Moneyball counts pieces other cards take (rules version 3)', () => {
+  const MONEY = MODIFIER_IDS.moneyball;
+  const change = RULE_CHANGES.find(c => c.card === MONEY && c.version === 3)!;
+
+  it('lists the change at version 3; a game from before it plays version 2', () => {
+    expect(latestRulesVersion(MONEY)).toBe(3);
+    const before = new Date(Date.parse(change.since) - 60_000).toISOString();
+    expect(rulesAt([MONEY], before)).toEqual({ [MONEY]: 2 });
+    expect(rulesAt([MONEY], change.since)).toEqual({ [MONEY]: 3 });
+    expect(rulesAt([MONEY], '2026-12-08T07:00:00Z')).toEqual({ [MONEY]: 1 });
+  });
+
+  it('a replayed version 2 game leaves a Berserker chain off the list; today it is on it', () => {
+    const chainUnder = (rules: Record<string, number> | undefined) => {
+      const state = startReplayState('g', 77, [MODIFIER_IDS.berserker], [MONEY], {}, undefined, rules);
+      state.pieces.clear();
+      for (const p of [
+        { id: 'wk', type: 'king', color: 'white', square: 'a1' },
+        { id: 'wr', type: 'rook', color: 'white', square: 'd1', isBerserker: true },
+        { id: 'bk', type: 'king', color: 'black', square: 'h8' },
+        { id: 'bn', type: 'knight', color: 'black', square: 'd4' },
+        { id: 'bb', type: 'bishop', color: 'black', square: 'd6' },
+      ] as const) state.pieces.set(p.square, { ...p, cooldowns: {} } as never);
+      state.turn = 'white';
+      const after = chessEngine.applyMove(state, move('d1', 'd4', 'white'));
+      return (after.modifierState[MONEY] as { black?: { pool: string[] } } | undefined)?.black?.pool ?? [];
+    };
+    expect(chainUnder({ [MONEY]: 2 })).toEqual(['knight']);
+    expect([...chainUnder(currentRules([MONEY]))].sort()).toEqual(['bishop', 'knight']);
   });
 });
 
