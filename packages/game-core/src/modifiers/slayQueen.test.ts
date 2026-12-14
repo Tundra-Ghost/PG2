@@ -238,6 +238,8 @@ describe('MOD-E009 Slay Queen', () => {
     const queen = state.pieces.get('d1')!;
     state.modifierState[MODIFIER_IDS.traitor] = { white: { phase: 'warned', pieceId: queen.id } };
     state.activeModifiers.push({ id: MODIFIER_IDS.traitor, name: 'They Were The Traitor', activeFor: 'both', sourceColor: 'white' });
+    // Traitor rules version 2: the defection on d1 would check the King on e1, which version 3 refuses.
+    state.rules = { [MODIFIER_IDS.traitor]: 2 };
     const defected = traitorDef.onTurnStart!(state);
     expect(defected.pieces.get('d1')).toMatchObject({ color: 'black', isAmazon: true });
   });

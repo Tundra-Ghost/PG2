@@ -118,8 +118,8 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
         {!compact && (
           <div className={styles.hint} aria-hidden="true">
             {/* "Click" with a mouse or trackpad, "Tap" on touch screens (CSS picks one). */}
-            <span className={styles.hintTouch}>▶  Tap to close</span>
-            <span className={styles.hintPointer}>▶  Click to close</span>
+            <span className={styles.hintTouch}>Tap to close</span>
+            <span className={styles.hintPointer}>Click to close</span>
           </div>
         )}
       </button>

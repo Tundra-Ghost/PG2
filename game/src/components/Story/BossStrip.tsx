@@ -37,7 +37,8 @@ function ProdigyStrip({ state }: { state: GameState }) {
       <p className={`${styles.phase} ${motion.bell ? styles.phaseNew : ''}`}>
         {motion.bell && <BellGlyph key={motion.bell} />}
         Phase {view.phase} · {view.phaseName} · Round {view.round}
-        {view.margaretSquare ? ` · Margaret ${view.margaretSquare}` : ' · Margaret on the beams'}
+        {/* Squares stay lowercase in the capitals line, and stay on the name's line (Story audit). */}
+        {view.margaretSquare ? <> · Margaret{'\u00a0'}<span className={styles.square}>{view.margaretSquare}</span></> : ' · Margaret on the beams'}
       </p>
       <p className={styles.rule} aria-live="polite">
         {/* The card inside the live region is keyed by the rule, so a new rule drops in fresh while the region stays put for screen readers. */}

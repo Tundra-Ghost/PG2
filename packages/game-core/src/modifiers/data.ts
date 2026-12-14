@@ -467,7 +467,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'After turn 10, at a random point, one of your knights, bishops or other light pieces defects to the opponent (never the Queen, a rook or the Bodyguard). You are warned 1 turn in advance.',
     flavor: '"Knight was The Traitor. 7 pieces remain. Viktor stares at the screen. Viktor voted wrong."',
     prototypeRules:
-      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of yours (Pigeons and the Archbishop count). Never the Queen, a rook (or a Chancellor, Cannon or Grasshopper) or the Bodyguard. A pawn only if none is left. It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
+      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of yours (Pigeons and the Archbishop count). Never the Queen, a rook (or a Chancellor, Cannon or Grasshopper) or the Bodyguard. A pawn only if none is left (or none can defect safely). It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. It never defects into a check on your King: such a piece is not picked, and a marked one that would give check stays loyal while the search starts again. Happens once per match.',
   },
   {
     id: 'MOD-B007',
@@ -1375,7 +1375,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Replace both Knights with Pigeon pieces. Pigeons move like Knights but every 5 turns each Pigeon announces (1 turn in advance) where it will autonomously hop — and then hops there regardless of your wishes, unless the square is no longer safe.',
     flavor: '"The pigeons have opinions about their positioning. Viktor is negotiating. The pigeons are not."',
     prototypeRules:
-      'Your knights become Pigeons. They move like knights. Every 5 rounds each of your Pigeons picks a square and both players see it. One move later it hops there on its own and captures anything there. A hop never takes a king or leaves a king in check; if the square is no longer safe, the Pigeon stays put. Gerald will not sit on Pigeons. A Pigeon from Hatchery, or one that changed sides, hops only if its side has this card. A Pigeon you cannot see shows no ring. Cannot be drafted with Lawrence Of Arabia, Knight Rider or Bullet Time.',
+      'Your knights become Pigeons. They move like knights. Every 5 rounds each of your Pigeons picks a square and both players see it. One move later it hops there on its own and captures anything there. A hop never takes a king, never gives check and never leaves a king in check; if the square is no longer safe, the Pigeon stays put. Gerald will not sit on Pigeons. A Pigeon from Hatchery, or one that changed sides, hops only if its side has this card. A Pigeon you cannot see shows no ring. Cannot be drafted with Lawrence Of Arabia, Knight Rider or Bullet Time.',
   },
   {
     id: 'MOD-E002',
