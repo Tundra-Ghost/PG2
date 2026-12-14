@@ -5,7 +5,7 @@ import { redactForViewer } from '../net/redact';
 import { getChickBotMove, listBotMoves } from '../engine/bot';
 import './index';
 import { MODIFIER_IDS } from './ids';
-import { SPOILER_CHANCE_STEP, SPOILER_START_CHANCE, getSpoilerBinding, getSpoilerChances, getSpoilerMarks, needsSpoilerMark } from './definitions/spoiler-alert';
+import { SPOILER_CHANCE_STEP, SPOILER_START_CHANCE, getSpoilerBinding, getSpoilerChances, getSpoilerMarks, needsSpoilerMark, withBotSpoiler } from './definitions/spoiler-alert';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
 /** Chick at full strength: these tests check what it sees, not its random slips. */
@@ -233,5 +233,40 @@ describe('MOD-D019 Spoiler Alert, rules version 2: a mark only when your Spoiler
     const state = v2({ white: 100, black: 0 });
     const view = redactForViewer(state, 'black');
     expect(getSpoilerChances(view)).toEqual(getSpoilerChances(state));
+  });
+
+  it('a side that owes a mark keeps owing it after a pass, and does not roll again', () => {
+    let state = v2({ white: 100, black: 0 });
+    const before = state.prngState;
+    state = chessEngine.passTurn(state);
+    // Black's turn, then back to White: White still owes the mark and did not re-roll.
+    state = chessEngine.applyMove(state, move('g8', 'f6', 'black'));
+    expect(getSpoilerChances(state)?.white).toEqual({ chance: SPOILER_START_CHANCE, due: true });
+    expect(state.eventHistory.filter(e => e.modifierId === ID && e.color === 'white')).toHaveLength(1);
+    expect(before).not.toBe(0);
+  });
+
+  it('bots add no mark when nothing is owed', () => {
+    const state = v2({ white: 0, black: 0 });
+    expect(withBotSpoiler(state, move('b1', 'c3', 'white'))?.spoiler).toBeUndefined();
+    const due = v2({ white: 100, black: 0 });
+    expect(withBotSpoiler(due, move('b1', 'c3', 'white'))?.spoiler).toBeDefined();
+  });
+
+  it('a client or reconnecting view never rolls again: its beginTurn keeps the server\'s rolls', () => {
+    let state = v2();
+    for (let i = 0; i < 30 && state.status === 'active'; i++) {
+      for (const side of ['white', 'black'] as const) {
+        const view = chessEngine.beginTurn(redactForViewer(state, side));
+        expect(getSpoilerChances(view), `ply ${i}, ${side}`).toEqual(getSpoilerChances(state));
+      }
+      const color = state.turn;
+      const bound = getSpoilerBinding(state, color);
+      const pieces = [...state.pieces.values()].filter(p => p.color === color && (!bound || p.id === bound.id));
+      const from = pieces.find(p => chessEngine.getLegalMoves(state, p.square).length > 0);
+      if (!from) break;
+      const m = withBotSpoiler(state, move(from.square, chessEngine.getLegalMoves(state, from.square)[0], color))!;
+      state = chessEngine.applyMove({ ...state, positionHistory: {} }, m);
+    }
   });
 });
