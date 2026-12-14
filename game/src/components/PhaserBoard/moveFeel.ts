@@ -82,10 +82,10 @@ export function isCaptureRemoval(square: RemovalSquare | undefined): boolean {
 }
 
 /**
- * Spoiler Alert marks that just appeared: in `now` but not in `before`. None before the first
- * picture (`before` null), so a board opening on a marked piece does not ring.
+ * Spoiler Alert marks that just came into view, keyed "side:square": in `now` but not in `before`.
+ * None before the first picture (`before` null), so a board opening on a marked piece does not ring.
  */
 export function newSpoilerMarks(before: ReadonlySet<string> | null, now: Iterable<string>): string[] {
   if (!before) return [];
-  return [...now].filter(square => !before.has(square));
+  return [...now].filter(key => !before.has(key));
 }

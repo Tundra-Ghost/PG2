@@ -1027,7 +1027,8 @@ export class BoardScene extends Phaser.Scene {
       if (view.confession) this.drawConfession(view.confession, cx, cy);
       if (view.spoiler) {
         this.drawSpoiler(cx, cy);
-        spoilerMarks.set(view.square, [cx, cy]);
+        // By side and square: another side's mark landing where one stood is a new mark.
+        spoilerMarks.set(`${view.spoiler}:${view.square}`, [cx, cy]);
       }
       if (view.mirrorEdge) this.drawMirrorEdge(view.mirrorEdge === 'right' ? x + CELL : x, y);
       // Drawn over the fog: both players always see the eye and the Roomba.
@@ -1227,14 +1228,17 @@ export class BoardScene extends Phaser.Scene {
 
     this.wasHidden = { shape: this.fogShape, squares: new Set(this.views.filter(view => view.isHidden).map(view => view.square)) };
     for (const [view, cx, cy] of cues) this.playCue(view, cx, cy);
-    // Spoiler Alert: a mark that just appeared rings once in its gold, so both players see which
-    // piece must move next. Not on the first picture or a snapped board; none with Reduce Motion.
-    for (const square of newSpoilerMarks(this.shownSpoilers, spoilerMarks.keys())) {
-      if (this.calm) break;
-      const [cx, cy] = spoilerMarks.get(square)!;
-      this.playRing(cx, cy, SPOILER_GOLD);
+    // Spoiler Alert: a mark that comes into view rings once in its gold, so both players see which
+    // piece must move next (placed, or coming out of fog or the dark). Not on the first picture;
+    // none with Reduce Motion. A snapped board (turning round) rings it on its next picture.
+    if (!this.snapping) {
+      for (const key of newSpoilerMarks(this.shownSpoilers, spoilerMarks.keys())) {
+        if (this.calm) break;
+        const [cx, cy] = spoilerMarks.get(key)!;
+        this.playRing(cx, cy, SPOILER_GOLD);
+      }
+      this.shownSpoilers = new Set(spoilerMarks.keys());
     }
-    this.shownSpoilers = new Set(spoilerMarks.keys());
 
     for (const [id, sprite] of this.pieceSprites) {
       if (!seenPieces.has(id)) {

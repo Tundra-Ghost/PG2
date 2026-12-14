@@ -54,6 +54,10 @@ describe('newSpoilerMarks (a new Spoiler Alert mark rings once)', () => {
     expect(newSpoilerMarks(new Set(['e2']), ['e2', 'g1'])).toEqual(['g1']);
   });
 
+  it("rings the other side's mark landing on a square that was marked", () => {
+    expect(newSpoilerMarks(new Set(['white:e4']), ['black:e4'])).toEqual(['black:e4']);
+  });
+
   it('does not ring on the first picture', () => {
     expect(newSpoilerMarks(null, ['e2'])).toEqual([]);
   });
