@@ -168,8 +168,23 @@ export function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[
     if (isInCheck(after, pigeon.color) || isInCheck(after, mover)) return false;
     if (rulesVersion(state, ID) < 2) return true;
     const enemy = opponent(pigeon.color);
-    return isInCheck(state, enemy) ? !pieceAttackSquares(after, { ...pigeon, square: to }).some(sq => after.pieces.get(sq)?.type === 'king' && after.pieces.get(sq)?.color === enemy) : !isInCheck(after, enemy);
+    if (!isInCheck(state, enemy)) return !isInCheck(after, enemy);
+    // Already in check (the mover just gave it): the hop may not add a checker, the Pigeon or a
+    // piece it uncovers.
+    const before = checkers(state, enemy);
+    return [...checkers(after, enemy)].every(id => before.has(id));
   });
+}
+
+/** Ids of the pieces attacking a King of `color`. */
+function checkers(state: GameState, color: Color): Set<string> {
+  const kings = [...state.pieces.values()].filter(p => p.color === color && p.type === 'king').map(p => p.square);
+  const out = new Set<string>();
+  for (const piece of state.pieces.values()) {
+    if (piece.color === color) continue;
+    if (pieceAttackSquares(state, piece).some(sq => kings.includes(sq))) out.add(piece.id);
+  }
+  return out;
 }
 
 function hop(state: GameState, pigeon: Piece, to: Square): GameState {
