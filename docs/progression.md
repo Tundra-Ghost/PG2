@@ -455,7 +455,7 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - **Parts:** avatar items in the catalog, with a `slot` (`body`, `head`, `held`, `neck`, `eyes`). Frames are their own item kind (`frame:`) and go in the `frame` slot (see Avatar frames below). Starter parts: Rock Dove and Slate feathers, Beanie, Baguette. Every other part comes from an achievement (Viktor's Monocle from a server-checked Story run).
 - **Art:** 64x64 pixel-art layers in `game/src/assets/avatar/`, one bust facing right, drawn back to front (made by `game/scripts/draw-avatar-parts.py`; prompts in `docs/art/sprite-list.md`). A new part is one PNG named after its id. A test checks every avatar item that is not `planned` has art.
 - **Save:** `ProgressionSave.avatar = { parts, at }`. The newest edit wins a merge. Only owned parts show (`shownAvatar`); with no body set, Rock Dove shows.
-- **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Profile > Edit Pigeon opens it, and Back returns to Profile. Dressed To Peck is live (feathers, hat and item all chosen).
+- **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Profile > Edit profile > Dress your pigeon opens it, and Back returns to the Edit profile tab. Dressed To Peck is live (feathers, hat and item all chosen).
 - **Shown to others:** rooms send each account seat's avatar (`RoomSnapshot.avatars`, read by the server from its progression, owned parts only), and the friend list carries each friend's (`Friend.avatar`). Online match banners, the VS intro and the match chat show it. The Friends list shows it next to each name. When no avatar is sent, the default pigeon (Rock Dove) shows.
 
 ### Story Trinket drops (plan 14, owner decision 3)

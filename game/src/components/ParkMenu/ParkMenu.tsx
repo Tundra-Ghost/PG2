@@ -540,7 +540,10 @@ export default function ParkMenu(props: ParkMenuProps) {
             Close
           </button>
         </div>
-        <div className={styles.tiles}>
+        {/* Two labelled groups, then the List menu as a quiet way out of the park. */}
+        <div className={styles.sheetBody}>
+        <h3 id="park-more-yours" className={styles.sheetGroup}>Your things</h3>
+        <div className={styles.tiles} role="group" aria-labelledby="park-more-yours">
           {objects.filter(o => o.phoneMore).map(o => (
             <button key={o.id} type="button" className={`${styles.tile} ${styles.phoneItem}`} onClick={shut(o.action, false)}>
               <MenuIcon name={o.id} /> {o.label}
@@ -552,6 +555,9 @@ export default function ParkMenu(props: ParkMenuProps) {
           {props.onScrapbook && (
             <button type="button" className={styles.tile} onClick={shut(props.onCollection, false)}><MenuIcon name="vault" /> Modifier Vault</button>
           )}
+        </div>
+        <h3 id="park-more-help" className={styles.sheetGroup}>Help and account</h3>
+        <div className={styles.tiles} role="group" aria-labelledby="park-more-help">
           <button type="button" className={styles.tile} onClick={shut(props.onTutorial)}><MenuIcon name="help" /> How to play</button>
           {props.onRoadmap && (
             <button type="button" className={styles.tile} onClick={shut(props.onRoadmap)}><MenuIcon name="roadmap" /> Roadmap</button>
@@ -562,7 +568,8 @@ export default function ParkMenu(props: ParkMenuProps) {
           {props.onAdmin && (
             <button type="button" className={styles.tile} onClick={shut(props.onAdmin)}><MenuIcon name="admin" /> Admin</button>
           )}
-          <button type="button" className={styles.tile} onClick={shut(props.onList)}><MenuIcon name="list" /> List menu</button>
+        </div>
+        <button type="button" className={styles.listLink} onClick={shut(props.onList)}><MenuIcon name="list" /> List menu</button>
         </div>
       </div>
     </main>
