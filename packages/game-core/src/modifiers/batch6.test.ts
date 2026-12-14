@@ -145,6 +145,24 @@ describe('MOD-C001 I Hereby Declare', () => {
     expect(getNoFlySquares(state).size).toBe(0);
   });
 
+  it('rules version 2: an enemy shot across the line passes; a piece crossing it does not', () => {
+    const build = (rules?: Record<string, number>) => {
+      let state = chessEngine.activateDraftModifiers(
+        makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), makePiece('rook', 'black', 'a5'), makePiece('pawn', 'white', 'h5'), makePiece('pawn', 'white', 'a2')]),
+        [{ id: NFZ, sourceColor: 'white' }, { id: MODIFIER_IDS.forTheEmperor, sourceColor: 'black' }],
+      );
+      if (rules) state.rules = rules;
+      state = chessEngine.applyMove(state, move('e1', 'e4', 'white', { ability: NFZ }));
+      return state;
+    };
+    const shot = move('a5', 'h5', 'black', { ability: MODIFIER_IDS.forTheEmperor });
+    const state = build();
+    expect(chessEngine.validateMove(state, shot).valid).toBe(true);
+    expect(chessEngine.validateMove(state, move('a5', 'g5', 'black')).valid).toBe(false);
+    // Rules version 1 (older replays): any enemy ability across the line is refused.
+    expect(chessEngine.validateMove(build({ [NFZ]: 1 }), shot).valid).toBe(false);
+  });
+
   it('a rank target closes the king rank', () => {
     const state = chessEngine.applyMove(setup(), move('e1', 'b1', 'white', { ability: NFZ }));
     expect(getNoFlySquares(state).get('h1')).toBe('white');
