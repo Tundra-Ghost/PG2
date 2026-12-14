@@ -1395,8 +1395,11 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, x + CELL * 0.3, y + CELL * 0.35, CELL * 0.32, 0x96a0be, 0.55);
       glow(tiles, x + CELL * 0.7, y + CELL * 0.6, CELL * 0.36, 0x7882a5, 0.5);
     } else if (view.storm === 'warning') {
-      pulse.lineStyle(5 * this.tilt.stroke, 0x788cbe, 0.35);
+      pulse.lineStyle(5 * this.tilt.stroke, 0x788cbe, 0.5);
       stripes(pulse, x, y, 11 * this.tilt.stripe, -1);
+      // A piece covers most of the stripes, so the corners carry the warning too: still,
+      // solid storm-navy brackets on a light under-line, clear on light and dark squares.
+      this.drawStormCorners(tiles, x, y);
     }
     if (view.isSwamp) {
       tiles.fillStyle(0x5c8c3c, 0.32).fillRect(x, y, CELL, CELL);
@@ -3262,6 +3265,24 @@ export class BoardScene extends Phaser.Scene {
     // A navy outline keeps the ring clear on light and dark squares.
     g.lineStyle(7, 0x14213d, 0.85).strokeEllipse(cx, cy, w, h);
     g.lineStyle(4, color, 1).strokeEllipse(cx, cy, w, h);
+  }
+
+  /** The Storm Closes In: four corner brackets on a square the storm takes soon. */
+  private drawStormCorners(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const inset = 4;
+    const arm = CELL * 0.26;
+    const l = x + inset, t = y + inset, r = x + CELL - inset, b = y + CELL - inset;
+    const corners: [number, number, number, number][] = [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]];
+    for (const [width, color, alpha] of [[8, 0xf4f6fb, 0.9], [4, 0x34457a, 1]] as const) {
+      g.lineStyle(width * this.tilt.stroke, color, alpha);
+      for (const [cx, cy, dx, dy] of corners) {
+        g.beginPath();
+        g.moveTo(cx + dx * arm, cy);
+        g.lineTo(cx, cy);
+        g.lineTo(cx, cy + dy * arm);
+        g.strokePath();
+      }
+    }
   }
 
   /** Death And Taxes: a dashed red frame on navy with a coin, on the pawn taxed after this move. */
