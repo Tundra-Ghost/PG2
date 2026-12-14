@@ -152,6 +152,30 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'An enemy ability is refused only when a piece it moves (its own, or one it pulls) lands on or crosses the line. Ranged shots, Sacrifice and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused.',
   },
   {
+    card: MODIFIER_IDS.thisIsMySwamp,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!) work from the Swamp at any range. Before, the 1-square rule counted the distance to the target.',
+  },
+  {
+    card: MODIFIER_IDS.conscientiousObjector,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'The pacifist attacks nothing: it never gives check and guards no square. Before, only its captures were blocked, so it could still check, mate and keep the enemy King away.',
+  },
+  {
+    card: MODIFIER_IDS.traitor,
+    version: 3,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A traitor never defects into a check on the King it served: such a piece is not picked, and a warned one that would give check stays loyal while the search starts again. Before, a defection could check or mate the owner at the start of their turn.',
+  },
+  {
+    card: MODIFIER_IDS.hatofulGambit,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A Pigeon hop never gives check. The Pigeon picks another square, or stays put if its announced square would give check. Before, a hop could check or even mate the side about to move.',
+  },
+  {
     card: MODIFIER_IDS.deathAndTaxes,
     version: 2,
     since: '2026-12-14T18:01:00Z',

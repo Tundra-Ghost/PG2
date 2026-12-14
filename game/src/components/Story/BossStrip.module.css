@@ -17,6 +17,11 @@
   color: #3d5470;
 }
 
+/* A square in the capitals line reads as a square: g8, never G8. */
+.square {
+  text-transform: none;
+}
+
 .rule {
   margin: 0;
   font-family: var(--font-body);
@@ -212,4 +217,22 @@
 :global(body.reduce-motion) .ruleStart,
 :global(body.reduce-motion) .bell {
   animation: none;
+}
+
+/* Wide screens: the strip sits beside the board with the dark match panels, so it takes their look. */
+@media (min-width: 1201px) {
+  .strip {
+    background: linear-gradient(180deg, rgb(12 32 55 / 0.96), rgb(31 77 135 / 0.96));
+    border: 2px solid rgb(171 202 237 / 0.72);
+    border-left: 4px solid #9cc8f7;
+    border-radius: 12px;
+  }
+
+  .phase {
+    color: #c9dcf2;
+  }
+
+  .rule {
+    color: #f3f7fc;
+  }
 }

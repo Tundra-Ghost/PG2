@@ -354,6 +354,8 @@ export function getAttackSquares(state: GameState, color: Color): Set<Square> {
 export function pieceAttackSquares(state: GameState, piece: Piece): Square[] {
   // MOD-D002: Ghost Pieces never give check.
   if (piece.isGhost) return [];
+  // MOD-B007 rules version 2: a pacifist attacks nothing, so it never gives check or guards a square.
+  if (piece.isPacifist && rulesVersion(state, MODIFIER_IDS.conscientiousObjector) >= 2) return [];
   if (piece.type === 'pawn') {
     const f = fileIndex(piece.square);
     const r = rankIndex(piece.square);

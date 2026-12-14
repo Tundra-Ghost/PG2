@@ -374,6 +374,49 @@
   color: var(--gold);
 }
 
+/* A small phone: three nodes on a floor had about 55 px each, so "Masked" and "+15 Feathers"
+   ran into their neighbours (Story audit). No side mirror, a slimmer margin, and smaller words. */
+@media (max-width: 400px) {
+  .hall {
+    --margin-x: 1.8rem;
+    --mirror-w: 0px;
+  }
+
+  /* No room for the side mirror on a small phone: squeezed thin it read as a scrollbar. */
+  .mirror {
+    display: none;
+  }
+
+  .three {
+    gap: 0.4rem;
+  }
+
+  .three .name,
+  .three .maskLine,
+  .three .sub {
+    font-size: 0.72rem;
+    /* Words never split: a long one ("Cloakroom", "Ambassador") runs a little wider than its node,
+       centred under it, and still clears its neighbour's (Story audit). */
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+
+  .three .node {
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .three .name,
+  .three .maskLine,
+  .three .sub {
+    padding-inline: 0.1rem;
+  }
+
+  .three .sub {
+    font-size: 0.68rem;
+  }
+}
+
 @media (min-width: 560px) {
   .hall {
     --margin-x: 2.9rem;
