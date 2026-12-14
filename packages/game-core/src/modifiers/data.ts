@@ -111,7 +111,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'B',
     description:
-      'Both home zones (Ranks 1–3 and 6–8) are Frozen. A piece that enters a Frozen zone from ranks 4-5 must wait one turn before moving again. Castling is blocked.',
+      'Both home zones (Ranks 1–3 and 6–8) are Frozen. A piece that enters a Frozen zone from ranks 4–5 must wait one turn before moving again. Castling is blocked.',
     flavor: '"Viktor\'s entire back rank is frozen. A raven arrived to warn him. Viktor does not know how to talk to ravens."',
     prototypeRules:
       'Ranks 1-3 and 6-8 are frozen. A piece that enters from ranks 4-5 must wait one turn. Castling is blocked.',
@@ -129,7 +129,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Every 8 rounds the Storm takes part of the outer ring of the board. Pieces on Storm tiles are eliminated. The board is 6×6 after round 32.',
     flavor: '"The board is getting smaller. Viktor is getting calmer. These things are unrelated."',
     prototypeRules:
-      'Every 8 full turns the storm takes part of the outer ring: corners first, edge middles last. Full 6×6 after turn 32. Squares about to go are striped 2 rounds ahead. Pieces caught are lost; kings are spared until they step off. Nothing can enter or cross storm squares. Once the square ahead is storm, a pawn promotes on the last open rank.',
+      'Every 8 rounds the storm takes part of the outer ring: corners first, edge middles last. Full 6×6 after turn 32. Squares about to go are striped 2 rounds ahead. Pieces caught are lost; kings are spared until they step off. Nothing can enter or cross storm squares. Once the square ahead is storm, a pawn promotes on the last open rank.',
   },
   {
     id: 'MOD-A006',
@@ -160,7 +160,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Every 12 rounds, gravity pulls sideways: east, then west, back and forth. Every piece slides 1 square that way if it can. Pieces pushed off the edge are lost. Pawns keep their direction. Kings slide too, but never off the edge. A warning comes one round before.',
     flavor: '"Viktor\'s rook slid sideways. Viktor\'s pawns are now facing east. Viktor is not thinking about it."',
     prototypeRules:
-      'Every 12 full turns gravity pulls sideways, east then west, back and forth. Everything slides one square that way, with a warning one round before. Pieces pushed off the edge are lost. Kings slide too, but never off the edge or into a void. Pawns keep their direction, and a pawn pushed onto its last rank becomes a queen. Castling is gone after the first shift.',
+      'Every 12 rounds gravity pulls sideways, east then west, back and forth. Everything slides one square that way, with a warning one round before. Pieces pushed off the edge are lost. Kings slide too, but never off the edge or into a void. Pawns keep their direction, and a pawn pushed onto its last rank becomes a queen. Castling is gone after the first shift.',
   },
   {
     id: 'MOD-A008',
