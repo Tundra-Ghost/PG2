@@ -175,7 +175,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'A line splits the board between the d and e files. A move on either half is copied by its mirror twin: your piece on the mirror of the start square makes the mirrored move, if it can. Kings never mirror.',
     flavor: '"Viktor moved his bishop left. His bishop also moved right. Viktor is questioning his own free will."',
     prototypeRules:
-      'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it. It can capture. Kings never mirror, and abilities and castling are not mirrored. A mirrored pawn on the last rank becomes a Queen. A move and its mirror count as one move for the 50-move rule.',
+      'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it under every card in play; if another card forbids it, there is no echo and the feed says so. It can capture. Kings never mirror, and abilities and castling are not mirrored. A mirrored pawn on the last rank becomes a Queen. A move and its mirror count as one move for the 50-move rule.',
   },
 
   // Board Mutations 009-020

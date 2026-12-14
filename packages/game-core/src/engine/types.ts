@@ -263,6 +263,12 @@ export interface Move {
   /** MOD-D019: square (before this move) of the mover's own piece they will move next. */
   spoiler?: Square;
   /**
+   * MOD-A008 Bandersnatch: the mirror twin's echo, checked with validateMove. It is the card's
+   * doing, not the player's choice, so "your move must be X" rules (demands, a touched piece, a
+   * Spoiler Alert mark) do not apply to it. Never sent by a player.
+   */
+  echo?: boolean;
+  /**
    * The streak payoff (engine/streak.ts): uses the move to win the game at once.
    * `from` and `to` are the mover's King square.
    */

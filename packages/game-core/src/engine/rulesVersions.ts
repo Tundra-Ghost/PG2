@@ -146,6 +146,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
   {
+    card: MODIFIER_IDS.bandersnatch,
+    version: 3,
+    since: '2026-12-14T20:50:00Z',
+    what: 'The mirrored move must be legal under every other card (Winter, the Swamp, Tide, Crop Circles and the rest). If not, there is no echo and the feed says so. Before, only normal piece movement was checked.',
+  },
+  {
     card: MODIFIER_IDS.noFlyZone,
     version: 2,
     since: '2026-12-14T20:50:00Z',
