@@ -87,7 +87,8 @@ describe('Scrapbook page for new finds (#1161)', () => {
 
   it("finds an item's own page before Mythics or Story finds", () => {
     expect(firstNewPage(SCRAPBOOK_PAGES, [`item:${trinket.id}`])).toBe(at('trinkets'));
-    if (mythic) expect(firstNewPage(SCRAPBOOK_PAGES, [`item:${mythic.id}`])).toBe(at('boards'));
+    expect(mythic).toBeDefined();
+    expect(firstNewPage(SCRAPBOOK_PAGES, [`item:${mythic!.id}`])).toBe(at('boards'));
     expect(firstNewPage(SCRAPBOOK_PAGES, ['quirk:MOD-A003'])).toBe(at('cards'));
     expect(firstNewPage(SCRAPBOOK_PAGES, ['napkin:x', 'item:nope'])).toBeNull();
   });
