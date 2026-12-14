@@ -406,11 +406,6 @@
   margin-bottom: -0.45rem;
 }
 
-.lobbyTitle {
-  align-self: flex-start;
-  margin: 0;
-  font-size: clamp(1.7rem, 6vw, 2.4rem);
-}
 
 .lede,
 .hint {

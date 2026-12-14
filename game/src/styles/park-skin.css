@@ -101,6 +101,18 @@
   overflow-wrap: anywhere;
 }
 
+/* A screen's title: the plain display title every menu screen uses (Coach, Skins, Roadmap…).
+   The wooden sign is kept for the park's own name boards, not for screen titles. */
+.park-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ui-gold);
+  overflow-wrap: anywhere;
+}
+
 /* A wooden button. */
 .park-plank {
   display: inline-flex;

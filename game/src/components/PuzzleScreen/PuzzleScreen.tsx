@@ -181,7 +181,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
         />
         <div className={styles.heading}>
           <span className={styles.kicker}>Puzzle mode</span>
-          <h1 className={`park-sign ${styles.title}`}>Puzzles</h1>
+          <h1 className="park-title">Puzzles</h1>
           <p className={styles.subtitle}>
             Build a position, add modifiers, and set a goal. Share it with a code.
           </p>
