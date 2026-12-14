@@ -145,6 +145,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T09:05:00Z',
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
+  {
+    card: MODIFIER_IDS.hatofulGambit,
+    version: 2,
+    since: '2026-12-14T18:10:00Z',
+    what: 'A Pigeon hop never gives check. The Pigeon picks another square, or stays put if its announced square would give check. Before, a hop could check or even mate the side about to move.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

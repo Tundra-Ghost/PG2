@@ -2,7 +2,8 @@ import type { ModifierDefinition } from '../types';
 import { getHiddenPieceIds, getVisibleSquares, withoutHiddenPieces } from '../../engine/visibility';
 import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
-import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
+import { getLegalMovesForPiece, isInCheck, pieceAttackSquares } from '../../engine/moveGenerator';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { prngPickIndex } from '../../engine/prng';
 import { affectsColor, getModifierOwner } from '../owner';
 import { MODIFIER_IDS } from '../ids';
@@ -150,7 +151,12 @@ function opponent(color: Color): Color {
   return color === 'white' ? 'black' : 'white';
 }
 
-/** Pigeon hops that never take a King or leave either King in check. */
+/**
+ * Pigeon hops that never take a King or leave either King in check. Since rules version 2 a hop
+ * never gives check either (manager ruling, 2026-12-14): a hop is the card's doing, so it must not
+ * check a King the other side has not had a move to answer. The Pigeon picks another square, or
+ * stays put when its announced square would now give check.
+ */
 export function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[] {
   // Story Boon Sticky Feet: the hop is the card's doing, so a stuck Pigeon stays put.
   if (isStuck(state, pigeon)) return [];
@@ -159,7 +165,10 @@ export function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[
   return getLegalMovesForPiece(state, walker).filter(to => {
     if (state.pieces.get(to)?.type === 'king') return false;
     const after = hop(cloneState(state), pigeon, to);
-    return !isInCheck(after, pigeon.color) && !isInCheck(after, mover);
+    if (isInCheck(after, pigeon.color) || isInCheck(after, mover)) return false;
+    if (rulesVersion(state, ID) < 2) return true;
+    const enemy = opponent(pigeon.color);
+    return isInCheck(state, enemy) ? !pieceAttackSquares(after, { ...pigeon, square: to }).some(sq => after.pieces.get(sq)?.type === 'king' && after.pieces.get(sq)?.color === enemy) : !isInCheck(after, enemy);
   });
 }
 

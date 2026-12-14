@@ -53,6 +53,34 @@ describe('Hatoful Gambit', () => {
     expect(after.pieces.get('d4')?.id).toBe('p1');
   });
 
+  it('rules version 2: a hop never gives check; the Pigeon stays put instead', () => {
+    const pieces = () => [makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'a8'), makePiece('pigeon', 'white', 'c4', 'p1')];
+    // White just moved, so Black is about to move; b6 would check the black King on a8.
+    const state = atPly(makeEmptyState(pieces()), PIGEON_HOP_PLIES - 1);
+    state.turn = 'white';
+    state.modifierState[ID] = { plans: { p1: 'b6' } };
+    const after = hatofulGambitDef.onPostMove!(state, move('h1', 'h2', 'white'));
+    expect(after.pieces.get('c4')?.id).toBe('p1');
+    expect(after.pieces.has('b6')).toBe(false);
+
+    // Rules version 1 (older replays) still hops and checks.
+    const old = atPly(makeEmptyState(pieces()), PIGEON_HOP_PLIES - 1);
+    old.turn = 'white';
+    old.rules = { [ID]: 1 };
+    old.modifierState[ID] = { plans: { p1: 'b6' } };
+    expect(hatofulGambitDef.onPostMove!(old, move('h1', 'h2', 'white')).pieces.get('b6')?.id).toBe('p1');
+  });
+
+  it('rules version 2: never announces a hop that would give check', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const state = atPly(makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'a8'), makePiece('pigeon', 'white', 'c4', 'p1')]), PIGEON_HOP_PLIES - 3);
+      state.prngState = seed;
+      state.turn = 'white';
+      const announced = hatofulGambitDef.onPostMove!(state, move('h1', 'h2', 'white'));
+      for (const to of getPigeonHops(announced).keys()) expect(to).not.toBe('b6');
+    }
+  });
+
   it('a masked Pigeon shows its planned hop only to its owner (MOD-D020)', () => {
     const pieces = [makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'a8'), makePiece('pigeon', 'black', 'd5', 'p1')];
     const state = makeEmptyState(pieces);
