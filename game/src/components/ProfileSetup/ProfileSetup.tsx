@@ -155,7 +155,8 @@ const TAB_LABELS: Record<TabId, string> = {
 function scrollTabIntoRow(tabEl: HTMLElement) {
   const bar = tabEl.parentElement;
   if (bar && bar.scrollWidth > bar.clientWidth) {
-    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
+    // Reduce Motion: jump, no glide (a JS smooth scroll ignores the global CSS rule).
+    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: prefersCalm() ? 'auto' : 'smooth' });
   }
 }
 
