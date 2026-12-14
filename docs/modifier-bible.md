@@ -925,6 +925,7 @@ Press the ability button, then click the Queen. She stays put. For 2 of the oppo
 
 - Synergy: I Hereby Declare. Zone plus decree makes a fortress.
 - Changed from v0.2: enemies are blocked from entering instead of pushed back.
+- Ruling: an enemy ability aimed into the zone is blocked too (a cannon shot, a Sacrifice by an enemy piece inside). An ability that acts from a distance (a shove, a pull, a bribe) still works (manager ruling: blocking the zone is the card's point).
 
 ### MOD-C006 · FOR THE EMPEROR
 **Subtitle:** Rook Fires · *Ref: Warhammer 40K* · **Tier A** · Cost 4 · Curse 1 · Rook · Cooldown 7 · Modes: All · **Built**

@@ -791,7 +791,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The Queen refuses to move this turn. Instead, she establishes a 3×3 Zone of Control. For 2 turns, enemy pieces cannot enter the zone or capture her.',
     flavor: '"The queen established her zone and sat quietly within it. This turned out to be extremely effective."',
     prototypeRules:
-      'Select the queen and press the ability button, then click the queen. She stays put. Enemy pieces cannot move into the 3x3 around her for 2 of their turns, and cannot capture her. The zone ends early if she moves. Then she waits 10 of your turns.',
+      'Select the queen and press the ability button, then click the queen. She stays put. Enemy pieces cannot move into the 3x3 around her for 2 of their turns, and cannot capture her. An enemy ability aimed into the zone, such as a cannon shot, is blocked too; a shove or pull from outside still works. The zone ends early if she moves. Then she waits 10 of your turns.',
   },
   {
     id: 'MOD-C006',
