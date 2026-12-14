@@ -2,11 +2,14 @@ import { visibleAchievements, type AchievementProgress } from '../../gameCoreLit
 import { MAX_PINS } from '../../achievementPins';
 import { playClick } from '../../sound';
 import AchievementList from './AchievementList';
+import { useNewAchievements } from '../NewHere/newMoment';
 import AchievementTracker from './AchievementTracker';
 import styles from './Achievements.module.css';
 import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface AchievementsScreenProps {
+  /** Whose "seen" list the new stamps compare with (the account, or guest). */
+  owner: string;
   progress: AchievementProgress;
   /** Signed in: progress is saved on the account. */
   signedIn: boolean;
@@ -16,8 +19,10 @@ interface AchievementsScreenProps {
 }
 
 /** Every achievement, by section, with progress bars and up to 3 tracked (#275). */
-export default function AchievementsScreen({ progress, signedIn, pins, onTogglePin, onBack }: AchievementsScreenProps) {
+export default function AchievementsScreen({ owner, progress, signedIn, pins, onTogglePin, onBack }: AchievementsScreenProps) {
   const visible = visibleAchievements();
+  // Unlocked since the last visit: they stamp in once (newMoment.ts).
+  const newIds = useNewAchievements(owner, progress.unlocked);
   const done = visible.filter(def => progress.unlocked[def.id]).length;
 
   return (
@@ -49,6 +54,7 @@ export default function AchievementsScreen({ progress, signedIn, pins, onToggleP
         <AchievementTracker progress={progress} pins={pins} />
         <p className={styles.lede}>Tap Track on up to {MAX_PINS} achievements to follow them during and after your games.</p>
         <AchievementList
+          newIds={newIds}
           progress={progress}
           pins={pins}
           onTogglePin={id => {

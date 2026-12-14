@@ -764,6 +764,13 @@
     grid-column: 2;
   }
 
+  /* A new find's shine (NewShine) crosses the whole card, picture and all: auto places an
+     absolute child against the card's padding edge, not one grid column. */
+  .grid > .item > [data-new-shine] {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
   .grid > .item > .thumb {
     grid-column: 1;
     grid-row: 1 / span 2;
