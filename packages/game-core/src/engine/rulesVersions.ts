@@ -100,7 +100,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.moneyball,
     version: 2,
-    since: '2026-12-08T08:35:00Z',
+    since: '2026-12-14T18:51:00Z',
     what: 'At most 2 drops a game. After the second drop, no more Mercenary Tokens.',
   },
   {
@@ -160,8 +160,8 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.moneyball,
     version: 3,
-    since: '2026-12-14T18:25:00Z',
-    what: 'Pieces taken by a Berserker or Reject Queen extra capture, or by a Pigeon hop, count as lost: they go on the buy-back list and earn a Mercenary Token. Before, only the move\'s own capture counted.',
+    since: '2026-12-14T18:51:00Z',
+    what: 'Each of your pieces an enemy takes earns a Token, however it is taken: a Berserker or Reject Queen extra capture, a Pigeon hop and a vent jump now count. A piece your own side takes (your own cannon shot) earns nothing. Before, only the move\'s own capture counted, whoever made it.',
   },
 ];
 

@@ -148,7 +148,10 @@ export const moneyballDef: ModifierDefinition = {
     return { blocked: true, reason: 'That piece cannot be dropped there. Drops land in your first three ranks and may not give check.' };
   },
 
-  onCapture(state, _move, captured) {
+  onCapture(state, move, captured) {
+    // Rules version 3: only a piece the enemy takes counts. A side that takes its own
+    // piece (FOR THE EMPEROR's cannon) earns nothing.
+    if (rulesVersion(state, ID) >= 3 && captured.color === move.playerColor) return state;
     return creditLostPiece(state, captured);
   },
 };
@@ -183,10 +186,11 @@ export function creditLostPiece(state: GameState, captured: Piece): GameState {
 }
 
 /**
- * Credits a piece another card took (a Berserker or Reject Queen extra capture, a Pigeon hop).
- * Rules versions 1 and 2 did not count these.
+ * Credits a piece another card took (a Berserker or Reject Queen extra capture, a Pigeon hop,
+ * a vent jump), when `by`, the side whose piece took it, is the enemy. Rules versions 1 and 2
+ * did not count these.
  */
-export function creditExtraCapture(state: GameState, captured: Piece | undefined): GameState {
-  if (!captured || rulesVersion(state, ID) < 3) return state;
+export function creditExtraCapture(state: GameState, captured: Piece | undefined, by: Color): GameState {
+  if (!captured || captured.color === by || rulesVersion(state, ID) < 3) return state;
   return creditLostPiece(state, captured);
 }

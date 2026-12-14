@@ -190,7 +190,7 @@ export const berserkerDef: ModifierDefinition = {
       message: chainedTarget
         ? `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
         : `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}.`,
-    }), chainedTarget);
+    }), chainedTarget, berserkerNow.color);
   },
 
   // Ensure berserker flag survives promotion (if berserker pawn promotes)

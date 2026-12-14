@@ -255,3 +255,76 @@ describe('Moneyball counts pieces other cards take (rules version 3)', () => {
     expect(getMoneyballLedger(old, 'black')).toEqual({ tokens: 0, pool: [] });
   });
 });
+
+describe('Moneyball: only a piece the enemy takes earns a Token (rules version 3)', () => {
+  const owned = (color: 'white' | 'black') => ({ ...moneyball, sourceColor: color });
+  const card = (id: string, name: string) => ({ id, name, activeFor: 'both' as const, sourceColor: 'white' as const });
+  const pool = (state: GameState, color: 'white' | 'black') => getMoneyballLedger(state, color);
+
+  function ventInto(occupant: 'white' | 'black', rules?: Record<string, number>) {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'a1'),
+      makePiece('knight', 'white', 'b1'),
+      makePiece('bishop', occupant, 'f6'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    state.activeModifiers = [{ id: MODIFIER_IDS.ventTiles, name: 'Vent Tiles', activeFor: 'both', sourceColor: null }, owned('white'), owned('black')];
+    if (rules) state.rules = rules;
+    state.tiles.set('c3', { square: 'c3', effects: [], isVent: true });
+    // Nc3 lands on the vent and jumps to the opposite square, f6.
+    return chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+  }
+
+  it('a vent jump that takes an enemy piece earns its owner a Token', () => {
+    const state = ventInto('black');
+    expect(state.pieces.get('f6')).toMatchObject({ type: 'knight', color: 'white' });
+    expect(pool(state, 'black')).toEqual({ tokens: 1, pool: ['bishop'] });
+    // Version 2 did not count it.
+    expect(pool(ventInto('black', { [ID]: 2 }), 'black')).toEqual({ tokens: 0, pool: [] });
+  });
+
+  it('a vent jump onto your own piece earns nothing', () => {
+    const state = ventInto('white');
+    expect(state.pieces.get('f6')).toMatchObject({ type: 'knight', color: 'white' });
+    expect(pool(state, 'white')).toEqual({ tokens: 0, pool: [] });
+  });
+
+  function emperorShot(target: 'white' | 'black', rules?: Record<string, number>) {
+    const CANNON = MODIFIER_IDS.forTheEmperor;
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'e1'),
+      makePiece('rook', 'white', 'a4'),
+      makePiece('queen', target, 'f4'),
+      makePiece('king', 'black', 'e8'),
+    ]);
+    state.activeModifiers = [card(CANNON, 'FOR THE EMPEROR'), owned('white'), owned('black')];
+    if (rules) state.rules = rules;
+    return chessEngine.applyMove(state, move('a4', 'f4', 'white', { ability: CANNON }));
+  }
+
+  it('FOR THE EMPEROR: shooting an enemy piece earns its owner a Token', () => {
+    const state = emperorShot('black');
+    expect(state.pieces.has('f4')).toBe(false);
+    expect(pool(state, 'black')).toEqual({ tokens: 1, pool: ['queen'] });
+  });
+
+  it('FOR THE EMPEROR: shooting your own piece earns nothing (version 2 gave a Token)', () => {
+    const state = emperorShot('white');
+    expect(state.pieces.has('f4')).toBe(false);
+    expect(pool(state, 'white')).toEqual({ tokens: 0, pool: [] });
+    expect(pool(emperorShot('white', { [ID]: 2 }), 'white')).toEqual({ tokens: 1, pool: ['queen'] });
+  });
+
+  it('The Snap: sacrificing your own piece earns nothing', () => {
+    const SNAP = MODIFIER_IDS.theSnap;
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'e1'),
+      makePiece('knight', 'white', 'b1'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    state.activeModifiers = [card(SNAP, 'This Is Necessary'), owned('white')];
+    const after = chessEngine.applyMove(state, move('b1', 'b1', 'white', { ability: SNAP }));
+    expect(after.pieces.has('b1')).toBe(false);
+    expect(pool(after, 'white')).toEqual({ tokens: 0, pool: [] });
+  });
+});

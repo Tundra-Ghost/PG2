@@ -1666,7 +1666,7 @@
             }
           ],
           "lines": [
-            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1, and drop at most 2 a game.",
+            "Moneyball: each piece of yours the enemy captures earns a Mercenary Token. You hold at most 1, and drop at most 2 a game.",
             "Your King spends it to drop a lost piece on an empty square in your first three ranks. It costs your turn and may not check.",
             "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
           ],

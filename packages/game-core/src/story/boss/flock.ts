@@ -561,7 +561,7 @@ function onCapture(state: GameState, move: Move): GameState {
   // Recorded as done so the chain happens once.
   save(chained, { ...s, motion: { ...m, flockMoved: true } });
   // Moneyball counts the chained piece as lost (rules version 3), after the chain's own event.
-  return creditExtraCapture(event(chained, 'Berserk', `The ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]), victim);
+  return creditExtraCapture(event(chained, 'Berserk', `The ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]), victim, piece.color);
 }
 
 // ── Move rules ──────────────────────────────────────────────────────────────

@@ -56,6 +56,6 @@ export const rejectQueenDef: ModifierDefinition = {
       modifierId: ID,
       title: 'Underpromotion',
       message: `The promoted ${piece.color} ${piece.type} chains from ${move.to} to ${chainTo}, capturing the ${target.color} ${target.type}.`,
-    }), target);
+    }), target, piece.color);
   },
 };

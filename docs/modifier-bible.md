@@ -17,7 +17,7 @@
 
 **Rules: Moneyball (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
-- Moneyball (E008), rules version 3: pieces taken by a Berserker or Reject Queen extra capture, or by a Pigeon hop, count as lost. They go on the buy-back list and earn a Mercenary Token. Before, only the move's own capture counted.
+- Moneyball (E008), rules version 3 (manager ruling): a Token for each of your pieces the enemy takes, however it takes it. Pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop, a vent jump or an enemy cannon shot now count. A piece your own side takes (your own cannon shot, a sacrifice, your own vent jump) earns nothing. Before, only the move's own capture counted, whoever made it.
 
 **Text: card audit (2026-12-14)**
 - The card text was matched to the code for A001, A003-A008, A015, A018, B001, B003-B007, B013, B018, C001-C003, C005, C006, C018, C019, D002-D006, D008, D009, D013, D016, D017, E001-E006, E009-E013, E019 and E020. No rules changed.
@@ -287,6 +287,7 @@ Three hidden Vents spawn on ranks 3 to 6. A non-king piece that lands on a Vent 
 - Ruling: a Vent also jams on a void exit (wall, flock, statue, storm) or a Sticky Feet piece.
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
 - Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
+- Interaction: Moneyball. A vent jump that takes an enemy piece earns that piece's owner a Mercenary Token. A jump onto your own piece earns nothing (Moneyball rules version 3).
 
 ### MOD-A004 · Winter Is Coming
 **Subtitle:** To Your Pieces · *Ref: Game of Thrones* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -946,6 +947,7 @@ Press the ability button, then click the target. The rook stays put and destroys
 *Nobody asked where the rook got a cannon.*
 
 - Synergy: BOY. A Berserker rook with a cannon is very strong.
+- Interaction: Moneyball. A shot that destroys an enemy piece earns its owner a Mercenary Token. Shooting your own piece earns nothing (Moneyball rules version 3).
 
 ### MOD-C007 · This Is Necessary
 **Subtitle:** The Snap · *Ref: Thanos snap* · **Tier A** · Cost 4 · Curse 0 · Any non-king piece · Once per piece · Modes: All · **Built**
@@ -954,7 +956,7 @@ Select a non-king piece and press Sacrifice. It leaves the board and you gain a 
 
 *Was this necessary? Yes. Was it worth it? Ask the knight.*
 
-- Synergy: Moneyball. Sacrificed pieces would make Mercenary Tokens.
+- Interaction: Moneyball. A sacrificed piece earns no Mercenary Token: only a piece the enemy takes does.
 - Changed from v0.2: added the "no check with a token" rule against double-move mates.
 
 ### MOD-C008 · I've Been Waiting For This
@@ -1503,11 +1505,11 @@ The owner's pawns promote to knight, bishop or rook only. The promoted piece cha
 ### MOD-E008 · Moneyball
 **Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 6 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
-Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
+Each of the owner's pieces an enemy captures gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
 - Ruling: only captures earn tokens. Pieces lost to lava, storm, gravity or a mine do not.
-- Ruling (rules version 3): a capture made by another card counts too. A piece taken by a Berserker extra capture (BOY.), a Reject Queen chain capture or a Pigeon hop (Hatoful Gambit) goes on the buy-back list and earns a Token, like the move's own capture. Before (rules versions 1 and 2), only the move's own capture counted. Games from before the change replay with the old rule.
+- Ruling (rules version 3, manager ruling): a Token for each of your pieces the enemy takes, however it takes it. A piece taken by a Berserker extra capture (BOY.), a Reject Queen chain capture, a Pigeon hop (Hatoful Gambit), a vent jump (Vent Tiles) or the enemy's FOR THE EMPEROR shot goes on the buy-back list and earns a Token, like the move's own capture. A piece your own side takes earns nothing: your own FOR THE EMPEROR shot on your own piece, your own vent jump onto your own piece, a This Is Necessary sacrifice. Before (rules versions 1 and 2), only the move's own capture counted, and it counted whoever made it. Games from before the change replay with the old rule.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
