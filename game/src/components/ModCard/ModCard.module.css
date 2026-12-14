@@ -163,6 +163,11 @@
 }
 /* The icon moves right a little, clear of the cost. */
 .artWithCost { padding-left: 36px; }
+
+/* The draft on phones: three lines of summary, so most cards say what they do. */
+@media (max-width: 480px) {
+  .lineDraft { -webkit-line-clamp: 3; line-clamp: 3; }
+}
 .costCorner .badge {
   padding: 2px 7px;
   font-size: 12px;
