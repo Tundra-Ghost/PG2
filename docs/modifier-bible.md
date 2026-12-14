@@ -1207,7 +1207,7 @@ When a player selects a piece, up to 2 fake legal-move dots appear, on squares t
 - Ruling: in check, a fake dot does not cost the turn: the player chooses again, since a pass would leave the King in check (like Lunch Break's check ruling).
 - Ruling: the same when a card forbids passing (a touched piece under Commitment Issues, a Spoiler Alert mark, a "must move" demand): the player chooses again. Anything that stops a Gerald shoo stops this pass.
 - Ruling: in 2v1 the player chooses again, as in version 1, for now: 2v1's team rooms have no fake-dot action yet.
-- Ruling: a player may pick a fake dot on purpose to pass. This is allowed (manager ruling, 2026-12-14): fakes follow the piece's move shape, so spotting one takes reading the board, and the pass costs a tempo.
+- Ruling: a player may pick a fake dot on purpose to pass. This is allowed (manager ruling, 2026-12-14; owner to confirm): fakes follow the piece's move shape, so spotting one takes reading the board, and the pass costs a tempo.
 - Built: online, the server accepts a fake dot only if it is one that seat was shown (worked out from the seat's own view of the board). A fake dot on a square where a hidden piece could really be taken still passes: the player picked what they were shown. Coach lessons keep "choose again".
 - Changed (2026-12-14): rules version 2 (owner request: a curse card should cost something). Before, a fake dot cost nothing and the player chose again. Older replays, saves and Story proofs play version 1 (`docs/replays.md`). Bots are still not fooled, so this widens the gap between a human and a bot under this card: the balance analyst should recheck its cost.
 
