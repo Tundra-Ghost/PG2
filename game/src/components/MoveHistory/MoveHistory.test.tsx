@@ -13,7 +13,7 @@ describe('Moves and chat: a declined draw offer (#1206)', () => {
       whiteLabel: 'You',
       blackLabel: 'ptr21b',
       viewerColor: 'white',
-      notes: [{ id: 'decline-1-0', ply: 1, actor: 'Draw offer', text: 'ptr21b declined the draw.', mine: false }],
+      notes: [{ id: 'decline-1', ply: 1, order: 159.5, actor: 'Draw offer', text: 'ptr21b declined the draw.', mine: false }],
     }));
     expect(html).toContain('ptr21b declined the draw.');
     expect(html.indexOf('e4')).toBeLessThan(html.indexOf('declined the draw'));

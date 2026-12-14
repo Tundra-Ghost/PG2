@@ -330,8 +330,8 @@ export default function OnlineMatch({
     [room.chat, room.color, playerName, myAvatar, opponentName, opponentAvatar],
   );
   const declineNotes = useMemo(
-    () => (room.color ? drawDeclineNotes(room.drawDeclines, room.color, opponentName) : []),
-    [room.drawDeclines, room.color, opponentName],
+    () => (room.color ? drawDeclineNotes(room.drawDeclines, room.color, opponentName, room.chat) : []),
+    [room.drawDeclines, room.color, opponentName, room.chat],
   );
   const drawer = useMatchDrawer(chatEntries);
   const dialogue = useDialogueQueue(chatEntries);
@@ -529,10 +529,12 @@ export default function OnlineMatch({
     ? { ...(room.styles.white ? { white: room.styles.white } : {}), ...(room.styles.black ? { black: room.styles.black } : {}) }
     : undefined;
   const opponentAway = opponentSeat === 'disconnected';
-  // A declined draw offer (#1206): the ticker and, for the side that offered, the status bar, until the next move.
+  // A declined draw offer (#1206): the ticker and, for the side that offered, the status bar,
+  // until the next move or a new offer.
   const plies = state.moveHistory.length;
-  const declineLine = state.status === 'active' ? latestDecline(room.drawDeclines, myColor, opponentName, plies) : null;
-  const declineNotice = state.status === 'active' ? declinedNotice(room.drawDeclines, myColor, opponentName, plies) : null;
+  const offerOpen = room.drawOffer !== null;
+  const declineLine = state.status === 'active' ? latestDecline(room.drawDeclines, myColor, opponentName, plies, offerOpen) : null;
+  const declineNotice = state.status === 'active' ? declinedNotice(room.drawDeclines, myColor, opponentName, plies, offerOpen) : null;
 
   // The opponent holds up the draft or a start choice: after 90 seconds, leave unrated.
   // Leaving lands in the online lobby, which says the game ended unrated.

@@ -672,6 +672,7 @@ export class RoomManager {
     }
     room.state = devRoomScenarioState(scenario);
     room.drawOffer = null;
+    delete room.drawDeclines;
     // Events from the old board say nothing about this one.
     delete room.eventShown;
     // The old game's moves and timings are not this game's: no replay (it could not be played
@@ -1276,6 +1277,9 @@ export class RoomManager {
     const prev = room.state;
     room.state = ctrlZ(room.state);
     room.drawOffer = null;
+    // A decline from the undone moves did not happen in this game any more (#1206).
+    const plies = room.state.moveHistory.length;
+    if (room.drawDeclines?.some(decline => decline.ply > plies)) room.drawDeclines = room.drawDeclines.filter(decline => decline.ply <= plies);
     this.touch(room, prev, { t: 'undo' });
     return { ok: true };
   }
@@ -1315,9 +1319,8 @@ export class RoomManager {
       if (!opponentOffered) return { ok: false, reason: 'There is no draw offer to decline.' };
       room.drawOffer = null;
       // Kept so the side that offered is told, in the status bar and Moves and chat (#1206).
-      const declines = room.drawDeclines ?? [];
-      const ply = room.state.moveHistory.length;
-      room.drawDeclines = [...declines, { id: `decline-${ply}-${declines.length}`, by: color, ply }].slice(-DRAW_DECLINES_KEPT);
+      const decline = { id: randomUUID(), by: color, ply: room.state.moveHistory.length, at: this.now() };
+      room.drawDeclines = [...(room.drawDeclines ?? []), decline].slice(-DRAW_DECLINES_KEPT);
       this.touch(room);
       return { ok: true };
     }

@@ -29,4 +29,32 @@ describe('Ctrl+Z online (MOD-C015)', () => {
     // The players never receive the saved game.
     expect(JSON.stringify(rooms.snapshot(id, 'black')!.state.modifierState)).not.toContain('pieces');
   });
+
+  it('drops a declined draw from the undone moves (#1206)', () => {
+    const { rooms, id } = undoRoom();
+    expect(rooms.move(id, 'white', { from: 'e2', to: 'e4' })).toEqual({ ok: true });
+    expect(rooms.move(id, 'black', { from: 'e7', to: 'e5' })).toEqual({ ok: true });
+    expect(rooms.drawOffer(id, 'white', {})).toEqual({ ok: true });
+    expect(rooms.drawOffer(id, 'black', { accept: false })).toEqual({ ok: true });
+    expect(rooms.snapshot(id)!.drawDeclines).toMatchObject([{ by: 'black', ply: 2 }]);
+    expect(rooms.undo(id, 'white')).toEqual({ ok: true });
+    expect(rooms.snapshot(id)!.drawDeclines).toEqual([]);
+  });
+});
+
+describe('declined draw offers (#1206)', () => {
+  it('keeps the last 20, each with its own id, even at one ply', () => {
+    const rooms = new RoomManager();
+    const created = rooms.create(undefined, { casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.join(created.roomId);
+    const id = created.roomId;
+    for (let i = 0; i < 25; i++) {
+      expect(rooms.drawOffer(id, 'white', {})).toEqual({ ok: true });
+      expect(rooms.drawOffer(id, 'black', { accept: false })).toEqual({ ok: true });
+    }
+    const declines = rooms.snapshot(id)!.drawDeclines!;
+    expect(declines).toHaveLength(20);
+    expect(new Set(declines.map(decline => decline.id)).size).toBe(20);
+  });
 });

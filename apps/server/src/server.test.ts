@@ -203,7 +203,7 @@ describe('game server', () => {
     const declined = await seen;
     expect(declined.drawOffer).toBeNull();
     // The side that offered is told who declined, and when (#1206).
-    expect(declined.drawDeclines).toEqual([{ id: 'decline-0-0', by: 'black', ply: 0 }]);
+    expect(declined.drawDeclines).toEqual([{ id: expect.any(String), by: 'black', ply: 0, at: expect.any(Number) }]);
 
     expect(await drawOffer(white)).toEqual({ ok: true });
     seen = stateWhere(white, s => s.state.status !== 'active');

@@ -192,15 +192,15 @@ export default function MoveHistory({
       });
     }
 
-    // After that ply's move and events, before its chat.
-    for (const [index, note] of notes.entries()) {
+    // Placed by the note itself: after that ply's move and events, among its chat by time.
+    for (const note of notes) {
       feedEntries.push({
         key: note.id,
         kind: 'event',
         actor: note.actor,
         text: note.text,
         emphasis: note.mine ? 'player' : 'opponent',
-        order: note.ply * 100 + 50 + Math.min(index, 9) / 10,
+        order: note.order,
         avatarLabel: '½',
       });
     }

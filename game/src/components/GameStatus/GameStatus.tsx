@@ -160,6 +160,9 @@ export default function GameStatus({
         )}
       </div>
 
+      {/* Read out when it changes (a declined draw, a disconnect): the pill itself is not a live region,
+          so the idle "Board live" text is not read every time a message clears (#1206). */}
+      <span className={styles.srOnly} role="status">{!isOver ? infoMessage ?? '' : ''}</span>
       {!isOver && (
         <div className={styles.centerStatus}>
           {infoMessage ? (

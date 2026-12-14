@@ -38,11 +38,12 @@ export interface MasteryGainView {
   xp: Record<string, number>;
 }
 
-/** A declined draw offer: who declined it, and after which ply. */
+/** A declined draw offer: who declined it, after which ply, and when (to place it among that ply's chat). */
 export interface DrawDecline {
   id: string;
   by: Color;
   ply: number;
+  at: number;
 }
 
 export interface RoomSnapshot {
