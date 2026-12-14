@@ -52,7 +52,7 @@ function DifficultyMeter({ level, max = 4 }: { level: number; max?: number }) {
 export default function BotSelect({
   onSelect,
   onBack,
-  subtitle = 'Quick Play - Standard chess - No modifiers',
+  subtitle = 'Quick play - Standard chess - No modifiers',
   mode,
   onModeChange,
   clock,
