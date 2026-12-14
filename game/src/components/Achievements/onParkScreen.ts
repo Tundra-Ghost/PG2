@@ -82,7 +82,10 @@ const START: ParkPlacement = { park: false, top: null, corner: false, ready: fal
  * SETTLE_CAP_MS), so it first appears where it stays and never jumps (#1051). After that it still
  * follows a screen change while it is up.
  */
-export function useOnParkScreen(key: string | null): ParkPlacement {
+export function useOnParkScreen(key: string | null, opts: { phoneTop?: boolean } = {}): ParkPlacement {
+  // A popup normally at the bottom (puzzle screens) moves up under the top row on a phone, so it
+  // never sits on the board's first rank (#1129).
+  const phoneTop = opts.phoneTop ?? false;
   const [place, setPlace] = useState<ParkPlacement>(START);
   useLayoutEffect(() => {
     if (!key) {
@@ -92,7 +95,8 @@ export function useOnParkScreen(key: string | null): ParkPlacement {
     const measure = (): Omit<ParkPlacement, 'ready'> => {
       const park = parkScreenShowing();
       const width = window.innerWidth;
-      return { park, top: park ? topRowClearance(document, width) : null, corner: park && width >= NARROW };
+      const top = park || (phoneTop && width < NARROW) ? topRowClearance(document, width) : null;
+      return { park, top, corner: park && width >= NARROW };
     };
     const start = performance.now();
     let ready = false;
@@ -121,6 +125,6 @@ export function useOnParkScreen(key: string | null): ParkPlacement {
       cancelAnimationFrame(frame);
       watch.disconnect();
     };
-  }, [key]);
+  }, [key, phoneTop]);
   return place;
 }

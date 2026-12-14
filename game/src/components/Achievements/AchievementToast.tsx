@@ -37,7 +37,9 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
   // Where it goes (#1051): it shows only once its screen has settled, in its final place.
-  const { park, top, corner, ready } = useOnParkScreen(id);
+  const { park, top, corner, ready } = useOnParkScreen(id, { phoneTop: bottom });
+  // On a phone, a bottom popup (puzzle screens) starts under the top row instead (#1129).
+  const phoneTop = bottom && top !== null && !corner;
   const shown = Boolean(id) && ready;
   // Whether this popup hangs in (a park screen, at the top): decided once per popup when it shows,
   // so a screen change while it is up does not play the entrance again.
@@ -67,9 +69,9 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   }, [id, shown, rare, onDone]);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''} ${corner && !bottom ? styles.toastCorner : ''}`}
+    <div className={`${styles.toastRegion} ${bottom && !phoneTop ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''} ${corner && !bottom ? styles.toastCorner : ''}`}
       // On a park screen, start below the top row (phones) or the corner's buttons (wider) so they stay tappable.
-      style={park && top !== null && !bottom ? { top } : undefined}
+      style={(park && top !== null && !bottom) || phoneTop ? { top } : undefined}
       role="status"
       aria-live="polite"
     >
