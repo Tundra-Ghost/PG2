@@ -173,7 +173,7 @@ function StatCard({
             <span>Wins {stats.wins}</span>
             <span>Losses {stats.losses}</span>
             <span>Draws {stats.draws}</span>
-            <span>Win Rate {getWinRate(stats)}%</span>
+            <span>Win rate {getWinRate(stats)}%</span>
           </div>
         </>
       ) : (

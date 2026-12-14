@@ -457,13 +457,9 @@
 }
 
 .secondaryBtn {
-  padding: 0.8rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  border-radius: 10px;
-  cursor: pointer;
+  /* Random, Close, Remove: the shared quiet style, sentence case in the body font (#1062). */
+  composes: park-quiet from global;
+  padding: 0.6rem 1rem;
 }
 
 /* Start match (and Done picking): the screen's one solid call to action, the same blue as the park's
@@ -495,16 +491,6 @@
   text-align: center;
 }
 
-.secondaryBtn {
-  color: var(--ui-gold);
-  background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.4);
-}
-
-.secondaryBtn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 
 /* The bottom bar and any notice docked above it, kept at the bottom of the screen. */
 .dock {
@@ -900,9 +886,9 @@
   .actionBar .secondaryBtn {
     padding: 0.75rem 0.8rem;
   }
-  .actionBar .secondaryBtn {
-    font-size: 0.62rem;
-    letter-spacing: 0.12em;
+  /* A little smaller in the phone bar, so "Sure? Tap again" fits beside Done picking. */
+  :root .actionBar .secondaryBtn {
+    font-size: 0.85rem;
   }
   .actionBar .primaryBtn {
     font-size: 0.95rem;

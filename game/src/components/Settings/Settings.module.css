@@ -89,12 +89,10 @@
 }
 
 .tab {
+  /* The shared chip text, sentence case in the body font (#1062). */
+  composes: park-chip from global;
   min-height: 44px;
   padding: 0.55rem 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: rgb(var(--gold-rgb));
   background: transparent;
   border: none;
@@ -113,6 +111,11 @@
   color: var(--ui-gold);
   border-bottom-color: var(--ui-gold);
   background: rgb(var(--gold-rgb) / 0.06);
+}
+
+/* The chosen tab is bolder as well as underlined (three classes beat park-chip's weight). */
+:root .tab.tabActive {
+  font-weight: 800;
 }
 
 /* ── Panel (content area) ─────────────────────────── */
