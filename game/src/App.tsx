@@ -2753,10 +2753,8 @@ export default function App() {
               setSkinsFrom('profile');
               setScreen('skins');
             }}
-            onSave={nextProfile => {
-              setProfile(nextProfile);
-              setScreen('menu');
-            }}
+            // Save keeps the player on Profile; the screen says it saved (round 17 retest).
+            onSave={nextProfile => setProfile(nextProfile)}
             onBack={() => setScreen('menu')}
           />
         </Suspense>

@@ -717,3 +717,16 @@
     width: min(100%, var(--menu-panel-wide));
   }
 }
+
+/* "Profile saved." after Save: the player stays on Profile (round 17 retest). */
+.savedNote {
+  margin: 0;
+  align-self: center;
+  font-weight: 600;
+  color: #2f6b00;
+}
+
+.savedNote:focus {
+  outline: none;
+}
+
