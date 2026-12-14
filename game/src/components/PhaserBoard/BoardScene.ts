@@ -11,6 +11,7 @@ import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pic
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, GOLD_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
+import { IdleSleep } from './idleSleep';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
@@ -43,6 +44,13 @@ const ASCII_TICK_MS = 100;
 const SCATTER_MS = 300;
 /** Pigeon Set: how often its sprites pick their frame (25 fps covers every row's rate). */
 const SPRITE_TICK_MS = 40;
+
+/**
+ * Pigeon Set: the one clock its loops and one-shots run on. Not the scene clock,
+ * which stops while the board loop sleeps, so a start set then would jump.
+ */
+const spriteNow = () => performance.now();
+
 /** Check: the King's square flashes red once and the King flinches. */
 const CHECK_MS = 320;
 /** Check and mate: the one red pulse on the King's square, fading to its still red. */
@@ -375,10 +383,10 @@ export class BoardScene extends Phaser.Scene {
    * time. Reduce Motion holds every pigeon on its still pose. Phaser stops its
    * clock while the tab is hidden, so this stops too.
    */
-  private stepSprites() {
-    if (typeof document !== 'undefined' && document.hidden) return;
+  private stepSprites(now = spriteNow()): boolean {
+    if (typeof document !== 'undefined' && document.hidden) return false;
     const calm = this.calm;
-    const now = this.time.now;
+    let changed = false;
     for (const [sprite, anim] of this.spriteAnims) {
       if (!sprite.active) {
         this.spriteAnims.delete(sprite);
@@ -388,8 +396,12 @@ export class BoardScene extends Phaser.Scene {
       const meta = this.spriteSheets.get(sprite.texture.key);
       if (!meta) continue;
       const name = spriteFrameAt(meta, anim, now, calm || this.stillSprites.has(sprite));
-      if (sprite.frame.name !== name && sprite.texture.has(name)) sprite.setFrame(name, false, false);
+      if (sprite.frame.name !== name && sprite.texture.has(name)) {
+        sprite.setFrame(name, false, false);
+        changed = true;
+      }
     }
+    return changed;
   }
 
   /** Pigeon Set: the loop a pigeon plays while nothing else is happening. */
@@ -398,10 +410,10 @@ export class BoardScene extends Phaser.Scene {
     else this.stillSprites.delete(sprite);
     const anim = this.spriteAnims.get(sprite);
     if (!anim) {
-      this.spriteAnims.set(sprite, { base, once: null, start: this.time.now, offset: Math.random() });
+      this.spriteAnims.set(sprite, { base, once: null, start: spriteNow(), offset: Math.random() });
     } else if (anim.base !== base) {
       anim.base = base;
-      if (!anim.once) anim.start = this.time.now;
+      if (!anim.once) anim.start = spriteNow();
     }
   }
 
@@ -414,7 +426,7 @@ export class BoardScene extends Phaser.Scene {
     if (this.calm || !meta) return;
     const anim = this.spriteAnims.get(sprite) ?? { base: 'idle' as SpriteState, once: null, start: 0, offset: Math.random() };
     anim.once = sidedState(meta, state, side);
-    anim.start = this.time.now;
+    anim.start = spriteNow();
     this.spriteAnims.set(sprite, anim);
   }
 
@@ -476,15 +488,20 @@ export class BoardScene extends Phaser.Scene {
    * is hidden, so this stops too.
    */
   private asciiTick = 0;
-  private stepAscii() {
+  private stepAscii(): boolean {
     const calm = this.calm;
     if (!calm) this.asciiTick = (this.asciiTick + 1) % ASCII_FRAMES;
+    let changed = false;
     for (const sprite of this.pieceSprites.values()) {
       if (!asciiPiece(sprite.texture.key) || sprite.texture.frameTotal <= 2) continue;
       const offset = Math.round((sprite.x + sprite.y) / (CELL * 0.75));
       const frame = calm ? 0 : (((this.asciiTick - offset) % ASCII_FRAMES) + ASCII_FRAMES) % ASCII_FRAMES;
-      if (sprite.frame.name !== String(frame)) sprite.setFrame(String(frame), false, false);
+      if (sprite.frame.name !== String(frame)) {
+        sprite.setFrame(String(frame), false, false);
+        changed = true;
+      }
     }
+    return changed;
   }
 
   /** The texture for a piece in a set. Until that set has loaded, the classic one stands in. */
@@ -553,6 +570,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** Changes the board theme or a side's pieces. A new piece set loads its textures first. */
   setSkins(skins: BoardSkins) {
+    this.wake();
     this.skins = skins;
     if (!this.ready) return;
     this.loadSkinTextures(skins);
@@ -561,6 +579,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** Changes the card Styles drawn. Redraws only when a look changes. */
   setLooks(looks: CardLooks) {
+    this.wake();
     const key = looksKey(looks);
     if (key === this.lookKey) return;
     this.looks = looks;
@@ -573,6 +592,82 @@ export class BoardScene extends Phaser.Scene {
     for (const side of [skins.white, skins.black, ...Object.values(skins.seats ?? {})]) {
       if (side) for (const set of setsInUse(side)) this.loadPieceTextures(set);
     }
+  }
+
+  /**
+   * Idle sleep (the 2D board, for phone batteries): once nothing has moved for
+   * a few frames the Phaser loop stops, so a still board draws nothing. Every
+   * public change (a new position, a drag, a drop, a refusal, skins, looks) and
+   * every texture or redraw wakes it at once. While it sleeps, Pigeon and ASCII
+   * idle loops still step on a timer, and a frame is drawn only when one of
+   * them changed. Off by default: the 3D board drives its own copy every frame.
+   */
+  private idleSleep = false;
+  private readonly sleeper = new IdleSleep(() => (this.idleSleep ? this.game?.loop : undefined));
+  private tickEvents: Phaser.Time.TimerEvent[] = [];
+  private sleepTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastAsciiStep = 0;
+
+  enableIdleSleep() {
+    this.idleSleep = true;
+  }
+
+  /** Is the loop asleep? (Tests and the board's measurements.) */
+  get sleeping(): boolean {
+    return this.idleSleep && this.game?.loop ? !this.game.loop.running : false;
+  }
+
+  /** Something may change the picture: run frames again until it settles. */
+  wake() {
+    this.stopSleepTicks();
+    this.sleeper.wake((this.game as unknown as { pendingDestroy?: boolean } | undefined)?.pendingDestroy === true);
+  }
+
+  update() {
+    if (!this.idleSleep || !this.game.loop.running) return;
+    const busy = this.needsFrames();
+    // With Reduce Motion the idle loops get no sleep ticks: set them still now, in a frame that still renders.
+    if (!busy && this.calm) {
+      this.stepAscii();
+      this.stepSprites();
+    }
+    if (this.sleeper.frame(busy)) this.startSleepTicks();
+  }
+
+  /** Tweens (the warning pulse only when something pulses), timers other than the idle loops, or loads. */
+  private needsFrames(): boolean {
+    if (this.tweens.getTweens().some(t => t !== this.pulseTween || this.pulseLayer.commandBuffer.length > 0)) return true;
+    if (this.load.isLoading()) return true;
+    // Phaser has no public list of a clock's timers; these two arrays hold them (3.90).
+    const clock = this.time as unknown as { _active?: Phaser.Time.TimerEvent[]; _pendingInsertion?: Phaser.Time.TimerEvent[] };
+    if (!clock._active || !clock._pendingInsertion) return true;
+    return [...clock._active, ...clock._pendingInsertion].some(event => !this.tickEvents.includes(event));
+  }
+
+  /** While asleep: step the idle loops on a timer and draw one frame when a piece changed. */
+  private startSleepTicks() {
+    if (this.sleepTimer !== null || this.calm) return;
+    const sprites = this.spriteAnims.size > 0;
+    const ascii = [...this.pieceSprites.values()].some(sprite => asciiPiece(sprite.texture.key) && sprite.texture.frameTotal > 2);
+    if (!sprites && !ascii) return;
+    this.sleepTimer = setTimeout(() => {
+      this.sleepTimer = null;
+      if (!this.sys.isActive() || !this.sleeping) return;
+      const now = spriteNow();
+      let changed = sprites && this.stepSprites(now);
+      if (ascii && now - this.lastAsciiStep >= ASCII_TICK_MS) {
+        this.lastAsciiStep = now;
+        changed = this.stepAscii() || changed;
+      }
+      if (changed) this.game.step(now, 0);
+      this.startSleepTicks();
+    }, sprites ? SPRITE_TICK_MS : ASCII_TICK_MS);
+  }
+
+  private stopSleepTicks() {
+    if (this.sleepTimer === null) return;
+    clearTimeout(this.sleepTimer);
+    this.sleepTimer = null;
   }
 
   create() {
@@ -589,8 +684,16 @@ export class BoardScene extends Phaser.Scene {
     this.ready = true;
     this.loadPieceTextures('classic');
     this.loadSkinTextures(this.skins);
-    this.time.addEvent({ delay: ASCII_TICK_MS, loop: true, callback: () => this.stepAscii() });
-    this.time.addEvent({ delay: SPRITE_TICK_MS, loop: true, callback: () => this.stepSprites() });
+    this.tickEvents = [
+      this.time.addEvent({ delay: ASCII_TICK_MS, loop: true, callback: () => this.stepAscii() }),
+      this.time.addEvent({ delay: SPRITE_TICK_MS, loop: true, callback: () => this.stepSprites() }),
+    ];
+    // A texture added from a load that finishes while the loop sleeps still gets drawn.
+    this.textures.on(Phaser.Textures.Events.ADD, this.wake, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.textures.off(Phaser.Textures.Events.ADD, this.wake, this);
+      this.stopSleepTicks();
+    });
     this.redraw();
     // Loads started from here on (a later skin change) do not hold the first picture.
     this.firstPictureAsked = true;
@@ -604,6 +707,7 @@ export class BoardScene extends Phaser.Scene {
    */
   private tilt = { stroke: 1, stripe: 1 };
   setTiltLook(look: { stroke: number; stripe: number }) {
+    this.wake();
     this.tilt = { ...look };
     // Before the scene is created there is nothing to redraw; its first draw uses the new look.
     if (this.squareLayer) this.redraw();
@@ -636,6 +740,7 @@ export class BoardScene extends Phaser.Scene {
    * plinth, the square counters, Minesweeper clues and the sneeze and infected-reach badges. The statue's Gerald still stands up as a sprite.
    */
   setStandUp(on: boolean) {
+    this.wake();
     if (this.standUp === on) return;
     this.standUp = on;
     if (this.ready) this.redraw();
@@ -667,6 +772,7 @@ export class BoardScene extends Phaser.Scene {
    * gliding across to their new squares would cross the board twice.
    */
   setBoard(views: SquareView[], columns = 8, snap = false) {
+    this.wake();
     this.views = views;
     this.columns = columns;
     if (!this.ready) return;
@@ -684,6 +790,7 @@ export class BoardScene extends Phaser.Scene {
    * legal target. Rules stay in React: this only draws.
    */
   dragPiece(square: string, x: number, y: number, over: number | null) {
+    this.wake();
     if (!this.ready) return;
     const pieceId = this.views.find(view => view.square === square)?.piece?.id;
     const sprite = pieceId ? this.pieceSprites.get(pieceId) : undefined;
@@ -708,6 +815,7 @@ export class BoardScene extends Phaser.Scene {
    * Without it, the piece goes back to its own square.
    */
   dropPiece(land: number | null) {
+    this.wake();
     if (!this.ready) return;
     const held = this.held;
     this.drawDropRing(null);
@@ -764,6 +872,7 @@ export class BoardScene extends Phaser.Scene {
    * highlight, dot and piece reads over it.
    */
   private syncScreen() {
+    this.wake();
     const pack = boardTheme(this.skins.board);
     if (!pack.glyphs) {
       this.screenImage?.setVisible(false);
@@ -822,6 +931,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private redraw() {
+    this.wake();
     // Animation Speed (Settings): every tween on this board runs at this rate. Timers that are
     // not motion (idle loops, the dropped-piece hold) keep their own time, and so does the
     // warning pulse (its own timeScale cancels the board's, so it breathes as the page's does).
@@ -1937,6 +2047,7 @@ export class BoardScene extends Phaser.Scene {
    * Reduce Motion: nothing moves; the piece still goes home, and a refused rule shows its notice.
    */
   refuse(square: string, to?: string) {
+    this.wake();
     if (!this.ready || this.calm) return;
     const id = this.views.find(view => view.square === square)?.piece?.id;
     const sprite = id ? this.pieceSprites.get(id) : undefined;
@@ -1956,6 +2067,7 @@ export class BoardScene extends Phaser.Scene {
    * passes the turn just after. Reduce Motion: nothing plays.
    */
   fizzle(from: string, to: string) {
+    this.wake();
     if (!this.ready || this.calm) return;
     // Capped at Relaxed speed (moveFeel.ts): every part plays a touch quicker, in step.
     const k = fakeDotSqueeze(motionScale());
