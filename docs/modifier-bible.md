@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: Crop Circles (2026-12-14)**
+- Crop Circles (A019), rules version 2: a Vent or portal jump never captures inside a circle. From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: Bandersnatch Protocol (2026-12-14)**
 - Bandersnatch Protocol (A008), rules version 3: the echo must be legal under every other card, or there is none. From the card audit, manager ruling. Older replays keep version 2.
 
@@ -544,6 +547,7 @@ Every 8 rounds a 3×3 crop circle appears on the middle ranks for 3 rounds. Piec
 - Synergy: FOR THE EMPEROR. The cannonball passes over circle pieces.
 - Built: circles appear on rounds 9 to 11, 17 to 19, and so on (counted in rounds, so an extra turn never brings one early), on a 3×3 block inside ranks 3 to 6 picked with the game seed. The spot is marked one round ahead, so both players can plan. Berserker chains cannot take a circle piece either.
 - Conflict: This Is My Swamp, The Magic Roundabout, The Birds and Tide Goes In, Tide Goes Out all use the middle ranks. Only one of each pair may be in a match, whoever drafts it.
+- Changed (2026-12-14): rules version 2 (manager ruling). A Vent or portal jump never captures a piece inside an active circle: the jump jams instead. (A Bandersnatch echo cannot either: since its rules version 3 the echo obeys the circle.) Older replays keep version 1.
 
 ### MOD-A020 · One Way Street
 *Ref: Every city centre* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Built**
