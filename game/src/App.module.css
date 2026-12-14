@@ -288,6 +288,11 @@
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
   }
 
+  /* A short phone (#177): room for the page to scroll up, so the open panel sits under the board. */
+  .matchHud[data-drawer='open'] {
+    padding-bottom: var(--match-drawer-room, 0px);
+  }
+
   .matchHud[data-drawer='open'][data-mobile-tab='feed'] .logDock,
   .matchHud[data-drawer='open'][data-mobile-tab='modifiers'] .modifierDock {
     visibility: visible;
