@@ -58,3 +58,4 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Known Unknowns (MOD-D004) | 2 | 14 Dec 2026 | At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black's had to move; White's could land where it already was. |
 | Death And Taxes (MOD-B013) | 2 | 14 Dec 2026 | The tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step. |
 | MINE! (MOD-B017) | 2 | 14 Dec 2026 | The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step. |
+| What's In The Cloud, Bro (MOD-D003) | 2 | 14 Dec 2026 | Timed clouds take turns: the 1st, 3rd, 5th... is Black's, the 2nd, 4th... White's. Before, each timed cloud went to the side that had just moved, nearly always Black. |
