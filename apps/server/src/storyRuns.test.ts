@@ -200,6 +200,21 @@ describe('server-checked Story runs', () => {
     }
   }, 120_000);
 
+  it("Tower 1's teaching map gets paths that never cross only for a client that asks (teachingLinks 2, #1064)", async () => {
+    const token = await signUp('linksviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: true, offerRules: 2, teachingLinks: 2 } })).body.record as RunRecord;
+    expect(asked.teachingLinks).toBe(2);
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    // Not on a seeded map, and not for an old client that did not ask.
+    const seeded = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, teachingLinks: 2 } })).body.record as RunRecord;
+    expect(seeded.teachingLinks).toBeUndefined();
+    for (const bad of [1, '2', true, undefined]) {
+      const odd = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: true, offerRules: 2, ...(bad === undefined ? {} : { teachingLinks: bad }) } })).body.record as RunRecord;
+      expect(odd.teachingLinks, String(bad)).toBeUndefined();
+    }
+  }, 120_000);
+
   it('named opponents bring the 8 Dec 2026 loadouts only on runs a client asked for (npcLoadouts 1)', async () => {
     const token = await signUp('loadoutviktor');
     const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 1 } })).body.record as RunRecord;
