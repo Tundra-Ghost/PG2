@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
 
 /*
  * Phones keep the hover state after a tap, so a hover look sticks on whatever was tapped (#1107,
@@ -13,19 +11,26 @@ const MATCH_ONLY = new Set([
   'PlayerBanner', 'OpponentCards', 'SpeedrunTimer', 'ReplayViewer', 'TeamMatch', 'Admin',
 ]);
 
-const root = join(__dirname, '..');
-
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return MATCH_ONLY.has(name) ? [] : cssFiles(path);
-    return name.endsWith('.css') ? [path] : [];
-  });
+// The game has no Node types, and Vitest turns CSS imports into empty objects, so the sheets are
+// read from disk through Node's own module loader (the tests run in Node 22).
+interface Fs {
+  readdirSync(path: string, options: { recursive: true }): string[];
+  readFileSync(path: string, encoding: 'utf8'): string;
 }
+const nodeProcess = (globalThis as unknown as { process: { cwd(): string; getBuiltinModule(id: 'node:fs'): Fs } }).process;
+const fs = nodeProcess.getBuiltinModule('node:fs');
+const src = `${nodeProcess.cwd()}/src`;
+
+/** Every stylesheet under components/ and styles/ on the menu screens, as [path, text]. */
+const menuSheets: [string, string][] = ['components', 'styles'].flatMap(dir =>
+  fs.readdirSync(`${src}/${dir}`, { recursive: true })
+    .filter(path => path.endsWith('.css') && !MATCH_ONLY.has(path.split('/')[0]))
+    .map(path => [`${dir}/${path}`, fs.readFileSync(`${src}/${dir}/${path}`, 'utf8')] as [string, string]),
+);
 
 /** Each :hover selector that is not inside a (hover: hover) media query, as "file:line selector". */
-function bareHovers(path: string): string[] {
-  const css = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
+function bareHovers(path: string, text: string): string[] {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
   const found: string[] = [];
   const stack: string[] = [];
   let start = 0;
@@ -37,7 +42,7 @@ function bareHovers(path: string): string[] {
         // A rule that only cancels a look (transform: none) is fine anywhere.
         const body = css.slice(i + 1, css.indexOf('}', i));
         if (!/^\s*transform:\s*none;?\s*$/.test(body)) {
-          found.push(`${relative(root, path)}:${css.slice(0, i).split('\n').length} ${prelude.replace(/\s+/g, ' ')}`);
+          found.push(`${path}:${css.slice(0, i).split('\n').length} ${prelude.replace(/\s+/g, ' ')}`);
         }
       }
       stack.push(prelude);
@@ -52,8 +57,7 @@ function bareHovers(path: string): string[] {
 
 describe('hover looks on the menu screens', () => {
   it('apply only where a pointer can hover', () => {
-    const files = [...cssFiles(join(root, 'components')), ...cssFiles(join(root, 'styles'))];
-    expect(files.length).toBeGreaterThan(20);
-    expect(files.flatMap(bareHovers)).toEqual([]);
+    expect(menuSheets.length).toBeGreaterThan(20);
+    expect(menuSheets.flatMap(([path, text]) => bareHovers(path, text))).toEqual([]);
   });
 });
