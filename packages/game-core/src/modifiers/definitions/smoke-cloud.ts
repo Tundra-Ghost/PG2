@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.smokeCloud;
@@ -64,6 +65,17 @@ function addCloud(state: GameState, corner: Square, owner: Color): GameState {
 }
 
 /**
+ * Who owns the timed cloud on ply `plies`, which must be a multiple of SMOKE_EVERY_PLIES.
+ * Rules version 2: they take turns by ply, the cloud on ply 20, 60, 100... is Black's and
+ * on ply 40, 80... White's. Version 1 gave each to the side that had just moved, nearly
+ * always Black.
+ */
+export function timedCloudOwner(state: GameState, plies: number): Color {
+  if (rulesVersion(state, ID) < 2) return state.turn;
+  return (plies / SMOKE_EVERY_PLIES) % 2 === 1 ? 'black' : 'white';
+}
+
+/**
  * MOD-D003: every 10 rounds, and on each capture, a 2×2 smoke cloud appears
  * for 3 rounds. The side that made it sees through it; the other side does
  * not see pieces inside.
@@ -85,7 +97,7 @@ export const smokeCloudDef: ModifierDefinition = {
     const plies = state.moveHistory.length + 1;
     if (plies % SMOKE_EVERY_PLIES !== 0) return state;
     const [idx, prng] = prngPickIndex(state.prngState, TIMED_CORNERS.length);
-    const next = addCloud(state, TIMED_CORNERS[idx], state.turn);
+    const next = addCloud(state, TIMED_CORNERS[idx], timedCloudOwner(state, plies));
     next.prngState = prng;
     return next;
   },

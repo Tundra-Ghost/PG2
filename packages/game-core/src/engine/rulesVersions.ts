@@ -157,6 +157,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T18:01:00Z',
     what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
   },
+  {
+    card: MODIFIER_IDS.smokeCloud,
+    version: 2,
+    since: '2026-12-14T18:26:00Z',
+    what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, each timed cloud went to the side that had just moved, nearly always Black.',
+  },
+  {
+    card: MODIFIER_IDS.knownUnknowns,
+    version: 2,
+    since: '2026-12-14T18:38:00Z',
+    what: 'At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black\'s had to move; White\'s could land where it already was.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */
