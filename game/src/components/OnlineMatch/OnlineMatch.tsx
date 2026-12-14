@@ -630,8 +630,8 @@ export default function OnlineMatch({
             // banners on desktop, so the board never moves.
             <div className={styles.drawBanner} role="alert">
               <span>{opponentName} offers a draw.</span>
-              <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
-              <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); room.answerDraw(false); }}>Decline</button>
+              <button className={`park-quiet ${styles.controlBtn}`} aria-label="Accept the draw" onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
+              <button className={`park-quiet ${styles.controlBtn}`} aria-label="Decline the draw" onClick={() => { playClick(); room.answerDraw(false); }}>Decline</button>
             </div>
           )}
 
@@ -878,9 +878,22 @@ interface MatchControlsProps {
   onAnswerDraw: (accept: boolean) => void;
 }
 
+/** How long the confirm's Resign ignores taps after it opens, so a double tap on Resign can't resign. */
+export const RESIGN_CONFIRM_GUARD_MS = 400;
+
+/** Whether a tap on the confirm's Resign counts: not within the guard after the confirm opened. */
+export function resignConfirmReady(openedAt: number, now: number): boolean {
+  return now - openedAt >= RESIGN_CONFIRM_GUARD_MS;
+}
+
 /** Resign and draw offer buttons for an online match (TDD §05). */
 function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDraw, onAnswerDraw }: MatchControlsProps) {
   const [confirming, setConfirming] = useState(false);
+  const confirmOpenedAt = useRef(0);
+  // An opponent's offer replaces the confirm; once answered, the old confirm doesn't come back.
+  useEffect(() => {
+    if (drawOffer && drawOffer !== myColor) setConfirming(false);
+  }, [drawOffer, myColor]);
 
   if (drawOffer && drawOffer !== myColor) {
     return (
@@ -899,7 +912,18 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
         <span className={styles.controlsText}>Resign?</span>
         {/* Keep playing comes first, where Resign was, so a double tap doesn't resign. */}
         <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); }}>Keep playing</button>
-        <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); onResign(); }}>Resign</button>
+        <button
+          className={`park-quiet ${styles.controlBtn}`}
+          onClick={() => {
+            // A double tap on Resign can land here (on desktop it always does): ignore it.
+            if (!resignConfirmReady(confirmOpenedAt.current, performance.now())) return;
+            playClick();
+            setConfirming(false);
+            onResign();
+          }}
+        >
+          Resign
+        </button>
       </div>
     );
   }
@@ -917,8 +941,10 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
         className={`park-quiet ${styles.controlBtn} ${styles.resignBtn}`}
         onClick={() => {
           playClick();
-          if (confirmResign) setConfirming(true);
-          else onResign();
+          if (confirmResign) {
+            confirmOpenedAt.current = performance.now();
+            setConfirming(true);
+          } else onResign();
         }}
       >
         Resign

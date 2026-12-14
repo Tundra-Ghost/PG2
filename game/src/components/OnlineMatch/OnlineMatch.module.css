@@ -338,6 +338,14 @@
   }
 }
 
+/* Short landscape phones: every grid cell is placed, so the banner would push the board up or
+   off screen. The status row beside the board shows Accept and Decline there. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .drawBanner {
+    display: none;
+  }
+}
+
 /* Phones: let the board and log join the match column so they follow the
    chess-app order set in App.module.css (opponent, board, you, status, log). Landscape phones
    (#411) need the same so the landscape grid can place them. */
