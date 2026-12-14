@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
 import { moveFeedSide } from './feedSide';
 import {
   MODIFIER_IDS,
@@ -77,7 +77,7 @@ export function TypewriterBubble({
       return;
     }
     if (revealed || visibleCount >= text.length) return;
-    const timer = setTimeout(() => setVisibleCount(count => count + 1), 16);
+    const timer = setTimeout(() => setVisibleCount(count => count + 1), 16 * motionScale());
     return () => clearTimeout(timer);
   }, [calm, revealed, text.length, visibleCount]);
 

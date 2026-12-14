@@ -9,7 +9,7 @@
   justify-content: center;
   z-index: 100;
   backdrop-filter: blur(4px);
-  animation: fadeIn 0.15s ease both;
+  animation: fadeIn calc(0.15s * var(--motion-scale, 1)) ease both;
 }
 
 @keyframes fadeIn {
@@ -27,7 +27,7 @@
   align-items: center;
   gap: 0.5rem;
   box-shadow: 0 20px 60px rgba(16, 37, 66, 0.36);
-  animation: slideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slideUp calc(0.2s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes slideUp {

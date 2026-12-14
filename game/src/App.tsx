@@ -88,7 +88,7 @@ import {
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
 import { toastKey } from './toastKeys';
-import VsIntro, { VS_INTRO_MS } from './components/VsIntro/VsIntro';
+import VsIntro, { vsIntroMs } from './components/VsIntro/VsIntro';
 import { pigeonAvatarSrc } from './components/PigeonAvatar/pigeonAvatarSrc';
 
 // Screens most visits never open load on demand, so the first page is smaller (#243).
@@ -882,7 +882,7 @@ export default function App() {
   /** The bot's planned pause before it searches: the VS intro when it opens a Story match as White, else a beat. */
   function botPauseMs(): number {
     // As Black, the bot opens: wait for the VS intro, so its first move is seen.
-    return storyMatch && gameState.moveHistory.length === 0 ? VS_INTRO_MS + 150 : 350;
+    return storyMatch && gameState.moveHistory.length === 0 ? Math.max(350, vsIntroMs() + 150) : 350;
   }
 
   useEffect(() => {

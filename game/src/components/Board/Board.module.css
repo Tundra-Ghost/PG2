@@ -427,7 +427,7 @@
   text-align: center;
   box-shadow: 0 4px 14px rgba(16, 37, 66, 0.203);
   pointer-events: none;
-  animation: noticeIn 0.18s ease-out;
+  animation: noticeIn calc(0.18s * var(--motion-scale, 1)) ease-out;
 }
 
 @keyframes noticeIn {
@@ -594,7 +594,7 @@
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: arrow-draw 320ms ease-out forwards;
+  animation: arrow-draw calc(320ms * var(--motion-scale, 1)) ease-out forwards;
   opacity: 0.85;
 }
 
@@ -603,7 +603,7 @@
   stroke: #ffffff;
   stroke-width: 0.04;
   opacity: 0;
-  animation: arrow-label 160ms ease-out forwards;
+  animation: arrow-label calc(160ms * var(--motion-scale, 1)) ease-out forwards;
   animation-delay: inherit;
 }
 
@@ -613,7 +613,7 @@
   text-anchor: middle;
   dominant-baseline: middle;
   opacity: 0;
-  animation: arrow-label 160ms ease-out forwards;
+  animation: arrow-label calc(160ms * var(--motion-scale, 1)) ease-out forwards;
   animation-delay: inherit;
 }
 
