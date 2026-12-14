@@ -1980,7 +1980,9 @@ export class BoardScene extends Phaser.Scene {
     } else if (cue.kind === 'mate') {
       this.playSquarePulse(cx, cy, red);
       const fall = Phaser.Math.Easing.Bounce.Out;
-      if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), MOVE_MS);
+      // Start as the mating piece lands: a glide, or a Pigeon's hop and squash.
+      const hopping = [...this.hops.keys()].some(other => other !== sprite);
+      if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), hopping ? HOP_MS + HOP_SQUASH_MS : MOVE_MS);
     } else if (cue.kind === 'promote') {
       // Wait for the pawn to land: a glide, or a Pigeon's hop and squash.
       // An empty tween, so the wait runs on the same clock and speed as the glide it waits for.

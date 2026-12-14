@@ -46,3 +46,16 @@ describe('splashHoldMs', () => {
     expect(splashHoldMs(true, true, 1)).toBe(0);
   });
 });
+
+describe('ResultSplash mate hold', () => {
+  it('after a checkmate, starts with the dim and no sign yet', () => {
+    const html = renderToStaticMarkup(createElement(ResultSplash, { outcome: 'lose', line: 'Egg wins, by checkmate', mate: true, onDone: () => {} }));
+    expect(html).toContain('data-mate-hold');
+    expect(html).not.toContain('data-result-splash');
+  });
+  it('without a checkmate, shows the sign at once and no dim', () => {
+    const html = renderToStaticMarkup(createElement(ResultSplash, { outcome: 'lose', line: 'Egg wins on time', onDone: () => {} }));
+    expect(html).toContain('data-result-splash="lose"');
+    expect(html).not.toContain('data-mate-hold');
+  });
+});

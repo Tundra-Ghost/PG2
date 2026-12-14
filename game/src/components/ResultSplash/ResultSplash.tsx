@@ -66,7 +66,8 @@ interface ResultSplashProps {
 
 /**
  * The end-of-match splash, after a short hold on a checkmate: a light dim over the board while the
- * mated King tips over, then the sign. The dim takes no taps and stays under the sign.
+ * mated King tips over, then the sign. Like the sign, the dim catches taps and keys from its first
+ * frame (so a quick second tap never opens something underneath); one skips straight to the sign.
  */
 export default function ResultSplash({ mate = false, ...props }: ResultSplashProps) {
   const [hold] = useState(() => splashHoldMs(mate, prefersCalm(), motionScale()));
@@ -74,11 +75,19 @@ export default function ResultSplash({ mate = false, ...props }: ResultSplashPro
   useEffect(() => {
     if (!holding) return;
     const timer = window.setTimeout(() => setHolding(false), hold);
-    return () => window.clearTimeout(timer);
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat || MODIFIER_KEYS.has(e.key) || isTyping(e.target as Element | null)) return;
+      setHolding(false);
+    };
+    window.addEventListener('keydown', key);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', key);
+    };
   }, [holding, hold]);
   return (
     <>
-      {hold > 0 && <div className={styles.mateDim} style={{ '--hold': `${hold}ms` } as CSSProperties} aria-hidden="true" data-mate-hold="" />}
+      {hold > 0 && <div className={styles.mateDim} style={{ '--hold': `${hold}ms` } as CSSProperties} aria-hidden="true" data-mate-hold="" onClick={() => setHolding(false)} />}
       {!holding && <SplashSign {...props} />}
     </>
   );
