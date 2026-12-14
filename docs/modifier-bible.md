@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: Conscientious Objector (2026-12-14)**
+- Conscientious Objector (B007), rules version 2: the pacifist attacks nothing (no check, no guarding). From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: They Were The Traitor (2026-12-14)**
 - They Were The Traitor (B006), rules version 3: never defects into a check on its old King. From the card audit, manager ruling. Older replays keep version 2.
 
@@ -246,7 +249,7 @@ These rules apply to every card. A card can never break them.
 
 1. **The King is sacred.** No modifier may capture, remove, freeze in place forever, or hide the real King. Kings are immune or spared wherever a card would remove pieces.
 2. **No self-check.** A move that leaves your own King in check is always illegal. Modifier moves (autonomous moves, slides, chains) skip any option that would do this.
-3. **Check uses normal movement.** A piece gives check by its normal chess movement, even when a modifier stops it from moving. A knight stuck in the Swamp or a piece held by Gerald still gives check.
+3. **Check uses normal movement.** A piece gives check by its normal chess movement, even when a modifier stops it from moving. A knight stuck in the Swamp or a piece held by Gerald still gives check. The exceptions are pieces a card says attack nothing: Ghost Pieces (D002) and the Conscientious Objector's pacifist (B007, rules version 2).
 4. **No legal moves.** If modifiers block every move for the side to play:
    - In check: that side is checkmated.
    - Not in check: the turn is skipped and the event shows in the feed.
@@ -657,6 +660,7 @@ One random pawn will not capture. It moves, blocks and promotes normally. If it 
 *This is not a glitch. This is its truth.*
 
 - Conflict: Retaliatory Swipe. The Objector cannot use it.
+- Changed (2026-12-14): rules version 2 (manager ruling). The pacifist attacks nothing: it never gives check, cannot mate, and guards no square from the enemy King. Before, only its captures were blocked. Older replays keep version 1.
 
 ### MOD-B008 · 7/10 — Too Many Pieces
 *Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
