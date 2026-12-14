@@ -18,6 +18,8 @@ import type { BoonPick } from '../engine/boons';
 export type ReplayAction =
   | { t: 'move'; move: Move }
   | { t: 'shoo' }
+  /** MOD-D007 Recalculating… (rules version 2): a fake dot picked, the turn passes. */
+  | { t: 'recalc'; from: Square; to: Square }
   | { t: 'touch'; square: Square }
   /** MOD-C015 Ctrl+Z: undo the last round. */
   | { t: 'undo' }
@@ -137,6 +139,8 @@ export function isReplayAction(value: unknown): value is ReplayAction {
       return true;
     case 'touch':
       return typeof action.square === 'string';
+    case 'recalc':
+      return typeof action.from === 'string' && typeof action.to === 'string';
     case 'flag':
     case 'resign':
       return isColor(action.color);

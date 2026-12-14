@@ -139,6 +139,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-08T10:43:00Z',
     what: '1 use a game (was 2). The Slow Motion Trinket still adds one.',
   },
+  {
+    card: MODIFIER_IDS.recalculating,
+    version: 2,
+    since: '2026-12-14T09:05:00Z',
+    what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

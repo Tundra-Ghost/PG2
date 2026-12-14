@@ -269,6 +269,8 @@ export interface ClientToServerEvents {
   'replay:share': (record: MatchRecord, ack: (res: ShareAck) => void) => void;
   'game:move': (req: MoveRequest, ack: (res: ActionAck) => void) => void;
   'game:shoo_gerald': (ack: (res: ActionAck) => void) => void;
+  /** MOD-D007 Recalculating… (rules version 2): the player picked a fake dot; the turn passes. */
+  'game:fake_dot': (req: { from: Square; to: Square }, ack: (res: ActionAck) => void) => void;
   /** MOD-B015: the player selected (touched) a piece and must now move it. */
   'game:touch': (req: { square: Square }, ack: (res: ActionAck) => void) => void;
   /** MOD-C015: undo the last round, once per match. */
