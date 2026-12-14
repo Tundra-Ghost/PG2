@@ -2899,6 +2899,7 @@
     },
     {
       "card": "MOD-A019",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
