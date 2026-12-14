@@ -88,6 +88,11 @@ export type TeamView = 'left' | 'whole' | 'right';
  * `active3d` is whether the 3D board really runs (not just the setting): with no
  * WebGL the board falls back to flat, and so does the zoom.
  */
+/** Which side of the zoomed phone board is cut off, so the fade goes there. */
+export function cutSide(shownView: TeamView): 'left' | 'right' {
+  return shownView === 'right' ? 'left' : 'right';
+}
+
 export function teamBoardView(
   phone: boolean,
   shownView: TeamView,
@@ -652,7 +657,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             ))}
           </RadioGroup>
         )}
-        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? `${styles.zoomed} ${shownView === 'right' ? styles.cutLeft : styles.cutRight}` : ''}`} data-testid="team-board-view">
+        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? `${styles.zoomed} ${cutSide(shownView) === 'left' ? styles.cutLeft : styles.cutRight}` : ''}`} data-testid="team-board-view">
           <div
             ref={half.innerRef}
             className={zoomed ? `${styles.zoomInner} ${shownView === 'right' && !half.size ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}
