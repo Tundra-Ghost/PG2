@@ -12,8 +12,9 @@ export default function NewHere({ notices, note }: { notices: readonly UnlockNot
       <span className={styles.dot} aria-hidden="true" />
       <span>
         <strong className={styles.label}>New:</strong> {notices.map(n => n.name).join(', ')}
-        {/* A note is its own sentence, so the names end with a full stop first. */}
-        {note ? <>.<span className={styles.note}> {note}</span></> : null}
+        {/* A note is its own sentence, so the names end with a full stop first,
+            unless the last name ends a sentence already ("MINE!"). */}
+        {note ? <>{/[.!?…]$/.test(notices[notices.length - 1].name) ? '' : '.'}<span className={styles.note}> {note}</span></> : null}
       </span>
     </p>
   );

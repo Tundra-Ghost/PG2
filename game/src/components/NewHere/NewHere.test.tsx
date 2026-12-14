@@ -13,6 +13,11 @@ describe('New line', () => {
     expect(text(html)).toBe('New: YEET. Styles and Quirks live on Card Mastery.');
   });
 
+  it('adds no second stop after a name that ends a sentence', () => {
+    const html = renderToStaticMarkup(createElement(NewHere, { notices: [notice('MINE!')], note: 'Styles and Quirks live on Card Mastery.' }));
+    expect(text(html)).toBe('New: MINE! Styles and Quirks live on Card Mastery.');
+  });
+
   it('lists names with no full stop when there is no note', () => {
     const html = renderToStaticMarkup(createElement(NewHere, { notices: [notice('Folio'), notice('Basil')] }));
     expect(text(html)).toBe('New: Folio, Basil');
