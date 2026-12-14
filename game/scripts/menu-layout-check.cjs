@@ -31,8 +31,17 @@ function targets(scope) {
       // The tap area is the button and everything drawn inside it (a park object's sign hangs below its art).
       let r = el.getBoundingClientRect();
       for (const child of el.querySelectorAll('*')) {
-        const c = child.getBoundingClientRect();
+        let c = child.getBoundingClientRect();
         if (c.width === 0 || c.height === 0 || getComputedStyle(child).display === 'none') continue;
+        // Only the part that is drawn: a clipping box inside the button (a sprite sheet's frame window) cuts it.
+        for (let p = child.parentElement; p && p !== el; p = p.parentElement) {
+          const ps = getComputedStyle(p);
+          if (ps.overflow === 'visible' && ps.clipPath === 'none') continue;
+          const k = p.getBoundingClientRect();
+          const l = Math.max(c.left, k.left), t = Math.max(c.top, k.top);
+          c = { left: l, top: t, width: Math.max(0, Math.min(c.left + c.width, k.left + k.width) - l), height: Math.max(0, Math.min(c.top + c.height, k.top + k.height) - t) };
+        }
+        if (c.width === 0 || c.height === 0) continue;
         const left = Math.min(r.left, c.left);
         const top = Math.min(r.top, c.top);
         r = { left, top, width: Math.max(r.left + r.width, c.left + c.width) - left, height: Math.max(r.top + r.height, c.top + c.height) - top };
