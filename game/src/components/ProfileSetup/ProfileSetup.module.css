@@ -252,8 +252,9 @@
   }
 }
 
-/* Very narrow phones (320px): one step smaller again. */
-@media (max-width: 340px) {
+/* Phones under 360px (320px, the 344px fold cover screen): one step smaller again. Real DM Sans
+   600 is a little wider than the faked bold it replaced. */
+@media (max-width: 359px) {
   :root .tab {
     font-size: 0.72rem;
   }
