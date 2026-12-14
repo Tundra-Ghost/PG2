@@ -46,6 +46,9 @@ export function useMatchDrawer(chatEntries: MatchChatEntry[]) {
 
 export type MatchDrawerState = ReturnType<typeof useMatchDrawer>;
 
+/** How long after a phone match opens the board may still fit itself; after that its size stays put. */
+export const FIT_SETTLE_MS = 1500;
+
 /** The most the board shrinks to keep a phone match on one screen; below its own minimum it never goes anyway. */
 export const MAX_BOARD_SQUEEZE_PX = 240;
 
@@ -95,8 +98,10 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   const { open, tab, unread, select, setOpen } = drawer;
 
   // Phones (#1122): the board's size leaves a fixed allowance for everything else, so a taller
-  // legend or status row pushed New Game under this bar. Shrink the board by however much the page
-  // overflows the screen (it never goes under its own minimum), and grow it back when the extra goes.
+  // legend or status row pushed New Game under this bar. When the match opens, shrink the board by
+  // however much the page overflows (never under its own minimum), then keep that size: the board
+  // never changes size while you play. Anything that grows later scrolls clear of the bar instead,
+  // with the page's bottom padding. A resize (turning the phone) fits it again.
   useEffect(() => {
     const bar = barRef.current;
     if (!bar || getComputedStyle(bar).display === 'none') return;
@@ -114,13 +119,16 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
       });
     };
     fit();
-    // The match column grows when a legend line or status appears; the body keeps the screen's height.
+    // Only while the screen settles (fonts, the board, the first legend): the match column changes
+    // size then, and the body keeps the screen's height, so watch the column.
     const watch = new ResizeObserver(fit);
     watch.observe(document.body);
     if (hud) watch.observe(hud);
+    const settled = window.setTimeout(() => watch.disconnect(), FIT_SETTLE_MS);
     window.addEventListener('resize', fit);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(settled);
       watch.disconnect();
       window.removeEventListener('resize', fit);
       root.style.removeProperty('--board-squeeze');
