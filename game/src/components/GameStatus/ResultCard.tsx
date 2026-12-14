@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { playClick } from '../../sound';
 import styles from './GameStatus.module.css';
 import { RevealProvider, useReveal } from './reveal';
+import { useHoldResultMoment } from './resultHold';
 
 interface ResultCardProps {
   emoji: string;
@@ -30,6 +31,8 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
   // card or around it skips to the end. Nothing still hidden takes the tap (GameStatus.module.css).
   const reveal = useReveal(revealKey);
   const playing = reveal.on && !reveal.skipped;
+  // Achievement and unlock popups wait while the entrance plays; a tap that skips it frees them.
+  useHoldResultMoment(playing);
   return (
     <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? reveal.skip : undefined}>
       <div

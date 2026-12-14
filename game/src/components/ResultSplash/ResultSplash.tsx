@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motionScale, prefersCalm } from '../../settings';
 import { playSplashSting } from '../../sound';
 import styles from './ResultSplash.module.css';
+import { useHoldResultMoment } from '../GameStatus/resultHold';
 
 export type SplashOutcome = 'win' | 'lose' | 'draw' | 'neutral';
 
@@ -80,6 +81,8 @@ interface ResultSplashProps {
  * frame (so a quick second tap never opens something underneath); one skips straight to the sign.
  */
 export default function ResultSplash({ mate = false, ...props }: ResultSplashProps) {
+  // Popups from the game's end wait until the splash and the card's entrance are done (resultHold.ts).
+  useHoldResultMoment();
   const [hold] = useState(() => splashHoldMs(mate, prefersCalm(), motionScale()));
   const [holding, setHolding] = useState(hold > 0);
   useEffect(() => {
