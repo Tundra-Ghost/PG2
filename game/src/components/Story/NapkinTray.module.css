@@ -17,10 +17,12 @@
 .cancel {
   min-height: 44px;
   padding: 0 0.9rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* Sentence case in the body face, like the Satchel and every other button (Story audit). */
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
   border-radius: 6px;
   cursor: pointer;
 }

@@ -146,6 +146,24 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
   {
+    card: MODIFIER_IDS.conscientiousObjector,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'The pacifist attacks nothing: it never gives check and guards no square. Before, only its captures were blocked, so it could still check, mate and keep the enemy King away.',
+  },
+  {
+    card: MODIFIER_IDS.traitor,
+    version: 3,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A traitor never defects into a check on the King it served: such a piece is not picked, and a warned one that would give check stays loyal while the search starts again. Before, a defection could check or mate the owner at the start of their turn.',
+  },
+  {
+    card: MODIFIER_IDS.hatofulGambit,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A Pigeon hop never gives check. The Pigeon picks another square, or stays put if its announced square would give check. Before, a hop could check or even mate the side about to move.',
+  },
+  {
     card: MODIFIER_IDS.deathAndTaxes,
     version: 2,
     since: '2026-12-14T18:01:00Z',

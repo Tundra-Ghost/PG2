@@ -362,7 +362,7 @@ describe('Phase 2 curses (8 Dec 2026): old games replay under their old rules (d
 
   it('lists the three changes at version 2, from the time they went live', () => {
     for (const card of [LUNCH, TRAITOR, MCS]) {
-      expect(latestRulesVersion(card)).toBe(2);
+      expect(latestRulesVersion(card)).toBeGreaterThanOrEqual(2);
       expect(rulesAt([card], OLD)).toEqual({ [card]: 1 });
       expect(rulesAt([card], NEW)).toEqual({ [card]: 2 });
     }

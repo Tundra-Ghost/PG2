@@ -135,6 +135,7 @@
 }
 
 /* ── Buttons ────────────────────────────────────────────────────────────── */
+/* Sentence case in the body face, like every other button in the game (Story audit). */
 .primary,
 .ghost,
 .play,
@@ -143,10 +144,11 @@
 .satchelButton {
   min-height: 44px;
   padding: 0 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
   border-radius: 6px;
 }
