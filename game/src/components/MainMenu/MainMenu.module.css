@@ -50,8 +50,10 @@
   cursor: pointer;
 }
 
-.profile:hover {
-  border-color: var(--ui-gold);
+@media (hover: hover) {
+  .profile:hover {
+    border-color: var(--ui-gold);
+  }
 }
 
 .avatar {
