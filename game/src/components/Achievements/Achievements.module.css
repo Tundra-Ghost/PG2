@@ -70,6 +70,8 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  /* The section chips below size to this list's width (on its own page or in the Roost). */
+  container-type: inline-size;
 }
 
 .jump {
@@ -99,6 +101,27 @@
   .jumpLink {
     flex: none;
     white-space: nowrap;
+  }
+}
+
+/* Wider lists: even rows of chips that fill the width, so no chip sits alone on a last row
+   (#1131). Three to a row, then five: the nine sections make 3 + 3 + 3 or 5 + 4. The bases
+   always add up to less than the row, so a long label wraps inside its chip instead of pushing
+   a chip down. Phones keep the one sideways row above. */
+@media (min-width: 601px) {
+  @container (min-width: 480px) {
+    .jumpLink {
+      flex: 1 1 calc(33.333% - 0.6rem);
+      min-width: 0;
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  @container (min-width: 880px) {
+    .jumpLink {
+      flex-basis: calc(20% - 0.6rem);
+    }
   }
 }
 
