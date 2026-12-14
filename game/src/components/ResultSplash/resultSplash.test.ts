@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import ResultSplash, { MATE_HOLD_MS, splashHoldMs, splashOutcome, splashStarts } from './ResultSplash';
+import ResultSplash, { MATE_HOLD_MS, splashHoldMs, splashOutcome, splashShowing, splashStarts } from './ResultSplash';
 
 describe('splashOutcome', () => {
   it('says win, lose or draw from your side', () => {
@@ -57,5 +57,25 @@ describe('ResultSplash mate hold', () => {
     const html = renderToStaticMarkup(createElement(ResultSplash, { outcome: 'lose', line: 'Egg wins on time', onDone: () => {} }));
     expect(html).toContain('data-result-splash="lose"');
     expect(html).not.toContain('data-mate-hold');
+  });
+});
+
+describe('splashShowing (the result card entrance plays after the splash)', () => {
+  // The renders of a game that ends on screen: [splash state, wasOver ref, isOver].
+  // GameStatus mounts the result card only when isOver && !splashShowing(...).
+  const cardMounts = (splash: boolean, wasOver: boolean | null, isOver: boolean) => isOver && !splashShowing(splash, wasOver, isOver);
+
+  it('never mounts the card in the render that ends the game, so its entrance is still to come', () => {
+    // 1. The game ends: the splash state is not set yet, the ref still says "not over".
+    expect(cardMounts(false, false, true)).toBe(false);
+    // 2. The layout effect set the splash: still no card.
+    expect(cardMounts(true, true, true)).toBe(false);
+    // 3. The splash is done: now the card mounts, for the first time, and plays its entrance.
+    expect(cardMounts(false, true, true)).toBe(true);
+  });
+
+  it('shows the card at once for a game that was already over when the screen opened', () => {
+    expect(cardMounts(false, true, true)).toBe(true);
+    expect(splashShowing(false, null, true)).toBe(false);
   });
 });

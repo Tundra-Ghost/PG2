@@ -10,7 +10,7 @@ import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScree
 import { ParkPanel, ParkScreen, Plank, WoodSign, ParkTopBar } from '../ParkUI/ParkUI';
 import OpponentCards from '../OpponentCards/OpponentCards';
 import { opponentCardRows } from '../OpponentCards/opponentCards';
-import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
+import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
@@ -308,8 +308,9 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
   // Armed only once the first state arrives, so a room that was already over (a reload, a rejoin) skips it.
   const finished = room.state ? room.state.status !== 'active' : null;
   const wasFinished = useRef<boolean | null>(null);
-  const [splash, setSplash] = useState(false);
-  // Before paint: the result card must never show for a frame ahead of the splash.
+  const [splashState, setSplash] = useState(false);
+  // The render that ends the game already counts as splashing, so the result card never mounts ahead of it.
+  const splash = splashShowing(splashState, wasFinished.current, finished);
   useLayoutEffect(() => {
     if (splashStarts(wasFinished.current, finished)) setSplash(true);
     if (finished !== true) setSplash(false);

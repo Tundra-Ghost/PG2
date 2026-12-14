@@ -54,6 +54,16 @@ export function splashStarts(wasOver: boolean | null, isOver: boolean | null): b
   return wasOver === false && isOver === true;
 }
 
+/**
+ * Whether the splash (or a checkmate's hold) counts as showing in this render. The render that ends
+ * the game already counts, before the splash's own state is set: the result card must never mount
+ * for that one render, or its entrance (GameStatus/reveal.tsx) would count as already shown and not
+ * play when the card comes back after the splash.
+ */
+export function splashShowing(splash: boolean, wasOver: boolean | null, isOver: boolean | null): boolean {
+  return splash || splashStarts(wasOver, isOver);
+}
+
 interface ResultSplashProps {
   outcome: SplashOutcome;
   /** The line under the big word, e.g. "You win by checkmate". */
