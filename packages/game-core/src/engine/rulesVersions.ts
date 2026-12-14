@@ -148,7 +148,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.conscientiousObjector,
     version: 2,
-    since: '2026-12-14T18:30:00Z',
+    since: '2026-12-14T18:25:00Z',
     what: 'The pacifist attacks nothing: it never gives check and guards no square. Before, only its captures were blocked, so it could still check, mate and keep the enemy King away.',
   },
 ];
