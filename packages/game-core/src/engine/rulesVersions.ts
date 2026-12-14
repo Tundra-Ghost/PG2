@@ -145,6 +145,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T09:05:00Z',
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
+  {
+    card: MODIFIER_IDS.traitor,
+    version: 3,
+    since: '2026-12-14T18:30:00Z',
+    what: 'A traitor never defects into a check on the King it served: such a piece is not picked, and a warned one waits a turn. Before, a defection could check or mate the owner at the start of their turn.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

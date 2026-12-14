@@ -1,6 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Piece, PieceType } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
+import { isInCheck } from '../../engine/moveGenerator';
 import { prngPickIndex, prngStep } from '../../engine/prng';
 import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
@@ -44,13 +45,27 @@ const NEVER_V2 = new Set<PieceType>(['queen', 'rook', 'chancellor', 'cannon', 'g
  */
 function pickTraitor(state: GameState, color: Color, prngState: number): [Piece | null, number] {
   const lightOnly = rulesVersion(state, ID) >= 2;
+  const kingSafe = rulesVersion(state, ID) >= 3;
   const own = Array.from(state.pieces.values()).filter(p =>
-    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && NEVER_V2.has(p.type)));
+    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && NEVER_V2.has(p.type))
+    && !(kingSafe && wouldCheck(state, p)));
   const pieces = own.filter(p => p.type !== 'pawn');
   const candidates = pieces.length > 0 ? pieces : own;
   if (candidates.length === 0) return [null, prngState];
   const [idx, next] = prngPickIndex(prngState, candidates.length);
   return [candidates[idx], next];
+}
+
+/**
+ * Rules version 3 (manager ruling, 2026-12-14): a piece whose defection would check its old
+ * side's King is never picked, and a warned piece that would check when its time comes waits
+ * a turn instead (King rule: a card never checks a King on its own).
+ */
+function wouldCheck(state: GameState, piece: Piece): boolean {
+  const next = cloneState(state);
+  const opponent: Color = piece.color === 'white' ? 'black' : 'white';
+  next.pieces.set(piece.square, { ...piece, color: opponent, isTraitor: false });
+  return isInCheck(next, piece.color);
 }
 
 function warn(state: GameState, color: Color): GameState {
@@ -84,6 +99,16 @@ function defect(state: GameState, color: Color, pieceId: string): GameState {
     return next;
   }
 
+  if (rulesVersion(state, ID) >= 3 && wouldCheck(state, traitor)) {
+    // It would check the King it served: it waits, and tries again next turn.
+    return appendGameEvent(next, {
+      ply: state.moveHistory.length + 1,
+      type: 'modifier',
+      modifierId: ID,
+      title: 'Traitor',
+      message: `${label(color)}'s ${getShownType(state, traitor, color === 'white' ? 'black' : 'white')} on ${traitor.square} hesitates. It defects later.`,
+    });
+  }
   const opponent: Color = color === 'white' ? 'black' : 'white';
   next.pieces.set(traitor.square, { ...traitor, color: opponent, isTraitor: false });
   if (traitor.type === 'rook') {
