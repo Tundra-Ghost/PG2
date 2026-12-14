@@ -685,6 +685,7 @@
     },
     {
       "card": "MOD-C001",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -1812,7 +1813,7 @@
     },
     {
       "card": "MOD-A008",
-      "rules": 2,
+      "rules": 3,
       "minutes": 1,
       "stages": [
         {
@@ -2904,6 +2905,7 @@
     },
     {
       "card": "MOD-A019",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
