@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, pickBlocker } from '@pigeon-chess/game-core';
-import { noteAddsDetail, pickNote, pointsLeftText, shortNote } from './draftNotes';
+import { noteAddsDetail, pickNote, pointsLeftText, shortNote, usedText } from './draftNotes';
 
 describe('draft pick notes', () => {
   it('says how many points a card is short, from the rules\' own over-budget reason', () => {
@@ -24,9 +24,9 @@ describe('draft pick notes', () => {
   it('gives a blocked Draft button a few words for why', () => {
     expect(shortNote('Needs 1 more pt: 1 left.')).toBe('Needs 1 more pt');
     expect(shortNote('Needs 3 more pts: 1 left.')).toBe('Needs 3 more pts');
-    expect(shortNote('Shares squares with Thinking With Portals, already in this match.')).toBe('Clashes with Thinking With Portals');
-    expect(shortNote('Does not work with Respawn, already in this match.')).toBe('Clashes with Respawn');
-    expect(shortNote('Does not work with The Floor Is Lava.')).toBe('Clashes with The Floor Is Lava');
+    expect(shortNote('Shares squares with Thinking With Portals, already in this match.')).toBe('Clashes');
+    expect(shortNote('Does not work with Respawn, already in this match.')).toBe('Clashes');
+    expect(shortNote('Does not work with The Floor Is Lava.')).toBe('Clashes');
     expect(shortNote('Egg already claimed this shared modifier.')).toBe('Taken by Egg');
     expect(shortNote('Your draft is full (5 modifiers).')).toBe('Draft full');
     expect(shortNote('You already have 2 from this category.')).toBe('Category full');
@@ -65,5 +65,13 @@ describe('pointsLeftText', () => {
     expect(pointsLeftText(-1, false)).toBe('1 point over');
     expect(pointsLeftText(1)).toBe('1 pt left');
     expect(pointsLeftText(5, false)).toBe('5 points left');
+  });
+});
+
+describe('usedText', () => {
+  it('says "back" when cursed cards gave points back, never "-N used"', () => {
+    expect(usedText(-2)).toBe('+2 back');
+    expect(usedText(0)).toBe('0 used');
+    expect(usedText(3)).toBe('3 used');
   });
 });

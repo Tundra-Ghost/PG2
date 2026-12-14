@@ -656,7 +656,7 @@ export default function DraftScreen({
       claimed once; owned effects can be drafted by both sides.`}
     </p>
     {team?.heldNote && (
-      <details className={styles.rules}>
+      <details className={`${styles.rules} ${styles.held}`}>
         <summary>Cards held back in 2v1</summary>
         {team.heldNote}
       </details>

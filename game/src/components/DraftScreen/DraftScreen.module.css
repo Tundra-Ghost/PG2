@@ -237,8 +237,20 @@
   text-underline-offset: 3px;
 }
 
+/* 2v1's "Cards held back": the same turning arrow as Ranked's line (Draft audit); its size and
+   layout come from `details.rules summary` below. */
+.held summary {
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.held summary::-webkit-details-marker {
+  display: none;
+}
+
 /* A small arrow shows the line opens, and turns when it is open. */
-.rankedOut summary::before {
+.rankedOut summary::before,
+.held summary::before {
   content: '';
   width: 0;
   height: 0;
@@ -247,11 +259,13 @@
   transition: transform 0.15s ease;
 }
 
-.rankedOut[open] summary::before {
+.rankedOut[open] summary::before,
+.held[open] summary::before {
   transform: rotate(90deg);
 }
 
-.rankedOut summary:focus-visible {
+.rankedOut summary:focus-visible,
+.held summary:focus-visible {
   outline: 3px solid var(--ui-gold);
   outline-offset: 2px;
   border-radius: 4px;
