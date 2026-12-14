@@ -18,7 +18,7 @@ interface SkinsScreenProps {
   onBack: () => void;
   /** Opens the Scrapbook, where everything found is listed. */
   onScrapbook?: () => void;
-  /** Profile > Edit Pigeon opens straight on the pigeon. */
+  /** Profile > Edit profile > Dress your pigeon opens straight on the pigeon. */
   focusPigeon?: boolean;
   /** What was new here when the page opened: a line at the top and a tag on each. */
   newHere?: readonly UnlockNotice[];
