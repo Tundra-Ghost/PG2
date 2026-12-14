@@ -50,6 +50,22 @@ interface GameStatusProps {
   onClosingRead?: (count: number) => void;
 }
 
+/**
+ * Spoiler Alert's status chip (#1216). Only the side to move can be marking now; a side that passed
+ * may still owe one. `short` is shown and fits one line on a 360 phone; it keeps the side, so it
+ * never reads as an order to you on the opponent's turn. `full` is for screen readers.
+ */
+export function spoilerChip(
+  spoiler: Record<'white' | 'black', { chance: number; due: boolean }>,
+  turn: 'white' | 'black',
+): { due: boolean; short: string; full: string } {
+  const due = spoiler[turn].due;
+  const side = turn === 'white' ? 'White' : 'Black';
+  if (due) return { due, short: `Spoiler: ${side} must mark`, full: `Spoiler: ${side} must mark a piece` };
+  const { white, black } = spoiler;
+  return { due, short: `Spoiler W ${white.chance}% · B ${black.chance}%`, full: `Spoiler: White ${white.chance}%, Black ${black.chance}%` };
+}
+
 export default function GameStatus({
   state,
   onNewGame,
@@ -143,13 +159,12 @@ export default function GameStatus({
               </span>
             )}
             {state.status === 'active' && spoiler && (() => {
-              // Only the side to move can be marking now; a side that passed may still owe one.
-              const due = spoiler[state.turn].due ? state.turn : undefined;
+              const chip = spoilerChip(spoiler, state.turn);
               return (
-                <span className={`${styles.sky} ${due ? styles.pingDue : styles.ping}`}>
-                  {due
-                    ? `Spoiler: ${due === 'white' ? 'White' : 'Black'} must mark a piece`
-                    : `Spoiler: White ${spoiler.white.chance}%, Black ${spoiler.black.chance}%`}
+                // Short on screen so it fits one line on a 360 phone (#1216); screen readers get the full sentence.
+                <span className={`${styles.sky} ${chip.due ? styles.pingDue : styles.ping}`}>
+                  <span aria-hidden="true">{chip.short}</span>
+                  <span className={styles.srOnly}>{chip.full}</span>
                 </span>
               );
             })()}

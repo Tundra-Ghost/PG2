@@ -233,12 +233,6 @@
     row-gap: 0.25rem;
   }
 
-  /* A long chip wraps inside the row, never under a button. */
-  .sky {
-    white-space: normal;
-    max-width: 100%;
-  }
-
   /* Filler text; the screen has no room to spare beside the board. */
   .idlePill {
     display: none;
@@ -362,6 +356,18 @@
 .pingDue {
   background: #b83228;
   color: #ffffff;
+}
+
+/* Phones: a long chip (Spoiler, a ping, a sky or mask line) wraps inside the row, never
+   under New game (#1216). After the base rule, so it wins over its nowrap. A wrapped chip gets a
+   softer corner than the one-line pill. */
+@media (max-width: 720px) {
+  .sky {
+    white-space: normal;
+    max-width: 100%;
+    border-radius: 10px;
+    line-height: 1.35;
+  }
 }
 
 /* Pinned achievements during a game (#275): wide screens only, so the phone board stays clear.
