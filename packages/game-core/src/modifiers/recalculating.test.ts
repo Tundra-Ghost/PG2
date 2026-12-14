@@ -74,7 +74,11 @@ describe('Recalculating… rules version 2: a fake dot costs the turn', () => {
     expect(next.turn).toBe('black');
     expect(next.pieces.get('e2')?.type).toBe('pawn');
     expect(ownMovesMade(next).white).toBe(1);
-    expect(next.eventHistory[next.eventHistory.length - 1]?.message).toMatch(/^RECALCULATING…/);
+    // #1155: one short line under the board, the card name once, fits at 360.
+    const event = next.eventHistory[next.eventHistory.length - 1]!;
+    expect(event.title).toBe('Recalculating…');
+    expect(event.message).toBe('Fake square. Turn lost.');
+    expect(`${event.title}: ${event.message}`.length).toBeLessThanOrEqual(45);
   });
 
   it('never passes for a real move', () => {
