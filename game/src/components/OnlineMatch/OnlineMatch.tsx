@@ -631,8 +631,8 @@ export default function OnlineMatch({
             // offer is repeated right above the board where it can't be missed.
             <div className={styles.drawBanner} role="alert">
               <span>{opponentName} offers a draw.</span>
-              <button className={styles.controlBtn} onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
-              <button className={styles.controlBtn} onClick={() => { playClick(); room.answerDraw(false); }}>Decline</button>
+              <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
+              <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); room.answerDraw(false); }}>Decline</button>
             </div>
           )}
 
@@ -887,8 +887,8 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
     return (
       <div className={styles.controls} role="group" aria-label="Draw offer">
         <span className={styles.controlsText}>Opponent offers a draw.</span>
-        <button className={styles.controlBtn} onClick={() => { playClick(); onAnswerDraw(true); }}>Accept</button>
-        <button className={styles.controlBtn} onClick={() => { playClick(); onAnswerDraw(false); }}>Decline</button>
+        <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); onAnswerDraw(true); }}>Accept</button>
+        <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); onAnswerDraw(false); }}>Decline</button>
       </div>
     );
   }
@@ -897,8 +897,8 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
     return (
       <div className={styles.controls} role="group" aria-label="Confirm resign">
         <span className={styles.controlsText}>Resign this game?</span>
-        <button className={styles.controlBtn} onClick={() => { playClick(); setConfirming(false); onResign(); }}>Resign</button>
-        <button className={styles.controlBtn} onClick={() => { playClick(); setConfirming(false); }}>Keep playing</button>
+        <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); onResign(); }}>Resign</button>
+        <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); }}>Keep playing</button>
       </div>
     );
   }
@@ -906,14 +906,14 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   return (
     <div className={styles.controls}>
       <button
-        className={styles.controlBtn}
+        className={`park-quiet ${styles.controlBtn}`}
         disabled={drawOffer === myColor}
         onClick={() => { playClick(); onOfferDraw(); }}
       >
         {drawOffer === myColor ? 'Draw offered' : 'Offer draw'}
       </button>
       <button
-        className={styles.controlBtn}
+        className={`park-quiet ${styles.controlBtn} ${styles.resignBtn}`}
         onClick={() => {
           playClick();
           if (confirmResign) setConfirming(true);

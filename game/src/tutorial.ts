@@ -76,7 +76,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     screen: 'game',
     title: 'Chick talks back',
     body: 'Lines pop up in a dialogue box. Click it to skip ahead. You can chat too in the Chat panel.',
-    touchBody: 'Lines pop up in a dialogue box. Tap it to skip ahead. You can chat too under Moves & chat.',
+    touchBody: 'Lines pop up in a dialogue box. Tap it to skip ahead. You can chat too under Moves and chat.',
     action: 'next',
   },
   {

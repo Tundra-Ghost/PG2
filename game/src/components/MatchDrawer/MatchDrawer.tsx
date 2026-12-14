@@ -218,7 +218,7 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
             className={`${styles.tab} ${open && tab === 'feed' ? styles.tabOn : ''}`}
             onClick={() => select('feed')}
           >
-            Moves &amp; chat
+            Moves and chat
             {unread > 0 && <span className={styles.badge} aria-label={`${unread} unread`}>{unread}</span>}
           </button>
           {modifierCount !== undefined && (

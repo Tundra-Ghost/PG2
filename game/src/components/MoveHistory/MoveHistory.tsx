@@ -226,7 +226,7 @@ export default function MoveHistory({
   return (
     <aside className={`on-dark ${styles.panel}`}>
       <header className={styles.header}>
-        <span className={styles.headerTitle}>Chat / Moves</span>
+        <span className={styles.headerTitle}>Moves and chat</span>
         <span className={styles.moveCount}>
           {flags.fullMoveNumber > 1 || moveHistory.length > 0 ? `Move ${flags.fullMoveNumber}` : 'Live'}
         </span>

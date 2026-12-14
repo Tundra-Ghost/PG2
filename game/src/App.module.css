@@ -307,7 +307,7 @@
 }
 
 /* Landscape phones (#411): short and wide. The board fits the height in the middle, your
-   banner, the game status and Moves & Chat on the left, the opponent and the modifiers on
+   banner, the game status and Moves and chat on the left, the opponent and the modifiers on
    the right. No drawer: both panels show. Comes last so it wins over the phone rules. */
 @media (orientation: landscape) and (max-height: 520px) {
   /* Only the match grid locks to the screen; other screens on these classes (2v1) scroll. */

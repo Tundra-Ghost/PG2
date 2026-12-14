@@ -83,7 +83,7 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
         type="button"
         className={`${styles.box} ${themeClass} ${isPlayer ? styles.boxPlayer : ''} ${compact ? styles.boxCompact : ''}`}
         // One tap closes the line at once (#1019); it also closes by itself after a few seconds.
-        // The whole line is kept in Moves & Chat.
+        // The whole line is kept in Moves and chat.
         onClick={() => {
           clearTimers();
           onDismiss();
