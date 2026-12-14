@@ -145,6 +145,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T09:05:00Z',
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
+  {
+    card: MODIFIER_IDS.smokeCloud,
+    version: 2,
+    since: '2026-12-14T18:26:00Z',
+    what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, every timed cloud was Black\'s (the side that had just moved).',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

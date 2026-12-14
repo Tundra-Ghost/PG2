@@ -37,7 +37,7 @@ describe('What\'s In The Cloud, Bro', () => {
     expect(getVisibleSquares(state, 'black')!.has('h8')).toBe(true);
   });
 
-  it('drops a timed cloud every 10 rounds for the side that just moved', () => {
+  it('drops a timed cloud every 10 rounds; the first is Black\'s', () => {
     const state = setup();
     state.moveHistory = new Array(SMOKE_EVERY_PLIES - 1).fill(undefined);
     state.turn = 'black';
@@ -47,5 +47,24 @@ describe('What\'s In The Cloud, Bro', () => {
     expect([...smoke.values()].every(owner => owner === 'black')).toBe(true);
     const quiet = setup();
     expect(smokeCloudDef.onPostMove!(quiet, move('a8', 'b8', 'black'))).toBe(quiet);
+  });
+
+  /** The owner of the timed cloud that comes on the nth multiple of 20 plies. */
+  function timedOwner(n: number, rules?: Record<string, number>) {
+    const state = setup();
+    if (rules) state.rules = rules;
+    state.moveHistory = new Array(n * SMOKE_EVERY_PLIES - 1).fill(undefined);
+    state.turn = 'black';
+    const owners = [...getSmokeSquares(smokeCloudDef.onPostMove!(state, move('a8', 'b8', 'black'))).values()];
+    expect(owners).toHaveLength(4);
+    return owners[0];
+  }
+
+  it('timed clouds take turns, Black first (rules version 2)', () => {
+    expect([1, 2, 3, 4].map(n => timedOwner(n))).toEqual(['black', 'white', 'black', 'white']);
+  });
+
+  it('every timed cloud was Black\'s under rules version 1', () => {
+    expect([1, 2, 3, 4].map(n => timedOwner(n, { [card.id]: 1 }))).toEqual(['black', 'black', 'black', 'black']);
   });
 });

@@ -24,6 +24,7 @@ import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, st
 import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 import { getHiddenPieceIds } from '../engine/visibility';
+import { SMOKE_EVERY_PLIES, getSmokeSquares, smokeCloudDef } from '../modifiers/definitions/smoke-cloud';
 import type { GameState } from '../engine/types';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
@@ -406,5 +407,28 @@ describe('Phase 2 curses (8 Dec 2026): old games replay under their old rules (d
     const now = messages(today, TRAITOR);
     expect(now === null || JSON.stringify(now) !== JSON.stringify(messages(old!.frames, TRAITOR))).toBe(true);
     if (now) expect(now.some(t => /White's (queen|rook) was The Traitor/.test(t))).toBe(false);
+  });
+});
+
+describe('14 Dec 2026: What\'s In The Cloud, Bro timed clouds take turns (rules version 2)', () => {
+  const CLOUD = MODIFIER_IDS.smokeCloud;
+  const change = RULE_CHANGES.find(c => c.card === CLOUD && c.version === 2)!;
+
+  it('lists the change at version 2; a game from before it plays version 1', () => {
+    expect(latestRulesVersion(CLOUD)).toBe(2);
+    expect(rulesAt([CLOUD], new Date(Date.parse(change.since) - 60_000).toISOString())).toEqual({ [CLOUD]: 1 });
+    expect(rulesAt([CLOUD], change.since)).toEqual({ [CLOUD]: 2 });
+  });
+
+  it('a replayed version 1 game gives the 2nd timed cloud to Black; today it is White\'s', () => {
+    const secondCloud = (rules: Record<string, number> | undefined) => {
+      const state = startReplayState('g', 77, [CLOUD], [], {}, undefined, rules);
+      state.moveHistory = new Array(2 * SMOKE_EVERY_PLIES - 1).fill(undefined);
+      state.turn = 'black';
+      const after = smokeCloudDef.onPostMove!(state, move('a7', 'a6', 'black'));
+      return [...getSmokeSquares(after).values()][0];
+    };
+    expect(secondCloud({ [CLOUD]: 1 })).toBe('black');
+    expect(secondCloud(currentRules([CLOUD]))).toBe('white');
   });
 });
