@@ -17,6 +17,7 @@
 
 **Rules: Recalculating… (2026-12-14)**
 - Recalculating… (D007), rules version 2 (owner request): picking a fake dot costs the turn; it passes and counts as the move. While a pass is forbidden (in check, a touched piece, Spoiler Alert, a move demand) the player still chooses again. Cost stays 3. Bots are not fooled, so the balance analyst should recheck the cost.
+- Fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
 
 **Text: The Floor Is Lava (2026-12-08)**
 - The card's full rules still described v0.2 (every 10 turns, rotating). They now match the rules above and the engine: lava moves every 3 moves, counting both players. Type line "Rotating" is now "Moving". No rule change.
@@ -1196,15 +1197,15 @@ Adds 1 square to the owner's view range in any fog card. Cat Mode is only offere
 ### MOD-D007 · Recalculating…
 **Subtitle:** Move Hints Corrupted · *Ref: GPS rerouting* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: No Ranked · **Built**
 
-When a player selects a piece, 1 or 2 fake legal-move dots appear. Picking a fake one shows "RECALCULATING…" and the player's turn passes. Real moves are always shown.
+When a player selects a piece, 1 or 2 fake legal-move dots appear, on squares the piece could reach if the way were clear. Picking a fake one shows "RECALCULATING…" and the player's turn passes. Real moves are always shown.
 
 - Note: banked en passant hints are never faked.
-- Built: fake dots sit within 3 squares of the piece and never on your own pieces. They stay the same while the piece is selected. Bots are not fooled.
+- Built: fake dots sit on the piece's own move shape (the squares it reaches on an empty board, a pawn's diagonals included), within 3 squares, never on your own pieces. So a fake looks like a move that is blocked, pinned or not allowed right now, never like a jump the piece cannot make. A piece with no such square (a knight whose free jumps are all real) shows no fake dot. They stay the same while the piece is selected. Bots are not fooled.
 - Ruling: the pass counts as the player's move for clocks and move counters (Lunch Break, You Died and the like), as a Gerald shoo does.
 - Ruling: in check, a fake dot does not cost the turn: the player chooses again, since a pass would leave the King in check (like Lunch Break's check ruling).
 - Ruling: the same when a card forbids passing (a touched piece under Commitment Issues, a Spoiler Alert mark, a "must move" demand): the player chooses again. Anything that stops a Gerald shoo stops this pass.
 - Ruling: in 2v1 the player chooses again, as in version 1, for now: 2v1's team rooms have no fake-dot action yet.
-- Ruling: a player may pick a fake dot on purpose to pass. This is allowed (owner to confirm): it can dodge zugzwang, but it costs the move.
+- Ruling: a player may pick a fake dot on purpose to pass. This is allowed (manager ruling, 2026-12-14): fakes follow the piece's move shape, so spotting one takes reading the board, and the pass costs a tempo.
 - Built: online, the server accepts a fake dot only if it is one that seat was shown (worked out from the seat's own view of the board). A fake dot on a square where a hidden piece could really be taken still passes: the player picked what they were shown. Coach lessons keep "choose again".
 - Changed (2026-12-14): rules version 2 (owner request: a curse card should cost something). Before, a fake dot cost nothing and the player chose again. Older replays, saves and Story proofs play version 1 (`docs/replays.md`). Bots are still not fooled, so this widens the gap between a human and a bot under this card: the balance analyst should recheck its cost.
 

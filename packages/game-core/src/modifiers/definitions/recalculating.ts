@@ -1,5 +1,6 @@
 import type { ModifierDefinition } from '../types';
-import type { GameState, Square } from '../../engine/types';
+import type { GameState, Piece, Square } from '../../engine/types';
+import { boardMoves, pieceAttackSquares } from '../../engine/moveGenerator';
 import { prngPickIndex } from '../../engine/prng';
 import { appendGameEvent, buildMove, getShooBlocker, getValidPromotionTypes, passTurn } from '../../engine/gameLoop';
 import { chessEngine } from '../../engine/ChessEngine';
@@ -13,9 +14,21 @@ const FILES = 'abcdefgh';
 const FAKE_RANGE = 3;
 
 /**
- * MOD-D007: 1 or 2 fake move dots for the selected piece. They are picked
- * from the position and the square, so they stay put while the piece is
- * selected and change after every move. Real moves are never hidden.
+ * The squares the piece's own move shape reaches with the rest of the board empty: no blockers,
+ * pins or check, and a pawn's diagonal counts. A fake dot sits only on one of these, so it looks
+ * like a move the piece could make (manager ruling, 2026-12-14).
+ */
+function moveShape(state: GameState, piece: Piece): Set<Square> {
+  const alone: GameState = { ...state, pieces: new Map([[piece.square, piece]]) };
+  const solid = piece.isGhost ? { ...piece, isGhost: false } : piece;
+  return new Set([...boardMoves(alone, solid), ...pieceAttackSquares(alone, solid)]);
+}
+
+/**
+ * MOD-D007: 1 or 2 fake move dots for the selected piece, on squares its move shape reaches
+ * (moveShape) within FAKE_RANGE. They are picked from the position and the square, so they stay
+ * put while the piece is selected and change after every move. Real moves are never hidden. A
+ * piece whose shape has no free square (a knight with every jump real) shows none.
  */
 export function getFakeMoveHints(state: GameState, from: Square, real: readonly Square[]): Square[] {
   if (!state.activeModifiers.some(mod => mod.id === ID)) return [];
@@ -23,11 +36,12 @@ export function getFakeMoveHints(state: GameState, from: Square, real: readonly 
   if (!piece) return [];
   const f0 = FILES.indexOf(from[0]);
   const r0 = Number(from[1]);
+  const shape = moveShape(state, piece);
   const candidates: Square[] = [];
   for (let f = 0; f < 8; f++) for (let r = 1; r <= 8; r++) {
     if (Math.max(Math.abs(f - f0), Math.abs(r - r0)) > FAKE_RANGE) continue;
     const sq = `${FILES[f]}${r}` as Square;
-    if (sq === from || real.includes(sq) || state.tiles.get(sq)?.isVoid) continue;
+    if (sq === from || !shape.has(sq) || real.includes(sq) || state.tiles.get(sq)?.isVoid) continue;
     if (state.pieces.get(sq)?.color === piece.color) continue;
     candidates.push(sq);
   }
