@@ -246,7 +246,7 @@ Every 5 rounds, one random empty tile becomes Infected. A piece standing on an I
 
 - Synergy: It's Dark And I'm Scared. Hidden infected tiles are catastrophic.
 - Conflict: The Floor Is Lava. Infection cannot spread onto Lava.
-- Ruling: rooks, bishops, queens, chancellors, archbishops and cannons lose reach. An archbishop at reach 1 also loses its knight jump. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels) and Nightriders are not slowed. A Grasshopper is slowed like a Cannon (Hopscotch rules v2; under v1 it was not slowed). Moving the piece resets its count. The slowed piece shows its reach on its square.
+- Ruling: rooks, bishops, queens, chancellors, archbishops and cannons lose reach. A chancellor, archbishop or Amazon at reach 1 also loses its knight jump. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels) and Nightriders are not slowed. A Grasshopper is slowed like a Cannon (Hopscotch rules v2; under v1 it was not slowed). Moving the piece resets its count. The slowed piece shows its reach on its square.
 - Ruling: the reach badge follows what the viewer sees, so it never gives a disguise away. A Sus piece shows the reach of its shown type; an enemy Shell Game cup or Masquerade mask shows none. A piece hidden from the viewer (fog, hiding cards, the Jump Scare dark round) shows none either.
 - Ruling: lava burns infection away.
 
@@ -892,7 +892,7 @@ Select the King and press the ability button, then click a square on the King's 
 Target one enemy piece. For 2 of the opponent's moves, that piece must show its destination one move early. A ghost outline shows where it will go.
 
 - Synergy: fog cards. The confession reveals the target through fog and shows if it is a decoy or Sus.
-- Built: the target is the first enemy piece on one of the bishop's diagonals, never a King. The bishop does not move. For the target side's next 2 turns, the target's first move only declares the square: the turn is spent, an event names the square, and a dashed violet ring marks it. It can then only move to that square. In check it moves freely. Both squares are revealed through fog.
+- Built: the target is the first piece on one of the bishop's diagonals, if it is an enemy and not a King. The bishop does not move. For the target side's next 2 turns, the target's first move only declares the square: the turn is spent, an event names the square, and a dashed violet ring marks it. It can then only move to that square. In check it moves freely. Both squares are revealed through fog.
 - Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
 - Interaction: Leap Of Faith. A confessed bishop cannot leap away from its declared square.
 
