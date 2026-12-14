@@ -656,7 +656,7 @@ export default function DraftScreen({
       claimed once; owned effects can be drafted by both sides.`}
     </p>
     {team?.heldNote && (
-      <details className={styles.rules}>
+      <details className={`${styles.rules} ${styles.held}`}>
         <summary>Cards held back in 2v1</summary>
         {team.heldNote}
       </details>
@@ -722,7 +722,7 @@ export default function DraftScreen({
         <div className={styles.topRow}>
           <BackButton
             className={styles.backBtn}
-            label={null}
+            label={online ? 'Leave' : 'Back'}
             onClick={() => {
               playClick();
               onBack();
@@ -794,7 +794,7 @@ export default function DraftScreen({
           <input
             className={styles.search}
             type="search"
-            placeholder="Search modifiers"
+            placeholder="Search"
             value={query}
             onChange={e => setQuery(e.target.value)}
             aria-label="Search modifiers"

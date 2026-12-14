@@ -91,7 +91,7 @@ export default function PointsMeter({ cards, budget, label, className }: PointsM
       aria-valuemin={0}
       aria-valuemax={budget}
       aria-valuenow={Math.min(budget, Math.max(0, used))}
-      aria-valuetext={left < 0 ? `${used} of ${budget} points used, ${-left} over` : `${used} of ${budget} points used, ${left} left`}
+      aria-valuetext={`${used < 0 ? `${-used} points back` : `${used} of ${budget} points used`}, ${left < 0 ? `${-left} over` : `${left} left`}`}
     >
       {shown.map(block => (
         <span
