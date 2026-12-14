@@ -194,7 +194,7 @@
   animation-name: frames; animation-iteration-count: infinite; animation-direction: alternate;
 }
 @keyframes frames { to { background-position: 100% 0; } }
-.obj:hover { --lift: -3px; filter: brightness(1.08); }
+@media (hover: hover) { .obj:hover { --lift: -3px; filter: brightness(1.08); } } /* not on touch (#1107) */
 .obj:active { --squash: 0.96; transition-duration: 80ms; }
 /* Hover pose (desktop): a still frame from PixelLab, e.g. Viktor looks up, the lamp brightens. */
 @media (hover: hover) {
@@ -362,7 +362,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 a.plank { text-decoration: none; }
-.plank:hover, .obj:hover .sign { text-decoration: underline; text-underline-offset: 3px; }
+/* Only where a pointer can hover: a tap on a phone leaves no underline behind (#1107). */
+@media (hover: hover) { .plank:hover, .obj:hover .sign { text-decoration: underline; text-underline-offset: 3px; } }
 .plank:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 .plank:active { transform: translateY(2px); box-shadow: none; }
 
@@ -413,7 +414,8 @@ a.plank { text-decoration: none; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.weekly:hover .weeklyName { text-decoration: underline; text-underline-offset: 3px; }
+/* Only where a pointer can hover: a tap on a phone leaves no underline behind (#1107). */
+@media (hover: hover) { .weekly:hover .weeklyName { text-decoration: underline; text-underline-offset: 3px; } }
 .weekly:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 .weekly:active { transform: translateY(2px); box-shadow: none; }
 .weeklyIcon { flex: none; color: #6e4220; }
@@ -586,7 +588,7 @@ a.plank { text-decoration: none; }
   padding: 0 10px;
 }
 .me:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; border-radius: 6px; box-shadow: 0 0 0 6px #1b2433; }
-.me:hover { filter: brightness(1.1); }
+@media (hover: hover) { .me:hover { filter: brightness(1.1); } } /* not on touch (#1107) */
 .me:active { transform: translateY(1px); }
 .badgeArt {
   position: relative; flex: none; width: 60px; height: 60px;
@@ -620,7 +622,8 @@ a.plank { text-decoration: none; }
 .ribbon::before { left: -10px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 6px 50%); border-left: 0; }
 .ribbon::after { right: -10px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
 .me .name { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
-.me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+/* Only where a pointer can hover: a tap on a phone leaves no underline behind (#1107). */
+@media (hover: hover) { .me:hover .name { text-decoration: underline; text-underline-offset: 3px; } }
 @media (max-aspect-ratio: 4/5) {
   .badgeArt { width: 52px; height: 52px; }
   .ribbon { padding: 2px 6px 3px; font-size: 12px; }
@@ -633,7 +636,7 @@ a.plank { text-decoration: none; }
 @media (min-aspect-ratio: 4/5) and (max-width: 559px) {
   .ribbon { display: none; }
 }
-.discord:hover { text-decoration: none; filter: brightness(1.15); }
+@media (hover: hover) { .discord:hover { text-decoration: none; filter: brightness(1.15); } } /* not on touch (#1107) */
 
 /* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
 .o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
@@ -729,12 +732,13 @@ a.plank { text-decoration: none; }
     margin: 0; min-height: 52px; border: 2px dashed rgb(110 66 32 / 0.45); border-radius: 6px;
   }
 }
-.listLink:hover { color: #2e1c0c; }
+@media (hover: hover) { .listLink:hover { color: #2e1c0c; } } /* not on touch (#1107) */
 .listLink:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 /* Achievements, Scrapbook and Replays have lawn objects on wider screens, so their tiles show only on phones upright. */
 .tiles .phoneItem { display: none; }
 @media (max-aspect-ratio: 4/5) { .tiles .phoneItem { display: flex; } }
-.tile:hover { border-color: #6e4220; text-decoration: underline; text-underline-offset: 3px; }
+/* Only where a pointer can hover: a tap on a phone leaves no underline behind (#1107). */
+@media (hover: hover) { .tile:hover { border-color: #6e4220; text-decoration: underline; text-underline-offset: 3px; } }
 .tile:active { transform: translateY(1px); box-shadow: none; }
 .tile:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 :global(body.reduce-motion) .sheet { animation: none; }
