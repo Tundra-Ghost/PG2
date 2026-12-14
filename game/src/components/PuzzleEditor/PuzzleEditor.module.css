@@ -162,6 +162,8 @@
 .toolButton.active {
   border-color: var(--ui-gold-light);
   box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.45);
+  --quiet-hover-edge: var(--ui-gold-light);
+  --quiet-hover-ring: 0 0 0 2px rgb(var(--gold-rgb) / 0.45);
 }
 
 .hint {
