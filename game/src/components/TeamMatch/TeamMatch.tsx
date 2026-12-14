@@ -583,8 +583,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
               <div className={styles.friendHead}>
                 <span className={styles.friendName}>
                   <span className={`${styles.seatChip} ${friend.seat === room.seat ? styles.seatMine : ''}`} aria-hidden="true">{friend.seat}</span>
-                  {friend.name}
-                  {friend.seat === room.seat ? ' (you)' : ''}
+                  <span className={styles.friendLabel} title={friend.name}>{friend.name}</span>
+                </span>
+                {/* Second line, the same in both banners: "You" on yours, then the streak and the kings. */}
+                <span className={styles.youSlot}>
+                  {friend.seat === room.seat && <span className={styles.youTag}><span className={styles.srOnly}>(</span>You<span className={styles.srOnly}>)</span></span>}
                 </span>
                 {(state.streak?.count[friend.seat] ?? 0) >= 5 && (
                   <span className={styles.streak} title={STREAK_RULE} aria-label={`${STREAK_NAME} ${state.streak!.count[friend.seat]}`}>
