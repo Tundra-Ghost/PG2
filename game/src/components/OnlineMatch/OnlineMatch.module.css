@@ -291,24 +291,26 @@
   }
 }
 
-/* Phone-only copy of the draw offer, shown above the board. */
+/* A copy of the draw offer above the board, so it shows without scrolling on every screen (#1204). */
 .drawBanner {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ui-gold, #2963a6);
+  background: rgba(41, 99, 166, 0.12);
+  font-size: 0.9rem;
+  color: rgba(17, 32, 50, 0.95);
 }
 
-@media (max-width: 720px) {
-  .drawBanner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--ui-gold, #2963a6);
-    background: rgba(41, 99, 166, 0.12);
-    font-size: 0.9rem;
-    color: rgba(17, 32, 50, 0.95);
-  }
+/* Desktop: one line, the words then the buttons. */
+.drawBanner span {
+  flex: 1 1 auto;
+}
 
+/* Phones: the words on their own line, the buttons under them. */
+@media (max-width: 720px) {
   .drawBanner span {
     flex: 1 1 100%;
   }

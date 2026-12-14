@@ -625,8 +625,8 @@ export default function OnlineMatch({
           </div>
 
           {room.drawOffer === opponentColor && state.status === 'active' && (
-            // On phones the status bar sits below the board and chat, so the
-            // offer is repeated right above the board where it can't be missed.
+            // The status bar sits below the board (phones) or below the fold (desktop, #1204),
+            // so the offer is repeated right above the board where it can't be missed.
             <div className={styles.drawBanner} role="alert">
               <span>{opponentName} offers a draw.</span>
               <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
@@ -894,7 +894,8 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   if (confirming) {
     return (
       <div className={styles.controls} role="group" aria-label="Confirm resign">
-        <span className={styles.controlsText}>Resign this game?</span>
+        {/* Short, so the confirm stays on one line on a 360 phone and nothing below it moves (#1205). */}
+        <span className={styles.controlsText}>Resign?</span>
         {/* Keep playing comes first, where Resign was, so a double tap doesn't resign. */}
         <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); }}>Keep playing</button>
         <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); onResign(); }}>Resign</button>
