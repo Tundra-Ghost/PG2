@@ -58,8 +58,8 @@ function pickTraitor(state: GameState, color: Color, prngState: number): [Piece 
 
 /**
  * Rules version 3 (manager ruling, 2026-12-14): a piece whose defection would check its old
- * side's King is never picked, and a warned piece that would check when its time comes waits
- * a turn instead (King rule: a card never checks a King on its own).
+ * side's King is never picked, and a warned piece that would check when its time comes stays
+ * loyal and the search starts again (King rule: a card never checks a King on its own).
  */
 function wouldCheck(state: GameState, piece: Piece): boolean {
   const next = cloneState(state);
@@ -100,13 +100,16 @@ function defect(state: GameState, color: Color, pieceId: string): GameState {
   }
 
   if (rulesVersion(state, ID) >= 3 && wouldCheck(state, traitor)) {
-    // It would check the King it served: it waits, and tries again next turn.
+    // It would check the King it served: it stays loyal, the mark goes, and the search starts
+    // again (so parking the King on its line cannot dodge the curse for good).
+    next.pieces.set(traitor.square, { ...traitor, isTraitor: false });
+    writeState(next, color, { phase: 'waiting' });
     return appendGameEvent(next, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
       title: 'Traitor',
-      message: `${label(color)}'s ${getShownType(state, traitor, color === 'white' ? 'black' : 'white')} on ${traitor.square} hesitates. It defects later.`,
+      message: `${label(color)}'s ${getShownType(state, traitor, color === 'white' ? 'black' : 'white')} on ${traitor.square} hesitates and stays loyal. The search for a traitor starts again.`,
     });
   }
   const opponent: Color = color === 'white' ? 'black' : 'white';

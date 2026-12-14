@@ -314,7 +314,7 @@ describe('MOD-B006 They Were The Traitor, rules version 3: never defects into ch
     }
   });
 
-  it('a warned piece that would now give check waits a turn', () => {
+  it('a warned piece that would now give check stays loyal, and the search starts again', () => {
     const state = stateWith('c3');
     state.pieces.set('c3', { ...state.pieces.get('c3')!, isTraitor: true });
     state.modifierState[TRAITOR] = { white: { phase: 'warned', pieceId: 'tb' } };
@@ -322,6 +322,9 @@ describe('MOD-B006 They Were The Traitor, rules version 3: never defects into ch
     expect(next.pieces.get('c3')?.color).toBe('white');
     expect(chessEngine.isInCheck(next, 'white')).toBe(false);
     expect(next.eventHistory[next.eventHistory.length - 1]?.message).toMatch(/hesitates/);
+    // The mark goes and the search starts again, so the owner cannot dodge the curse for good.
+    expect(next.pieces.get('c3')?.isTraitor ?? false).toBe(false);
+    expect((next.modifierState[TRAITOR] as { white?: { phase: string } }).white?.phase).toBe('waiting');
 
     // Rules version 2 (older replays) still defects, with check.
     const old = { ...state, rules: { [TRAITOR]: 2 } };

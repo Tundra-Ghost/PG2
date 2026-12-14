@@ -631,7 +631,7 @@ From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor
 - Ruling: King safety. The King is never picked. With only the King, heavy pieces, the Bodyguard and no pawns left, nothing is picked and the search goes on.
 - Changed from design (balance, 2026-12-08, rules version 2): the traitor was any non-king, non-pawn piece, so the Queen or a rook often defected (34% win rate at bot depth 2 with curses spending their points). Now only knights, bishops and other light pieces (never the Bodyguard); pawns as before when none is left. The harness test read 44%, the recheck with the built code 45%. Cost stays -3. Games from before the change replay with the old rule (rules version 1).
 - Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
-- Changed (2026-12-14): rules version 3 (manager ruling, King rule). A traitor never defects into a check on the King it served: such a piece is not picked, and a marked one waits a turn (the feed says it hesitates). Before, a defection at the start of your turn could check or mate you. Older replays keep version 2.
+- Changed (2026-12-14): rules version 3 (manager ruling, King rule). A traitor never defects into a check on the King it served: such a piece is not picked, and a marked one that would give check stays loyal while the search starts again (the feed says it hesitates). Before, a defection at the start of your turn could check or mate you. Older replays keep version 2.
 
 ### MOD-B007 · Conscientious Objector
 *Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
