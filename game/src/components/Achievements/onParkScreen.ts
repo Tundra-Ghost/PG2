@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /** True when a park-skinned screen (a menu screen or the Park itself) is showing. */
 export function parkScreenShowing(doc: Pick<Document, 'querySelector'> = document): boolean {
@@ -82,10 +82,18 @@ const START: ParkPlacement = { park: false, top: null, corner: false, ready: fal
  * SETTLE_CAP_MS), so it first appears where it stays and never jumps (#1051). After that it still
  * follows a screen change while it is up.
  */
+/** Whether a popup sits under the top row: always on park screens, and on a phone when asked (#1129). */
+export function clearsTopRow(park: boolean, phoneTop: boolean, width: number): boolean {
+  return park || (phoneTop && width < NARROW);
+}
+
 export function useOnParkScreen(key: string | null, opts: { phoneTop?: boolean } = {}): ParkPlacement {
   // A popup normally at the bottom (puzzle screens) moves up under the top row on a phone, so it
   // never sits on the board's first rank (#1129).
-  const phoneTop = opts.phoneTop ?? false;
+  // Read through a ref, so a screen change while a popup is up re-measures (the observer below)
+  // instead of restarting the popup.
+  const phoneTop = useRef(opts.phoneTop ?? false);
+  phoneTop.current = opts.phoneTop ?? false;
   const [place, setPlace] = useState<ParkPlacement>(START);
   useLayoutEffect(() => {
     if (!key) {
@@ -95,7 +103,7 @@ export function useOnParkScreen(key: string | null, opts: { phoneTop?: boolean }
     const measure = (): Omit<ParkPlacement, 'ready'> => {
       const park = parkScreenShowing();
       const width = window.innerWidth;
-      const top = park || (phoneTop && width < NARROW) ? topRowClearance(document, width) : null;
+      const top = clearsTopRow(park, phoneTop.current, width) ? topRowClearance(document, width) : null;
       return { park, top, corner: park && width >= NARROW };
     };
     const start = performance.now();
@@ -125,6 +133,6 @@ export function useOnParkScreen(key: string | null, opts: { phoneTop?: boolean }
       cancelAnimationFrame(frame);
       watch.disconnect();
     };
-  }, [key, phoneTop]);
+  }, [key]);
   return place;
 }
