@@ -20,6 +20,7 @@ import {
   type TeamSeat,
   ownedSkins,
   type MasteryGainView,
+  type DrawDecline,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
 import { restoredGain } from './masteryGains';
@@ -222,6 +223,8 @@ interface SavedRoom {
   /** A Quirk start choice still being made (rooms.ts Room.choosing). */
   choosing?: Room['choosing'];
   drawOffer: Color | null;
+  /** Missing in saves from before #1206. */
+  drawDeclines?: DrawDecline[];
   updatedAt: number;
   /** Missing in saves from before chat. */
   chat?: ChatMessage[];
@@ -284,6 +287,7 @@ export class FileStore implements RoomStore {
             ]),
           ),
           drawOffer: saved.drawOffer,
+          ...(Array.isArray(saved.drawDeclines) ? { drawDeclines: saved.drawDeclines } : {}),
           updatedAt: saved.updatedAt,
           chat: saved.chat ?? [],
           draft: saved.draft ?? null,
@@ -338,6 +342,7 @@ export class FileStore implements RoomStore {
         ]),
       ),
       drawOffer: room.drawOffer,
+      ...(room.drawDeclines?.length ? { drawDeclines: room.drawDeclines } : {}),
       updatedAt: room.updatedAt,
       chat: room.chat,
       draft: room.draft,

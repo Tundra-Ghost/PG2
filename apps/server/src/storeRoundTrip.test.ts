@@ -119,6 +119,13 @@ function buildRooms(): { rooms: RoomManager; built: Built[] } {
   }
   playMoves(rooms, add('guest game', { guests: true }), 9, random);
 
+  // A declined draw offer stays in Moves and chat after a restart (#1206).
+  const declined = add('draw declined', { casual: true, challenge: true });
+  playMoves(rooms, declined, 6, random);
+  expect(rooms.drawOffer(declined, 'white', {})).toEqual({ ok: true });
+  expect(rooms.drawOffer(declined, 'black', { accept: false })).toEqual({ ok: true });
+  expect(rooms.snapshot(declined)!.drawDeclines).toHaveLength(1);
+
   // A draft still being picked.
   const drafting = add('draft in progress', { draft: true, casual: true, challenge: true });
   const first: Color = rooms.snapshot(drafting)!.draft?.turn ?? 'white';

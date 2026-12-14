@@ -143,6 +143,7 @@ export type {
   ClientToServerEvents,
   CreateRoomRequest,
   DraftPickRequest,
+  DrawDecline,
   DrawOfferRequest,
   GameSummary,
   SeatRef,
