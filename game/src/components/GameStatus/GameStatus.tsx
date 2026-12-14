@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
-import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
+import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
 import LevelBadge from './LevelBadge';
 import ResultCard from './ResultCard';
 import { EloLine } from './reveal';
@@ -99,9 +99,8 @@ export default function GameStatus({
   // A game that was already over when the screen opened goes straight to the result card.
   const wasOver = useRef(isOver);
   const [splashState, setSplash] = useState(false);
-  // The render that ends the game already counts as splashing: the result card must never mount
-  // ahead of the splash (or a checkmate's hold), or its entrance would count as already shown (reveal.tsx).
-  const splash = splashState || splashStarts(wasOver.current, isOver);
+  // The render that ends the game already counts as splashing, so the result card never mounts ahead of it.
+  const splash = splashShowing(splashState, wasOver.current, isOver);
   useLayoutEffect(() => {
     if (splashStarts(wasOver.current, isOver)) setSplash(true);
     if (!isOver) setSplash(false);
