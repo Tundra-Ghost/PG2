@@ -735,7 +735,7 @@ export default function OnlineMatch({
                 failed: room.ratingFailed,
                 stalled: ratingStalled,
               })}
-              actionLabel="Leave Room"
+              actionLabel="Leave room"
               cardFooter={account && room.roomId && room.names?.[opponentColor]
                 ? <ReportPlayer roomId={room.roomId} opponent={room.names[opponentColor]!} />
                 : null}

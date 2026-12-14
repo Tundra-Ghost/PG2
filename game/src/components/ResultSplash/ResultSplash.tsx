@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
 import { playSplashSting } from '../../sound';
 import styles from './ResultSplash.module.css';
 
@@ -7,6 +7,17 @@ export type SplashOutcome = 'win' | 'lose' | 'draw' | 'neutral';
 
 /** How long the splash stays before the result card, in ms. A tap skips it. */
 export const SPLASH_MS = 1700;
+
+/**
+ * Checkmate: the board dims a little and the mated King tips over for this long before the splash,
+ * so the mate reads first. Scaled by Animation Speed. None with Reduce Motion.
+ */
+export const MATE_HOLD_MS = 600;
+
+/** How long to hold before the splash, in ms: only after a checkmate, and never with Reduce Motion. */
+export function splashHoldMs(mate: boolean, calm: boolean, scale: number): number {
+  return mate && !calm ? Math.round(MATE_HOLD_MS * scale) : 0;
+}
 
 /** Feathers on a win: left edge (%), delay and fall time (ms). Fixed, so every win looks the same. */
 const FEATHERS: [number, number, number][] = [
@@ -49,6 +60,37 @@ interface ResultSplashProps {
   line: string;
   /** Called once, when the splash ends by itself or by a tap. */
   onDone: () => void;
+  /** The game ended in checkmate: hold a moment on the dimmed board first (splashHoldMs). */
+  mate?: boolean;
+}
+
+/**
+ * The end-of-match splash, after a short hold on a checkmate: a light dim over the board while the
+ * mated King tips over, then the sign. Like the sign, the dim catches taps and keys from its first
+ * frame (so a quick second tap never opens something underneath); one skips straight to the sign.
+ */
+export default function ResultSplash({ mate = false, ...props }: ResultSplashProps) {
+  const [hold] = useState(() => splashHoldMs(mate, prefersCalm(), motionScale()));
+  const [holding, setHolding] = useState(hold > 0);
+  useEffect(() => {
+    if (!holding) return;
+    const timer = window.setTimeout(() => setHolding(false), hold);
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat || MODIFIER_KEYS.has(e.key) || isTyping(e.target as Element | null)) return;
+      setHolding(false);
+    };
+    window.addEventListener('keydown', key);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', key);
+    };
+  }, [holding, hold]);
+  return (
+    <>
+      {hold > 0 && <div className={styles.mateDim} style={{ '--hold': `${hold}ms` } as CSSProperties} aria-hidden="true" data-mate-hold="" onClick={() => setHolding(false)} />}
+      {!holding && <SplashSign {...props} />}
+    </>
+  );
 }
 
 /**
@@ -56,7 +98,7 @@ interface ResultSplashProps {
  * seconds, then the result card. A tap, a click or any key skips it. With Reduce Motion it is a still
  * picture that still steps aside on its own.
  */
-export default function ResultSplash({ outcome, line, onDone }: ResultSplashProps) {
+function SplashSign({ outcome, line, onDone }: Omit<ResultSplashProps, 'mate'>) {
   const [calm] = useState(prefersCalm);
   const done = useRef(false);
   const finish = useRef(onDone);

@@ -45,10 +45,12 @@ const SPRITE_TICK_MS = 40;
 const HIT_MS = 260;
 /** A refused move: the piece shakes its head. */
 const REFUSE_MS = 260;
-/** Check: the King flinches inside a red ring. */
+/** Check: the King's square flashes red once and the King flinches. */
 const CHECK_MS = 320;
-/** Mate: the King tips over onto its side. */
-const MATE_MS = 520;
+/** Check and mate: the one red pulse on the King's square, fading to its still red. */
+const CHECK_PULSE_MS = 360;
+/** Mate: the King tips over onto its side, starting as the mating piece lands. Done by about 560 ms. */
+const MATE_MS = 420;
 const MATE_ANGLE = -90;
 /** Promotion: the new piece pops up in a gold flash. */
 const PROMOTE_MS = 300;
@@ -1949,12 +1951,12 @@ export class BoardScene extends Phaser.Scene {
 
   /**
    * A chess moment on this square, played once:
-   * - check: a red ring and the King flinches (320 ms);
-   * - mate: two red rings and the King tips over and stays down (about 700 ms);
+   * - check: the King's square flashes red once, then keeps its still red; the King flinches (360 ms, no loop);
+   * - mate: the same one flash, and the King tips over and stays down (done by about 560 ms);
    * - promotion: once the pawn lands, a gold flash and the new piece pops (300 ms);
    * - castling: the rook hops over the King instead of sliding through it;
    * - en passant: a red ring where the taken pawn stood, linked to the pawn that took it.
-   * Reduce Motion: nothing plays; a mated King is simply shown on its side.
+   * Reduce Motion: nothing plays; the still red square shows check, and a mated King is simply shown on its side.
    */
   private playCue(view: SquareView, cx: number, cy: number) {
     const cue = view.cue!;
@@ -1968,13 +1970,14 @@ export class BoardScene extends Phaser.Scene {
     }
     const red = readTheme(this.skins.board).check[0];
     if (cue.kind === 'check') {
-      this.playRing(cx, cy, red);
+      this.playSquarePulse(cx, cy, red);
       if (sprite) this.turnSprite(sprite, 'shake', CHECK_MS, t => Math.sin(t * Math.PI * 4) * 9 * (1 - t));
     } else if (cue.kind === 'mate') {
-      this.playRing(cx, cy, red);
-      this.playRing(cx, cy, red, 160);
+      this.playSquarePulse(cx, cy, red);
       const fall = Phaser.Math.Easing.Bounce.Out;
-      if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), MOVE_MS + 40);
+      // Start as the mating piece lands: a glide, or a Pigeon's hop and squash.
+      const hopping = [...this.hops.keys()].some(other => other !== sprite);
+      if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), hopping ? HOP_MS + HOP_SQUASH_MS : MOVE_MS);
     } else if (cue.kind === 'promote') {
       // Wait for the pawn to land: a glide, or a Pigeon's hop and squash.
       // An empty tween, so the wait runs on the same clock and speed as the glide it waits for.
@@ -2014,6 +2017,24 @@ export class BoardScene extends Phaser.Scene {
         this.tweens.add({ targets: line, alpha: 0, delay: 120, duration: 320, ease: 'Quad.easeIn', onComplete: () => line.destroy() });
       }
     }
+  }
+
+  /**
+   * One red flash over a square, on top of its still red highlight, fading out once.
+   * Speed scales with Animation Speed (the scene's time scale). Never loops.
+   */
+  private playSquarePulse(cx: number, cy: number, color: number) {
+    const flash = this.add.graphics().setDepth(DEPTH.pulse).setPosition(cx, cy);
+    flash.fillStyle(color, 0.75).fillRect(-CELL / 2, -CELL / 2, CELL, CELL);
+    flash.setAlpha(0);
+    this.tweens.chain({
+      targets: flash,
+      tweens: [
+        { alpha: 1, duration: 80, ease: 'Quad.easeOut' },
+        { alpha: 0, duration: CHECK_PULSE_MS - 80, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => flash.destroy(),
+    });
   }
 
   /** A ring that grows out from a square's centre and fades. Under 450 ms. */

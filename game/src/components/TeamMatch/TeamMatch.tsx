@@ -554,7 +554,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
       </MatchTopBar>
       {splash && (() => {
         const outcome = splashOutcome(getWinner(state), 'white');
-        return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;
+        return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} mate={state.status === 'checkmate'} onDone={() => setSplash(false)} /> : null;
       })()}
       {!splash && !seeBoard && (() => {
         const result = teamResult(state, room.seat, names);
@@ -563,7 +563,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             fixed
             revealKey={state.id}
             {...result}
-            actionLabel="Leave Room"
+            actionLabel="Leave room"
             onAction={leave}
             onSeeBoard={() => setSeeBoard(true)}
             links={
@@ -690,7 +690,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           {state.status !== 'active' && (
             <>
               <button className={lobby.secondary} onClick={() => { playClick(); setSeeBoard(false); }}>Show result</button>
-              <button className={lobby.primary} onClick={leave}>Leave Room</button>
+              <button className={lobby.primary} onClick={leave}>Leave room</button>
             </>
           )}
         </div>
