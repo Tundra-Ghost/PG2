@@ -71,7 +71,12 @@ export function TypewriterBubble({
   // Reduce Motion: the whole line at once.
   const calm = prefersCalm();
   useEffect(() => {
-    if (calm || revealed || visibleCount >= text.length) return;
+    // Kept as finished, so turning Reduce Motion off later never retypes a line already shown.
+    if (calm) {
+      if (visibleCount < text.length) setVisibleCount(text.length);
+      return;
+    }
+    if (revealed || visibleCount >= text.length) return;
     const timer = setTimeout(() => setVisibleCount(count => count + 1), 16);
     return () => clearTimeout(timer);
   }, [calm, revealed, text.length, visibleCount]);

@@ -56,7 +56,12 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
   // Typewriter. Reduce Motion: the whole line at once (it still closes itself as usual).
   const calm = prefersCalm();
   useEffect(() => {
-    if (calm || count >= entry.text.length) return;
+    // Kept as finished, so turning Reduce Motion off later never retypes a line already shown.
+    if (calm) {
+      if (count < entry.text.length) setCount(entry.text.length);
+      return;
+    }
+    if (count >= entry.text.length) return;
     const t = setTimeout(() => setCount(c => c + 1), 26);
     return () => clearTimeout(t);
   }, [calm, count, entry.text.length]);
