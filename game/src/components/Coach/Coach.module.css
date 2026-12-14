@@ -1052,12 +1052,13 @@
   cursor: pointer;
 }
 
-/* Tab names: the short name on narrow phones keeps the five tabs on one line. */
+/* Tab names: the short name below 768px keeps the five tabs on one line. The full names wrap
+   to two lines until about 768px (#1079 review). */
 .tabShort {
   display: none;
 }
 
-@media (max-width: 440px) {
+@media (max-width: 767px) {
   .tabFull {
     display: none;
   }
