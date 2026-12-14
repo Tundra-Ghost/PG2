@@ -105,15 +105,16 @@
 }
 
 .badge {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
   color: rgba(171, 202, 237, 0.9);
   background: rgba(12, 32, 55, 0.7);
   border: 1px solid rgba(171, 202, 237, 0.18);
   border-radius: 999px;
   padding: 0.2rem 0.45rem;
+  font-weight: 600;
 }
 
 /* A long think (over 2 s): a slow, gentle pulse so the wait reads as progress. Reduce Motion stops it. */
@@ -165,7 +166,7 @@
 
 .metaLine {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(171, 202, 237, 0.9);
