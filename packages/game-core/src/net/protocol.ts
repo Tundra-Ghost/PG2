@@ -44,6 +44,8 @@ export interface DrawDecline {
   by: Color;
   ply: number;
   at: number;
+  /** Made before a Ctrl+Z: it stays in Moves and chat but is never shown as news again. */
+  old?: true;
 }
 
 export interface RoomSnapshot {

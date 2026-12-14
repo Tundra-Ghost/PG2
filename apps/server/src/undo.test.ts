@@ -40,6 +40,19 @@ describe('Ctrl+Z online (MOD-C015)', () => {
     expect(rooms.undo(id, 'white')).toEqual({ ok: true });
     expect(rooms.snapshot(id)!.drawDeclines).toEqual([]);
   });
+
+  it('keeps a decline from the position it goes back to, marked old (#1206)', () => {
+    const { rooms, id } = undoRoom();
+    expect(rooms.drawOffer(id, 'white', {})).toEqual({ ok: true });
+    expect(rooms.drawOffer(id, 'black', { accept: false })).toEqual({ ok: true });
+    expect(rooms.snapshot(id)!.drawDeclines![0]!.old).toBeUndefined();
+    expect(rooms.move(id, 'white', { from: 'e2', to: 'e4' })).toEqual({ ok: true });
+    expect(rooms.move(id, 'black', { from: 'e7', to: 'e5' })).toEqual({ ok: true });
+    expect(rooms.undo(id, 'white')).toEqual({ ok: true });
+    // Back on the decline's own ply: it stays in the log, but as history.
+    expect(fromWire(rooms.snapshot(id)!.state).moveHistory).toHaveLength(0);
+    expect(rooms.snapshot(id)!.drawDeclines).toMatchObject([{ by: 'black', ply: 0, old: true }]);
+  });
 });
 
 describe('declined draw offers (#1206)', () => {

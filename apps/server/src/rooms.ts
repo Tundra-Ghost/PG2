@@ -1277,9 +1277,12 @@ export class RoomManager {
     const prev = room.state;
     room.state = ctrlZ(room.state);
     room.drawOffer = null;
-    // A decline from the undone moves did not happen in this game any more (#1206).
+    // A decline from the undone moves did not happen in this game any more, and one from the
+    // position the board went back to is history, not news (#1206).
     const plies = room.state.moveHistory.length;
-    if (room.drawDeclines?.some(decline => decline.ply > plies)) room.drawDeclines = room.drawDeclines.filter(decline => decline.ply <= plies);
+    if (room.drawDeclines?.length) {
+      room.drawDeclines = room.drawDeclines.filter(decline => decline.ply <= plies).map(decline => ({ ...decline, old: true as const }));
+    }
     this.touch(room, prev, { t: 'undo' });
     return { ok: true };
   }

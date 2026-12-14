@@ -41,5 +41,9 @@ describe('declined draw offers (#1206)', () => {
     expect(latestDecline(declines, 'white', 'ptr21b', 9)).toBe('You declined the draw.');
     expect(latestDecline(declines, 'white', 'ptr21b', 10)).toBeNull();
     expect(latestDecline(declines, 'white', 'ptr21b', 9, true)).toBeNull();
+    // After a Ctrl+Z back onto its ply, a decline is history, not news.
+    const old = [{ ...declines[1]!, old: true as const }];
+    expect(latestDecline(old, 'white', 'ptr21b', 9)).toBeNull();
+    expect(declinedNotice(old, 'black', 'Alice', 9)).toBeNull();
   });
 });

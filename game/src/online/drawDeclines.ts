@@ -35,10 +35,13 @@ export function drawDeclineNotes(declines: readonly DrawDecline[], me: Color, op
   });
 }
 
-/** The newest decline while it is still the latest thing in the game: no move since, and no new offer open. */
+/**
+ * The newest decline while it is still the latest thing in the game: no move since, no new
+ * offer open, and no Ctrl+Z since (the board may be back on its ply, but it is old news).
+ */
 function current(declines: readonly DrawDecline[], ply: number, offerOpen: boolean): DrawDecline | null {
   const last = declines[declines.length - 1];
-  return last && last.ply === ply && !offerOpen ? last : null;
+  return last && last.ply === ply && !offerOpen && !last.old ? last : null;
 }
 
 /** The ticker line for both sides, until the next move or offer. */
