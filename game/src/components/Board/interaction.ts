@@ -81,7 +81,7 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.slayQueen, mark: '♞', label: 'Amazon: this Queen also jumps like a knight, to empty squares only',
     labelFor: ctx => onOldRules(ctx, MODIFIER_IDS.slayQueen) ? 'Amazon: this Queen also moves like a knight' : 'Amazon: this Queen also jumps like a knight, to empty squares only' },
   { modifierId: MODIFIER_IDS.threeKings, mark: '⛨', label: 'Royal Guard' },
-  { modifierId: MODIFIER_IDS.ventTiles, mark: '⊜', label: 'Open vent: a piece but a King that lands here jumps to the opposite square' },
+  { modifierId: MODIFIER_IDS.ventTiles, mark: '⊜', label: 'Open vent: any non-King piece landing here jumps to the opposite square' },
   { modifierId: MODIFIER_IDS.heavyIsTheCrown, mark: '♔', label: 'King order' },
   { modifierId: MODIFIER_IDS.hatofulGambit, mark: '◎', label: 'Pigeon hop' },
   { modifierId: MODIFIER_IDS.knownUnknowns, mark: '⬚', label: 'Blind Spot' },
