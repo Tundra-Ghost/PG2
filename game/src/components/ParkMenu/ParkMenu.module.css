@@ -707,16 +707,25 @@ a.plank { text-decoration: none; }
 @media (hover: hover) { .discord:hover { text-decoration: none; filter: brightness(1.15); } } /* not on touch (#1107) */
 
 /* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
-.o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
-@keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
-@media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
+/* The pulse is a ring behind the dot that grows from 12px to 20px (the old 4px box-shadow) and
+   back: a transform, so the idle park does not repaint for it. Over the dot it is the dot's own
+   red, so only the part outside shows. */
+.o_coach .badge { position: relative; z-index: 0; display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; }
+.o_coach .badge::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: rgba(184, 50, 40, 0.35); transform: scale(1);
+  animation: coachDot 1.6s ease-in-out infinite;
+}
+@keyframes coachDot { 50% { transform: scale(calc(20 / 12)); } }
+@media (prefers-reduced-motion: reduce) { .o_coach .badge, .o_coach .badge::after { animation: none; } }
 /* A new unlock (unlocks.ts): a small dot, like the Coach's, without the pulse. */
 .newDot { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 6px; vertical-align: middle; border: 2px solid #fff8f0; box-sizing: content-box; }
 .meDot { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; }
 .iconPlank { position: relative; }
 .phoneDot { display: none; position: absolute; top: 2px; right: 2px; margin: 0; }
 @media (max-aspect-ratio: 4/5) { .phoneDot { display: inline-block; } }
-:global(body.reduce-motion) .o_coach .badge { animation: none; }
+:global(body.reduce-motion) .o_coach .badge,
+:global(body.reduce-motion) .o_coach .badge::after { animation: none; }
 
 /* Phones in portrait: a tidier lawn (owner note: "the menu on mobile is cluttered again").
    Achievements, Scrapbook and Replays leave the scene for the More list, and List moves
