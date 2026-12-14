@@ -424,7 +424,7 @@ export default function App() {
   }, [pendingDialogue, dialogueQueue]);
 
   // A finished match (#817): lines still waiting for the speech box go straight into
-  // Moves & Chat and the box empties, so See board shows the board clean and the
+  // Moves and chat and the box empties, so See board shows the board clean and the
   // achievement toast that waits on the box is free to show.
   useEffect(() => {
     const flushed = flushWaitingLines(chatEntries, pendingDialogue, dialogueQueue, gameState.status);

@@ -90,7 +90,7 @@ export function ModCardFace({
       <span className={styles.body}>
         <span className={styles.name}>{card.name}</span>
         {card.subtitle && <span className={styles.subtitle}>{card.subtitle}</span>}
-        <span className={styles.line}>{oneLine(card)}</span>
+        <span className={`${styles.line} ${costOnArt ? styles.lineDraft : ''}`}>{oneLine(card)}</span>
         <span className={styles.badges}>
           {!costOnArt && <CostBadge cost={card.cost} />}
           <CategoryBadge category={card.category} />

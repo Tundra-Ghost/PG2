@@ -46,7 +46,7 @@ export function getLights(state: GameState): { dark: boolean; text: string } | n
 
 const MESSAGES: Record<'warning' | 'active' | 'on', { title: string; message: string }> = {
   warning: { title: 'The lights flicker', message: 'Next round the lights go out. Remember the board.' },
-  active: { title: 'Lights out!', message: 'For one round every piece but your King is hidden. Move from memory. A move that is not legal is turned down and you pick again.' },
+  active: { title: 'Lights out!', message: 'For one round every piece but the two Kings is hidden. Move from memory. A move that is not legal is turned down and you pick again.' },
   on: { title: 'Lights on', message: 'The lights come back on.' },
 };
 

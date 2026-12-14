@@ -118,7 +118,7 @@ The match screen is the 3D board plus panels.
 | Dialogue | Story and bot lines in a dialogue box; tap to skip | `DialogueBox`, `DialogueStage` |
 | Vs intro | Story only: short vs card with portraits, 1200 ms, tap to close | `VsIntro` |
 
-**Phones:** a one-line ticker with the latest event (`MatchTicker`) and a swipeable drawer with tabs "Moves & Chat" (unread badge) and "Modifiers (N)". **Landscape phones:** board fits the height in the middle; your banner, status and moves on the left; opponent and modifiers on the right; no drawer.
+**Phones:** a one-line ticker with the latest event (`MatchTicker`) and a swipeable drawer with tabs "Moves and chat" (unread badge) and "Modifiers (N)". **Landscape phones:** board fits the height in the middle; your banner, status and moves on the left; opponent and modifiers on the right; no drawer.
 
 **End of game:** a result card with the headline and why, the rating change online, a one-line review from Reginald Beak, the achievement tracker, and buttons: New Game (same bot, new draft), Back to the tower (Story), or Leave Room (online); links See board, Watch replay, Quick debrief. Then the post-game survey if enabled (fun, bot difficulty or connection, favourite and confusing cards, play again, issues; Send, Skip, "Don't ask after games"). There is no rematch button on the web; add one later if wanted.
 
