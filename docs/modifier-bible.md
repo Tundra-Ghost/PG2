@@ -19,6 +19,11 @@
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
 - Moneyball (E008), rules version 3: pieces taken by a Berserker or Reject Queen extra capture, or by a Pigeon hop, count as lost. They go on the buy-back list and earn a Mercenary Token. Before, only the move's own capture counted.
 
+**Rules: Death And Taxes, MINE! (2026-12-14)**
+- From Builder 97's card audit. Minor rule fixes, no cost change. Older replays keep version 1.
+- Death And Taxes (B013), rules version 2: the tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.
+- MINE! (B017), rules version 2: the seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant in the same way.
+
 **Draft: bots skip cards they ignore (2026-12-14)**
 - Manager ruling: bots don't draft cards they can't use or can't feel. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009), No, I Don't Think I Will (B003) or 50 First Moves (B005), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer, never sees a flip and never reads the move list, so those drafts would cost it nothing or almost nothing, or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before, and Story opponents keep their set cards (Barnaby's 50 First Moves, Crystal Ball for Hindsight and one Tower 5 opponent). Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
 
@@ -725,6 +730,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Built: "pawn" means what your opponent sees. Under Sus, a disguised pawn is never taken, and a piece disguised as a pawn is taxed like one, so the tax never gives a disguise away.
 - Built: the warning is always posted on tax day while you have pawns, even when none can be taken yet (for example, you are in check).
 - Built: the tax is removal, not a capture, so it never feeds capture cards such as Moneyball.
+- Ruling (rules version 2): a taxed pawn that just stepped two squares can no longer be taken en passant. Taxing any other pawn leaves en passant open, so the opponent keeps an en passant capture on the pawn that did double-step. Before (rules version 1), any tax ended en passant. Games from before the change replay with the old rule.
 - Interaction: MINE!. Both may hit on your 40th move: the seagull moves first, then the tax is taken.
 - Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
@@ -798,6 +804,7 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 - Built: the seagull comes right after your 8th, 16th, ... move. On a tie for most advanced, it takes the pawn nearest the a-file. If that pawn cannot go back (blocked, Lava, a wall, flock, storm or statue, or it would expose your King), nothing happens that time.
 - Built: if the 8th move is a pass or skipped turn (shooing Gerald, no legal move), the seagull comes right after your next real move instead, so passing never dodges it.
 - Built: a pawn carried back to its start rank may double-step again.
+- Ruling (rules version 2): a pawn carried back right after its double step can no longer be taken en passant. Carrying any other pawn leaves en passant open. Before (rules version 1), any carry ended en passant. Games from before the change replay with the old rule.
 - Built: "pawn" means what your opponent sees. Under Sus, a pawn disguised as another piece is skipped, and if a piece disguised as a pawn is in the lead, the seagull does nothing that time. Either way the disguise is never given away.
 - Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Lore: the seagull is not a pigeon. The pigeons are embarrassed for it.

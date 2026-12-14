@@ -44,7 +44,7 @@ export function withWaitingLines(
 
 /**
  * The line for the speech box over the board. Once the match is over the box
- * stays away (#817): waiting lines are already in Moves & Chat (withWaitingLines),
+ * stays away (#817): waiting lines are already in Moves and chat (withWaitingLines),
  * so See board shows the final position clean, with nothing popping over it.
  */
 export function boardDialogue(pending: MatchChatEntry | null, status: GameState['status']): MatchChatEntry | null {
