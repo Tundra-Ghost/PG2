@@ -30,3 +30,22 @@ export const MOVE_BEATS_MS: Record<string, number> = {
   promote: PROMOTE_MS,
   promoteFlash: PROMOTE_FLASH_MS,
 };
+
+/** The parts of a square's view that tell a capture from a piece just going out of sight. */
+export interface RemovalSquare {
+  isHidden?: boolean;
+  piece?: unknown;
+  cue?: { kind: string };
+  burst?: unknown;
+}
+
+/**
+ * Whether a piece that left the board was taken, by the square it last stood on as now shown:
+ * another piece stands there, or a capture moment (en passant, a card's strike) plays there.
+ * A piece that walked into fog, turned invisible or went dark (Jump Scare) is not taken, so it
+ * only fades: no pop or feather puff that would read as a capture.
+ */
+export function isCaptureRemoval(square: RemovalSquare | undefined): boolean {
+  if (!square || square.isHidden) return false;
+  return Boolean(square.piece) || square.cue?.kind === 'enPassant' || Boolean(square.burst);
+}
