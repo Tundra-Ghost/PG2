@@ -100,3 +100,18 @@ export function LoadError({ what, onRetry, message }: LoadErrorProps) {
     </div>
   );
 }
+
+/**
+ * A whole screen while its code loads (#1127): the park backdrop and the panel frame with
+ * skeleton bars, shown at once, so a cold reload never shows an empty page.
+ */
+export function ScreenSkeleton({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div className={`menu-theme park-screen ${styles.screen}`} data-screen-skeleton="">
+      <div className={`park-panel ${styles.screenPanel}`}>
+        <span aria-hidden="true" className={`${styles.bar} ${styles.screenTitle}`} />
+        <Skeleton label={label} shape="list" count={4} />
+      </div>
+    </div>
+  );
+}
