@@ -15,8 +15,10 @@ import {
 } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
 import { formatActorMove, formatEventMessage, hiddenMoveText, type MatchChatEntry } from '../../matchFeed';
+import type { FeedNote } from '../../online/drawDeclines';
 import styles from './MoveHistory.module.css';
 
+const NO_NOTES: FeedNote[] = [];
 const RESULT_TEXT = { white: '1 - 0', black: '0 - 1', draw: '1/2 - 1/2' } as const;
 
 interface MoveHistoryProps {
@@ -24,6 +26,8 @@ interface MoveHistoryProps {
   whiteLabel?: string;
   blackLabel?: string;
   chatEntries?: MatchChatEntry[];
+  /** Lines that are not moves, events or chat, such as a declined draw offer (#1206). */
+  notes?: FeedNote[];
   onSendChat?: (text: string) => void;
   playerAvatarLabel?: string;
   /** The viewer's own picture for the chat composer. Falls back to the label. */
@@ -105,6 +109,7 @@ export default function MoveHistory({
   whiteLabel = 'White',
   blackLabel = 'Black',
   chatEntries = [],
+  notes = NO_NOTES,
   onSendChat,
   playerAvatarLabel = 'P',
   composerAvatarSrc = null,
@@ -125,7 +130,7 @@ export default function MoveHistory({
     const list = listRef.current;
     // Reduce Motion: jump, no glide (a JS smooth scroll ignores the global CSS rule).
     if (list) list.scrollTo({ top: list.scrollHeight, behavior: prefersCalm() ? 'auto' : 'smooth' });
-  }, [moveHistory.length, eventHistory.length, chatEntries.length]);
+  }, [moveHistory.length, eventHistory.length, chatEntries.length, notes.length]);
 
   const entries = useMemo(() => {
     const eventsByPly = new Map<number, GameEvent[]>();
@@ -187,6 +192,19 @@ export default function MoveHistory({
       });
     }
 
+    // Placed by the note itself: after that ply's move and events, among its chat by time.
+    for (const note of notes) {
+      feedEntries.push({
+        key: note.id,
+        kind: 'event',
+        actor: note.actor,
+        text: note.text,
+        emphasis: note.mine ? 'player' : 'opponent',
+        order: note.order,
+        avatarLabel: '½',
+      });
+    }
+
     for (const chat of chatEntries) {
       feedEntries.push({
         key: chat.id,
@@ -214,6 +232,7 @@ export default function MoveHistory({
     chatEntries,
     eventHistory,
     moveHistory,
+    notes,
     opponentAvatarIcon,
     opponentAvatarSrc,
     playerAvatarSrc,

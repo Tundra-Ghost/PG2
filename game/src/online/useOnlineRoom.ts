@@ -6,6 +6,7 @@ import {
   isMatchRecord,
   type ActionAck,
   type ChatMessage,
+  type DrawDecline,
   type ClientToServerEvents,
   type ClockView,
   type TimeControlId,
@@ -36,6 +37,8 @@ import { SeatGate } from './seatGate';
 import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+const NO_DECLINES: DrawDecline[] = [];
 
 
 interface StoredSeat {
@@ -76,6 +79,8 @@ export interface OnlineRoom {
   error: string | null;
   /** The side with an open draw offer, if any. */
   drawOffer: Color | null;
+  /** Draw offers declined so far, oldest first (#1206). */
+  drawDeclines: DrawDecline[];
   /** Account usernames per seat; null for guests. */
   names: Record<Color, string | null> | null;
   /** Each seat's skin packs (#245), or null before they arrive. */
@@ -377,6 +382,7 @@ export function useOnlineRoom(
     state,
     error,
     drawOffer: snapshot?.drawOffer ?? null,
+    drawDeclines: snapshot?.drawDeclines ?? NO_DECLINES,
     names: snapshot?.names ?? null,
     skins: snapshot?.skins ?? null,
     kind: snapshot?.kind ?? null,

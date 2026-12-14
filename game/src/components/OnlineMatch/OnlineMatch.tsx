@@ -14,6 +14,7 @@ import { useSkinChoice } from '../../skins/choice';
 import { matchSkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
+import { declinedNotice, drawDeclineNotes, latestDecline } from '../../online/drawDeclines';
 import { draftViewFor } from '../../online/draftView';
 import { RATING_WAIT_MS, ratingResultText, withRating } from '../../online/matchKind';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
@@ -329,6 +330,10 @@ export default function OnlineMatch({
         : [],
     [room.chat, room.color, playerName, myAvatar, opponentName, opponentAvatar],
   );
+  const declineNotes = useMemo(
+    () => (room.color ? drawDeclineNotes(room.drawDeclines, room.color, opponentName, room.chat) : []),
+    [room.drawDeclines, room.color, opponentName, room.chat],
+  );
   const drawer = useMatchDrawer(chatEntries);
   const dialogue = useDialogueQueue(chatEntries);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
@@ -525,6 +530,12 @@ export default function OnlineMatch({
     ? { ...(room.styles.white ? { white: room.styles.white } : {}), ...(room.styles.black ? { black: room.styles.black } : {}) }
     : undefined;
   const opponentAway = opponentSeat === 'disconnected';
+  // A declined draw offer (#1206): the ticker and, for the side that offered, the status bar,
+  // until the next move or a new offer.
+  const plies = state.moveHistory.length;
+  const offerOpen = room.drawOffer !== null;
+  const declineLine = state.status === 'active' ? latestDecline(room.drawDeclines, myColor, opponentName, plies, offerOpen) : null;
+  const declineNotice = state.status === 'active' ? declinedNotice(room.drawDeclines, myColor, opponentName, plies, offerOpen) : null;
 
   // The opponent holds up the draft or a start choice: after 90 seconds, leave unrated.
   // Leaving lands in the online lobby, which says the game ended unrated.
@@ -648,7 +659,7 @@ export default function OnlineMatch({
           )}
 
           <MatchTicker
-            line={latestFeedLine(state, myColor === 'white' ? playerName : opponentName, myColor === 'black' ? playerName : opponentName, myColor)}
+            line={declineLine ?? latestFeedLine(state, myColor === 'white' ? playerName : opponentName, myColor === 'black' ? playerName : opponentName, myColor)}
             onOpen={() => drawer.setOpen(true)}
           />
           <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} />
@@ -669,6 +680,7 @@ export default function OnlineMatch({
                 whiteLabel={myColor === 'white' ? playerName : opponentName}
                 blackLabel={myColor === 'black' ? playerName : opponentName}
                 chatEntries={chatEntries}
+                notes={declineNotes}
                 onSendChat={room.sendChat}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase() || 'P'}
                 composerAvatarSrc={myAvatar}
@@ -743,7 +755,7 @@ export default function OnlineMatch({
                     }
                   : undefined
               }
-              infoMessage={opponentAway ? 'Opponent disconnected.' : null}
+              infoMessage={opponentAway ? 'Opponent disconnected.' : declineNotice}
               resultNote={ratingResultText(room.kind, room.ratingChange?.[myColor] ?? null, room.ratings?.[myColor] ?? null, {
                 failed: room.ratingFailed,
                 stalled: ratingStalled,
