@@ -131,7 +131,7 @@ describe('opening the later lessons', () => {
 describe('tapped items', () => {
   it('show their tapped look only once tapped right', async () => {
     const { shownItem } = await import('./tour');
-    const item = { id: 'x', label: 'Upgraded Cards', tag: 'Off', tapped: { tag: 'On' } };
+    const item = { id: 'x', label: 'Upgraded cards', tag: 'Off', tapped: { tag: 'On' } };
     expect(shownItem(item, startTour()).tag).toBe('Off');
     expect(shownItem(item, { tapped: ['x'], wrongTries: 0 }).tag).toBe('On');
   });

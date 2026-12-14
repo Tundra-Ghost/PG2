@@ -3250,7 +3250,7 @@
                     "id": "bots",
                     "look": "note",
                     "label": "Bot games",
-                    "tag": "With Upgraded Cards",
+                    "tag": "With Upgraded cards",
                     "detail": "Not in Practice"
                   },
                   {
@@ -3267,7 +3267,7 @@
                 "items": [
                   {
                     "id": "upgraded",
-                    "label": "Upgraded Cards",
+                    "label": "Upgraded cards",
                     "detail": "Bring the Trinkets on your cards to bot games and casual online games.",
                     "tag": "Off",
                     "tapped": {
@@ -3280,7 +3280,7 @@
           },
           "lines": [
             "Trinkets always work in Story. They never work in ranked.",
-            "For bot games and casual online, turn on Upgraded Cards in Settings."
+            "For bot games and casual online, turn on Upgraded cards in Settings."
           ],
           "points": [
             [
@@ -3293,7 +3293,7 @@
               "upgraded"
             ]
           ],
-          "goalText": "Turn on Upgraded Cards.",
+          "goalText": "Turn on Upgraded cards.",
           "answer": [
             "upgraded"
           ],
