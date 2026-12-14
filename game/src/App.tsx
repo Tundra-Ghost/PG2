@@ -48,6 +48,7 @@ import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
 import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import LoadingScreen from './components/LoadingScreen/LoadingScreen';
+import { ScreenSkeleton } from './components/LoadState/LoadState';
 import { movedYet, shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
@@ -2715,7 +2716,14 @@ export default function App() {
 
   // The draft, the match and the Ongoing list (it reads the modifier rules) wait for the game code.
   if (!rt && NEEDS_GAME_RUNTIME.has(baseScreen)) {
-    return <div onClick={handleUnlock}>{settingsOverlay}</div>;
+    // Never an empty page while the game code loads (#1127): the menu screens show their
+    // panel frame; the draft, the board and a replay show the branded wait at once.
+    return (
+      <div onClick={handleUnlock}>
+        {baseScreen === 'draft' || baseScreen === 'game' || baseScreen === 'replay' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton />}
+        {settingsOverlay}
+      </div>
+    );
   }
 
   if (baseScreen === 'ongoing' && rt) {
@@ -2774,7 +2782,7 @@ export default function App() {
   if (baseScreen === 'profile') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <ProfileSetup
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
@@ -2814,7 +2822,7 @@ export default function App() {
   if (baseScreen === 'roost') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <ProfileSetup
             profile={profile}
             editable={false}
@@ -2929,7 +2937,7 @@ export default function App() {
   if (baseScreen === 'team') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <TeamMatch
             onCardPick={openCardPick}
             settings={settings}
@@ -2952,7 +2960,7 @@ export default function App() {
   if (baseScreen === 'scrapbook') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <Scrapbook
             newHere={unlockNotices.newHere('scrapbook')}
             save={progression.save}
@@ -2978,7 +2986,7 @@ export default function App() {
   if (baseScreen === 'skins') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <SkinsScreen
             newHere={unlockNotices.newHere('skins')}
             save={progression.save}
@@ -3025,7 +3033,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -3034,7 +3042,7 @@ export default function App() {
   if (baseScreen === 'roadmap') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <RoadmapScreen onBack={() => setScreen('menu')} />
         </Suspense>
         {settingsOverlay}
@@ -3045,7 +3053,7 @@ export default function App() {
   if (baseScreen === 'coach') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
+        <Suspense fallback={<ScreenSkeleton />}>
           <CoachScreen
             save={progression.save.coach}
             actions={coach}
@@ -3071,7 +3079,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<LoadingScreen line="Just a moment…" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -3186,7 +3194,8 @@ export default function App() {
   }
 
   if (baseScreen === 'replay') {
-    if (!replayOpen) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
+    // The replay is still opening: the branded wait, never an empty page (#1127).
+    if (!replayOpen) return <div onClick={handleUnlock}><LoadingScreen title="Replay" line="Opening the replay…" delay={0} />{settingsOverlay}</div>;
     const { ReplayViewer } = rt;
     return (
       <div onClick={handleUnlock}>
