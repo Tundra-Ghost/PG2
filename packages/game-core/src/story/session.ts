@@ -1,6 +1,6 @@
 import { QUIRK_CHOICE_PREFIX } from '../collection/quirks';
 import { canMoveTo, findNode, generateMap, seedElites, tower1TeachingMap, type MapNode, type RunMap } from './map';
-import { FRESH_OFFER_RULES, FRESH_ROOST_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, OFFER_RULES, STALEMATE_REMATCH_RULES, STALEMATE_REMATCHES, isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, type NpcLoadoutRules, type NpcQuirkRules, type OfferRules } from './runRules';
+import { FRESH_OFFER_RULES, FRESH_ROOST_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, OFFER_RULES, STALEMATE_REMATCH_RULES, STALEMATE_REMATCHES, TEACHING_LINKS_RULES, isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, type NpcLoadoutRules, type NpcQuirkRules, type OfferRules } from './runRules';
 import { ELITE_FEATHERS } from './houseRules';
 import { runCosts, withCosts, type CardCosts } from './costs';
 import { runTiers, withTiers, type CardTiers } from './tiers';
@@ -232,10 +232,15 @@ export interface RunRecord {
    * no Composure loss, then counts as a draw. Unset on older records, where a stalemate is a draw.
    */
   stalemateRematch?: typeof STALEMATE_REMATCH_RULES;
+  /**
+   * 2: Tower 1's teaching map has paths that never cross (map.ts tower1TeachingMap, #1064).
+   * Unset on older records, which keep the map they were played on.
+   */
+  teachingLinks?: typeof TEACHING_LINKS_RULES;
   actions: RunAction[];
 }
 
-export { FRESH_OFFER_RULES, FRESH_ROOST_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, OFFER_RULES, STALEMATE_REMATCH_RULES, STALEMATE_REMATCHES, isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, type NpcLoadoutRules, type NpcQuirkRules, type OfferRules } from './runRules';
+export { FRESH_OFFER_RULES, FRESH_ROOST_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, OFFER_RULES, STALEMATE_REMATCH_RULES, STALEMATE_REMATCHES, TEACHING_LINKS_RULES, isNpcLoadoutRules, isNpcQuirkRules, isOfferRules, type NpcLoadoutRules, type NpcQuirkRules, type OfferRules } from './runRules';
 
 export interface RunContext {
   /** Built cards: only these are ever offered. */
@@ -384,14 +389,14 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
   return [out, state];
 }
 
-export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts'>>, ctx: RunContext): RunSession {
+export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts' | 'teachingLinks'>>, ctx: RunContext): RunSession {
   return withTiers(ctx.tiers, () => withCosts(ctx.costs, () => newSessionWith(record, ctx)));
 }
 
-function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts'>>, ctx: RunContext): RunSession {
+function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules' | 'npcLoadouts' | 'teachingLinks'>>, ctx: RunContext): RunSession {
   const teaching = record.teachingMap && record.tower === 1;
   const long = !teaching && record.mapRules === LONG_MAP_RULES;
-  const map = teaching ? tower1TeachingMap() : generateMap(record.tower, record.seed, long);
+  const map = teaching ? tower1TeachingMap(record.teachingLinks === TEACHING_LINKS_RULES) : generateMap(record.tower, record.seed, long);
   // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
   const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : record.tower === 5 ? BREAD_AT_DOOR_EVENT : null;
   if (record.teachingMap && firstEvent) {

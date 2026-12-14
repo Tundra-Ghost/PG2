@@ -436,8 +436,13 @@ function fixed(floor: number, nodes: [MapNodeType, string?][]): MapNode[] {
   return nodes.map(([type, content], index) => ({ id: nodeId(floor, index), floor, type, next: [], ...(content ? { content } : {}) }));
 }
 
-/** Tower 1's first run ever: a fixed map that teaches each node in order (tower-1.md section 3). */
-export function tower1TeachingMap(): RunMap {
+/**
+ * Tower 1's first run ever: a fixed map that teaches each node in order (tower-1.md section 3).
+ * `noCross` (RunRecord.teachingLinks 2, #1064): from floor 5, Bartholomew leads to both floor 6
+ * nodes and Coach Plover to Daisy only, so no two paths cross. Older records link every node on
+ * floor 5 to both, as they were played.
+ */
+export function tower1TeachingMap(noCross = false): RunMap {
   const floors: MapNode[][] = [
     fixed(1, [['match', 'npc:toby']]),
     fixed(2, [['event', 'welcome-to-saturday-juniors']]),
@@ -451,6 +456,7 @@ export function tower1TeachingMap(): RunMap {
   for (let f = 0; f < floors.length - 1; f++) {
     for (const node of floors[f]) node.next = floors[f + 1].map(n => n.id);
   }
+  if (noCross) floors[4][1].next = [floors[5][1].id];
   return { tower: 1, floors };
 }
 
@@ -522,6 +528,13 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower, m
   for (let fi = 1; fi < floors.length; fi++) {
     const rest = (n: MapNode) => n.type === 'roost' || n.type === 'perch';
     if (floors[fi].some(rest) && floors[fi - 1].some(rest)) problems.push(`rest nodes on floors ${fi} and ${fi + 1}`);
+  }
+  // Paths never cross: nodes are drawn left to right in order, so a link from an earlier node
+  // never goes to a later node than a link from a later node (#1064).
+  for (let fi = 0; fi < floors.length - 1; fi++) {
+    const to = floors[fi + 1];
+    const links = floors[fi].flatMap((n, i) => n.next.map(id => [i, to.findIndex(m => m.id === id)] as const));
+    for (const [a, b] of links) for (const [c, d] of links) if (a < c && b > d) problems.push(`links cross between floors ${fi + 1} and ${fi + 2}`);
   }
   // Every node can reach the boss, and every node can be reached.
   for (let fi = 1; fi < floors.length; fi++) {
