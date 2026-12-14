@@ -361,6 +361,8 @@ export default function App() {
     new Date().toISOString(),
   );
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  // True while infoMessage is a modifier event: phones already show it in the ticker under the board.
+  const [infoIsEvent, setInfoIsEvent] = useState(false);
   const [modifierPanelCollapsed, setModifierPanelCollapsed] = useState(false);
   const [profileViewer, setProfileViewer] = useState<ProfileViewerState | null>(null);
   /**
@@ -1363,7 +1365,10 @@ export default function App() {
     const { pickBannerEvent, getModifierEventBannerMessage } = gameRuntime();
     const bannerEvent = pickBannerEvent(gameState.eventHistory, lastAnnouncedEventId.current);
     lastAnnouncedEventId.current = latestEvent.id;
-    if (bannerEvent) setInfoMessage(getModifierEventBannerMessage(bannerEvent, playerName, vsBot ? opponentName : 'Black'));
+    if (bannerEvent) {
+      setInfoIsEvent(true);
+      setInfoMessage(getModifierEventBannerMessage(bannerEvent, playerName, vsBot ? opponentName : 'Black'));
+    }
   }, [gameState.eventHistory]);
 
   useEffect(() => {
@@ -3271,7 +3276,7 @@ export default function App() {
                   state={gameState}
                   frameLook={frameLookFor(storyMatch?.tower, Boolean(storyMatch?.boss))}
                   onPopupChange={setBoardPopup}
-                  onMove={move => (rt.pendingBossChoice(gameState)?.by === 'player' ? setInfoMessage('Answer the Treaty first: Accept or Refuse.') : act({ t: 'move', move }))}
+                  onMove={move => (rt.pendingBossChoice(gameState)?.by === 'player' ? (setInfoIsEvent(false), setInfoMessage('Answer the Treaty first: Accept or Refuse.')) : act({ t: 'move', move }))}
                   onShooGerald={() => act({ t: 'shoo' })}
                   onTouchPiece={square => act({ t: 'touch', square })}
                   onUndo={() => act({ t: 'undo' })}
@@ -3288,6 +3293,7 @@ export default function App() {
                   onInfo={setInfoMessage}
                   pick={storyMatch?.napkins ? napkinPick : null}
                   notice={infoMessage}
+                  noticeIsEvent={infoIsEvent}
                   showLegalMoves={settings.showLegalMoves}
                   autoQueen={settings.autoQueen}
                   showCoordinates={settings.showCoordinates}
