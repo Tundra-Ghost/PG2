@@ -1,6 +1,6 @@
 # The 3D board (beta)
 
-Players turn it on in **Settings > Display > 3D Board (beta)**. It is off by default. The flat board stays the default.
+Players turn it on in **Settings > Display > 3D board (beta)**. It is off by default. The flat board stays the default.
 
 ## How it works
 
