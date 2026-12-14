@@ -1239,3 +1239,25 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* The coach's prompt on the Park and menu screens: parchment in a wood frame with the shared main
+   and quiet buttons, like the other park popups. Over a match it keeps the blue look above. */
+.promptPark {
+  --coach-ink: var(--ui-parchment);
+  --coach-blue: var(--park-wood);
+  --coach-blue-dark: var(--ui-gold-deep);
+  --coach-muted: var(--ui-muted);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 160px),
+    var(--ui-bg-dark);
+  border: 2px solid var(--park-wood-dark);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 4px var(--park-wood),
+    0 0 0 6px var(--park-wood-dark),
+    0 14px 34px rgb(10 6 2 / 0.45);
+}
+
+.promptBackdrop:has(.promptPark) {
+  background: rgb(24 15 6 / 0.45);
+}

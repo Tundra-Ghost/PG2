@@ -3,6 +3,7 @@ import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import { CoachLine, CoachPortrait, useCoo } from './CoachVoice';
 import styles from './Coach.module.css';
+import { useOnParkScreen } from '../Achievements/onParkScreen';
 
 export interface CoachChoice {
   label: string;
@@ -31,6 +32,8 @@ export default function CoachPrompt({
   label: string;
   footer?: ReactNode;
 }) {
+  // On the Park and menu screens the prompt wears the park look; over a match it stays blue.
+  const { park } = useOnParkScreen(label);
   const first = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLElement>(null);
   const linesId = useId();
@@ -64,7 +67,7 @@ export default function CoachPrompt({
   }, []);
   return (
     <div className={styles.promptBackdrop} onClick={e => e.target === e.currentTarget && onDismiss()}>
-      <section ref={box} className={`${styles.prompt} ${prefersCalm() ? '' : styles.hopIn}`} role="dialog" aria-modal="true" aria-label={label} aria-describedby={linesId} data-coach-prompt="">
+      <section ref={box} className={`${styles.prompt} ${park ? `park-sheet ${styles.promptPark}` : ''} ${prefersCalm() ? '' : styles.hopIn}`} role="dialog" aria-modal="true" aria-label={label} aria-describedby={linesId} data-coach-prompt="">
         <div className={styles.promptHead}>
           <CoachPortrait size={56} />
           <div className={styles.promptLines} id={linesId}>
@@ -80,7 +83,7 @@ export default function CoachPrompt({
               key={choice.label}
               ref={i === 0 ? first : undefined}
               type="button"
-              className={choice.primary ? styles.primary : styles.secondary}
+              className={`${choice.primary ? styles.primary : styles.secondary} ${park ? (choice.primary ? 'park-main' : 'park-quiet') : ''}`}
               onClick={() => {
                 playClick();
                 choice.onPick();
