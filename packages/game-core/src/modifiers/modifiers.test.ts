@@ -221,6 +221,29 @@ describe('shipped modifier behavior', () => {
     });
   });
 
+  it('conscientious objector rules version 2: the pacifist attacks nothing (no check, no guarding)', () => {
+    const pieces = () => [
+      makePiece('king', 'white', 'a1'),
+      { ...makePiece('rook', 'white', 'e5'), isPacifist: true },
+      makePiece('king', 'black', 'e8'),
+    ];
+    const withCard = (rules?: Record<string, number>) => {
+      const state = makeEmptyState(pieces());
+      state.activeModifiers = [{ id: 'MOD-B007', name: 'Conscientious Objector', activeFor: 'both', sourceColor: 'white' }];
+      state.turn = 'black';
+      if (rules) state.rules = rules;
+      return state;
+    };
+    const state = withCard();
+    // The rook on e5 faces the King on e8, but it is no check, and the King may step onto its file.
+    expect(chessEngine.isInCheck(state, 'black')).toBe(false);
+    expect(chessEngine.validateMove(state, move('e8', 'e7', 'black')).valid).toBe(true);
+    expect(chessEngine.getLegalMoves(state, 'e8').length).toBeGreaterThan(0);
+
+    // Rules version 1 (older replays): it still gives check.
+    expect(chessEngine.isInCheck(withCard({ 'MOD-B007': 1 }), 'black')).toBe(true);
+  });
+
   it('conscientious objector also refuses en passant captures', () => {
     const state = makeEmptyState([
       makePiece('king', 'white', 'e1'),

@@ -168,6 +168,8 @@ export function moveRuleHooks(id: ModifierID): Pick<ModifierDefinition, 'onPreMo
       if (!own || own.allows(state, move)) return { blocked: false };
       const rule = getBindingMoveRule(state, move.playerColor, id);
       if (!rule || rule.allows(state, move)) return { blocked: false };
+      // A Bandersnatch echo is not the player's move: a demand does not bind it, a limit does.
+      if (move.echo && rule.demand) return { blocked: false };
       return { blocked: true, reason: rule.reason };
     },
     blocksPass(state: GameState): string | null {

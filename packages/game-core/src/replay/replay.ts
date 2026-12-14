@@ -53,7 +53,8 @@ export function applyReplayAction(state: GameState, action: ReplayAction): GameS
   if ((action.t === 'move' || action.t === 'shoo' || action.t === 'recalc' || action.t === 'touch' || action.t === 'undo') && pendingBossChoice(state)) return null;
   switch (action.t) {
     case 'move':
-      if (!chessEngine.validateMove(state, action.move).valid) return null;
+      // An echo flag is the engine's own (Bandersnatch); a recorded move never carries it.
+      if (action.move.echo || !chessEngine.validateMove(state, action.move).valid) return null;
       return chessEngine.applyMove(state, action.move);
     case 'shoo':
       return chessEngine.canShooGerald(state) ? chessEngine.shooGerald(state) : null;

@@ -72,6 +72,8 @@ export const commitmentIssuesDef: ModifierDefinition = {
   draftScope: 'owned',
 
   onPreMoveValidate(state, move) {
+    // A Bandersnatch echo is the card's doing, not a second choice of piece.
+    if (move.echo) return { blocked: false };
     const touched = getTouchedPiece(state, move.playerColor);
     if (!touched || touched.square === move.from) return { blocked: false };
     return { blocked: true, reason: touchedReason(touched) };

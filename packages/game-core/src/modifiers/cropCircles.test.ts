@@ -10,6 +10,7 @@ import { timedPhase } from './timed';
 import { getValidOptions } from '../draft/rules';
 import { ALL_MODIFIERS } from './data';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { teleport } from '../engine/teleport';
 
 const CROP_ID = MODIFIER_IDS.cropCircles;
 
@@ -131,5 +132,21 @@ describe('MOD-A019 Crop Circles', () => {
     expect(ids).not.toContain(MODIFIER_IDS.theBirds);
     expect(ids).not.toContain(MODIFIER_IDS.thisIsMySwamp);
     expect(ids).not.toContain(MODIFIER_IDS.tideGoesIn);
+  });
+});
+
+describe('Crop Circles rules version 2: a Vent or portal jump never captures inside a circle', () => {
+  function jumpState(rules?: Record<string, number>): GameState {
+    const state = withCrop([...KINGS(), makePiece('knight', 'white', 'b3'), makePiece('pawn', 'black', 'e5')]);
+    state.modifierState[CROP_ID] = { phase: 'active', squares: ['d4', 'e4', 'f4', 'd5', 'e5', 'f5', 'd6', 'e6', 'f6'] };
+    if (rules) state.rules = rules;
+    return state;
+  }
+
+  it('the jump jams instead of taking the circle piece', () => {
+    expect(isInCropCircle(jumpState(), 'e5')).toBe(true);
+    expect(teleport(jumpState(), 'b3', 'e5', { capture: true })).toBeNull();
+    // Rules version 1 (older replays): the jump still takes it.
+    expect(teleport(jumpState({ [CROP_ID]: 1 }), 'b3', 'e5', { capture: true })?.taken?.type).toBe('pawn');
   });
 });
