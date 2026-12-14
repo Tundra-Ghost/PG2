@@ -158,6 +158,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
   },
   {
+    card: MODIFIER_IDS.smokeCloud,
+    version: 2,
+    since: '2026-12-14T18:26:00Z',
+    what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, each timed cloud went to the side that had just moved, nearly always Black.',
+  },
+  {
     card: MODIFIER_IDS.moneyball,
     version: 3,
     since: '2026-12-14T18:51:00Z',
