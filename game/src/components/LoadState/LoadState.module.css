@@ -186,11 +186,18 @@
   --sk-screen-pad: clamp(0.6rem, 3vw, 2rem);
 }
 
-/* Profile (ProfileSetup .scroll and .content): no panel frame, a wider page. */
+/* Profile (ProfileSetup .scroll and .content): a wider framed panel. */
 .profile {
   --sk-screen-pad: 1rem;
   --sk-panel-pad: clamp(1rem, 3vw, 2rem);
   --sk-panel-width: 1280px;
+}
+
+/* On phones the loaded Profile panel sits 6px further out than its 1rem gutter suggests. */
+@media (max-width: 600px) {
+  .profile {
+    --sk-screen-pad: 0.625rem;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -253,14 +260,7 @@
   }
 }
 
-/* Profile has no panel frame; Roadmap has none at the sides on phones. */
-.screen.profile .screenPanel {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-}
-
+/* Roadmap has no frame at the sides on phones. */
 @media (max-width: 600px) {
   .screen.roadmap .screenPanel {
     border-left: 0;
