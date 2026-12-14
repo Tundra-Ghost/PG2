@@ -404,20 +404,22 @@ export default function ParkMenu(props: ParkMenuProps) {
         <div className={styles.hedge} style={{ backgroundImage: `url(${LAYERS.front})` }} aria-hidden="true" />
         {/* Ambient pigeons (15.5): Gerald walks in, stops to peck and look round, walks on.
             The one by the bench pecks and looks up. Frames come from their own sprites. */}
-        <span aria-hidden="true" className={styles.pecker} style={{ backgroundImage: `url(${pigeonSheet})` }} />
+        <span aria-hidden="true" className={styles.pecker} style={{ '--sheet': `url(${pigeonSheet})` } as CSSProperties}>
+          <span className={styles.peckStrip} />
+        </span>
         <span aria-hidden="true" className={styles.walker} style={{ '--sheet': `url(${geraldSheet})` } as CSSProperties}>
-          <span className={styles.gWalk} />
-          <span className={styles.gPeck} />
-          <span className={styles.gTurn} />
+          <span className={styles.gWalk}><span /></span>
+          <span className={styles.gPeck}><span /></span>
+          <span className={styles.gTurn}><span /></span>
         </span>
         {/* Two more park pigeons wander through on their own paths (plain grey, so Gerald stays Gerald). */}
         {(['wanderA', 'wanderB'] as const).map(id => (
           <span key={id} aria-hidden="true" className={`${styles.wanderer} ${styles[id]}`} style={{ '--sheet': `url(${geraldSheet})` } as CSSProperties}>
             {/* Now and then a quick ruffle of the feathers. */}
             <span className={styles.ruffle}>
-              <span className={styles.gWalk} />
-              <span className={styles.gPeck} />
-              <span className={styles.gTurn} />
+              <span className={styles.gWalk}><span /></span>
+              <span className={styles.gPeck}><span /></span>
+              <span className={styles.gTurn}><span /></span>
             </span>
           </span>
         ))}

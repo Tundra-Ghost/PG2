@@ -178,7 +178,8 @@
 .paused :is(.sky, .layer) *,
 .paused :is(.sky, .layer) *::before,
 .paused :is(.sky, .layer) *::after,
-.paused .objects .sprite { animation-play-state: paused !important; }
+.paused .objects .sprite,
+.paused .objects .sprite * { animation-play-state: paused !important; }
 
 /* Night: lit windows on the skyline and the near houses. They glow, so they skip the night tint. */
 .windows { display: none; filter: none; }
@@ -217,21 +218,28 @@
 .z_back { z-index: 2; }
 .z_mid { z-index: 3; }
 .z_front { z-index: 4; }
+/* Sprite sheets step with a transform on an inner strip as wide as the sheet, inside a box that
+   shows one frame: a transform runs on the compositor, background-position would restyle the
+   page every frame. The strip moves by whole frames, the same frames as before. */
 .sprite {
-  display: block; width: 100%;
-  background: var(--sheet) no-repeat 0 0 / calc(var(--frames) * 100%) 100%;
+  display: block; width: 100%; position: relative; overflow: hidden;
+  image-rendering: pixelated;
+}
+.strip {
+  position: absolute; top: 0; left: 0; height: 100%; width: calc(var(--frames) * 100%);
+  background: var(--sheet) no-repeat 0 0 / 100% 100%;
   image-rendering: pixelated;
   animation-name: frames; animation-iteration-count: infinite; animation-direction: alternate;
 }
-@keyframes frames { to { background-position: 100% 0; } }
+@keyframes frames { to { transform: translateX(calc((1 - var(--frames)) / var(--frames) * 100%)); } }
 @media (hover: hover) { .obj:hover { --lift: -3px; filter: brightness(1.08); } } /* not on touch (#1107) */
 .obj:active { --squash: 0.96; transition-duration: 80ms; }
 /* Hover pose (desktop): a still frame from PixelLab, e.g. Viktor looks up, the lamp brightens. */
 @media (hover: hover) {
   .obj:hover .sprite[data-hover] {
     background: var(--hover) no-repeat 0 0 / 100% 100%;
-    animation-name: none;
   }
+  .obj:hover .sprite[data-hover] .strip { visibility: hidden; animation-name: none; }
 }
 /* Focus: a light outline that hugs the sprite's shape, and a gold ring on its sign. */
 .obj:focus-visible { outline: 2px solid transparent; }
@@ -248,11 +256,16 @@
 /* The bench pigeon: rest, peck, rest, look round (8 frames of pigeon-peck.webp). */
 .pecker {
   left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%);
-  width: 48px; aspect-ratio: 1;
-  background: no-repeat 0 0 / 800% 100%;
+  width: 48px; aspect-ratio: 1; overflow: hidden;
+}
+/* 8 frames on one strip, stepped with a transform (see .strip). */
+.peckStrip {
+  position: absolute; top: 0; left: 0; height: 100%; width: 800%;
+  background: var(--sheet) no-repeat 0 0 / 100% 100%;
+  image-rendering: pixelated;
   animation: pigeonPeck 2.6s steps(8, jump-none) infinite;
 }
-@keyframes pigeonPeck { to { background-position: 100% 0; } }
+@keyframes pigeonPeck { to { transform: translateX(-87.5%); } }
 
 /* Gerald: one sheet, 9 frames (walk 0-3, peck 4-7, look round 8). He walks in from the right,
    stops for a peck and a look round, then walks off. The walk frames step every 150ms, which
@@ -263,15 +276,24 @@
   transform: translateX(30vw);
   animation: walkPath var(--walk-dur) linear infinite;
 }
+/* Each pose layer shows or hides (show* on opacity); its inner strip, the 9-frame sheet,
+   steps through the frames with a transform (see .strip). One frame is 1/9 of the strip. */
 .gWalk, .gPeck, .gTurn {
-  position: absolute; inset: 0;
-  background: var(--sheet) no-repeat 0 0 / 900% 100%;
+  position: absolute; inset: 0; overflow: hidden;
 }
-.gWalk { animation: gWalkF 600ms steps(4, jump-none) infinite, showWalk var(--walk-dur) step-end infinite; }
-.gPeck { opacity: 0; background-position: 50% 0; animation: gPeckF 1000ms steps(4, jump-none) infinite alternate, showPeck var(--walk-dur) step-end infinite; }
-.gTurn { opacity: 0; background-position: 100% 0; animation: showTurn var(--walk-dur) step-end infinite; }
-@keyframes gWalkF { from { background-position: 0 0; } to { background-position: 37.5% 0; } }
-@keyframes gPeckF { from { background-position: 50% 0; } to { background-position: 87.5% 0; } }
+.gWalk > span, .gPeck > span, .gTurn > span {
+  position: absolute; top: 0; left: 0; height: 100%; width: 900%;
+  background: var(--sheet) no-repeat 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+.gWalk { animation: showWalk var(--walk-dur) step-end infinite; }
+.gPeck { opacity: 0; animation: showPeck var(--walk-dur) step-end infinite; }
+.gTurn { opacity: 0; animation: showTurn var(--walk-dur) step-end infinite; }
+.gWalk > span { animation: gWalkF 600ms steps(4, jump-none) infinite; }
+.gPeck > span { transform: translateX(calc(-4 / 9 * 100%)); animation: gPeckF 1000ms steps(4, jump-none) infinite alternate; }
+.gTurn > span { transform: translateX(calc(-8 / 9 * 100%)); }
+@keyframes gWalkF { from { transform: translateX(0); } to { transform: translateX(calc(-3 / 9 * 100%)); } }
+@keyframes gPeckF { from { transform: translateX(calc(-4 / 9 * 100%)); } to { transform: translateX(calc(-7 / 9 * 100%)); } }
 /* The two wandering pigeons: plain grey Gerald frames, a little smaller, on their own paths
    and timings. Their leg frames slow by the same factor as their walk, so they never skate. At rest (Reduce Motion) they stand off screen, like the start of their walk. */
 /* One filter pass: grey, then the time-of-day tint (empty by day). */
@@ -281,17 +303,18 @@
   bottom: 21%; width: 36px; transform: translateX(-80px) scaleX(-1);
   animation: wanderRight calc(var(--walk-dur) * 1.25) linear infinite; animation-delay: calc(var(--walk-dur) * -0.4);
 }
-.wanderA .gWalk, .wanderA .gPeck, .wanderA .gTurn { animation-duration: 750ms, calc(var(--walk-dur) * 1.25); animation-delay: 0s, calc(var(--walk-dur) * -0.4); }
-.wanderA .gPeck { animation-duration: 1250ms, calc(var(--walk-dur) * 1.25); }
-.wanderA .gTurn { animation-duration: calc(var(--walk-dur) * 1.25); animation-delay: calc(var(--walk-dur) * -0.4); }
+/* Pose layers follow the wanderer's own path timing; the leg frames (inner strips) slow with it. */
+.wanderA .gWalk, .wanderA .gPeck, .wanderA .gTurn { animation-duration: calc(var(--walk-dur) * 1.25); animation-delay: calc(var(--walk-dur) * -0.4); }
+.wanderA .gWalk > span { animation-duration: 750ms; }
+.wanderA .gPeck > span { animation-duration: 1250ms; }
 .wanderB {
   left: 0; aspect-ratio: 1;
   bottom: 36%; width: 30px; transform: translateX(calc(100vw + 60px));
   animation: walkPath calc(var(--walk-dur) * 1.6) linear infinite; animation-delay: calc(var(--walk-dur) * -1.1);
 }
-.wanderB .gWalk { animation-duration: 960ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
-.wanderB .gPeck { animation-duration: 1600ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
-.wanderB .gTurn { animation-duration: calc(var(--walk-dur) * 1.6); animation-delay: calc(var(--walk-dur) * -1.1); }
+.wanderB .gWalk, .wanderB .gPeck, .wanderB .gTurn { animation-duration: calc(var(--walk-dur) * 1.6); animation-delay: calc(var(--walk-dur) * -1.1); }
+.wanderB .gWalk > span { animation-duration: 960ms; }
+.wanderB .gPeck > span { animation-duration: 1600ms; }
 @keyframes wanderRight {
   0% { transform: translateX(-80px) scaleX(-1); }
   44%, 56% { transform: translateX(48vw) scaleX(-1); }

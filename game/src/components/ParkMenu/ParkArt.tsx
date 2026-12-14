@@ -67,13 +67,21 @@ export function Sprite({ id }: { id: SheetId }) {
     aspectRatio: `${s.w} / ${s.h}`,
     '--sheet': `url(${s.src})`,
     '--frames': s.frames,
-    // A single still frame needs no animation (and steps(1, jump-none) is invalid).
-    ...(s.frames > 1
-      ? { animationDuration: `${s.ms}ms`, animationTimingFunction: `steps(${s.frames}, jump-none)` }
-      : { animationName: 'none' }),
     ...(s.hover ? { '--hover': `url(${s.hover})` } : {}),
   } as unknown as CSSProperties;
-  return <span className={styles.sprite} style={style} data-hover={s.hover ? '' : undefined} />;
+  // The sheet sits on an inner strip that steps with a transform, so the browser can play it
+  // without restyling the page every frame (background-position cannot be composited).
+  const strip = (
+    s.frames > 1
+      ? { animationDuration: `${s.ms}ms`, animationTimingFunction: `steps(${s.frames}, jump-none)` }
+      : // A single still frame needs no animation (and steps(1, jump-none) is invalid).
+        { animationName: 'none' }
+  ) as CSSProperties;
+  return (
+    <span className={styles.sprite} style={style} data-hover={s.hover ? '' : undefined}>
+      <span className={styles.strip} style={strip} />
+    </span>
+  );
 }
 
 export const LAYERS = {
