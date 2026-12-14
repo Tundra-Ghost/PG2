@@ -306,7 +306,30 @@
    tooltips on the top ranks still show above the board. The buttons above pan
    it; the board keeps its taps and drags. */
 .zoomed {
+  position: relative;
   overflow-x: clip;
+}
+
+/* A soft shadow on the clipped side says "more board this way". It lets every tap
+   through and is narrow, so the edge squares stay readable. */
+.zoomed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 18px;
+  pointer-events: none;
+}
+
+.cutRight::after {
+  right: 0;
+  background: linear-gradient(to left, rgb(12 32 55 / 0.55), rgb(12 32 55 / 0));
+}
+
+.cutLeft::after {
+  left: 0;
+  background: linear-gradient(to right, rgb(12 32 55 / 0.55), rgb(12 32 55 / 0));
 }
 
 .zoomInner {

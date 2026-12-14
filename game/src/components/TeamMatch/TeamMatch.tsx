@@ -652,7 +652,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             ))}
           </RadioGroup>
         )}
-        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
+        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? `${styles.zoomed} ${shownView === 'right' ? styles.cutLeft : styles.cutRight}` : ''}`} data-testid="team-board-view">
           <div
             ref={half.innerRef}
             className={zoomed ? `${styles.zoomInner} ${shownView === 'right' && !half.size ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}
