@@ -106,11 +106,12 @@ export function LoadError({ what, onRetry, message }: LoadErrorProps) {
  * A whole screen while its code loads (#1127): the park backdrop and the panel frame with
  * skeleton bars, shown at once, so a cold reload never shows an empty page.
  */
-export function ScreenSkeleton({ label = 'Loading', layout = 'panel' }: { label?: string; layout?: 'panel' | 'wide' | 'wideDesktop' | 'page' }) {
-  // The panel takes the loaded screen's shape, so its gear sits where theirs does (#1156).
-  // 'wide': the 1080px panel (Puzzles, Roadmap). 'wideDesktop': 1080px from 1024px up (Collection, Profile).
-  // 'page': wide on desktop, edge to edge on a small phone (Scrapbook, Skins).
-  const shape = { panel: '', wide: styles.wide, wideDesktop: styles.wideDesktop, page: `${styles.wide} ${styles.page}` }[layout];
+export type SkeletonLayout = 'panel' | 'roadmap' | 'vault' | 'puzzles' | 'profile' | 'coach' | 'page';
+
+export function ScreenSkeleton({ label = 'Loading', layout = 'panel' }: { label?: string; layout?: SkeletonLayout }) {
+  // Each layout copies one screen's padding and width, so its gear lands in the same spot (#1156).
+  // 'panel' is Story's list card; 'page' is Scrapbook and Skins; the rest are named for their screen.
+  const shape = layout === 'panel' ? '' : styles[layout];
   return (
     <div className={`menu-theme park-screen ${styles.screen} ${shape}`} data-screen-skeleton="">
       <div className={`park-panel ${styles.screenPanel}`}>

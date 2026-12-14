@@ -124,14 +124,16 @@
   padding: 0 1rem;
 }
 
-/* ScreenSkeleton: the same frame as the menu screens, so the real panel replaces it in place. */
+/* ScreenSkeleton: the same frame as the menu screens, so the real panel replaces it in place.
+   Each shape copies one screen's own outer padding, panel padding and width, so the gear in the
+   skeleton's top row lands where that screen's gear will (#1156). The default copies Story. */
 .screen {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 2rem 1rem;
+  padding: var(--sk-screen-pad, 1.5rem 1rem);
   box-sizing: border-box;
 }
 
@@ -146,10 +148,11 @@
      quickly never flashes the skeleton, and a slow one never shows an empty page. */
   animation: screenSkeletonIn 160ms ease-out 180ms both;
   width: 100%;
-  max-width: var(--menu-panel-list, 560px);
+  max-width: var(--sk-panel-width, var(--menu-panel-list, 560px));
   display: grid;
+  align-content: start;
   gap: 1rem;
-  padding: 1.75rem;
+  padding: var(--sk-panel-pad, 1.25rem);
 }
 
 .screenTitle {
@@ -157,37 +160,84 @@
   height: 1.8rem;
 }
 
+/* Roadmap (Roadmap.module.css): a wide card, edge to edge from 600px down. */
+.roadmap {
+  --sk-screen-pad: 2rem 1rem;
+  --sk-panel-pad: 1.75rem;
+  --sk-panel-width: var(--menu-panel-wide, 1080px);
+}
+
+@media (max-width: 600px) {
+  .roadmap {
+    --sk-screen-pad: 0.75rem 0;
+    --sk-panel-pad: 1.1rem 1rem;
+  }
+}
+
+/* Collection and Puzzles (CollectionVault / PuzzleScreen .root and .panel). */
+.vault,
+.puzzles {
+  --sk-screen-pad: clamp(0.8rem, 2vw, 1.4rem);
+  --sk-panel-pad: clamp(1rem, 3vw, 2rem);
+  --sk-panel-width: 1080px;
+}
+
+.puzzles {
+  --sk-screen-pad: clamp(0.6rem, 3vw, 2rem);
+}
+
+/* Profile (ProfileSetup .scroll and .content): no panel frame, a wider page. */
+.profile {
+  --sk-screen-pad: 1rem;
+  --sk-panel-pad: clamp(1rem, 3vw, 2rem);
+  --sk-panel-width: 1280px;
+}
+
 @media (min-width: 1024px) {
-  .screen {
+  .vault,
+  .puzzles,
+  .profile {
+    --sk-panel-width: var(--menu-panel-wide, 1080px);
+  }
+
+  .vault,
+  .puzzles,
+  .profile {
     padding-top: var(--menu-panel-top, 2rem);
   }
 }
 
-.wide .screenPanel {
-  max-width: var(--menu-panel-wide, 1080px);
+/* Collection's top row sits inside its bordered header box (CollectionVault .header). */
+.vault :global(.park-topbar) {
+  margin: calc(1rem + 1px) calc(1rem + 1px) 0;
 }
 
-@media (min-width: 1024px) {
-  .wideDesktop .screenPanel {
-    max-width: var(--menu-panel-wide, 1080px);
+@media (max-width: 560px) {
+  .vault {
+    --sk-screen-pad: 0.6rem;
   }
 }
 
-/* Phones: the panel sits where Story and Friends put theirs, so the gear in its top row lands
-   on their gear's spot (#1156). Screens with other padding (Puzzles, Coach, Collection, Roadmap)
-   still shift a few pixels, up to about 17. */
+/* Coach's lesson list (Coach.module.css .listRoot and .listPanel). */
+.coach {
+  --sk-screen-pad: max(1rem, env(safe-area-inset-top)) clamp(0.6rem, 3vw, 2rem) max(1.5rem, env(safe-area-inset-bottom));
+  --sk-panel-pad: clamp(1rem, 3vw, 1.75rem);
+}
+
+/* Scrapbook and Skins (Scrapbook.module.css): a wide card, edge to edge from 480px down. */
+.page {
+  --sk-screen-pad: 2rem 1rem;
+  --sk-panel-pad: 1.75rem;
+  --sk-panel-width: var(--menu-panel-wide, 1080px);
+}
+
 @media (max-width: 600px) {
-  .screen {
-    padding: 1.5rem 1rem;
+  .page {
+    --sk-screen-pad: 1.5rem 1rem;
+    --sk-panel-pad: 1.25rem;
   }
-
-  .screenPanel {
-    padding: 1.25rem;
-  }
-
 }
 
-/* Scrapbook and Skins fill the phone from 480px down (Scrapbook.module.css). */
 @media (max-width: 480px) {
   .page {
     padding: 0;
@@ -196,11 +246,25 @@
   .screen.page .screenPanel {
     max-width: none;
     min-height: 100dvh;
-    align-content: start;
     padding: 1rem;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+}
+
+/* Profile has no panel frame; Roadmap has none at the sides on phones. */
+.screen.profile .screenPanel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+
+@media (max-width: 600px) {
+  .screen.roadmap .screenPanel {
+    border-left: 0;
+    border-right: 0;
   }
 }
 

@@ -2787,7 +2787,7 @@ export default function App() {
   if (baseScreen === 'profile') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton layout="wideDesktop" />}>
+        <Suspense fallback={<ScreenSkeleton layout="profile" />}>
           <ProfileSetup
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
@@ -2827,7 +2827,7 @@ export default function App() {
   if (baseScreen === 'roost') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton layout="wideDesktop" />}>
+        <Suspense fallback={<ScreenSkeleton layout="profile" />}>
           <ProfileSetup
             profile={profile}
             editable={false}
@@ -3039,7 +3039,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton layout="wideDesktop" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton layout="vault" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -3048,7 +3048,7 @@ export default function App() {
   if (baseScreen === 'roadmap') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton layout="wide" />}>
+        <Suspense fallback={<ScreenSkeleton layout="roadmap" />}>
           <RoadmapScreen onBack={() => setScreen('menu')} />
         </Suspense>
         {settingsOverlay}
@@ -3059,7 +3059,7 @@ export default function App() {
   if (baseScreen === 'coach') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="coach" />}>
           <CoachScreen
             save={progression.save.coach}
             actions={coach}
@@ -3085,7 +3085,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton layout="wide" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton layout="puzzles" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );

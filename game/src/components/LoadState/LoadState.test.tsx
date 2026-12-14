@@ -63,15 +63,14 @@ describe('a screen while its code loads (#1127)', () => {
     expect(html).not.toContain('data-settings-gear="corner"');
   });
 
-  it('takes the wide or full-page shape when asked, and the plain panel otherwise', () => {
+  it("takes each screen's own shape when asked, and the plain panel otherwise", () => {
+    const shapes = ['roadmap', 'vault', 'puzzles', 'profile', 'coach', 'page'] as const;
     const plain = renderToStaticMarkup(createElement(ScreenSkeleton));
-    const wide = renderToStaticMarkup(createElement(ScreenSkeleton, { layout: 'wide' }));
-    const page = renderToStaticMarkup(createElement(ScreenSkeleton, { layout: 'page' }));
-    expect(plain).not.toMatch(/_wide_|_page_/);
-    expect(wide).toMatch(/_wide_/);
-    expect(wide).not.toMatch(/_page_/);
-    expect(page).toMatch(/_wide_/);
-    expect(page).toMatch(/_page_/);
-    expect(renderToStaticMarkup(createElement(ScreenSkeleton, { layout: 'wideDesktop' }))).toMatch(/_wideDesktop_/);
+    for (const layout of shapes) {
+      expect(plain).not.toMatch(new RegExp(`_${layout}_`));
+      const html = renderToStaticMarkup(createElement(ScreenSkeleton, { layout }));
+      expect(html).toMatch(new RegExp(`_${layout}_`));
+      for (const other of shapes) if (other !== layout) expect(html).not.toMatch(new RegExp(`_${other}_`));
+    }
   });
 });
