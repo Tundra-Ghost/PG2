@@ -3,7 +3,7 @@ import styles from './NewHere.module.css';
 
 /**
  * The line at the top of a page that says what just arrived there (unlocks.ts):
- * "New: Playroom Board, Halo". Shown while the page is open after a new unlock; gone next visit.
+ * "New: Playroom Board, Halo", or "New: YEET. Styles and Quirks live on Card Mastery." with a note. Shown while the page is open after a new unlock; gone next visit.
  */
 export default function NewHere({ notices, note }: { notices: readonly UnlockNotice[]; note?: string }) {
   if (notices.length === 0) return null;
@@ -12,7 +12,8 @@ export default function NewHere({ notices, note }: { notices: readonly UnlockNot
       <span className={styles.dot} aria-hidden="true" />
       <span>
         <strong className={styles.label}>New:</strong> {notices.map(n => n.name).join(', ')}
-        {note ? <span className={styles.note}> {note}</span> : null}
+        {/* A note is its own sentence, so the names end with a full stop first. */}
+        {note ? <>.<span className={styles.note}> {note}</span></> : null}
       </span>
     </p>
   );
