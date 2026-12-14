@@ -3291,6 +3291,7 @@ export default function App() {
                   onPopupChange={setBoardPopup}
                   onMove={move => (rt.pendingBossChoice(gameState)?.by === 'player' ? (setInfoIsEvent(false), setInfoMessage('Answer the Treaty first: Accept or Refuse.')) : act({ t: 'move', move }))}
                   onShooGerald={() => act({ t: 'shoo' })}
+                  onFakeDot={(from, to) => (rt.pendingBossChoice(gameState)?.by === 'player' ? (setInfoIsEvent(false), setInfoMessage('Answer the Treaty first: Accept or Refuse.')) : act({ t: 'recalc', from, to }))}
                   onTouchPiece={square => act({ t: 'touch', square })}
                   onUndo={() => act({ t: 'undo' })}
                   controlColor={vsBot ? playerSide : undefined}

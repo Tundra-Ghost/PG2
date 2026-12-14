@@ -674,6 +674,7 @@ export default function OnlineMatch({
                   state={state}
                   onMove={room.sendMove}
                   onShooGerald={room.shooGerald}
+                  onFakeDot={room.pickFakeDot}
                   onTouchPiece={room.touchPiece}
                   onUndo={room.undo}
                   controlColor={myColor}

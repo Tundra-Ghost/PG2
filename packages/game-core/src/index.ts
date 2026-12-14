@@ -62,7 +62,7 @@ export { getInitiativeRoll, mustMoveRolledType } from './modifiers/definitions/r
 export { isMonday, isMondayLimited } from './modifiers/definitions/case-of-the-mondays';
 export { isAtLunch, isLunchMove } from './modifiers/definitions/lunch-break';
 export { getCrownOrders } from './modifiers/definitions/heavy-is-the-crown';
-export { getFakeMoveHints } from './modifiers/definitions/recalculating';
+export { canPassOnFakeDot, canPickFakeHint, displayLegalMoves, fakeMoveHintsFor, getFakeMoveHints, pickFakeHint, recalculatingCostsTurn } from './modifiers/definitions/recalculating';
 export { getPigeonHops } from './modifiers/definitions/hatoful-gambit';
 export { getBlindSpot } from './modifiers/definitions/known-unknowns';
 export { getSurveillanceSquare } from './modifiers/definitions/big-beak';

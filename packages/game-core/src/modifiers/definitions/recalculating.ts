@@ -1,6 +1,10 @@
 import type { ModifierDefinition } from '../types';
 import type { GameState, Square } from '../../engine/types';
 import { prngPickIndex } from '../../engine/prng';
+import { appendGameEvent, buildMove, getShooBlocker, getValidPromotionTypes, passTurn } from '../../engine/gameLoop';
+import { chessEngine } from '../../engine/ChessEngine';
+import { rulesVersion } from '../../engine/rulesVersions';
+import { isTwoVsOne } from '../../engine/seats';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.recalculating;
@@ -37,6 +41,70 @@ export function getFakeMoveHints(state: GameState, from: Square, real: readonly 
     fakes.push(candidates.splice(idx, 1)[0]);
   }
   return fakes;
+}
+
+/**
+ * The squares a player is shown as real moves for the piece on `from`: the board's dots before
+ * fake ones join them. Shared by the board and the server, so both work out the same fake dots.
+ */
+export function displayLegalMoves(state: GameState, from: Square): Square[] {
+  return chessEngine.getLegalMoves(state, from).filter(to =>
+    chessEngine.isPromotionMove(state, from, to)
+      ? getValidPromotionTypes(state, from, to).length > 0
+      : chessEngine.validateMove(state, buildMove(state, from, to)).valid,
+  );
+}
+
+/** The fake dots shown for the piece on `from`, in this view of the game. */
+export function fakeMoveHintsFor(state: GameState, from: Square): Square[] {
+  return getFakeMoveHints(state, from, displayLegalMoves(state, from));
+}
+
+/**
+ * Rules version 2 (owner request, 2026-12-14): picking a fake dot costs the turn. Version 1 (older
+ * replays, saves and Story proofs) lets the player choose again, as before. 2v1 also chooses
+ * again for now: its team rooms have no fake-dot action yet.
+ */
+export function recalculatingCostsTurn(state: GameState): boolean {
+  return state.activeModifiers.some(mod => mod.id === ID) && rulesVersion(state, ID) >= 2 && !isTwoVsOne(state);
+}
+
+/**
+ * True when the side to move may spend its turn on a fake dot from its piece on `from` to `to`:
+ * the rules cost a turn, `to` is a square a fake dot can sit on (within range, not a void, not an
+ * own piece), and a pass is allowed now. A pass is not allowed while getShooBlocker says no (in
+ * check, a touched piece, Spoiler Alert, a move demand): the player chooses again, like Lunch Break.
+ * It does not ask whether `to` is a real move: the board asks that in the player's own view (the
+ * server checks the dots that seat was shown), and a replay applies the pick as recorded.
+ */
+export function canPassOnFakeDot(state: GameState, from: Square, to: Square): boolean {
+  if (state.status !== 'active' || !recalculatingCostsTurn(state)) return false;
+  const piece = state.pieces.get(from);
+  if (!piece || piece.color !== state.turn || from === to) return false;
+  const reach = Math.max(Math.abs(FILES.indexOf(to[0]) - FILES.indexOf(from[0])), Math.abs(Number(to[1]) - Number(from[1])));
+  if (reach > FAKE_RANGE || state.tiles.get(to)?.isVoid || state.pieces.get(to)?.color === piece.color) return false;
+  return !getShooBlocker(state);
+}
+
+/** canPassOnFakeDot, and `to` is not one of the piece's real moves in this view. */
+export function canPickFakeHint(state: GameState, from: Square, to: Square): boolean {
+  return canPassOnFakeDot(state, from, to) && !displayLegalMoves(state, from).includes(to);
+}
+
+/** A fake dot picked: "RECALCULATING…", and the turn passes. Unchanged unless canPassOnFakeDot. The caller checks it was a fake dot. */
+export function pickFakeHint(state: GameState, from: Square, to: Square): GameState {
+  if (!canPassOnFakeDot(state, from, to)) return state;
+  const side = state.turn === 'white' ? 'White' : 'Black';
+  const noted = appendGameEvent(state, {
+    color: state.turn,
+    ply: state.moveHistory.length + 1,
+    type: 'modifier',
+    modifierId: ID,
+    title: 'Recalculating…',
+    message: `RECALCULATING… ${side} followed a fake route. Turn lost.`,
+    squares: [from, to],
+  });
+  return passTurn(noted);
 }
 
 export const recalculatingDef: ModifierDefinition = {
