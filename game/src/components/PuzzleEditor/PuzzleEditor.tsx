@@ -21,7 +21,7 @@ import PieceArt from '../Piece/PieceArt';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './PuzzleEditor.module.css';
 import { Picker } from '../ParkUI/Picker';
-import { BackButton } from '../ParkUI/ParkUI';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
@@ -198,7 +198,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
   return (
     <div className={`${styles.root} menu-theme`}>
       <header className={styles.header}>
-        <BackButton className={styles.backButton} onClick={back} />
+        <ParkTopBar onBack={back} className={styles.topBar} />
         <div>
           <span className={styles.kicker}>Puzzle creator</span>
           <h1 className={styles.title}>{puzzle.title || 'Untitled puzzle'}</h1>
