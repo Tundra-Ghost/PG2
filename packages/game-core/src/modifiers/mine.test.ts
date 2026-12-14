@@ -6,6 +6,7 @@ import { MODIFIER_IDS } from './ids';
 import { SEAGULL_EVERY, getSeagullTarget } from './definitions/mine';
 import { getValidOptions } from '../draft/rules';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { enPassantPawnSquare } from '../engine/push';
 
 const MINE = MODIFIER_IDS.mine;
 
@@ -81,6 +82,23 @@ describe('MOD-B017 MINE!', () => {
     const old = play({ [MINE]: 1 });
     expect(old.pieces.get('f4')).toMatchObject({ type: 'pawn', color: 'white' });
     expect(old.flags.enPassantSquare).toBeNull();
+  });
+
+  it('finds the en passant pawn for either side', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'a1'),
+      makePiece('pawn', 'white', 'e4'),
+      makePiece('pawn', 'black', 'd5'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    state.flags.enPassantSquare = 'e3';
+    expect(enPassantPawnSquare(state, 'white')).toBe('e4');
+    expect(enPassantPawnSquare(state, 'black')).toBeNull();
+    state.flags.enPassantSquare = 'd6';
+    expect(enPassantPawnSquare(state, 'black')).toBe('d5');
+    expect(enPassantPawnSquare(state, 'white')).toBeNull();
+    state.flags.enPassantSquare = null;
+    expect(enPassantPawnSquare(state, 'white')).toBeNull();
   });
 
   it('never gives a Sus disguise away', () => {

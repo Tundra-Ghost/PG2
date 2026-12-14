@@ -15,6 +15,11 @@
 
 ## Change log
 
+**Rules: Death And Taxes, MINE! (2026-12-14)**
+- From Builder 97's card audit. Minor rule fixes, no cost change. Older replays keep version 1.
+- Death And Taxes (B013), rules version 2: the tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.
+- MINE! (B017), rules version 2: the seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant in the same way.
+
 **Draft: bots skip cards they ignore (2026-12-14)**
 - Manager ruling: bots don't draft cards they can't use or can't feel. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009), No, I Don't Think I Will (B003) or 50 First Moves (B005), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer, never sees a flip and never reads the move list, so those drafts would cost it nothing or almost nothing, or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before, and Story opponents keep their set cards (Barnaby's 50 First Moves, Crystal Ball for Hindsight and one Tower 5 opponent). Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
 
