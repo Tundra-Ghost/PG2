@@ -237,22 +237,26 @@
   gap: 0.45rem;
 }
 
-/* On a phone the tabs stay on one row and scroll sideways, instead of wrapping onto two. */
+/* On a phone the tabs sit in rows of three, so every tab shows; nothing is cut off at the edge (#1067). */
 @media (max-width: 600px) {
   .tabBar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    /* Room for the 3px focus ring at its 2px offset inside the scroll box. */
-    padding: 5px;
-    margin: -5px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .tabBar::-webkit-scrollbar { display: none; }
-  /* More tabs to the side: the row fades out at its right edge. */
-  .tabBar[data-more='true'] {
-    mask-image: linear-gradient(90deg, #000 78%, transparent);
+  /* A third of a 360px panel: "Achievements" in bold needs a slightly smaller size and slim padding.
+     :root lifts these over the base .tab rule below and park-chip. */
+  :root .tab {
+    min-width: 0;
+    padding-inline: 0.2rem;
+    font-size: 0.8rem;
   }
-  .tab { flex: none; }
+}
+
+/* Very narrow phones (320px): one step smaller again. */
+@media (max-width: 340px) {
+  :root .tab {
+    font-size: 0.72rem;
+  }
 }
 
 .tab {
