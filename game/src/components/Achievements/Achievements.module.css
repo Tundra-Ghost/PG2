@@ -43,6 +43,8 @@
   font-weight: 900;
   line-height: 1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ui-gold);
 }
 
@@ -92,15 +94,14 @@
 }
 
 .jumpLink {
+  /* The shared chip text: sentence case in the body font (park-skin.css, #1049). */
+  composes: park-chip from global;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   min-height: 44px;
   padding: 0 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
   color: var(--ui-gold-deep);
   text-decoration: none;
   background: var(--ui-surface);
@@ -237,7 +238,8 @@
   gap: 0.5rem;
 }
 
-/* Progress: a light track with a dark edge (seen even when empty) and a wood fill. */
+/* Progress: a light track with a dark edge (seen even when empty) and a solid fill. Built from the
+   skin's tokens, so it is wood in the park and stays blue on the in-match tracker. */
 .bar {
   position: relative;
   flex: 1;
@@ -245,8 +247,8 @@
   height: 10px;
   overflow: hidden;
   border-radius: 4px;
-  background: #efe6d3;
-  box-shadow: inset 0 0 0 1px #5a4128;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-muted);
 }
 
 .totalBar {
@@ -258,7 +260,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
-  background: var(--park-wood);
+  background: var(--ui-gold);
   border-radius: 4px;
 }
 
@@ -299,14 +301,16 @@
   padding: 0 0.8rem;
 }
 
-/* Tracking: filled wood, so on and off read apart without colour alone. */
-:root .pinOn {
+/* Tracking: filled wood, so on and off read apart without colour alone. Three classes, so it wins
+   over park-quiet whatever the CSS order; a dark button lightens on hover. */
+:root .pin.pinOn {
+  --hover-filter: brightness(1.2);
+  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
   color: var(--park-cream);
   background: var(--park-wood);
   border-color: var(--park-wood-dark);
 }
 
-/* Disabled (3 already tracked): park-quiet's own dimmed look. */
 
 .pin:focus-visible,
 .toast:focus-visible {
