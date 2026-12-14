@@ -304,3 +304,34 @@
   text-shadow: none;
 }
 :root .park-quiet:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ── The game server line (#1025) ─────────────────────
+   <ConnectionStatus>: a dot and a short word, the same on Play Online and 2v1. */
+.park-conn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--ui-muted);
+  font: 600 0.9rem/1.4 var(--font-body);
+}
+.park-conn-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8a6a48;
+}
+.park-conn.is-online .park-conn-dot { background: #2f7d1e; }
+.park-conn.is-offline .park-conn-dot { background: #b83228; }
+
+/* ── Option chips: one text style (#1018 retest) ───────
+   Game type, clock, colour and filter chips use the button text style: sentence case in the body
+   font, like the 2v1 chips and the buttons. Screens add it with `composes: park-chip from global;`. */
+:root .park-chip {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}

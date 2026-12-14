@@ -679,3 +679,68 @@
 .toastPark .toastRare .feather {
   background: #f3e3c2;
 }
+
+/* ── Toast motion (the animator's) ──
+   Leaving: its own short animation, so the entrance's held end state cannot keep the toast up
+   (a transition alone never showed). It fades up, or down when the toast sits at the bottom. */
+.toastLeaving {
+  animation: toastOut calc(200ms * var(--motion-scale, 1)) ease-in both;
+}
+
+.toastRegionBottom .toastLeaving {
+  animation-name: toastOutDown;
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes toastOutDown {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(12px); }
+}
+
+/* Park screens: the toast hangs in like a sign. It drops on its top edge, swings a little past
+   level and settles, about a third of a second. Over a match it keeps its slide (toastIn); at the
+   bottom of a puzzle screen it keeps its slide up. AchievementToast decides once per popup
+   (toastHangIn), so a screen change while it is up never replays the entrance. */
+.toastHangIn:not(.toastLeaving) {
+  transform-origin: 50% 0;
+  animation: toastHang calc(340ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.8, 0.4, 1) both;
+}
+
+@keyframes toastHang {
+  0% { opacity: 0; transform: translateY(-18px) rotate(-4deg); }
+  45% { opacity: 1; transform: translateY(2px) rotate(2.5deg); }
+  72% { transform: translateY(0) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* Rare on the park: once it has settled, the badge's gold ring shimmers once. */
+.toastHangIn.toastRare .toastBadge {
+  animation: ringShimmer calc(700ms * var(--motion-scale, 1)) ease-out calc(280ms * var(--motion-scale, 1)) 1 both;
+}
+
+@keyframes ringShimmer {
+  0% { box-shadow: 0 0 0 3px #f3c98a; }
+  35% { box-shadow: 0 0 0 5px #fff1cf, 0 0 10px 4px rgb(243 201 138 / 0.85); }
+  100% { box-shadow: 0 0 0 3px #f3c98a; }
+}
+
+/* Reduce Motion: none of it (the toast just appears and goes; the rules above in this file). */
+:global(body.reduce-motion) .toastLeaving,
+:global(body.reduce-motion) .toastHangIn:not(.toastLeaving),
+:global(body.reduce-motion) .toastHangIn.toastRare .toastBadge {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toastLeaving,
+  .toastRegionBottom .toastLeaving,
+  .toastHangIn:not(.toastLeaving),
+  .toastHangIn.toastRare .toastBadge,
+  .toastRare .toastBadge {
+    animation: none;
+  }
+}

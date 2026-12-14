@@ -34,7 +34,7 @@ import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
-import { LoadError, Skeleton } from '../LoadState/LoadState';
+import { ConnectionLine } from './ConnectionLine';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
@@ -924,17 +924,3 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   );
 }
 
-function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
-  if (connection === 'online') return <p className={styles.online}>Connected to the game server.</p>;
-  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
-  return (
-    <>
-      <LoadError what="The game server" message="Can't reach the game server right now." onRetry={onRetry} />
-      {import.meta.env.DEV && (
-        <p className={styles.hint}>
-          Local test: run <code>pnpm dev:server</code>.
-        </p>
-      )}
-    </>
-  );
-}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AchievementCategory } from '../../gameCoreLite';
 import { playAchievement } from '../../sound';
+import { motionScale } from '../../settings';
 import type { UnlockKind, UnlockNotice } from '../../unlocks';
 import AchievementIcon from './AchievementIcon';
 import { TOAST_MS } from './AchievementToast';
@@ -89,7 +90,8 @@ export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: 
     setLeaving(false);
     if (!key) return;
     const leave = window.setTimeout(() => setLeaving(true), TOAST_MS);
-    const done = window.setTimeout(onDone, TOAST_MS + 200);
+    // The leave plays for 200 ms at Normal speed (Achievements.module.css, toastOut).
+    const done = window.setTimeout(onDone, TOAST_MS + 200 * motionScale());
     return () => {
       window.clearTimeout(leave);
       window.clearTimeout(done);

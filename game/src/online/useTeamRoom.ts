@@ -25,6 +25,8 @@ type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export interface TeamRoom {
   connection: Connection;
+  /** Try the game server again now (the Retry button when offline). */
+  reconnect(): void;
   roomId: string | null;
   seat: TeamSeat | null;
   seats: Record<TeamSeat, SeatStatus> | null;
@@ -189,6 +191,13 @@ export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
 
   return {
     connection,
+    reconnect() {
+      const socket = socketRef.current;
+      if (!socket || socket.connected) return;
+      setConnection('connecting');
+      socket.disconnect();
+      socket.connect();
+    },
     roomId,
     seat,
     seats,
