@@ -44,6 +44,13 @@ const ASCII_TICK_MS = 100;
 const SCATTER_MS = 300;
 /** Pigeon Set: how often its sprites pick their frame (25 fps covers every row's rate). */
 const SPRITE_TICK_MS = 40;
+
+/**
+ * Pigeon Set: the one clock its loops and one-shots run on. Not the scene clock,
+ * which stops while the board loop sleeps, so a start set then would jump.
+ */
+const spriteNow = () => performance.now();
+
 /** Check: the King's square flashes red once and the King flinches. */
 const CHECK_MS = 320;
 /** Check and mate: the one red pulse on the King's square, fading to its still red. */
@@ -376,7 +383,7 @@ export class BoardScene extends Phaser.Scene {
    * time. Reduce Motion holds every pigeon on its still pose. Phaser stops its
    * clock while the tab is hidden, so this stops too.
    */
-  private stepSprites(now = this.time.now): boolean {
+  private stepSprites(now = spriteNow()): boolean {
     if (typeof document !== 'undefined' && document.hidden) return false;
     const calm = this.calm;
     let changed = false;
@@ -403,10 +410,10 @@ export class BoardScene extends Phaser.Scene {
     else this.stillSprites.delete(sprite);
     const anim = this.spriteAnims.get(sprite);
     if (!anim) {
-      this.spriteAnims.set(sprite, { base, once: null, start: this.time.now, offset: Math.random() });
+      this.spriteAnims.set(sprite, { base, once: null, start: spriteNow(), offset: Math.random() });
     } else if (anim.base !== base) {
       anim.base = base;
-      if (!anim.once) anim.start = this.time.now;
+      if (!anim.once) anim.start = spriteNow();
     }
   }
 
@@ -419,7 +426,7 @@ export class BoardScene extends Phaser.Scene {
     if (this.calm || !meta) return;
     const anim = this.spriteAnims.get(sprite) ?? { base: 'idle' as SpriteState, once: null, start: 0, offset: Math.random() };
     anim.once = sidedState(meta, state, side);
-    anim.start = this.time.now;
+    anim.start = spriteNow();
     this.spriteAnims.set(sprite, anim);
   }
 
@@ -646,7 +653,7 @@ export class BoardScene extends Phaser.Scene {
     this.sleepTimer = setTimeout(() => {
       this.sleepTimer = null;
       if (!this.sys.isActive() || !this.sleeping) return;
-      const now = performance.now();
+      const now = spriteNow();
       let changed = sprites && this.stepSprites(now);
       if (ascii && now - this.lastAsciiStep >= ASCII_TICK_MS) {
         this.lastAsciiStep = now;
@@ -2060,6 +2067,7 @@ export class BoardScene extends Phaser.Scene {
    * passes the turn just after. Reduce Motion: nothing plays.
    */
   fizzle(from: string, to: string) {
+    this.wake();
     if (!this.ready || this.calm) return;
     // Capped at Relaxed speed (moveFeel.ts): every part plays a touch quicker, in step.
     const k = fakeDotSqueeze(motionScale());

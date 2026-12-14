@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IdleSleep, QUIET_FRAMES, destroyBoardGame, type SleepLoop } from './idleSleep';
+import src from './BoardScene.ts?raw';
 
 function fakeLoop(): SleepLoop & { sleeps: number; wakes: number } {
   return {
@@ -80,5 +81,25 @@ describe('destroyBoardGame', () => {
     const g = game(true);
     destroyBoardGame(g);
     expect(g.loop.wakes).toBe(0);
+  });
+});
+
+describe('BoardScene wake guard', () => {
+  // A public method that changes what the board shows must wake a sleeping loop
+  // first, or its tweens wait for some other wake. Read-only methods and Phaser's
+  // own hooks are listed here; a new public method must wake or be added on purpose.
+  const NO_WAKE = new Set([
+    'constructor', 'preload', 'create', 'update', 'wake', 'enableIdleSleep',
+    'piecesMoving', 'standingSprites', 'setThreeD', 'isAnimating', 'viewAt',
+  ]);
+
+  it('every public method that draws calls this.wake() first', () => {
+    const heads = [...src.matchAll(/^ {2}(?:async )?([a-zA-Z]+)\([^)]*\)(?: *:[^{\n]*)? *\{\n(.*)$/gm)];
+    const missing = heads
+      .filter(([, name]) => !NO_WAKE.has(name))
+      .filter(([, , first]) => first.trim() !== 'this.wake();')
+      .map(([, name]) => name);
+    expect(heads.length).toBeGreaterThan(10);
+    expect(missing).toEqual([]);
   });
 });
