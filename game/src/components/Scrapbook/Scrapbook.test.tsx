@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_ITEM_IDS, emptyProgression } from '../../gameCoreLite';
 import Scrapbook from './Scrapbook';
-import { SCRAPBOOK_PAGES } from './scrapbookView';
+import { SCRAPBOOK_PAGES, pageItems } from './scrapbookView';
 
 const noop = () => {};
 const owned = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
@@ -32,6 +32,17 @@ describe('Scrapbook log', () => {
     expect(render(at('pieces'), noop)).toContain('aria-label="Use in Skins: Engraved"');
     expect(render(at('pieces'))).not.toContain('Use in Skins');
     expect(render(at('titles'), noop)).not.toContain('Use in Skins');
+  });
+
+  it('gives only a found mythic its shimmer layer', () => {
+    const page = SCRAPBOOK_PAGES[at('mythics')];
+    const [found, locked] = pageItems(page, {}).map(v => v.item.id);
+    expect(locked).toBeDefined();
+    const html = renderToStaticMarkup(
+      createElement(Scrapbook, { save: emptyProgression(), owned: { ...owned, [found]: '' }, signedIn: false, onChange: noop, onBack: noop, page: at('mythics') }),
+    );
+    expect(html.match(/mythicShine/g)).toHaveLength(1);
+    expect(render(at('mythics'))).not.toMatch(/mythicShine/);
   });
 
   it('has no Next page button on the last page', () => {
