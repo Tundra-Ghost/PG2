@@ -332,7 +332,7 @@
 
 .glide {
   transition: transform calc(200ms * var(--motion-scale, 1)) ease-out;
-  --pan-glide: 200ms;
+  --pan-glide: calc(200ms * var(--motion-scale, 1));
 }
 
 :global(body.reduce-motion) .glide {

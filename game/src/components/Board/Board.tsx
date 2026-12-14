@@ -248,7 +248,7 @@ function ArrowLayer({ arrows, files, ranks }: { arrows: readonly BoardArrow[]; f
         const end = { x: b.x - (dx / len) * 0.25, y: b.y - (dy / len) * 0.25 };
         const cls = `${styles.arrow} ${arrow.dashed ? styles.arrowDashed : ''} ${arrow.done ? styles.arrowDone : ''}`;
         return (
-          <g key={`${arrow.from}-${arrow.to}-${i}`} className={cls} style={{ animationDelay: `${i * 160}ms` }}>
+          <g key={`${arrow.from}-${arrow.to}-${i}`} className={cls} style={{ animationDelay: `${i * 160 * motionScale()}ms` }}>
             <line x1={a.x} y1={a.y} x2={end.x} y2={end.y} pathLength={1} />
             {arrow.label && (
               <>

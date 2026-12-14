@@ -72,7 +72,7 @@ function Flock({ sweep }: { sweep: Sweep }) {
         <span
           key={i}
           className={styles.bird}
-          style={{ top: `${top}%`, animationDelay: `${delay}ms`, '--k': k } as CSSProperties}
+          style={{ top: `${top}%`, animationDelay: `${delay * motionScale()}ms`, '--k': k } as CSSProperties}
         >
           <svg viewBox="0 0 15 10" shapeRendering="crispEdges">
             <g className={styles.up}>
