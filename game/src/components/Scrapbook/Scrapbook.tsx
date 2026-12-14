@@ -128,6 +128,7 @@ function ItemCard({ view, held, onSkins, isNew = false }: { view: ItemView; held
   return (
     <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`} {...(fresh ? { 'data-new-moment': 'shine', 'data-new-id': `item:${item.id}` } : {})}>
       {fresh && <NewShine />}
+      {owned && item.rarity === 'mythic' && <span className={styles.mythicShine} aria-hidden="true" />}
       <span className={`${styles.thumb} ${!owned && art ? styles.silhouette : ''}`} aria-hidden="true">
         {owned || art ? (art ?? <Thumb item={item} />) : <span className={styles.blank}>?</span>}
       </span>

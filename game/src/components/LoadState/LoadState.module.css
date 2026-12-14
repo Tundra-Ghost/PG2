@@ -22,14 +22,28 @@
   /* Older browsers without color-mix(): a plain grey that reads on light and dark panels. */
   background-color: rgba(127, 127, 127, 0.18);
   background-color: color-mix(in srgb, currentColor 12%, transparent);
-  background-image: linear-gradient(
+  /* The shimmer slides over it on its own layer (::after), so it never repaints. */
+  position: relative;
+  overflow: hidden;
+}
+
+/* A soft light, twice the bar's width, sweeps left to right every 1.6 s. A transform: the old
+   background-position went from 150% to -50%, which is this layer moving from -75% to +25% of its
+   own width, frame for frame. */
+.bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  background: linear-gradient(
     90deg,
     transparent 0%,
     color-mix(in srgb, currentColor 9%, transparent) 50%,
     transparent 100%
   );
-  background-size: 200% 100%;
-  background-repeat: no-repeat;
+  transform: translateX(-75%);
   animation: shimmer 1.6s ease-in-out infinite;
 }
 
@@ -70,24 +84,22 @@
 
 @keyframes shimmer {
   from {
-    background-position: 150% 0;
+    transform: translateX(-75%);
   }
   to {
-    background-position: -50% 0;
+    transform: translateX(25%);
   }
 }
 
 /* Reduce Motion: still bars, no shimmer. */
 @media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: none;
-    background-image: none;
+  .bar::after {
+    content: none;
   }
 }
 
-:global(body.reduce-motion) .bar {
-  animation: none;
-  background-image: none;
+:global(body.reduce-motion) .bar::after {
+  content: none;
 }
 
 .error {
