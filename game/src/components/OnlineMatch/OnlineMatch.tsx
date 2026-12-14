@@ -603,7 +603,7 @@ export default function OnlineMatch({
               role={withRating(`You · ${myColor === 'white' ? 'White' : 'Black'}`, room.ratings?.[myColor])}
               name={playerName}
               subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
-              badge={state.turn === myColor ? 'To Move' : 'Waiting'}
+              badge={state.turn === myColor ? 'To move' : 'Waiting'}
               streak={getStreak(state, myColor)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={myAvatar}
@@ -615,7 +615,7 @@ export default function OnlineMatch({
               role={withRating(`Opponent · ${opponentColor === 'white' ? 'White' : 'Black'}`, room.ratings?.[opponentColor])}
               name={opponentName}
               subtitle={opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected'}
-              badge={state.turn === opponentColor ? 'To Move' : 'Standing By'}
+              badge={state.turn === opponentColor ? 'To move' : 'Standing by'}
               streak={getStreak(state, opponentColor)}
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
               portraitSrc={opponentAvatar}
@@ -699,8 +699,8 @@ export default function OnlineMatch({
                     state={state}
                     collapsed={panelCollapsed}
                     onToggleCollapsed={() => setPanelCollapsed(prev => !prev)}
-                    playerLabel="Your Draft"
-                    opponentLabel={`${opponentName} Draft`}
+                    playerLabel="Your draft"
+                    opponentLabel={`${opponentName} draft`}
                     playerColor={myColor}
                     mastery={roomMastery}
                     cardStyles={roomStyles}

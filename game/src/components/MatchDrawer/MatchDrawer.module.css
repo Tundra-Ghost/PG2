@@ -87,16 +87,17 @@
     justify-content: center;
     gap: 0.4rem;
     min-height: 2.25rem;
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    letter-spacing: 0;
+    text-transform: none;
     color: rgb(var(--gold-rgb));
     background: transparent;
     border: 1px solid rgb(var(--gold-rgb) / 0.2);
     border-radius: 999px;
     cursor: pointer;
-  }
+  font-weight: 600;
+}
 
   .tabOn {
     color: var(--ui-ink);
