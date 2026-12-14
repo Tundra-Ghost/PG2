@@ -16,6 +16,7 @@ import {
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
 import { rulesVersion } from '../../engine/rulesVersions';
+import { creditExtraCapture } from './moneyball';
 import { checkableKings } from '../../engine/team';
 import { activatingCovers, affectsPiece } from '../owner';
 import { ownerWord, seatToMove } from '../../engine/seats';
@@ -179,7 +180,8 @@ export const berserkerDef: ModifierDefinition = {
       capturedType: chainedTarget?.type ?? null,
     };
     next.modifierState[ID] = event;
-    return appendGameEvent(next, {
+    // Moneyball counts the chained piece as lost (rules version 3), after the chain's own event.
+    return creditExtraCapture(appendGameEvent(next, {
       ply: nextState.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
@@ -188,7 +190,7 @@ export const berserkerDef: ModifierDefinition = {
       message: chainedTarget
         ? `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
         : `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}.`,
-    });
+    }), chainedTarget, berserkerNow.color);
   },
 
   // Ensure berserker flag survives promotion (if berserker pawn promotes)

@@ -18,6 +18,10 @@
 **Rules: They Were The Traitor (2026-12-14)**
 - They Were The Traitor (B006), rules version 3: never defects into a check on its old King. From the card audit, manager ruling. Older replays keep version 2.
 
+**Rules: Moneyball (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
+- Moneyball (E008), rules version 3 (manager ruling): a Token for each of your pieces the enemy takes, however it takes it. Pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop, a vent jump or an enemy cannon shot now count. A piece your own side takes (your own cannon shot, a sacrifice, your own vent jump) earns nothing. Before, only the move's own capture counted, whoever made it.
+
 **Rules: Known Unknowns (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
 - Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
@@ -294,6 +298,7 @@ Three hidden Vents spawn on ranks 3 to 6. A non-king piece that lands on a Vent 
 - Ruling: a Vent also jams on a void exit (wall, flock, statue, storm) or a Sticky Feet piece.
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
 - Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
+- Interaction: Moneyball. A vent jump that takes an enemy piece earns that piece's owner a Mercenary Token. A jump onto your own piece earns nothing (Moneyball rules version 3).
 
 ### MOD-A004 · Winter Is Coming
 **Subtitle:** To Your Pieces · *Ref: Game of Thrones* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -954,6 +959,7 @@ Press the ability button, then click the target. The rook stays put and destroys
 *Nobody asked where the rook got a cannon.*
 
 - Synergy: BOY. A Berserker rook with a cannon is very strong.
+- Interaction: Moneyball. A shot that destroys an enemy piece earns its owner a Mercenary Token. Shooting your own piece earns nothing (Moneyball rules version 3).
 
 ### MOD-C007 · This Is Necessary
 **Subtitle:** The Snap · *Ref: Thanos snap* · **Tier A** · Cost 4 · Curse 0 · Any non-king piece · Once per piece · Modes: All · **Built**
@@ -962,7 +968,7 @@ Select a non-king piece and press Sacrifice. It leaves the board and you gain a 
 
 *Was this necessary? Yes. Was it worth it? Ask the knight.*
 
-- Synergy: Moneyball. Sacrificed pieces would make Mercenary Tokens.
+- Interaction: Moneyball. A sacrificed piece earns no Mercenary Token: only a piece the enemy takes does.
 - Changed from v0.2: added the "no check with a token" rule against double-move mates.
 
 ### MOD-C008 · I've Been Waiting For This
@@ -1433,6 +1439,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 - Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1500,20 +1507,23 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
 - Ruling (rules version 2, 2026-12-08): the extra capture never takes a King the rules protect, even when the first capture gave check. In 2v1 a friend's spare King is an ordinary piece and can be taken; the bot's King and a friend's last King cannot. Older replays keep version 1.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E007 · Reject Queen, Embrace Knight
 **Subtitle:** The Underpromoter · *Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner's pawns promote to knight, bishop or rook only. The promoted piece chains one extra capture on its first capture after promotion.
 - Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E008 · Moneyball
 **Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 6 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
-Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
+Each of the owner's pieces an enemy captures gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
-- Ruling: only captures earn tokens. Pieces lost to lava, storm or gravity do not.
+- Ruling: only captures earn tokens. Pieces lost to lava, storm, gravity or a mine do not.
+- Ruling (rules version 3, manager ruling): a Token for each of your pieces the enemy takes, however it takes it. A piece taken by a Berserker extra capture (BOY.), a Reject Queen chain capture, a Pigeon hop (Hatoful Gambit), a vent jump (Vent Tiles) or the enemy's FOR THE EMPEROR shot goes on the buy-back list and earns a Token, like the move's own capture. A piece your own side takes earns nothing: your own FOR THE EMPEROR shot on your own piece, your own vent jump onto your own piece, a This Is Necessary sacrifice. Before (rules versions 1 and 2), only the move's own capture counted, and it counted whoever made it. Games from before the change replay with the old rule.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
