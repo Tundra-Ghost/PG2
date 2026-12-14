@@ -455,8 +455,8 @@
 }
 
 /* Smaller than a chip button: it is a label, not a control. */
-:root .statusWhole,
-:root .statusMixed {
+:root .setStatus .statusWhole,
+:root .setStatus .statusMixed {
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -527,15 +527,12 @@
 
 /* The set in use: a filled wood button, like the other "on" chips. */
 :root .wholeButton[aria-current='true'] {
+  --hover-filter: brightness(1.2);
+  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
   background: var(--ui-gold);
   border-color: var(--ui-gold);
   color: var(--ui-surface);
   cursor: default;
-}
-
-.wholeButton:focus-visible {
-  outline: 3px solid var(--ui-gold-light);
-  outline-offset: 2px;
 }
 
 .wholeNote {
