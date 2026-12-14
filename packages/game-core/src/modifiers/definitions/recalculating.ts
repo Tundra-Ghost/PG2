@@ -102,7 +102,7 @@ export function pickFakeHint(state: GameState, from: Square, to: Square): GameSt
     modifierId: ID,
     title: 'Recalculating…',
     message: `RECALCULATING… ${side} followed a fake route. Turn lost.`,
-    squares: [from, to],
+    squares: [from],
   });
   return passTurn(noted);
 }
