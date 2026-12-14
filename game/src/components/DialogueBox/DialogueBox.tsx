@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { prefersCalm } from '../../settings';
 import { createPortal } from 'react-dom';
 import type { MatchChatEntry } from '../../matchChat';
 import styles from './DialogueBox.module.css';
@@ -52,14 +53,20 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
     return clearTimers;
   }, [entry.id, clearTimers]);
 
-  // Typewriter
+  // Typewriter. Reduce Motion: the whole line at once (it still closes itself as usual).
+  const calm = prefersCalm();
   useEffect(() => {
+    // Kept as finished, so turning Reduce Motion off later never retypes a line already shown.
+    if (calm) {
+      if (count < entry.text.length) setCount(entry.text.length);
+      return;
+    }
     if (count >= entry.text.length) return;
     const t = setTimeout(() => setCount(c => c + 1), 26);
     return () => clearTimeout(t);
-  }, [count, entry.text.length]);
+  }, [calm, count, entry.text.length]);
 
-  const done = count >= entry.text.length;
+  const done = calm || count >= entry.text.length;
   const displayText = done ? entry.text : entry.text.slice(0, count);
 
   // Auto-dismiss after text completes
