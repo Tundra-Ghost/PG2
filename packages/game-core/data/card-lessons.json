@@ -207,6 +207,7 @@
     },
     {
       "card": "MOD-E001",
+      "rules": 2,
       "minutes": 2,
       "stages": [
         {
@@ -254,7 +255,7 @@
           },
           "lines": [
             "Every 5 rounds each Pigeon picks a square, and both players see it.",
-            "One move later it hops there on its own and takes what is there. Never a King.",
+            "One move later it hops there on its own and takes what is there. Never a King, never a check.",
             "Chick's Pigeon picked your bishop's square. Move the bishop off it."
           ],
           "goalText": "Move the bishop off the marked square before the hop.",
@@ -2084,6 +2085,7 @@
     },
     {
       "card": "MOD-B007",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -2096,7 +2098,7 @@
           ],
           "lines": [
             "Conscientious Objector is a curse. One random pawn of yours will not capture. If it promotes, the new piece will not either.",
-            "It still moves and blocks. Here, your only pawn is the objector. It will not take the knight. Take it with the rook."
+            "It still moves and blocks, but attacks nothing. Your only pawn is the objector, so it will not take the knight. Use the rook."
           ],
           "goalText": "Take the knight on d5.",
           "goals": [
@@ -3151,7 +3153,7 @@
     },
     {
       "card": "MOD-B006",
-      "rules": 2,
+      "rules": 3,
       "minutes": 1,
       "stages": [
         {

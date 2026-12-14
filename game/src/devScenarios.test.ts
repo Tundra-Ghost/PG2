@@ -42,6 +42,15 @@ describe('dev scenarios', () => {
     expect(run.state.eventHistory.some(event => event.modifierId === MODIFIER_IDS.moneyball && /last drop/.test(event.message ?? ''))).toBe(true);
   });
 
+  it('storm-warning: the eight squares carry the storm warning, before and after the move', () => {
+    const stage = DEV_SCENARIOS['storm-warning'].stages[0];
+    const squares = ['a1', 'h1', 'a8', 'h8', 'b1', 'g8', 'a4', 'h5'] as const;
+    const start = startStage(stage).state;
+    for (const sq of squares) expect(start.tiles.get(sq)?.storm, sq).toBe('warning');
+    const run = solve(stage);
+    for (const sq of squares) expect(run.state.tiles.get(sq)?.storm, sq).toBe('warning');
+  });
+
   it('reads the scenario from the address', () => {
     expect(devScenarioFromUrl('?devScenario=rubber-skip')?.id).toBe('dev:rubber-skip');
     expect(devScenarioFromUrl('?devScenario=nope')).toBeNull();

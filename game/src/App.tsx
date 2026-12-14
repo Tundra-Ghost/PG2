@@ -3381,7 +3381,7 @@ export default function App() {
                   state={gameState}
                   collapsed={modifierPanelCollapsed}
                   playerLabel="Your draft"
-                  opponentLabel={selectedBot ? `${opponentName} draft` : 'Opponent draft'}
+                  opponentLabel={selectedBot ? `${opponentName}'s draft` : 'Opponent draft'}
                   playerColor={playerSide}
                   mastery={vsBot ? ownMastery : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
