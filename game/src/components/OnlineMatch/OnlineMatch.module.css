@@ -304,13 +304,14 @@
   color: rgba(17, 32, 50, 0.95);
 }
 
-/* Desktop: one line, the words then the buttons. */
-.drawBanner span {
-  flex: 1 1 auto;
+.drawShort {
+  display: none;
 }
 
-/* Desktop (not short landscape phones): the offer floats over the player banners row, which has
-   nothing to tap mid-game. Taken out of the flow, so the board never moves when it comes and goes. */
+/* Desktop (not short landscape phones): the offer floats over the outer part of your own player
+   card, which has nothing to tap mid-game. It stops before your clock and badge at the card's inner
+   edge, so both clocks stay in view, and it sits above chat dialogue. Out of the flow, so the board
+   never moves when it comes and goes. */
 @media (min-width: 721px) and (min-height: 521px) {
   .hud {
     position: relative;
@@ -319,22 +320,59 @@
   .drawBanner {
     position: absolute;
     top: 0.75rem;
-    left: 50%;
-    z-index: 5;
-    transform: translateX(-50%);
+    left: 1rem;
+    z-index: 61;
     width: max-content;
-    max-width: calc(100% - 2rem);
-    flex-wrap: nowrap;
-    gap: 0.75rem;
+    /* Half the row, less the gap, the inset and the clock and badge zone. */
+    max-width: calc(50% - 0.5rem - 1rem - 6rem);
+    gap: 0.5rem 0.75rem;
     background: #e8eff8;
     box-shadow: 0 4px 14px rgb(12 32 55 / 0.3);
   }
+
+  .drawBanner .drawLong {
+    flex: 1 1 auto;
+  }
 }
 
-/* Phones: the words on their own line, the buttons under them. */
+/* Phones: one line over the opponent's banner at the top, stopping before their clock on the
+   right. The words shorten to "Draw?" (the full sentence stays for screen readers); Accept and
+   Decline keep 44px. Out of the flow, so the board never moves. */
 @media (max-width: 720px) {
-  .drawBanner span {
-    flex: 1 1 100%;
+  .hud {
+    position: relative;
+  }
+
+  .drawBanner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 4.75rem;
+    z-index: 61;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    padding: 0.2rem 0.4rem;
+    background: #e8eff8;
+    box-shadow: 0 4px 14px rgb(12 32 55 / 0.3);
+  }
+
+  .drawBanner .controlBtn {
+    padding: 0 10px;
+  }
+
+  .drawLong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .drawShort {
+    display: block;
+    flex: 1 1 auto;
+    font-weight: 700;
   }
 }
 

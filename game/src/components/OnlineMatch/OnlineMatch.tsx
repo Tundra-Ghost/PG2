@@ -629,7 +629,9 @@ export default function OnlineMatch({
             // offer is repeated near the top: above the board on phones, floating over the player
             // banners on desktop, so the board never moves.
             <div className={styles.drawBanner} role="alert">
-              <span>{opponentName} offers a draw.</span>
+              <span className={styles.drawLong}>{opponentName} offers a draw.</span>
+              {/* Phones: short, so the banner fits beside the opponent's clock. */}
+              <span className={styles.drawShort} aria-hidden="true">Draw?</span>
               <button className={`park-quiet ${styles.controlBtn}`} aria-label="Accept the draw" onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
               <button className={`park-quiet ${styles.controlBtn}`} aria-label="Decline the draw" onClick={() => { playClick(); room.answerDraw(false); }}>Decline</button>
             </div>
