@@ -17,6 +17,7 @@
 
 **Rules: Conscientious Objector (2026-12-14)**
 - Conscientious Objector (B007), rules version 2: the pacifist attacks nothing (no check, no guarding). From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: Known Unknowns (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
 - Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
