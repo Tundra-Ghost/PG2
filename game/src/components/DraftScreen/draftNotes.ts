@@ -47,3 +47,8 @@ export function pointsLeftText(left: number, short = true): string {
   const unit = (short ? 'pt' : 'point') + (n === 1 ? '' : 's');
   return left < 0 ? `${n} ${unit} over` : `${n} ${unit} left`;
 }
+
+/** The budget's spent part in words: "3 used", or "+2 back" when cursed cards gave points back. */
+export function usedText(used: number): string {
+  return used < 0 ? `+${-used} back` : `${used} used`;
+}

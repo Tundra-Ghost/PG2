@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { CATEGORY_COLORS, getQuirk, type ModifierCard } from '@pigeon-chess/game-core';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import PointsMeter from './PointsMeter';
+import { usedText } from './draftNotes';
 import styles from './DraftSide.module.css';
 
 export interface DraftSideProps {
@@ -77,7 +78,7 @@ export function DraftSide({
         <div className={styles.points}>
           <div className={styles.pointsLabel}>
             {/* A cursed card gives points back: say so, never "-1 used" (Draft audit). */}
-            <span>{used < 0 ? `+${-used} back` : `${used} used`}</span>
+            <span>{usedText(used)}</span>
             <span className={left < 0 ? styles.over : styles.left}>{left < 0 ? `${-left} over` : `${left} left`}</span>
           </div>
           <PointsMeter cards={cards} budget={budget} label={`${owner} points`} />

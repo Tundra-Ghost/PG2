@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, pickBlocker } from '@pigeon-chess/game-core';
-import { noteAddsDetail, pickNote, pointsLeftText, shortNote } from './draftNotes';
+import { noteAddsDetail, pickNote, pointsLeftText, shortNote, usedText } from './draftNotes';
 
 describe('draft pick notes', () => {
   it('says how many points a card is short, from the rules\' own over-budget reason', () => {
@@ -65,5 +65,13 @@ describe('pointsLeftText', () => {
     expect(pointsLeftText(-1, false)).toBe('1 point over');
     expect(pointsLeftText(1)).toBe('1 pt left');
     expect(pointsLeftText(5, false)).toBe('5 points left');
+  });
+});
+
+describe('usedText', () => {
+  it('says "back" when cursed cards gave points back, never "-N used"', () => {
+    expect(usedText(-2)).toBe('+2 back');
+    expect(usedText(0)).toBe('0 used');
+    expect(usedText(3)).toBe('3 used');
   });
 });
