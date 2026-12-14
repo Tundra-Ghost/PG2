@@ -374,6 +374,25 @@
   color: var(--gold);
 }
 
+/* A small phone: three nodes on a floor have about 55 px each, so "Masked" and "+15 Feathers"
+   ran into their neighbours (Story audit). A slimmer side mirror and margin, and smaller words. */
+@media (max-width: 400px) {
+  .hall {
+    --margin-x: 2rem;
+    --mirror-w: 14px;
+  }
+
+  .three {
+    gap: 0.4rem;
+  }
+
+  .three .name,
+  .three .maskLine,
+  .three .sub {
+    font-size: 0.78rem;
+  }
+}
+
 @media (min-width: 560px) {
   .hall {
     --margin-x: 2.9rem;

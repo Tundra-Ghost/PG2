@@ -43,7 +43,7 @@ export default function RunStats({ composure, maxComposure, feathers, madness, m
       </div>
       <div className={styles.stat}>
         <span className={styles.label}>Madness</span>
-        <span className={styles.value}>
+        <span className={`${styles.value} ${styles.meterValue}`}>
           <span className={styles.meter} aria-hidden="true">
             <span className={styles.meterFill} style={{ width: `${mad}%` }} />
           </span>
@@ -53,7 +53,7 @@ export default function RunStats({ composure, maxComposure, feathers, madness, m
       </div>
       <div className={styles.stat}>
         <span className={styles.label}>Floor</span>
-        <span className={styles.value}>
+        <span className={`${styles.value} ${styles.meterValue}`}>
           <span className={styles.meter} aria-hidden="true">
             <span className={styles.meterFill} style={{ width: `${floors > 0 ? (Math.max(0, Math.min(floor, floors)) / floors) * 100 : 0}%` }} />
           </span>
