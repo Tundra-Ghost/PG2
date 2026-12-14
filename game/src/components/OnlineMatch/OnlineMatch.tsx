@@ -34,13 +34,13 @@ import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
-import { LoadError, Skeleton } from '../LoadState/LoadState';
+import { ConnectionLine } from './ConnectionLine';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import LoadingScreen from '../LoadingScreen/LoadingScreen';
 import { backFromFinding, findingStep } from '../../online/findingRoom';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
-import { ParkTopBar, ConnectionStatus } from '../ParkUI/ParkUI';
+import { ParkTopBar } from '../ParkUI/ParkUI';
 
 /** Lobby buttons: the park's wooden planks (park-skin.css), the main action in Play blue. */
 const PRIMARY = `park-plank is-primary ${styles.action}`;
@@ -924,17 +924,3 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   );
 }
 
-function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
-  if (connection === 'online') return <ConnectionStatus state="online" />;
-  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
-  return (
-    <>
-      <LoadError what="The game server" message="Can't reach the game server right now." onRetry={onRetry} />
-      {import.meta.env.DEV && (
-        <p className={styles.hint}>
-          Local test: run <code>pnpm dev:server</code>.
-        </p>
-      )}
-    </>
-  );
-}
