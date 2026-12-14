@@ -36,6 +36,9 @@ export const bandersnatchDef: ModifierDefinition = {
   curseRating: 1,
   activeFor: 'both',
   draftScope: 'shared',
+  // Version 3: the echo is checked against the board after every other card's post-move
+  // clean-up (Wonderbread shields, a touched piece), so draft order cannot change it.
+  postMoveLast: state => rulesVersion(state, ID) >= 3,
 
   onPostMove(state, move) {
     if (move.ability || move.isCastle) return state;
