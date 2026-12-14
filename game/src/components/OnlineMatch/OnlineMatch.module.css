@@ -309,6 +309,28 @@
   flex: 1 1 auto;
 }
 
+/* Desktop (not short landscape phones): the offer floats over the player banners row, which has
+   nothing to tap mid-game. Taken out of the flow, so the board never moves when it comes and goes. */
+@media (min-width: 721px) and (min-height: 521px) {
+  .hud {
+    position: relative;
+  }
+
+  .drawBanner {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    z-index: 5;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    background: #e8eff8;
+    box-shadow: 0 4px 14px rgb(12 32 55 / 0.3);
+  }
+}
+
 /* Phones: the words on their own line, the buttons under them. */
 @media (max-width: 720px) {
   .drawBanner span {

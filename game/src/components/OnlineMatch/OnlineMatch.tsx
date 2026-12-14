@@ -594,7 +594,7 @@ export default function OnlineMatch({
       </MatchTopBar>
 
       <main className={appStyles.main}>
-        <section className={appStyles.matchHud} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
+        <section className={`${appStyles.matchHud} ${styles.hud}`} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
           <div className={appStyles.bannerRow}>
             <div className={appStyles.selfSlot}>
             <PlayerBanner
@@ -625,8 +625,9 @@ export default function OnlineMatch({
           </div>
 
           {room.drawOffer === opponentColor && state.status === 'active' && (
-            // The status bar sits below the board (phones) or below the fold (desktop, #1204),
-            // so the offer is repeated right above the board where it can't be missed.
+            // The status bar sits below the board (phones) or below the fold (desktop, #1204), so the
+            // offer is repeated near the top: above the board on phones, floating over the player
+            // banners on desktop, so the board never moves.
             <div className={styles.drawBanner} role="alert">
               <span>{opponentName} offers a draw.</span>
               <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
