@@ -3180,7 +3180,7 @@ export default function App() {
               name={playerName}
               metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - Elo ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
-              badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
+              badge={gameState.turn === playerSide ? 'To move' : 'Waiting'}
               streak={getStreak(gameState, playerSide)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? myPigeonSrc}
@@ -3203,7 +3203,7 @@ export default function App() {
               name={opponentName}
               metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - Elo ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
-              badge={gameState.turn === botSide ? (vsBot && botThinking ? (botThinkingLong ? 'Thinking hard…' : 'Thinking…') : 'To Move') : 'Standing By'}
+              badge={gameState.turn === botSide ? (vsBot && botThinking ? (botThinkingLong ? 'Thinking hard…' : 'Thinking…') : 'To move') : 'Standing by'}
               badgeBusy={gameState.turn === botSide && vsBot && botThinking && botThinkingLong}
               streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
@@ -3310,8 +3310,8 @@ export default function App() {
                 <ModifierPanel
                   state={gameState}
                   collapsed={modifierPanelCollapsed}
-                  playerLabel="Your Draft"
-                  opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
+                  playerLabel="Your draft"
+                  opponentLabel={selectedBot ? `${opponentName} draft` : 'Opponent draft'}
                   playerColor={playerSide}
                   mastery={vsBot ? ownMastery : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
