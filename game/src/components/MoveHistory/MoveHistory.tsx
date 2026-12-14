@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { motionScale } from '../../settings';
 import { moveFeedSide } from './feedSide';
 import {
   MODIFIER_IDS,
@@ -68,7 +69,7 @@ function TypewriterBubble({
 
   useEffect(() => {
     if (revealed || visibleCount >= text.length) return;
-    const timer = setTimeout(() => setVisibleCount(count => count + 1), 16);
+    const timer = setTimeout(() => setVisibleCount(count => count + 1), 16 * motionScale());
     return () => clearTimeout(timer);
   }, [revealed, text.length, visibleCount]);
 

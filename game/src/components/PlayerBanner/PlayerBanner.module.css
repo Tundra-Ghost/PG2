@@ -326,7 +326,7 @@
 /* The Diplomat bows before each move: a small dip and tilt, 150 ms (tower-4.md section 9). */
 .bow {
   transform-origin: 50% 90%;
-  animation: bow 150ms ease-in-out;
+  animation: bow calc(150ms * var(--motion-scale, 1)) ease-in-out;
 }
 
 @keyframes bow {
@@ -337,7 +337,7 @@
 
 /* The silver mask comes off: the portrait turns like a card and shows the gold mask, 280 ms. */
 .unmask {
-  animation: unmask 280ms ease-out;
+  animation: unmask calc(280ms * var(--motion-scale, 1)) ease-out;
 }
 
 @keyframes unmask {

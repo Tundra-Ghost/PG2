@@ -11,7 +11,7 @@
   padding: 0 16px;
   background: rgba(16, 37, 66, 0.45);
   cursor: pointer;
-  animation: fadeOut 220ms ease-in 980ms both;
+  animation: fadeOut calc(220ms * var(--motion-scale, 1)) ease-in calc(980ms * var(--motion-scale, 1)) both;
 }
 
 .band {
@@ -24,7 +24,7 @@
   background: #102542;
   border: 2px solid var(--ui-gold);
   box-shadow: 0 20px 60px rgba(16, 37, 66, 0.4);
-  animation: bandIn 200ms ease-out both;
+  animation: bandIn calc(200ms * var(--motion-scale, 1)) ease-out both;
 }
 
 .side {
@@ -36,8 +36,8 @@
   text-align: center;
 }
 
-.left { animation: fromLeft 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both; }
-.right { animation: fromRight 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both; }
+.left { animation: fromLeft calc(260ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(60ms * var(--motion-scale, 1)) both; }
+.right { animation: fromRight calc(260ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(60ms * var(--motion-scale, 1)) both; }
 
 .portrait {
   width: 84px;
@@ -94,7 +94,7 @@
   font-size: 2rem;
   font-style: italic;
   color: var(--ui-gold);
-  animation: vsPop 220ms ease-out 200ms both;
+  animation: vsPop calc(220ms * var(--motion-scale, 1)) ease-out calc(200ms * var(--motion-scale, 1)) both;
 }
 
 .line {
@@ -106,7 +106,7 @@
   font-size: 1rem;
   color: var(--ui-parchment);
   text-align: center;
-  animation: bandIn 200ms ease-out 280ms both;
+  animation: bandIn calc(200ms * var(--motion-scale, 1)) ease-out calc(280ms * var(--motion-scale, 1)) both;
 }
 
 @media (max-width: 480px) {

@@ -56,7 +56,7 @@
   stroke: #2b1b12;
   stroke-width: 2.4;
   stroke-linecap: round;
-  transition: transform 300ms ease-out;
+  transition: transform calc(300ms * var(--motion-scale, 1)) ease-out;
 }
 
 .pin {

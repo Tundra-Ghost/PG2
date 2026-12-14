@@ -158,7 +158,7 @@ function SplashSign({ outcome, line, onDone }: Omit<ResultSplashProps, 'mate'>) 
       {outcome === 'win' && (
         <span className={styles.feathers} aria-hidden="true">
           {FEATHERS.map(([x, wait, fall], i) => (
-            <span key={i} className={styles.feather} style={{ '--f': i, '--x': `${x}%`, '--w': `${wait}ms`, '--d': `${fall}ms` } as CSSProperties} />
+            <span key={i} className={styles.feather} style={{ '--f': i, '--x': `${x}%`, '--w': `${wait * motionScale()}ms`, '--d': `${fall * motionScale()}ms` } as CSSProperties} />
           ))}
         </span>
       )}

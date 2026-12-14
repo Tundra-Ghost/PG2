@@ -17,7 +17,7 @@
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  animation: splashIn 180ms ease-out both;
+  animation: splashIn calc(180ms * var(--motion-scale, 1)) ease-out both;
 }
 .splash:focus,
 .splash:focus-visible { outline: none; }
@@ -76,7 +76,7 @@
   letter-spacing: 0.01em;
   text-shadow: 3px 3px 0 #2a1608;
   overflow-wrap: anywhere;
-  animation: signIn 360ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation: signIn calc(360ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
 }
 .win .sign { --wood: #1f5590; box-shadow: 0 4px 0 #0d233c, 0 0 0 6px rgb(255 236 170 / 0.25), 0 18px 40px rgb(0 0 0 / 0.45); border-color: #0d233c; text-shadow: 3px 3px 0 #0d233c; }
 .lose .sign { --wood: #4a4f58; border-color: #1b1e24; box-shadow: 0 4px 0 #1b1e24, 0 18px 40px rgb(0 0 0 / 0.5); text-shadow: 3px 3px 0 #1b1e24; animation-name: signDrop; }
@@ -91,7 +91,7 @@
   font-size: clamp(1rem, 4.2vw, 1.25rem);
   font-weight: 700;
   text-align: center;
-  animation: fadeUp 220ms 160ms ease-out both;
+  animation: fadeUp calc(220ms * var(--motion-scale, 1)) calc(160ms * var(--motion-scale, 1)) ease-out both;
 }
 
 .skip {
@@ -105,7 +105,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  animation: fadeUp 200ms 500ms ease-out both;
+  animation: fadeUp calc(200ms * var(--motion-scale, 1)) calc(500ms * var(--motion-scale, 1)) ease-out both;
 }
 
 /* A win: a few pale feathers drift down past the sign. */

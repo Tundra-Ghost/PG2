@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isMatchScreen, type Screen } from '../../routes';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
 import styles from './FlockSweep.module.css';
 
 /** Matches (online included), drafts and replays get no flock (art direction 15.5). */
@@ -61,7 +61,7 @@ function Flock({ sweep }: { sweep: Sweep }) {
   const [on, setOn] = useState(() => performance.now() - sweep.at < 150);
   useEffect(() => {
     if (!on) return;
-    const t = window.setTimeout(() => setOn(false), SWEEP_MS);
+    const t = window.setTimeout(() => setOn(false), SWEEP_MS * motionScale());
     return () => window.clearTimeout(t);
   }, [on]);
 

@@ -70,7 +70,7 @@
 .hpFill {
   height: 100%;
   background: #1f5590;
-  transition: width 0.3s ease;
+  transition: width calc(0.3s * var(--motion-scale, 1)) ease;
 }
 
 .hpText {
@@ -331,7 +331,7 @@
 }
 
 .glide {
-  transition: transform 200ms ease-out;
+  transition: transform calc(200ms * var(--motion-scale, 1)) ease-out;
   --pan-glide: 200ms;
 }
 

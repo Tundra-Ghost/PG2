@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { motionScale } from '../../settings';
 import { createPortal } from 'react-dom';
 import type { MatchChatEntry } from '../../matchChat';
 import styles from './DialogueBox.module.css';
@@ -41,7 +42,7 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
   const dismiss = useCallback(() => {
     clearTimers();
     setExiting(true);
-    exitRef.current = setTimeout(onDismiss, 200);
+    exitRef.current = setTimeout(onDismiss, 200 * motionScale());
   }, [clearTimers, onDismiss]);
 
   // Reset on new entry
@@ -55,7 +56,7 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
   // Typewriter
   useEffect(() => {
     if (count >= entry.text.length) return;
-    const t = setTimeout(() => setCount(c => c + 1), 26);
+    const t = setTimeout(() => setCount(c => c + 1), 26 * motionScale());
     return () => clearTimeout(t);
   }, [count, entry.text.length]);
 
