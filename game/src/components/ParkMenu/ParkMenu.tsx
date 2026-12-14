@@ -553,7 +553,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           <button type="button" className={styles.tile} onClick={shut(props.onStats, false)}><MenuIcon name="stats" /> Stats</button>
           {/* The Skins sign opens the Scrapbook now (#410), so the card vault lives here. */}
           {props.onScrapbook && (
-            <button type="button" className={styles.tile} onClick={shut(props.onCollection, false)}><MenuIcon name="vault" /> Modifier Vault</button>
+            <button type="button" className={styles.tile} onClick={shut(props.onCollection, false)}><MenuIcon name="vault" /> Modifier vault</button>
           )}
         </div>
         <h3 id="park-more-help" className={styles.sheetGroup}>Help and account</h3>

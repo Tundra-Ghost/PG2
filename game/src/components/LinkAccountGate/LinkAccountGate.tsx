@@ -27,7 +27,7 @@ export default function LinkAccountGate({ session, onRetrySession, playerName, o
             onBack();
           }}
         >
-          <h1 className={styles.title}>Play Online</h1>
+          <h1 className={styles.title}>Play online</h1>
         </ParkTopBar>
         {session === 'checking' ? (
           <Skeleton label="Checking your account" shape="lines" count={3} />
