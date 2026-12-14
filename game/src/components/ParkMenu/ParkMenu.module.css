@@ -504,6 +504,13 @@ a.plank { text-decoration: none; }
   color: #6e4220;
 }
 .kickerShort { display: none; }
+.weeklyKicker { white-space: nowrap; }
+/* Narrow phones (#1130): the long label wraps "MASTERY" onto a line of its own at 320, so the
+   short one shows instead. The full sentence stays in the button's label and tooltip. */
+@media (max-width: 374px) {
+  .kickerLong { display: none; }
+  .kickerShort { display: inline; }
+}
 .weeklyName {
   font: 700 15px/1.2 var(--font-body);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
