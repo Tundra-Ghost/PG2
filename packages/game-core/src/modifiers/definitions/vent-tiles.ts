@@ -6,6 +6,7 @@ import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
 import { rulesVersion } from '../../engine/rulesVersions';
 import { getShownType } from './sus';
+import { creditExtraCapture } from './moneyball';
 
 const ID = MODIFIER_IDS.ventTiles;
 const FILES = 'abcdefgh';
@@ -99,7 +100,8 @@ export const ventTilesDef: ModifierDefinition = {
       // A pawn that double-stepped onto the vent is gone: no en passant onto an empty square.
       if (piece.type === 'pawn') ejected.flags = { ...ejected.flags, enPassantSquare: null };
     }
-    return appendGameEvent(ejected, {
+    // Moneyball counts an enemy piece the jump takes as lost (Moneyball rules version 3), after the vent's event.
+    return creditExtraCapture(appendGameEvent(ejected, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
@@ -107,6 +109,6 @@ export const ventTilesDef: ModifierDefinition = {
       message: occupant
         ? `${label(piece.color)}'s ${shown(state, piece)} vents from ${vent} to ${exit}, taking the ${occupant.color} ${shown(state, occupant)}.`
         : `${label(piece.color)}'s ${shown(state, piece)} vents from ${vent} to ${exit}.`,
-    });
+    }), occupant ?? undefined, piece.color);
   },
 };
