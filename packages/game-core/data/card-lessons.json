@@ -4039,6 +4039,7 @@
     },
     {
       "card": "MOD-D007",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -4051,7 +4052,7 @@
           ],
           "lines": [
             "Recalculating: when either player picks a piece, 1 or 2 fake move dots appear near it.",
-            "Picking a fake one shows RECALCULATING and you choose again. No move is lost. Real moves always show. Move the knight."
+            "In a real game, a fake dot costs your turn. Here you just pick again. Real moves always show. Move the knight."
           ],
           "goalText": "Jump the knight to the star.",
           "goals": [

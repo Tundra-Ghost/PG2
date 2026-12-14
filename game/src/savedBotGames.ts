@@ -22,6 +22,8 @@ export type BotSelectMode = 'run' | 'quick' | 'practice';
 export type SavedAction =
   | { t: 'move'; move: Move }
   | { t: 'shoo' }
+  /** MOD-D007 Recalculating… (rules version 2): a fake dot picked, the turn passes. */
+  | { t: 'recalc'; from: Square; to: Square }
   | { t: 'touch'; square: Square }
   /** MOD-C015 Ctrl+Z: undo the last round. */
   | { t: 'undo' }
@@ -122,6 +124,7 @@ function isAction(value: unknown): value is SavedAction {
   if (!action || typeof action !== 'object') return false;
   if (action.t === 'shoo' || action.t === 'undo') return true;
   if (action.t === 'touch') return typeof action.square === 'string';
+  if (action.t === 'recalc') return typeof action.from === 'string' && typeof action.to === 'string';
   if (action.t === 'move') {
     const move = action.move as Move | undefined;
     return typeof move?.from === 'string' && typeof move?.to === 'string' && typeof move?.playerColor === 'string';

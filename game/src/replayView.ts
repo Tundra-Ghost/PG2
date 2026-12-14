@@ -49,6 +49,8 @@ function stepLabel(action: ReplayAction, before: GameState, after: GameState, vi
   switch (action.t) {
     case 'shoo':
       return 'Shoos Gerald';
+    case 'recalc':
+      return 'Recalculating… (turn lost)';
     case 'undo':
       return 'Ctrl+Z';
     case 'touch':
