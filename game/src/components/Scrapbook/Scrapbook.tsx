@@ -126,7 +126,7 @@ function ItemCard({ view, held, onSkins, isNew = false }: { view: ItemView; held
   // Art shows as a silhouette when locked; stamps and secrets show a blank slot.
   const art = item.kind in KIND_WORD || hidden || !hasArt(item) ? null : <Thumb item={item} />;
   return (
-    <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`} {...(fresh ? { 'data-new-moment': 'shine' } : {})}>
+    <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`} {...(fresh ? { 'data-new-moment': 'shine', 'data-new-id': `item:${item.id}` } : {})}>
       {fresh && <NewShine />}
       <span className={`${styles.thumb} ${!owned && art ? styles.silhouette : ''}`} aria-hidden="true">
         {owned || art ? (art ?? <Thumb item={item} />) : <span className={styles.blank}>?</span>}
@@ -193,7 +193,7 @@ function CardsTab({ save, owned, onChange, focusCard, newCards }: Pick<Scrapbook
             ref={card.id === focusCard ? focusRow : undefined}
             {...(card.id === focusCard ? { 'data-card-focus': '' } : {})}
             className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}
-            {...(newCards.has(card.id) ? { 'data-new-moment': 'shine' } : {})}
+            {...(newCards.has(card.id) ? { 'data-new-moment': 'shine', 'data-new-id': `card:${card.id}` } : {})}
           >
             {newCards.has(card.id) && <NewShine />}
             <div className={styles.cardHead}>

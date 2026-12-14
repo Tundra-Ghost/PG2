@@ -3002,6 +3002,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <AchievementsScreen
+          owner={account.account?.id ?? account.account?.username ?? 'guest'}
           progress={achievements.progress}
           signedIn={Boolean(account.account)}
           pins={achievementPins}

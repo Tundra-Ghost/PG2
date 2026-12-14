@@ -25,5 +25,5 @@ export function NewTag() {
 
 /** The clipped layer a new find's shine crosses (newMoment.ts); goes inside the item, which has position: relative. */
 export function NewShine() {
-  return <span className={styles.shineBox} aria-hidden="true" />;
+  return <span className={styles.shineBox} data-new-shine="" aria-hidden="true" />;
 }

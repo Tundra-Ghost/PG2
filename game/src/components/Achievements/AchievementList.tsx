@@ -99,7 +99,7 @@ export default function AchievementList({ progress, pins = [], onTogglePin, newI
                   <li
                     key={def.id}
                     className={`${styles.card} ${card.unlockedAt ? styles.unlocked : ''} ${def.rare && card.unlockedAt ? styles.rareCard : ''}`}
-                    {...(isNew ? { 'data-new-moment': 'stamp', style: { '--new-i': newIndex++ % 4 } as CSSProperties } : {})}
+                    {...(isNew ? { 'data-new-moment': 'stamp', 'data-new-id': `ach:${def.id}`, style: { '--new-i': newIndex++ % 4 } as CSSProperties } : {})}
                   >
                     <span className={styles.badge}>
                       <AchievementIcon category={def.category} size={18} />

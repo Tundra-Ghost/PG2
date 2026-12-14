@@ -764,6 +764,12 @@
     grid-column: 2;
   }
 
+  /* A new find's shine (NewShine) crosses the whole card, picture and all. */
+  .grid > .item > [data-new-shine] {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+  }
+
   .grid > .item > .thumb {
     grid-column: 1;
     grid-row: 1 / span 2;

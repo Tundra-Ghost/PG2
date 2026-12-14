@@ -20,7 +20,7 @@
 
 /* An achievement unlocked since the last visit stamps in: it waits unseen until it is in view, then lands. */
 @media (prefers-reduced-motion: no-preference) {
-  :global(body:not(.reduce-motion)) [data-new-moment='stamp']:not([data-new-play]) { opacity: 0; }
+  :global(body:not(.reduce-motion)) [data-new-moment='stamp'][data-new-wait]:not([data-new-play]) { opacity: 0; }
 }
 [data-new-moment='stamp'][data-new-play] {
   animation: newStamp calc(380ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25)
