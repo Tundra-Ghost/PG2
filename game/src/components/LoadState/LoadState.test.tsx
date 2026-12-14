@@ -72,5 +72,6 @@ describe('a screen while its code loads (#1127)', () => {
     expect(wide).not.toMatch(/_page_/);
     expect(page).toMatch(/_wide_/);
     expect(page).toMatch(/_page_/);
+    expect(renderToStaticMarkup(createElement(ScreenSkeleton, { layout: 'wideDesktop' }))).toMatch(/_wideDesktop_/);
   });
 });

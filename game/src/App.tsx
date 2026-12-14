@@ -2725,7 +2725,7 @@ export default function App() {
     // panel frame; the draft, the board and a replay show the branded wait at once.
     return (
       <div onClick={handleUnlock}>
-        {baseScreen === 'draft' || baseScreen === 'game' || baseScreen === 'replay' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton layout={baseScreen === 'scrapbook' || baseScreen === 'skins' ? 'page' : baseScreen === 'puzzles' ? 'wide' : 'panel'} />}
+        {baseScreen === 'draft' || baseScreen === 'game' || baseScreen === 'replay' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton />}
         {settingsOverlay}
       </div>
     );
@@ -2787,7 +2787,7 @@ export default function App() {
   if (baseScreen === 'profile') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="wideDesktop" />}>
           <ProfileSetup
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
@@ -2827,7 +2827,7 @@ export default function App() {
   if (baseScreen === 'roost') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="wideDesktop" />}>
           <ProfileSetup
             profile={profile}
             editable={false}
@@ -3039,7 +3039,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton layout="wideDesktop" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -3048,7 +3048,7 @@ export default function App() {
   if (baseScreen === 'roadmap') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="wide" />}>
           <RoadmapScreen onBack={() => setScreen('menu')} />
         </Suspense>
         {settingsOverlay}
