@@ -352,7 +352,7 @@
   text-align: left;
 }
 
-/* Two lines at most here; Moves & Chat keeps the whole line. */
+/* Two lines at most here; Moves and chat keeps the whole line. */
 .boxCompact .text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
