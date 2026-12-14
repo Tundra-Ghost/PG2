@@ -206,6 +206,42 @@ export function scrapbookPages(album: NapkinAlbum): readonly ScrapbookPage[] {
   return Object.keys(album).length ? [...SCRAPBOOK_PAGES, NAPKIN_PAGE] : SCRAPBOOK_PAGES;
 }
 
+/**
+ * The first page that shows one of these new finds (#1161): an item's own page, or
+ * Card Mastery for a new Style or Quirk. Null when none of them is on a page.
+ */
+export function firstNewPage(pages: readonly ScrapbookPage[], newKeys: readonly string[]): number | null {
+  let first: number | null = null;
+  for (const key of newKeys) {
+    let at = -1;
+    if (key.startsWith('item:')) {
+      const item = COLLECTION.find(entry => entry.id === key.slice(5));
+      if (item) at = pages.findIndex(page => page.has?.(item) === true);
+    } else if (key.startsWith('style:') || key.startsWith('quirk:')) {
+      at = pages.findIndex(page => page.id === 'cards');
+    }
+    if (at >= 0 && (first === null || at < first)) first = at;
+  }
+  return first;
+}
+
+/**
+ * Whether new finds move the open page, and to which (#1161). The App fills `newHere` an
+ * effect after the Scrapbook mounts, so this runs on each render until it has decided once:
+ * the first render with new finds picks, and a page turned by hand or a level-up card
+ * (focusCard) decides first. Returns the page to open, or null to stay.
+ */
+export function newFindsPage(
+  pages: readonly ScrapbookPage[],
+  newKeys: readonly string[],
+  decided: boolean,
+  focusCard: boolean,
+): { decided: boolean; page: number | null } {
+  if (decided || focusCard) return { decided: true, page: null };
+  if (!newKeys.length) return { decided: false, page: null };
+  return { decided: true, page: firstNewPage(pages, newKeys) };
+}
+
 export interface AlbumNapkin {
   napkin: NapkinDef;
   /** ISO date first played, or null while not played yet. */

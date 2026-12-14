@@ -37,7 +37,7 @@ export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, o
 
   return (
     <div className={`${styles.root} park-screen`}>
-      <div className={styles.page}>
+      <div className={`park-panel ${styles.page} ${skin.page}`}>
         <ParkTopBar
           onBack={() => {
             playClick();

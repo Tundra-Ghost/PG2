@@ -32,8 +32,10 @@
   cursor: pointer;
 }
 
-.button:hover {
-  border-color: rgb(var(--gold-rgb) / 0.55);
+@media (hover: hover) {
+  .button:hover {
+    border-color: rgb(var(--gold-rgb) / 0.55);
+  }
 }
 
 .primaryButton {
@@ -279,7 +281,7 @@
 /* Solved celebration (#970): the panel slides up into place and feathers burst from the
    "Solved" kicker (SolvedFeathers.tsx), all inside 900 ms. Reduce Motion: none of it. */
 .solvedPanel {
-  animation: solvedIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: solvedIn calc(260ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes solvedIn {

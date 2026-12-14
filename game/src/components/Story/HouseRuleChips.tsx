@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motionScale } from '../../settings';
 import { houseRuleViews, type GameState, type HouseRuleView } from '@pigeon-chess/game-core';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './HouseRuleChips.module.css';
@@ -37,7 +38,7 @@ export default function HouseRuleChips({ state }: { state: GameState }) {
     last.current = new Map(views.map(v => [v.id, v.status]));
     if (!now.size) return;
     setFired(now);
-    const t = window.setTimeout(() => setFired(new Set()), 400);
+    const t = window.setTimeout(() => setFired(new Set()), 400 * motionScale());
     return () => window.clearTimeout(t);
     // Only a status change matters, not every new GameState.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -20,15 +20,14 @@ export default function LinkAccountGate({ session, onRetrySession, playerName, o
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        {/* Back, the title and the gear in one row, as in the lobby. */}
+        {/* Back and the gear, then the title under them, as in the lobby. */}
         <ParkTopBar
           onBack={() => {
             playClick();
             onBack();
           }}
-        >
-          <h1 className={styles.title}>Play online</h1>
-        </ParkTopBar>
+        />
+        <h1 className="park-title">Play online</h1>
         {session === 'checking' ? (
           <Skeleton label="Checking your account" shape="lines" count={3} />
         ) : session === 'unknown' ? (

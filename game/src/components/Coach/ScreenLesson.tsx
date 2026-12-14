@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgeTap, shownItem, startTour, tourBoardMarks, tourHint, tourPoints, type SceneItem, type ScreenLesson as ScreenLessonData, type TourRun } from '../../gameCoreLite';
 import { buildTourBoard, coachText } from '@pigeon-chess/game-core';
-import { prefersCalm, type AppSettings } from '../../settings';
+import { motionScale, prefersCalm, type AppSettings } from '../../settings';
 import Board from '../Board/Board';
 import { playClick } from '../../sound';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -98,7 +98,7 @@ export default function ScreenLesson({
     setShowing(id);
     setRemark(say('This one. Now you.'));
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setShowing(null), SHOW_MS);
+    timer.current = window.setTimeout(() => setShowing(null), SHOW_MS * motionScale());
   }
 
   const calm = prefersCalm();

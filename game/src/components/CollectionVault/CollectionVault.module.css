@@ -18,9 +18,12 @@
   background: rgb(var(--cream-rgb) / 0.035);
 }
 
-.filterButton:hover,
-.categoryCard:hover {
-  border-color: rgb(var(--gold-rgb) / 0.52);
+@media (hover: hover) {
+  /* The chosen filter or category keeps its dark edge under the pointer. */
+  .filterButton:hover:not(.filterActive),
+  .categoryCard:hover:not(.categoryActive) {
+    border-color: rgb(var(--gold-rgb) / 0.52);
+  }
 }
 
 .titleBlock {
@@ -41,14 +44,6 @@
   color: rgb(var(--gold-rgb));
   font-size: 0.6875rem;
   letter-spacing: 0.18em;
-}
-
-.title {
-  margin: 0.16rem 0 0;
-  color: var(--ui-gold);
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 4.2rem);
-  line-height: 0.92;
 }
 
 .subtitle {
@@ -255,6 +250,20 @@
 
 .card {
   width: 100%;
+}
+
+/* The vault's cards in the parchment palette (audit 6): a cream card with a wood edge, ink text
+   and a wood cost pill, instead of the draft's navy on white. ModCard reads these colours. */
+.grid .card {
+  --card-base: var(--ui-surface);
+  --card-edge: rgb(var(--gold-rgb) / 0.4);
+  --card-ink: var(--ui-parchment);
+  --card-soft: var(--ui-muted);
+  --card-cost: var(--park-wood);
+  --card-tag: rgb(var(--gold-rgb) / 0.1);
+  --card-edge-hover: var(--ui-gold);
+  --card-shadow-hover: 0 2px 0 rgb(42 22 8 / 0.18), 0 6px 16px rgb(42 22 8 / 0.16);
+  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 /* Design-only cards: a little quieter. */

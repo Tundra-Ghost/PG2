@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { motionScale, prefersCalm } from '../../settings';
 import { createPortal } from 'react-dom';
 import type { MatchChatEntry } from '../../matchChat';
 import styles from './DialogueBox.module.css';
@@ -41,7 +42,7 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
   const dismiss = useCallback(() => {
     clearTimers();
     setExiting(true);
-    exitRef.current = setTimeout(onDismiss, 200);
+    exitRef.current = setTimeout(onDismiss, 200 * motionScale());
   }, [clearTimers, onDismiss]);
 
   // Reset on new entry
@@ -52,14 +53,20 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
     return clearTimers;
   }, [entry.id, clearTimers]);
 
-  // Typewriter
+  // Typewriter. Reduce Motion: the whole line at once (it still closes itself as usual).
+  const calm = prefersCalm();
   useEffect(() => {
+    // Kept as finished, so turning Reduce Motion off later never retypes a line already shown.
+    if (calm) {
+      if (count < entry.text.length) setCount(entry.text.length);
+      return;
+    }
     if (count >= entry.text.length) return;
-    const t = setTimeout(() => setCount(c => c + 1), 26);
+    const t = setTimeout(() => setCount(c => c + 1), 26 * motionScale());
     return () => clearTimeout(t);
-  }, [count, entry.text.length]);
+  }, [calm, count, entry.text.length]);
 
-  const done = count >= entry.text.length;
+  const done = calm || count >= entry.text.length;
   const displayText = done ? entry.text : entry.text.slice(0, count);
 
   // Auto-dismiss after text completes
@@ -83,7 +90,7 @@ export default function DialogueBox({ entry, onDismiss, compact = false }: Dialo
         type="button"
         className={`${styles.box} ${themeClass} ${isPlayer ? styles.boxPlayer : ''} ${compact ? styles.boxCompact : ''}`}
         // One tap closes the line at once (#1019); it also closes by itself after a few seconds.
-        // The whole line is kept in Moves & Chat.
+        // The whole line is kept in Moves and chat.
         onClick={() => {
           clearTimers();
           onDismiss();

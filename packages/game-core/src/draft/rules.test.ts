@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODIFIERS, MODIFIER_IDS, isSharedDraftModifier, modifierRegistry } from '../index';
-import { BUDGET, MAX_COUNT, MAX_PER_CATEGORY, getSelectedCards, getValidOptions, pickBlocker, runRandomDraft } from './rules';
+import { TIMED_EVENT_CARDS } from '../modifiers/definitions/crystal-ball';
+import { BUDGET, FOG_CARDS, MAX_COUNT, MAX_PER_CATEGORY, getSelectedCards, getValidOptions, pickBlocker, runRandomDraft } from './rules';
 
 const implemented = new Set(modifierRegistry.getAll().map(mod => mod.id));
 
@@ -88,5 +89,25 @@ describe('unlimited practice drafts', () => {
     expect(pickBlocker(shared, [], [shared.id], implemented, 'Bot', { unlimited: true })).toBe(
       'Bot already claimed this shared modifier.',
     );
+  });
+});
+
+describe('cards the bot ignores (BOT_IGNORES)', () => {
+  // A fog card and a timed-event card on the other side, so the support cards are on offer.
+  const PARTNERS = [FOG_CARDS[0], TIMED_EVENT_CARDS[0]];
+  const ignored = [MODIFIER_IDS.recalculating, MODIFIER_IDS.commitmentIssues, MODIFIER_IDS.speedrun, MODIFIER_IDS.noIDontThinkIWill, MODIFIER_IDS.fiftyFirstMoves, MODIFIER_IDS.footprints, MODIFIER_IDS.flashlight, MODIFIER_IDS.crystalBall];
+
+  it('the bot never drafts them, in vs-bot drafts or a random draft', () => {
+    const botOptions = getValidOptions([], PARTNERS, implemented, { forBot: true }).map(card => card.id);
+    for (const id of ignored) expect(botOptions, id).not.toContain(id);
+    for (let seed = 1; seed <= 40; seed++) {
+      const { botIds } = runRandomDraft([], [], implemented, seeded(seed));
+      for (const id of ignored) expect(botIds, `seed ${seed}`).not.toContain(id);
+    }
+  });
+
+  it('a person may still draft them in a bot game', () => {
+    const playerOptions = getValidOptions([], PARTNERS, implemented).map(card => card.id);
+    for (const id of ignored) expect(playerOptions, id).toContain(id);
   });
 });

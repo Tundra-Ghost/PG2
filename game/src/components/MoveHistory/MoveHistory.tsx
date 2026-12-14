@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { motionScale, prefersCalm } from '../../settings';
 import { moveFeedSide } from './feedSide';
 import {
   MODIFIER_IDS,
@@ -51,7 +52,8 @@ interface FeedEntry {
   animated?: boolean;
 }
 
-function TypewriterBubble({
+/** Exported for its test. */
+export function TypewriterBubble({
   text,
   className,
 }: {
@@ -66,13 +68,20 @@ function TypewriterBubble({
     setRevealed(false);
   }, [text]);
 
+  // Reduce Motion: the whole line at once.
+  const calm = prefersCalm();
   useEffect(() => {
+    // Kept as finished, so turning Reduce Motion off later never retypes a line already shown.
+    if (calm) {
+      if (visibleCount < text.length) setVisibleCount(text.length);
+      return;
+    }
     if (revealed || visibleCount >= text.length) return;
-    const timer = setTimeout(() => setVisibleCount(count => count + 1), 16);
+    const timer = setTimeout(() => setVisibleCount(count => count + 1), 16 * motionScale());
     return () => clearTimeout(timer);
-  }, [revealed, text.length, visibleCount]);
+  }, [calm, revealed, text.length, visibleCount]);
 
-  const done = revealed || visibleCount >= text.length;
+  const done = calm || revealed || visibleCount >= text.length;
   const displayText = done ? text : text.slice(0, visibleCount);
 
   return (
@@ -114,7 +123,8 @@ export default function MoveHistory({
   // Scroll the list itself. scrollIntoView would drag the whole page with it.
   useEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+    // Reduce Motion: jump, no glide (a JS smooth scroll ignores the global CSS rule).
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: prefersCalm() ? 'auto' : 'smooth' });
   }, [moveHistory.length, eventHistory.length, chatEntries.length]);
 
   const entries = useMemo(() => {
@@ -226,7 +236,7 @@ export default function MoveHistory({
   return (
     <aside className={`on-dark ${styles.panel}`}>
       <header className={styles.header}>
-        <span className={styles.headerTitle}>Chat / Moves</span>
+        <span className={styles.headerTitle}>Moves and chat</span>
         <span className={styles.moveCount}>
           {flags.fullMoveNumber > 1 || moveHistory.length > 0 ? `Move ${flags.fullMoveNumber}` : 'Live'}
         </span>

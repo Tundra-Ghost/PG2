@@ -155,7 +155,8 @@ const TAB_LABELS: Record<TabId, string> = {
 function scrollTabIntoRow(tabEl: HTMLElement) {
   const bar = tabEl.parentElement;
   if (bar && bar.scrollWidth > bar.clientWidth) {
-    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
+    // Reduce Motion: jump, no glide (a JS smooth scroll ignores the global CSS rule).
+    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: prefersCalm() ? 'auto' : 'smooth' });
   }
 }
 
@@ -443,7 +444,7 @@ export default function ProfileSetup({
                 Not in the profile viewer over a match (parkSkin false): the match has its own gear, and Settings would open under the viewer. */}
             {parkSkin && <SettingsGear inline className={styles.gear} />}
           </header>
-          <NewHere notices={newHere} note={newHere.length ? 'Choose it under Edit.' : undefined} />
+          <NewHere notices={newHere} note={newHere.length ? 'Choose one under Edit.' : undefined} />
 
           {guest && onLinkAccount && (
             <section className={styles.linkBanner}>
@@ -601,7 +602,7 @@ export default function ProfileSetup({
                 <div className={styles.panelGrid}>
                   <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
                   <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Story matches finished yet." />
-                  <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play games finished yet." />
+                  <StatCard label="Quick play" stats={viewProfile.stats.modes.quick} placeholder="No quick play games finished yet." />
                   <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="No online games finished yet." />
                 </div>
               );

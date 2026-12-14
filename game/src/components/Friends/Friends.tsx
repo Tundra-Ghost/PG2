@@ -33,12 +33,13 @@ const STATUS_TEXT: Record<FriendStatus, string> = {
 const PRIMARY = `park-plank is-primary ${styles.plank} ${styles.big}`;
 const SECONDARY = `park-plank ${styles.plank}`;
 
-/** Back, the title and the gear in one row (ParkTopBar puts its children between them). */
+/** Back and the gear, then the title under them, as on every menu screen. */
 function FriendsHeader({ onBack }: { onBack: () => void }) {
   return (
-    <ParkTopBar onBack={() => { playClick(); onBack(); }}>
-      <h1 className={styles.title}>Friends</h1>
-    </ParkTopBar>
+    <>
+      <ParkTopBar onBack={() => { playClick(); onBack(); }} />
+      <h1 className="park-title">Friends</h1>
+    </>
   );
 }
 

@@ -88,7 +88,7 @@ import {
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
 import { toastKey } from './toastKeys';
-import VsIntro, { VS_INTRO_MS } from './components/VsIntro/VsIntro';
+import VsIntro, { vsIntroMs } from './components/VsIntro/VsIntro';
 import { pigeonAvatarSrc } from './components/PigeonAvatar/pigeonAvatarSrc';
 
 // Screens most visits never open load on demand, so the first page is smaller (#243).
@@ -424,7 +424,7 @@ export default function App() {
   }, [pendingDialogue, dialogueQueue]);
 
   // A finished match (#817): lines still waiting for the speech box go straight into
-  // Moves & Chat and the box empties, so See board shows the board clean and the
+  // Moves and chat and the box empties, so See board shows the board clean and the
   // achievement toast that waits on the box is free to show.
   useEffect(() => {
     const flushed = flushWaitingLines(chatEntries, pendingDialogue, dialogueQueue, gameState.status);
@@ -882,7 +882,7 @@ export default function App() {
   /** The bot's planned pause before it searches: the VS intro when it opens a Story match as White, else a beat. */
   function botPauseMs(): number {
     // As Black, the bot opens: wait for the VS intro, so its first move is seen.
-    return storyMatch && gameState.moveHistory.length === 0 ? VS_INTRO_MS + 150 : 350;
+    return storyMatch && gameState.moveHistory.length === 0 ? Math.max(350, vsIntroMs() + 150) : 350;
   }
 
   useEffect(() => {
@@ -2787,7 +2787,7 @@ export default function App() {
   if (baseScreen === 'profile') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="profile" />}>
           <ProfileSetup
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
@@ -2827,7 +2827,7 @@ export default function App() {
   if (baseScreen === 'roost') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="profile" />}>
           <ProfileSetup
             profile={profile}
             editable={false}
@@ -2965,7 +2965,7 @@ export default function App() {
   if (baseScreen === 'scrapbook') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="page" />}>
           <Scrapbook
             newHere={unlockNotices.newHere('scrapbook')}
             save={progression.save}
@@ -2991,7 +2991,7 @@ export default function App() {
   if (baseScreen === 'skins') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="page" />}>
           <SkinsScreen
             newHere={unlockNotices.newHere('skins')}
             save={progression.save}
@@ -3039,7 +3039,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton layout="vault" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -3048,7 +3048,7 @@ export default function App() {
   if (baseScreen === 'roadmap') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="roadmap" />}>
           <RoadmapScreen onBack={() => setScreen('menu')} />
         </Suspense>
         {settingsOverlay}
@@ -3059,7 +3059,7 @@ export default function App() {
   if (baseScreen === 'coach') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="coach" />}>
           <CoachScreen
             save={progression.save.coach}
             actions={coach}
@@ -3085,7 +3085,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton layout="puzzles" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );

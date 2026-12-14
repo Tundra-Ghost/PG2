@@ -70,11 +70,11 @@
 
 /* A House Rule fires: the chip and its icon flash once (300 ms). Reduce Motion: none. */
 .fired {
-  animation: fired 0.3s ease-out;
+  animation: fired calc(0.3s * var(--motion-scale, 1)) ease-out;
 }
 
 .fired .lock {
-  animation: firedIcon 0.3s ease-out;
+  animation: firedIcon calc(0.3s * var(--motion-scale, 1)) ease-out;
 }
 
 @keyframes fired {

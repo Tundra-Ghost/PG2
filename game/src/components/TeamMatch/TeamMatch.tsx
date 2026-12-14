@@ -7,7 +7,7 @@ import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
-import { ParkPanel, ParkScreen, Plank, WoodSign, ParkTopBar } from '../ParkUI/ParkUI';
+import { ParkPanel, ParkScreen, Plank, ParkTopBar } from '../ParkUI/ParkUI';
 import OpponentCards from '../OpponentCards/OpponentCards';
 import { opponentCardRows } from '../OpponentCards/opponentCards';
 import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
@@ -74,6 +74,11 @@ export function waitingHint(friendCount: number, signedIn = true): string {
 const PHONE_QUERY = '(max-width: 600px)';
 
 export type TeamView = 'left' | 'whole' | 'right';
+
+/** Which side of the zoomed phone board is cut off, so the fade goes there. */
+export function cutSide(shownView: TeamView): 'left' | 'right' {
+  return shownView === 'right' ? 'left' : 'right';
+}
 
 /**
  * Friend A starts on files a to f, Friend B on g to l: each opens on their own half.
@@ -449,7 +454,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
         <ParkPanel className={styles.lobby}>
           <ParkTopBar onBack={leave} />
           <span className={styles.kicker}>You and a friend</span>
-          <WoodSign className={styles.lobbyTitle}>2v1 vs the bot</WoodSign>
+          <h1 className="park-title">2v1 vs the bot</h1>
           <p className={styles.lede}>
             Team up against one bigger bot army on a 12x8 board. Each of you has two kings and an HP bar. Mate the bot to win. Always casual.
           </p>
@@ -652,7 +657,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             ))}
           </RadioGroup>
         )}
-        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
+        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? `${styles.zoomed} ${cutSide(shownView) === 'left' ? styles.cutLeft : styles.cutRight}` : ''}`} data-testid="team-board-view">
           <div
             ref={half.innerRef}
             className={zoomed ? `${styles.zoomInner} ${shownView === 'right' && !half.size ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}

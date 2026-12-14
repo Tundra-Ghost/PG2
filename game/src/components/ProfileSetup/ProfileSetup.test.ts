@@ -81,7 +81,7 @@ describe('The Roost stat cards (#1059)', () => {
   it('count finished games, so a started match never shows as a game with 0/0/0', () => {
     const html = stats(started);
     expect(html).toContain('No games finished yet.');
-    expect(html).toContain('No Quick Play games finished yet.');
+    expect(html).toContain('No quick play games finished yet.');
     expect(html).not.toContain('Wins 0');
   });
 

@@ -34,6 +34,13 @@
   min-height: 44px;
 }
 
+/* A puzzle's other actions (Copy to edit, Edit, Copy code, Delete): quiet buttons, so Play, in
+   wood, is the one to press and New puzzle is the screen's only blue button (audit 5). */
+.quietButton {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
 .kicker {
   display: block;
   margin-bottom: 0.35rem;
@@ -45,10 +52,6 @@
   text-transform: uppercase;
 }
 
-.title {
-  margin: 0;
-  font-size: clamp(1.9rem, 5vw, 3rem);
-}
 
 .subtitle {
   margin: 0.6rem 0 0;

@@ -29,11 +29,26 @@
 }
 
 .low.running {
+  position: relative;
+  z-index: 0;
+}
+
+/* The pulse fades a darker red layer in and out (opacity, so it never repaints): the same
+   colours and timing as the old background pulse. */
+.low.running::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Inside the 1px border: the clock's 8px corner less the border. */
+  border-radius: 7px;
+  background: #7f1d16;
+  opacity: 0;
   animation: lowPulse 1s ease-in-out infinite;
 }
 
 @keyframes lowPulse {
-  50% { background: #7f1d16; }
+  50% { opacity: 1; }
 }
 
 @media (max-width: 720px) {

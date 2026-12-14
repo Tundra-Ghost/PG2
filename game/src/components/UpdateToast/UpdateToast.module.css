@@ -16,7 +16,7 @@
   background: #112032;
   box-shadow: 0 8px 20px rgba(16, 37, 66, 0.25);
   pointer-events: auto;
-  animation: pillIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: pillIn calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .reload,
@@ -49,9 +49,11 @@
   cursor: pointer;
 }
 
-.reload:hover,
-.close:hover {
-  background: #1d3a5f;
+@media (hover: hover) {
+  .reload:hover,
+  .close:hover {
+    background: #1d3a5f;
+  }
 }
 
 .reload:focus-visible,
@@ -60,7 +62,7 @@
   outline-offset: -3px;
 }
 
-/* Phone match: sit above the Moves & Chat bar, and step aside while the drawer is open. */
+/* Phone match: sit above the Moves and chat bar, and step aside while the drawer is open. */
 @media (max-width: 720px) {
   :global(body:has([data-drawer])) .region {
     bottom: calc(4.6rem + env(safe-area-inset-bottom));

@@ -4,7 +4,8 @@
  *
  *   <ParkScreen className={styles.root}>…</ParkScreen>   a screen root: the park, dimmed, behind it
  *   <ParkPanel className={styles.card}>…</ParkPanel>     the parchment panel in a wooden frame
- *   <WoodSign as="h1">Puzzles</WoodSign>                 the screen's title on a wooden sign
+ *   <h1 className="park-title">Puzzles</h1>               a screen's title (plain display type)
+ *   <WoodSign>Pigeon Chess</WoodSign>                    a name painted on a wooden sign (park boards)
  *   <Plank onClick={…}>Save</Plank>                      a wooden button (`primary` paints it blue)
  *   <BackButton onClick={…} />                           the one Back button: a plank with a drawn arrow
  *   <ParkTopBar onBack={…} />                            a screen's top row: Back on the left, the gear on the right

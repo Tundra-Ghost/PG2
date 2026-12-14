@@ -285,7 +285,7 @@
     background: var(--ui-bg-dark);
     visibility: hidden;
     transform: translateY(100%);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
+    transition: transform calc(0.24s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1), visibility calc(0s * var(--motion-scale, 1)) linear calc(0.24s * var(--motion-scale, 1));
   }
 
   /* A short phone (#177): room for the page to scroll up, so the open panel sits under the board. */
@@ -297,7 +297,7 @@
   .matchHud[data-drawer='open'][data-mobile-tab='modifiers'] .modifierDock {
     visibility: visible;
     transform: none;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform calc(0.24s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .modifierDockCollapsed {
@@ -307,7 +307,7 @@
 }
 
 /* Landscape phones (#411): short and wide. The board fits the height in the middle, your
-   banner, the game status and Moves & Chat on the left, the opponent and the modifiers on
+   banner, the game status and Moves and chat on the left, the opponent and the modifiers on
    the right. No drawer: both panels show. Comes last so it wins over the phone rules. */
 @media (orientation: landscape) and (max-height: 520px) {
   /* Only the match grid locks to the screen; other screens on these classes (2v1) scroll. */
@@ -384,7 +384,7 @@
 /* The match screen fades in (from the draft, or a saved game), so Start match is not a hard
    cut (#967). The board inside waits for its pieces (Board.module.css). Reduce Motion: a cut. */
 .matchIn {
-  animation: matchIn 200ms ease-out;
+  animation: matchIn calc(200ms * var(--motion-scale, 1)) ease-out;
 }
 
 @keyframes matchIn {

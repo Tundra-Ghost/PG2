@@ -15,6 +15,14 @@
 
 ## Change log
 
+**Rules: Death And Taxes, MINE! (2026-12-14)**
+- From Builder 97's card audit. Minor rule fixes, no cost change. Older replays keep version 1.
+- Death And Taxes (B013), rules version 2: the tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.
+- MINE! (B017), rules version 2: the seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant in the same way.
+
+**Draft: bots skip cards they ignore (2026-12-14)**
+- Manager ruling: bots don't draft cards they can't use or can't feel. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009), No, I Don't Think I Will (B003) or 50 First Moves (B005), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer, never sees a flip and never reads the move list, so those drafts would cost it nothing or almost nothing, or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before, and Story opponents keep their set cards (Barnaby's 50 First Moves, Crystal Ball for Hindsight and one Tower 5 opponent). Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
+
 **Text: Recalculating… fake dots (2026-12-14)**
 - Display only: fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now, and a piece with no such square shows none. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
 
@@ -577,6 +585,7 @@ For the owner's first 5 moves, every piece moves in the opposite direction to th
 - Synergy: Winter Is Coming. Inverted moves near frozen zones are risky.
 - Open question: what is the "opposite" of a knight jump or a castle? Define before building.
 - Built: clicks are flipped across the centre of the board (e4 ↔ d5), not through the piece. Flipping through the piece would send every opening move off the board, so the owner could not move at all. This works the same for knights and castling. Picking up a piece is not flipped, and the highlights show where to click. An event says when the 5 moves are over. Bots are not affected.
+- Bots never draft it: the flip is input only, so it would give the bot points for nothing. A person may still draft it in a bot game.
 
 ### MOD-B004 · Heavy Is The Crown
 **Subtitle:** Uneasy Lies · *Ref: "Heavy is the head"* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -599,6 +608,7 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 
 - Conflict: I've Been Waiting For This. A banked en passant is lost in a blackout.
 - Changed from v0.2: hides only the owner's view.
+- Bots never draft it: the bot never reads the move list or the last-move highlight, so the curse would cost it almost nothing (only the rare en passant ban bites). A person may still draft it in a bot game.
 
 ### MOD-B006 · They Were The Traitor
 **Subtitle:** 1 Impostor Remains · *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
@@ -645,6 +655,7 @@ You have 15 seconds for each move. If the timer runs out, a random legal move is
 - Modes: not in correspondence-style online games.
 - Ruling: the random move never leaves your King in check.
 - Pricing: a fast player loses almost nothing, a slow one a lot. Skill matters.
+- Bots never draft it: the bot has no timer, so the curse would cost it nothing. A person may still draft it in a bot game.
 - Built: a bar above the board counts 15 seconds on each of the owner's moves and starts again at 15 for the next move. It pauses while a popup is open (promotion or drop choice, bot dialogue, Settings, leave dialog, profile, survey, tutorial) and while the tab is hidden. On a timeout the move is picked with the game seed from every legal normal move (never an ability, never an extra turn, never one that leaves the King in check) and logged as "ran out of time". The engine only accepts a timed-out move that is exactly the seeded pick, so saved games replay it the same. Leaving, resuming or reloading keeps the time left on that move. A bot that drafts it is not timed.
 - Changed from design: online rooms are all correspondence-style (no clock, played over days), so the card is not offered in online drafts at all; the server's draft rules refuse it. When live timed rooms exist, the server should run this clock.
 - Ruling: Ctrl+Z can undo a timed-out move; you then choose the move yourself.
@@ -715,6 +726,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Built: "pawn" means what your opponent sees. Under Sus, a disguised pawn is never taken, and a piece disguised as a pawn is taxed like one, so the tax never gives a disguise away.
 - Built: the warning is always posted on tax day while you have pawns, even when none can be taken yet (for example, you are in check).
 - Built: the tax is removal, not a capture, so it never feeds capture cards such as Moneyball.
+- Ruling (rules version 2): a taxed pawn that just stepped two squares can no longer be taken en passant. Taxing any other pawn leaves en passant open, so the opponent keeps an en passant capture on the pawn that did double-step. Before (rules version 1), any tax ended en passant. Games from before the change replay with the old rule.
 - Interaction: MINE!. Both may hit on your 40th move: the seagull moves first, then the tax is taken.
 - Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
@@ -750,11 +762,11 @@ Touch-move rules apply to you. Once you select a piece that has a legal move, yo
 - Ruling: selecting a piece with no legal moves does not count.
 - Ruling: never a softlock. Only a piece with a legal move can be touched, so you always have a move.
 - Phones: hold-to-read never counts as touching. Only a tap selects. This holds on every square, even one with nothing to read.
-- Bots do not touch. A bot that owns the card picks one piece and moves it, which already keeps the rule.
+- Bots do not touch. A bot that owns the card (given to it in Practice, or a Story Reflection) picks one piece and moves it, which already keeps the rule.
 - Interaction: Main Character Syndrome. While the Queen is owed and has a move, only a Queen can be touched.
 - Interaction: Lunch Break. At lunch a rook cannot be touched (in rules version 1, the Queen too).
 - Interaction: Recalculating… A piece whose dots are all fake cannot be touched, so no T appears on it. A careful player can use this to spot fakes. A touched piece's fake dot never costs the turn: you choose again.
-- Balance: bots never touch, so for a bot the curse costs nothing. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
+- Balance: bots never touch, so for a bot the curse costs nothing, and bots never draft it. A person may still draft it in a bot game. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
 
 ### MOD-B016 · Lunch Break
 *Ref: Union rules* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -788,6 +800,7 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 - Built: the seagull comes right after your 8th, 16th, ... move. On a tie for most advanced, it takes the pawn nearest the a-file. If that pawn cannot go back (blocked, Lava, a wall, flock, storm or statue, or it would expose your King), nothing happens that time.
 - Built: if the 8th move is a pass or skipped turn (shooing Gerald, no legal move), the seagull comes right after your next real move instead, so passing never dodges it.
 - Built: a pawn carried back to its start rank may double-step again.
+- Ruling (rules version 2): a pawn carried back right after its double step can no longer be taken en passant. Carrying any other pawn leaves en passant open. Before (rules version 1), any carry ended en passant. Games from before the change replay with the old rule.
 - Built: "pawn" means what your opponent sees. Under Sus, a pawn disguised as another piece is skipped, and if a piece disguised as a pawn is in the lead, the seagull does nothing that time. Either way the disguise is never given away.
 - Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Lore: the seagull is not a pigeon. The pigeons are embarrassed for it.
@@ -1203,13 +1216,14 @@ When a player selects a piece, up to 2 fake legal-move dots appear, on squares t
 
 - Note: banked en passant hints are never faked.
 - Built: fake dots sit on the piece's own move shape (the squares it reaches on an empty board, a pawn's diagonals included), within 3 squares, never on your own pieces. So a fake looks like a move that is blocked, pinned or not allowed right now, never like a jump the piece cannot make. A piece with no such square (a knight whose free jumps are all real) shows no fake dot. They stay the same while the piece is selected. Bots are not fooled.
+- Bots never draft it: in a bot game only the person could lose turns. A person may still draft it in a bot game; the card says bots are not fooled.
 - Ruling: the pass counts as the player's move for clocks and move counters (Lunch Break, You Died and the like), as a Gerald shoo does.
 - Ruling: in check, a fake dot does not cost the turn: the player chooses again, since a pass would leave the King in check (like Lunch Break's check ruling).
 - Ruling: the same when a card forbids passing (a touched piece under Commitment Issues, a Spoiler Alert mark, a "must move" demand): the player chooses again. Anything that stops a Gerald shoo stops this pass.
 - Ruling: in 2v1 the player chooses again, as in version 1, for now: 2v1's team rooms have no fake-dot action yet.
 - Ruling: a player may pick a fake dot on purpose to pass. This is allowed (manager ruling, 2026-12-14; owner to confirm): fakes follow the piece's move shape, so spotting one takes reading the board, and the pass costs a tempo.
 - Built: online, the server accepts a fake dot only if it is one that seat was shown (worked out from the seat's own view of the board). A fake dot on a square where a hidden piece could really be taken still passes: the player picked what they were shown. Coach lessons keep "choose again".
-- Changed (2026-12-14): rules version 2 (owner request: a curse card should cost something). Before, a fake dot cost nothing and the player chose again. Older replays, saves and Story proofs play version 1 (`docs/replays.md`). Bots are still not fooled, so this widens the gap between a human and a bot under this card: the balance analyst should recheck its cost.
+- Changed (2026-12-14): rules version 2 (owner request: a curse card should cost something). Before, a fake dot cost nothing and the player chose again. Older replays, saves and Story proofs play version 1 (`docs/replays.md`). Bots are still not fooled, so this widens the gap between a human and a bot under this card. Rechecked 2026-12-14 with plausible fakes in: keep cost 3 and Curse 1 (manager ruling).
 
 ### MOD-D008 · Big Beak Is Watching
 *Ref: Big Brother* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -1257,6 +1271,7 @@ When an enemy piece moves out of your sight, it leaves footprints on the square 
 - Draft: gated like Cat Mode, so it is never a dead pick.
 - Built: the fog cards are It's Dark And I'm Scared, Known Unknowns, What's In The Cloud, Bro and Night Shift (at night). Footprints mark the square the piece left when it lands on a square you cannot see. They show even in the fog, and both rounds count from that move.
 - Ruling: only a piece that leaves its square leaves prints. Drops, shoves and pulls leave none. Your own moves never leave prints for you.
+- Bots never draft it: the prints are only drawn on the board, and the bot never reads them.
 
 ### MOD-D012 · Flashlight
 *Ref: Five Nights at Freddy's* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1268,6 +1283,7 @@ Once every 4 of your moves, shine a light on any 3×3 area. You see through fog,
 - Draft: gated like Cat Mode.
 - Built: select your King and press Flashlight, then tap the middle of the area (never an edge square, so the area is always 3×3). You see through every fog card there through your move and the opponent's reply. The feed tells both players where you shone it. Then it waits 4 of your moves.
 - Ruling: it does not use your move. It is not a move for stalemate, for Commitment Issues, for Roll For Initiative or other must-move cards, or for the move list, and no every-N-moves card counts it. It may be used in check. Bots do not use it.
+- Bots never draft it: the bot never uses free abilities.
 
 ### MOD-D013 · Poker Face
 *Ref: Lady Gaga* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
@@ -1339,6 +1355,7 @@ You see every timed event two rounds earlier than normal: lava moves, storm wave
 - Built: squares where a timed event lands within the next 2 rounds wear a small violet ball, for you only. Hold the square to see which event and when. Timed cards: The Floor Is Lava, Storm Closes In, Gravitational Anomaly, Hatoful Gambit, The Birds, Tide Goes In and Crop Circles.
 - Ruling: The Cordyceptic Spread and What's In The Cloud, Bro are left out, since infection and clouds follow the moves players make. Known Unknowns is left out too: its blind spots are not a board event.
 - Changed from design: instead of moving each card's own warning earlier, the ball plays the next 2 rounds ahead on a copy of the game with stand-in moves and the same seed. It shows what happens if nothing changes, so a real move can change it. It never marks a square you cannot see.
+- Bots never draft it: the forecast is only shown on screen, and the bot never reads it.
 
 ### MOD-D018 · Tells
 *Ref: Poker* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**

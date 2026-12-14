@@ -60,9 +60,6 @@
   border-bottom: 1px solid rgb(var(--gold-rgb) / 0.12);
 }
 
-.boxTitle {
-  font-size: 1.25rem;
-}
 
 .closeBtn {
   padding: 0;
@@ -102,9 +99,11 @@
   margin-bottom: -1px; /* overlap the container border */
 }
 
-.tab:hover:not(.tabActive) {
-  color: rgb(var(--gold-rgb));
-  background: rgb(var(--gold-rgb) / 0.04);
+@media (hover: hover) {
+  .tab:hover:not(.tabActive) {
+    color: rgb(var(--gold-rgb));
+    background: rgb(var(--gold-rgb) / 0.04);
+  }
 }
 
 .tabActive {
@@ -493,9 +492,14 @@
   text-decoration: none;
 }
 
-.linkButton:hover,
 .linkButton:focus-visible {
   border-color: var(--ui-gold);
+}
+
+@media (hover: hover) {
+  .linkButton:hover {
+    border-color: var(--ui-gold);
+  }
 }
 
 .accountOr {

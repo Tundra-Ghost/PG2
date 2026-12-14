@@ -34,17 +34,10 @@
 }
 
 .barButton {
-  min-height: 44px;
+  /* Skip: the shared quiet button. */
+  composes: park-quiet from global;
   min-width: 44px;
   padding: 0 0.8rem;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--coach-blue-dark);
-  background: #ffffff;
-  border: 1px solid var(--coach-line);
-  border-radius: 10px;
-  cursor: pointer;
 }
 
 .barSpacer {
@@ -150,7 +143,7 @@
 }
 
 .fadeIn {
-  animation: fadeIn 0.18s ease-out both;
+  animation: fadeIn calc(0.18s * var(--motion-scale, 1)) ease-out both;
 }
 
 @keyframes fadeIn {
@@ -178,7 +171,7 @@
 }
 
 .hop img {
-  animation: hop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation: hop calc(0.36s * var(--motion-scale, 1)) cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
 @keyframes bob {
@@ -201,7 +194,7 @@
   color: #ffffff;
   background: #2f7d32;
   border-radius: 999px;
-  animation: pop 0.22s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation: pop calc(0.22s * var(--motion-scale, 1)) cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
 @keyframes pop {
@@ -217,38 +210,25 @@
   justify-content: flex-end;
 }
 
-.primary,
-.secondary {
-  min-height: 44px;
-  padding: 0.5rem 1.1rem;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 600;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
+/* The lesson buttons use the shared tiers: Next and Continue are the blue main button,
+   the rest are quiet. Here they only get their size. */
 .primary {
-  color: #ffffff;
-  background: var(--coach-blue);
-  border: 2px solid var(--coach-blue);
-}
-
-.primary:hover:not(:disabled) {
-  background: var(--coach-blue-dark);
-}
-
-.primary:disabled {
-  color: #ffffff;
-  background: #6f86a3;
-  border-color: #6f86a3;
-  cursor: default;
+  composes: park-main from global;
+  padding: 0.5rem 1.1rem;
 }
 
 .secondary {
-  color: var(--coach-blue-dark);
-  background: #ffffff;
-  border: 2px solid var(--coach-blue);
+  composes: park-quiet from global;
+  padding: 0.5rem 1.1rem;
+}
+
+/* park-main gets its hover from the park screens; lessons and the prompt over a match are not
+   park screens, so the main button brightens here too. */
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    filter: var(--hover-filter);
+    box-shadow: var(--hover-shadow), 0 2px 0 var(--park-wood-dark);
+  }
 }
 
 .hintNote {
@@ -410,8 +390,10 @@
   cursor: default;
 }
 
-.lessonRow:hover {
-  border-color: var(--coach-blue);
+@media (hover: hover) {
+  .lessonRow:hover {
+    border-color: var(--coach-blue);
+  }
 }
 
 .rowId {
@@ -529,7 +511,7 @@
 }
 
 .hopIn {
-  animation: hopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hopIn calc(0.26s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes hopIn {
@@ -823,7 +805,7 @@
 }
 
 .scenePulse {
-  animation: coach-scene-pulse 1.2s ease-in-out 3;
+  animation: coach-scene-pulse calc(1.2s * var(--motion-scale, 1)) ease-in-out 3;
 }
 
 @keyframes coach-scene-pulse {
@@ -1176,19 +1158,6 @@
   border-color: var(--park-wood-dark);
   box-shadow: inset 0 -3px 0 var(--park-wood-dark);
   text-shadow: 1px 1px 0 var(--park-wood-dark);
-}
-
-/* Continue: the blue Play plank. */
-.listRoot .primary {
-  color: var(--park-cream);
-  background: #1f5590;
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 4px;
-  box-shadow: 0 2px 0 var(--park-wood-dark);
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-}
-.listRoot .primary:hover:not(:disabled) {
-  background: #1f5590;
 }
 
 .listRoot .stateDone {

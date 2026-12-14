@@ -19,15 +19,21 @@
 }
 /* Desktop: a bigger pigeon, sign and line, so they do not look lost in the sky. */
 @media (min-width: 900px) and (min-height: 600px) { .inner { transform: scale(1.5); } }
+/* The peck: an 8-frame strip slides behind a 128 px window, one whole frame at a time. A transform,
+   so it never repaints (the old background-position stepped 0 to 100%: the same frames). */
 .bird {
+  position: relative; overflow: hidden;
   width: 128px; height: 128px;
-  background: no-repeat 0 0 / 800% 100%;
+}
+.bird::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 800%; height: 100%;
+  background: var(--peck) no-repeat 0 0 / 100% 100%;
   image-rendering: pixelated;
   animation: peck 1.6s steps(8, jump-none) infinite;
 }
-@keyframes peck { to { background-position: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { .bird { animation: none; } }
-:global(body.reduce-motion) .bird { animation: none; }
+@keyframes peck { to { transform: translateX(-87.5%); } }
+@media (prefers-reduced-motion: reduce) { .bird::before { animation: none; } }
+:global(body.reduce-motion) .bird::before { animation: none; }
 /* Cream on dark wood and on the dark label: both over 4.5:1. */
 .title {
   margin: 0; padding: 6px 16px; border-radius: 6px;

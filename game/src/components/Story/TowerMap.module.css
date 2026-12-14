@@ -62,8 +62,10 @@
   color: #112032;
 }
 
-.reachable:hover {
-  background: #eef4fb;
+@media (hover: hover) {
+  .reachable:hover {
+    background: #eef4fb;
+  }
 }
 
 .here {
@@ -327,8 +329,10 @@
   text-underline-offset: 3px;
 }
 
-.open:hover .badge {
-  transform: rotate(-4deg) scale(1.05);
+@media (hover: hover) {
+  .open:hover .badge {
+    transform: rotate(-4deg) scale(1.05);
+  }
 }
 
 .open:active .badge {

@@ -47,7 +47,7 @@
     /* courses of stone */
     repeating-linear-gradient(180deg, transparent 0 22px, rgb(93 104 120 / 0.12) 22px 24px),
     repeating-linear-gradient(90deg, transparent 0 46px, rgb(93 104 120 / 0.08) 46px 48px);
-  transition: transform 500ms ease-out;
+  transition: transform calc(500ms * var(--motion-scale, 1)) ease-out;
   pointer-events: none;
 }
 
@@ -369,8 +369,10 @@
   text-underline-offset: 3px;
 }
 
-.open:hover .badge {
-  transform: translateY(-3px) scale(1.04);
+@media (hover: hover) {
+  .open:hover .badge {
+    transform: translateY(-3px) scale(1.04);
+  }
 }
 
 .open:active .badge {

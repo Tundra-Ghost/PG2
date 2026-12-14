@@ -11,8 +11,10 @@
     order: 3;
     display: block;
     width: 100%;
-    height: 1.9rem;
+    /* 44px: it opens the match log, so it gets a full tap target. */
+    height: 44px;
     padding: 0 0.7rem;
+    font-family: var(--font-body);
     overflow: hidden;
     text-align: left;
     color: rgb(var(--parchment-rgb) / 0.82);
@@ -27,10 +29,10 @@
     overflow: hidden;
     font-family: var(--font-body);
     font-size: 0.8rem;
-    line-height: 1.8rem;
+    line-height: 42px;
     white-space: nowrap;
     text-overflow: ellipsis;
-    animation: tickerIn 0.22s ease both;
+    animation: tickerIn calc(0.22s * var(--motion-scale, 1)) ease both;
   }
 
   @keyframes tickerIn {
@@ -59,7 +61,7 @@
     border-top: 1px solid rgb(var(--gold-rgb) / 0.3);
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -8px 24px rgb(0 0 0 / 0.35);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform calc(0.24s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .barOpen {

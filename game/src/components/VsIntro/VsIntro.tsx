@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
 import styles from './VsIntro.module.css';
 
 export interface VsSide {
@@ -23,8 +23,13 @@ interface VsIntroProps {
   skip?: boolean;
 }
 
-/** How long the vs-screen stays up, in ms. */
+/** How long the vs-screen stays up, in ms at Normal speed. */
 export const VS_INTRO_MS = 1200;
+
+/** How long it stays up now: scaled by Animation Speed, and none with Reduce Motion (it never opens). */
+export function vsIntroMs(): number {
+  return prefersCalm() ? 0 : VS_INTRO_MS * motionScale();
+}
 
 const seen = new Set<string>();
 
@@ -43,7 +48,7 @@ export default function VsIntro({ introKey, left, right, line, skip }: VsIntroPr
   // Its own effect, so a re-run of the one above can never leave it open.
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => setOpen(false), VS_INTRO_MS);
+    const t = window.setTimeout(() => setOpen(false), vsIntroMs());
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
     return () => { window.clearTimeout(t); window.removeEventListener('keydown', onKey); };

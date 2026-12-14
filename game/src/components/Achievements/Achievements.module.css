@@ -140,8 +140,10 @@
   border: 1px solid var(--ui-gold);
 }
 
-.jumpLink:hover {
-  background: var(--ui-surface-2);
+@media (hover: hover) {
+  .jumpLink:hover {
+    background: var(--ui-surface-2);
+  }
 }
 
 .jumpLink:focus-visible {
@@ -341,6 +343,7 @@
   color: var(--park-cream);
   background: var(--park-wood);
   border-color: var(--park-wood-dark);
+  --quiet-hover-edge: var(--park-wood-dark);
 }
 
 
@@ -474,8 +477,8 @@
   text-align: left;
   cursor: pointer;
   pointer-events: auto;
-  animation: toastIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transition: opacity 200ms ease, transform 200ms ease;
+  animation: toastIn calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: opacity calc(200ms * var(--motion-scale, 1)) ease, transform calc(200ms * var(--motion-scale, 1)) ease;
 }
 
 .toastLeaving {
@@ -544,7 +547,7 @@
   color: var(--ui-parchment);
   background: var(--ui-surface);
   box-shadow: 0 0 0 3px #7fb2ea;
-  animation: rarePulse 600ms ease-out 1;
+  animation: rarePulse calc(600ms * var(--motion-scale, 1)) ease-out 1;
 }
 
 /* Feathers burst out from behind the badge once, then fade. Transform and opacity only. */
@@ -559,7 +562,7 @@
   background: #7d9cc2;
   opacity: 0;
   transform: rotate(calc(var(--i) * 360deg / var(--n))) translateY(0);
-  animation: featherBurst 520ms ease-out 80ms 1 both;
+  animation: featherBurst calc(520ms * var(--motion-scale, 1)) ease-out calc(80ms * var(--motion-scale, 1)) 1 both;
 }
 
 .toastRare .feather {
@@ -627,7 +630,7 @@
 }
 
 /* Phones: the toast stays at the top while the result card is up (#407). The card's
-   actions sit at its foot, and the bottom of the screen holds the Moves & Chat bar,
+   actions sit at its foot, and the bottom of the screen holds the Moves and chat bar,
    so the top is the one place the toast covers only the card's heading for a moment. */
 
 /* Reduce Motion: the toast just appears and goes, no slide. */

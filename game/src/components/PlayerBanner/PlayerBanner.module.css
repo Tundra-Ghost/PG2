@@ -121,16 +121,38 @@
 .badgeBusy {
   /* Brighter text: at least 4.5:1 on both ends of the pulse, over the whole card gradient. */
   color: #e3eefa;
-  border-color: rgba(171, 202, 237, 0.55);
+  /* The border is drawn by ::after, above the pulse layer, as it sat above the old background. */
+  border-color: transparent;
+  position: relative;
+  z-index: 0;
+}
+
+.badgeBusy::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid rgba(171, 202, 237, 0.55);
+}
+
+/* The pulse fades a layer over the badge's own colour (opacity, so it never repaints). This layer
+   over rgba(12, 32, 55, 0.7) gives exactly rgba(31, 85, 144, 0.85) at full strength, and every
+   step between matches the old background pulse. */
+.badgeBusy::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(44, 122, 206, 0.5);
+  opacity: 0;
   animation: badgeBusy 1.4s ease-in-out infinite alternate;
 }
 
 @keyframes badgeBusy {
-  from {
-    background: rgba(12, 32, 55, 0.7);
-  }
   to {
-    background: rgba(31, 85, 144, 0.85);
+    opacity: 1;
   }
 }
 
@@ -154,6 +176,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* overflow: hidden would cut g, p and y. The padding gives them room; the margin keeps the row's height. */
+  padding-block-end: 0.15em;
+  margin-block-end: -0.15em;
 }
 
 .cardRight .nameRow {
@@ -287,6 +312,8 @@
     line-height: 1.15;
     white-space: nowrap;
     text-overflow: ellipsis;
+    padding-block-end: 0.15em;
+    margin-block-end: -0.15em;
   }
 
   .metaLine,
@@ -304,7 +331,7 @@
 /* The Diplomat bows before each move: a small dip and tilt, 150 ms (tower-4.md section 9). */
 .bow {
   transform-origin: 50% 90%;
-  animation: bow 150ms ease-in-out;
+  animation: bow calc(150ms * var(--motion-scale, 1)) ease-in-out;
 }
 
 @keyframes bow {
@@ -315,7 +342,7 @@
 
 /* The silver mask comes off: the portrait turns like a card and shows the gold mask, 280 ms. */
 .unmask {
-  animation: unmask 280ms ease-out;
+  animation: unmask calc(280ms * var(--motion-scale, 1)) ease-out;
 }
 
 @keyframes unmask {
