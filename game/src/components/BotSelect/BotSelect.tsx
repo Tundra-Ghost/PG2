@@ -31,13 +31,21 @@ const MODES: { mode: BotMatchMode; label: string }[] = [
   { mode: 'practice', label: 'Practice' },
 ];
 
-function DifficultyPips({ level, max = 4 }: { level: number; max?: number }) {
+/** Difficulty words for the meter, by level (#bot cards). */
+const DIFFICULTY_WORDS = ['Easy', 'Medium', 'Hard', 'Expert'];
+
+/** The difficulty meter: four bars, the filled ones in wood, and the level as a word. */
+function DifficultyMeter({ level, max = 4 }: { level: number; max?: number }) {
+  const word = DIFFICULTY_WORDS[Math.min(Math.max(level, 1), max) - 1];
   return (
-    <div className={styles.pips} aria-label={`Difficulty ${level} of ${max}`}>
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={`${styles.pip} ${i < level ? styles.pipFilled : ''}`} />
-      ))}
-    </div>
+    <span className={styles.meter} role="img" aria-label={`Difficulty: ${word}, ${level} of ${max}`}>
+      <span className={styles.meterBars} aria-hidden="true">
+        {Array.from({ length: max }, (_, i) => (
+          <span key={i} className={`${styles.meterBar} ${i < level ? styles.meterBarOn : ''}`} />
+        ))}
+      </span>
+      <span className={styles.meterWord} aria-hidden="true">{word}</span>
+    </span>
   );
 }
 
@@ -150,7 +158,7 @@ export default function BotSelect({
                   <div className={styles.cardBody}>
                     <div className={styles.cardTop}>
                       <span className={styles.cardName}>{bot.name}</span>
-                      <DifficultyPips level={bot.difficulty} />
+                      <DifficultyMeter level={bot.difficulty} />
                     </div>
                     <span className={styles.cardTagline}>{bot.tagline}</span>
                     <span className={styles.cardDesc}>{bot.description}</span>
@@ -161,7 +169,7 @@ export default function BotSelect({
                       {'>'}
                     </span>
                   ) : (
-                    <span className={styles.badge}>SOON</span>
+                    <span className={styles.badge}>Soon</span>
                   )}
                 </button>
               </li>

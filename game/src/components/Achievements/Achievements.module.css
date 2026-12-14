@@ -36,9 +36,16 @@
 
 .title {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display);
-  font-size: 2rem;
+  /* In the top bar between Back and the gear: one line at 360px. */
+  font-size: clamp(1.35rem, 5vw, 2rem);
   font-weight: 900;
+  /* 1.3, not 1: overflow is hidden for the ellipsis, and a tighter line cuts off the p and y. */
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ui-gold);
 }
 
@@ -88,15 +95,14 @@
 }
 
 .jumpLink {
+  /* The shared chip text: sentence case in the body font (park-skin.css, #1049). */
+  composes: park-chip from global;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   min-height: 44px;
   padding: 0 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
   color: var(--ui-gold-deep);
   text-decoration: none;
   background: var(--ui-surface);
@@ -150,17 +156,22 @@
   list-style: none;
 }
 
+/* Each achievement is a parchment card (as .park-card). Locked ones stay plain; unlocked ones get
+   a wood edge down the left, a filled wood badge and "Unlocked" with the date, so the two read
+   apart without colour alone. */
 .card {
   display: flex;
   gap: 0.7rem;
   padding: 0.75rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.18);
+  border: 2px solid rgb(var(--gold-rgb) / 0.35);
+  border-radius: 6px;
   background: var(--ui-surface-2);
 }
 
 .unlocked {
-  border-color: var(--ui-gold);
-  background: linear-gradient(rgb(var(--gold-rgb) / 0.1), rgb(var(--gold-rgb) / 0.1)), var(--ui-surface);
+  border-color: var(--park-wood);
+  background: var(--ui-surface);
+  box-shadow: inset 5px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 .badge {
@@ -177,9 +188,9 @@
 }
 
 .unlocked .badge {
-  color: var(--ui-surface);
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+  color: var(--park-cream);
+  background: var(--park-wood);
+  border-color: var(--park-wood-dark);
 }
 
 .cardText {
@@ -204,7 +215,17 @@
   color: var(--ui-muted);
 }
 
-.meta,
+.meta {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--ui-muted);
+}
+
+.unlocked .meta {
+  font-weight: 700;
+  color: var(--ui-gold-deep);
+}
+
 .count {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -218,14 +239,17 @@
   gap: 0.5rem;
 }
 
+/* Progress: a light track with a dark edge (seen even when empty) and a solid fill. Built from the
+   skin's tokens, so it is wood in the park and stays blue on the in-match tracker. */
 .bar {
   position: relative;
   flex: 1;
   display: block;
-  height: 8px;
+  height: 10px;
   overflow: hidden;
   border-radius: 4px;
-  background: rgb(var(--gold-rgb) / 0.18);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-muted);
 }
 
 .totalBar {
@@ -243,9 +267,8 @@
 
 /* Card extras: which games count, rare tag, Track button. */
 .where {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
   color: var(--ui-gold-deep);
 }
 
@@ -274,28 +297,21 @@
 }
 
 .pin {
-  min-height: 44px;
+  composes: park-quiet from global;
   min-width: 44px;
-  padding: 0 0.7rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--ui-gold);
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-gold);
-  cursor: pointer;
+  padding: 0 0.8rem;
 }
 
-.pinOn {
-  color: var(--ui-surface);
-  background: var(--ui-gold);
+/* Tracking: filled wood, so on and off read apart without colour alone. Three classes, so it wins
+   over park-quiet whatever the CSS order; a dark button lightens on hover. */
+:root .pin.pinOn {
+  --hover-filter: brightness(1.2);
+  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
+  color: var(--park-cream);
+  background: var(--park-wood);
+  border-color: var(--park-wood-dark);
 }
 
-.pin:disabled {
-  color: #5b6f86;
-  border-color: #9fb1c6;
-  cursor: not-allowed;
-}
 
 .pin:focus-visible,
 .toast:focus-visible {

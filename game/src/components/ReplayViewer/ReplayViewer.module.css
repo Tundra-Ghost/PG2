@@ -136,44 +136,31 @@
   justify-content: center;
 }
 
-.control,
-.option {
+/* Step controls are the park's wooden planks, Play the blue one; options are the quiet style,
+   in sentence case (park-skin.css, #1018). Hover, press and focus come from there. */
+.control {
+  composes: park-plank from global;
   min-width: 48px;
   min-height: 48px;
   padding: 0 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--ui-gold);
-  background: #ffffff;
-  border: 1px solid rgb(var(--gold-rgb) / 0.45);
-  cursor: pointer;
+  font-size: 1rem;
 }
 
 .play {
+  composes: is-primary from global;
   min-width: 84px;
-  color: #ffffff;
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
-}
-
-.control:disabled {
-  color: #6b7f96;
-  border-color: rgb(var(--gold-rgb) / 0.2);
-  cursor: default;
 }
 
 .option {
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  min-height: 44px;
+  composes: park-quiet from global;
+  padding: 0 0.8rem;
 }
 
-.option[aria-pressed='true'] {
-  color: #ffffff;
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+/* An option that is on (Flip board, Reveal all): filled wood, so it reads without colour alone. */
+:root .option[aria-pressed='true'] {
+  color: var(--park-cream);
+  background: var(--park-wood);
+  border-color: var(--park-wood-dark);
 }
 
 .control:focus-visible,

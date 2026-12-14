@@ -56,15 +56,17 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack, onPlay 
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
+        {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
         <ParkTopBar
           onBack={() => {
             playClick();
             onBack();
           }}
-        />
-        <h1 ref={heading} tabIndex={-1} className={styles.title}>
-          Replays
-        </h1>
+        >
+          <h1 ref={heading} tabIndex={-1} className={`${styles.title} ${own.title}`}>
+            Replays
+          </h1>
+        </ParkTopBar>
         <p className={styles.lede}>Watch your finished games again. The newest are kept on this device; pin up to {MAX_PINS} to keep them for good.</p>
         <p className={own.notice} role="status">{notice}</p>
 
