@@ -144,11 +144,34 @@
 .lamp { --pw: 14; --k: 0.9; }
 .lampA { --l: 36.5%; --b: 12%; }
 .lampB { --l: 76%; --b: 12%; }
-/* Lamps glow at night (15.4). */
+/* Lamps glow at night (15.4). The glow breathes slowly (opacity only, so it costs no layout or paint),
+   the two lamps out of step. Reduce Motion: a steady glow. */
 .night .lamp::after {
   content: ''; position: absolute; left: 50%; top: 4%; width: 56px; height: 56px; transform: translate(-50%, -30%);
   border-radius: 50%; background: radial-gradient(circle, rgb(255 214 140 / 0.55), transparent 70%);
+  animation: lampBreathe 4.8s ease-in-out infinite alternate;
 }
+.night .lampB::after { animation-delay: -2.6s; }
+@keyframes lampBreathe { from { opacity: 0.68; } to { opacity: 1; } }
+
+/* The fountain's water glints: one-pixel lights that blink on and fade, each on its own beat
+   (opacity in steps, so they stay crisp pixels). Reduce Motion: none show. */
+.glintW {
+  position: absolute; width: 2.3%; aspect-ratio: 1; background: #eefbff; opacity: 0;
+  animation: waterGlint 3.4s steps(1, end) infinite;
+}
+.gA { left: 22%; top: 56%; }
+.gB { left: 68%; top: 50%; animation-duration: 4.1s; animation-delay: -1.3s; }
+.gC { left: 52%; top: 66%; animation-duration: 3.7s; animation-delay: -2.4s; }
+.gD { left: 46%; top: 17%; animation-duration: 2.9s; animation-delay: -0.6s; }
+@keyframes waterGlint { 0%, 100% { opacity: 0; } 8% { opacity: 0.95; } 12% { opacity: 0.45; } 16% { opacity: 0; } }
+
+/* Nothing in view moves while nobody can see it: the tab is hidden or a dialog covers the park
+   (parkPause.ts). Only the scenery; the More sheet and popups keep their own motion. */
+.paused :is(.sky, .layer),
+.paused :is(.sky, .layer) *,
+.paused :is(.sky, .layer) *::before,
+.paused :is(.sky, .layer) *::after { animation-play-state: paused !important; }
 
 /* Night: lit windows on the skyline and the near houses. They glow, so they skip the night tint. */
 .windows { display: none; filter: none; }
@@ -271,6 +294,16 @@
   0% { transform: translateX(calc(100vw + 60px)); }
   44%, 56% { transform: translateX(48vw); }
   100% { transform: translateX(-80px); }
+}
+/* Now and then a wandering pigeon ruffles its feathers: a quick puff and settle, at the bottom of a long
+   quiet loop, so it reads as a rare moment. Transform only. */
+.ruffle { position: absolute; inset: 0; transform-origin: 50% 100%; animation: ruffle 9s ease-in-out infinite; }
+.wanderB .ruffle { animation-duration: 12.5s; animation-delay: -5s; }
+@keyframes ruffle {
+  0%, 90%, 100% { transform: none; }
+  92% { transform: scale(1.1, 0.9); }
+  94% { transform: scale(0.94, 1.07); }
+  96% { transform: scale(1.03, 0.98); }
 }
 @keyframes showWalk { 0% { opacity: 1; } 44% { opacity: 0; } 56% { opacity: 1; } }
 @keyframes showPeck { 0% { opacity: 0; } 44% { opacity: 1; } 52% { opacity: 0; } }
