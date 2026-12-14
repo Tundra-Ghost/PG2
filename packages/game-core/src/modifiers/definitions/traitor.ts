@@ -1,7 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Piece, PieceType } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
-import { isInCheck } from '../../engine/moveGenerator';
+import { isInCheck, pieceAttackSquares } from '../../engine/moveGenerator';
 import { prngPickIndex, prngStep } from '../../engine/prng';
 import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
@@ -65,7 +65,20 @@ function wouldCheck(state: GameState, piece: Piece): boolean {
   const next = cloneState(state);
   const opponent: Color = piece.color === 'white' ? 'black' : 'white';
   next.pieces.set(piece.square, { ...piece, color: opponent, isTraitor: false });
-  return isInCheck(next, piece.color);
+  if (!isInCheck(next, piece.color)) return false;
+  // Already in check from the opponent's move: only a new checker counts.
+  const before = checkers(state, piece.color);
+  return [...checkers(next, piece.color)].some(id => !before.has(id));
+}
+
+/** Ids of the pieces attacking a King of `color`. */
+function checkers(state: GameState, color: Color): Set<string> {
+  const kings = [...state.pieces.values()].filter(p => p.color === color && p.type === 'king').map(p => p.square);
+  const out = new Set<string>();
+  for (const p of state.pieces.values()) {
+    if (p.color !== color && pieceAttackSquares(state, p).some(sq => kings.includes(sq))) out.add(p.id);
+  }
+  return out;
 }
 
 function warn(state: GameState, color: Color): GameState {
