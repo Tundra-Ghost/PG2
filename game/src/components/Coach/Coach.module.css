@@ -222,6 +222,15 @@
   padding: 0.5rem 1.1rem;
 }
 
+/* park-main gets its hover from the park screens; lessons and the prompt over a match are not
+   park screens, so the main button brightens here too. */
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    filter: var(--hover-filter);
+    box-shadow: var(--hover-shadow), 0 2px 0 var(--park-wood-dark);
+  }
+}
+
 .hintNote {
   margin-right: auto;
   font-size: 0.9rem;

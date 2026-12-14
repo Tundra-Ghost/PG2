@@ -897,8 +897,9 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
     return (
       <div className={styles.controls} role="group" aria-label="Confirm resign">
         <span className={styles.controlsText}>Resign this game?</span>
-        <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); onResign(); }}>Resign</button>
+        {/* Keep playing comes first, where Resign was, so a double tap doesn't resign. */}
         <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); setConfirming(false); }}>Keep playing</button>
+        <button className={`park-quiet ${styles.controlBtn} ${styles.resignBtn}`} onClick={() => { playClick(); setConfirming(false); onResign(); }}>Resign</button>
       </div>
     );
   }
