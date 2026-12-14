@@ -379,15 +379,25 @@
 @keyframes coachBob { 50% { transform: translateY(-3.125%); } }
 /* A glint: a light streak crosses each lens of his sunglasses, clipped to the lens (art pixels
    16-23 and 27-34 across, 14-19 down, of 64). */
+/* The glint: a light stripe on a strip three lenses wide that slides across (a transform, so it
+   does not repaint). The old background-position went from 120% to -20%: the strip moves from
+   -80% to +13.333% of its own width, the same path. */
 .glint {
   position: absolute; top: 21.875%; width: 12.5%; height: 7.8125%; overflow: hidden; opacity: 0;
-  background: linear-gradient(115deg, transparent 45%, rgb(255 255 255 / 0.85) 48% 52%, transparent 55%) 120% 0 / 300% 100% no-repeat;
+}
+.glint::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 300%; height: 100%;
+  background: linear-gradient(115deg, transparent 45%, rgb(255 255 255 / 0.85) 48% 52%, transparent 55%) no-repeat 0 0 / 100% 100%;
+  transform: translateX(-80%);
 }
 .glintL { left: 25%; }
 .glintR { left: 42.1875%; height: 9.375%; }
 .coachBird[data-idle='glint'] .glint { animation: coachGlint var(--idle-ms, 600ms) linear; }
-.coachBird[data-idle='glint'] .glintR { animation-delay: calc(var(--idle-ms, 600ms) * 0.15); }
-@keyframes coachGlint { 0% { opacity: 1; background-position: 120% 0; } 85% { opacity: 1; background-position: -20% 0; } 100% { opacity: 0; background-position: -20% 0; } }
+.coachBird[data-idle='glint'] .glint::before { animation: coachGlintSweep var(--idle-ms, 600ms) linear; }
+.coachBird[data-idle='glint'] .glintR,
+.coachBird[data-idle='glint'] .glintR::before { animation-delay: calc(var(--idle-ms, 600ms) * 0.15); }
+@keyframes coachGlint { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes coachGlintSweep { 0% { transform: translateX(-80%); } 85%, 100% { transform: translateX(calc(40% / 3)); } }
 .root { --bench-l: 14%; --bench-b: 8%; --bench-w: calc(96 * var(--s)); }
 
 /* ── UI layer: painted wooden signs. Cream on dark wood passes 4.5:1 at any time of day. ── */
