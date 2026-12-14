@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOWER_1_NPCS, TOWER_2_NPCS, TOWER_3_NPCS, TOWER_4_NPCS, TOWER_5_NPCS } from '@pigeon-chess/game-core';
-import { captionName, fitWords, maskCaption, overgrownCaption } from './mapCaption';
+import { captionName, fitWords, maskCaption, npcCardNames, overgrownCaption } from './mapCaption';
 
 describe('Tower map captions', () => {
   it('drop a title after a comma, and prefer a short name', () => {
@@ -40,5 +40,13 @@ describe('Tower map captions', () => {
     expect(fitWords('Bandersnatchingly')).toEqual({ fontSize: '0.70em' });
     // A hyphen is a fair break, so its parts count apart.
     expect(fitWords('Carl-seed')).toBeUndefined();
+  });
+});
+
+describe('npcCardNames', () => {
+  it('never shows a boss rules card by its raw id (Archivist, Groundskeeper)', () => {
+    const all = [...TOWER_1_NPCS, ...TOWER_2_NPCS, ...TOWER_3_NPCS, ...TOWER_4_NPCS, ...TOWER_5_NPCS];
+    for (const npc of all) expect(npcCardNames(npc.cards, id => id)).not.toMatch(/BOSS-/);
+    expect(npcCardNames(['BOSS-archivist', 'x'], id => id.toUpperCase())).toBe('X');
   });
 });
