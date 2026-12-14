@@ -714,6 +714,7 @@ export default function OnlineMatch({
           <div className={appStyles.gameFooter}>
             <GameStatus
               state={state}
+              levelKey={room.roomId ? `online:${room.roomId}:${state.id}` : undefined}
               onNewGame={leave}
               onWatchReplay={room.replay && onWatchReplay ? () => onWatchReplay(room.replay!) : undefined}
               onShareDiscord={room.replay ? () => shareToDiscord(room.replay!, room.state).then(discordShareNote) : undefined}
