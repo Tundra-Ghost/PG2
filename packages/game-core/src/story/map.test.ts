@@ -112,9 +112,11 @@ describe('Tower 1 seeded content', () => {
 
 describe('Tower 1 teaching map', () => {
   it('follows tower-1.md section 3 and passes the rules', () => {
-    const map = tower1TeachingMap();
+    const map = tower1TeachingMap(true);
     expect(validateMap(map, { ...mapRules(1), allowSingleNodes: true })).toEqual([]);
     expect(validateMap(map).some(p => p.includes('nodes'))).toBe(true);
+    // Older teaching runs (no RunRecord.teachingLinks) break only the crossing rule (#1064).
+    expect(validateMap(tower1TeachingMap(), { ...mapRules(1), allowSingleNodes: true })).toEqual(['links cross between floors 5 and 6']);
     expect(map.floors.map(f => f.map(n => n.type))).toEqual([
       ['match'], ['event'], ['match', 'event'], ['roost'], ['match', 'tough'], ['event', 'match'], ['perch'], ['boss'],
     ]);
@@ -209,3 +211,42 @@ describe('seeded colour per node', () => {
     expect(problems).toMatch(/has no colour/);
   });
 });
+
+describe('paths never cross (#1064)', () => {
+  const crossing = (map: RunMap) => validateMap(map).filter(p => p.includes('links cross'));
+
+  it('every Tower, short and long maps, over 1,000 seeds each', () => {
+    for (const long of [false, true]) {
+      for (const tower of TOWER_IDS) {
+        for (let seed = 0; seed < 1000; seed++) {
+          const map = generateMap(tower, seed * 104729 + 7, long);
+          const problems = crossing(map);
+          if (problems.length) throw new Error(`Tower ${tower} ${long ? 'long' : 'short'} seed ${seed}: ${problems.join('; ')}`);
+        }
+      }
+    }
+  });
+
+  it("Tower 1's teaching map: Bartholomew leads to both floor 6 nodes, Coach Plover to Daisy only", () => {
+    const map = tower1TeachingMap(true);
+    expect(crossing(map)).toEqual([]);
+    const [bartholomew, plover] = map.floors[4];
+    expect(bartholomew.content).toBe('npc:bartholomew');
+    expect(plover.content).toBe('npc:coach-plover');
+    expect(bartholomew.next).toEqual(['f6n0', 'f6n1']);
+    expect(plover.next).toEqual(['f6n1']);
+    expect(map.floors[5].map(n => n.content)).toEqual(['margaret-is-watching', 'npc:daisy']);
+    // Every floor 6 node can still be reached, and nothing else changed.
+    const old = tower1TeachingMap();
+    map.floors.forEach((floor, fi) => floor.forEach((n, i) => { if (!(fi === 4 && i === 1)) expect(n.next).toEqual(old.floors[fi][i].next); }));
+  });
+
+  it('older teaching runs keep every link (they replay as played), which the check does catch', () => {
+    const old = tower1TeachingMap();
+    expect(old.floors[4][1].next).toEqual(['f6n0', 'f6n1']);
+    expect(canMoveTo(old, 'f5n1', 'f6n0')).toBe(true);
+    expect(canMoveTo(tower1TeachingMap(true), 'f5n1', 'f6n0')).toBe(false);
+    expect(crossing(old)).toEqual(['links cross between floors 5 and 6']);
+  });
+});
+

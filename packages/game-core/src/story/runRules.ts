@@ -40,5 +40,8 @@ export function isOfferRules(value: unknown): value is OfferRules {
 /** RunRecord.stalemateRematch for runs whose stalemates are played again. */
 export const STALEMATE_REMATCH_RULES = 1;
 
+/** RunRecord.teachingLinks for Tower 1 teaching maps whose paths never cross (#1064). */
+export const TEACHING_LINKS_RULES = 2;
+
 /** Rematches after a stalemate, per match; the next stalemate counts as a draw. */
 export const STALEMATE_REMATCHES = 2;

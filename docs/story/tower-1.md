@@ -67,6 +67,8 @@ New runs (`RunRecord.mapRules: 2`, [design](../design/story-longer-towers-and-up
 
 The first Tower 1 run uses this map, so each system is met once, in order. Floors with two nodes let the player choose a path.
 
+From floor 5, Bartholomew leads to both floor 6 nodes and Coach Plover leads to Daisy only, so no two paths cross on the map (#1064; `RunRecord.teachingLinks` 2). Runs started before this keep every link.
+
 | Floor | Nodes | Teaches |
 |---|---|---|
 | 1 | Match: Toby | The map, the loadout draft, a first match |

@@ -12,6 +12,7 @@ import {
   NPC_LOADOUT_RULES,
   NPC_QUIRK_RULES,
   STALEMATE_REMATCH_RULES,
+  TEACHING_LINKS_RULES,
   storyDropIndex,
   cleanTree,
   treeBlocker,
@@ -144,6 +145,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     npcLoadouts: NPC_LOADOUT_RULES,
     // A stalemate is played again, twice at most, with no Composure lost.
     stalemateRematch: STALEMATE_REMATCH_RULES,
+    // Tower 1's teaching map with paths that never cross (#1064).
+    teachingLinks: TEACHING_LINKS_RULES,
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.
