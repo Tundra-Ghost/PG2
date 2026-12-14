@@ -38,12 +38,11 @@ Last updated: 14 Dec 2026. The manager keeps this file current.
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
 - **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stop on usage limits now and then; the manager restarts them at each check-in.
-- **Builder 96:** the board loop sleeps when nothing moves (draft 1166; waits on a full playtest match).
-- **Animator:** motion audit (Reduce Motion and Animation Speed on every screen).
-- **Graphic artist 1:** quiet button border contrast (1168).
-- **Graphic artist 2:** one title style for Puzzles and Settings.
-- **Playtester:** full match on the idle-board branch; retest #1161.
-- **Builder 97, 98:** standing by for the next playtest round.
+- **Builder 96:** "Draw declined" message for online matches (#1206).
+- **Graphic artist 2:** puzzle editor fixes from its audit (buttons, wording, pickers, board frame).
+- **Builder 97:** balance recheck of Hatoful Gambit, Traitor, Conscientious Objector and Bandersnatch after their rule fixes.
+- **Playtester:** Spoiler Alert v2 in bot and online games; next round to include a phone draw offer when the opponent holds cards.
+- **Graphic artist 1, Animator, Builder 98:** standing by.
 - **Owner to confirm:** Recalculating v2 allows picking a fake dot on purpose to pass (manager ruling, 14 Dec).
 - **Data analyst, when active:** count fake-dot passes per player per game; revisit Recalculating's curse if the average goes above 3. Note that think time after a pass includes the passer's thinking.
 - When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
@@ -52,6 +51,11 @@ Owner away until about 21 Dec. All pending questions approved to the manager's r
 
 ### Done 14 Dec
 
+- Owner request: Spoiler Alert v2. Each side has a chance (10%, +5 a turn, reset when it fires) to have to mark its next piece; cost stays 3. Games are decisive again (v1 games were 97% draws).
+- Rules: card text matched to the code on about 45 cards; rule fixes for Hatoful Gambit, Traitor, Conscientious Objector, This Is My Swamp, I Hereby Declare, Bandersnatch, Crop Circles, Death And Taxes / MINE! en passant, Moneyball, What's In The Cloud and Known Unknowns (old replays keep the old rules).
+- Speed: the board stops drawing when nothing moves (a still board went from about 60 frames a second to 0).
+- Motion: everything follows Reduce Motion and Animation Speed; a short fizzle when a fake Recalculating dot is picked; a gold ring for a new Spoiler mark.
+- Look: pixel art for Story towers 3 to 5; one title style on every park screen; Story maps, end-of-run screen and dialogue fixes; draft cards show three lines of rules on phones; draft screen fits small phones; online draw and resign controls tidy, and the board never moves for a draw offer; storm warnings clear on occupied squares.
 - Rules: Recalculating v2 (a fake dot costs the turn, fake dots follow the piece's move shape, a short fizzle beat, a one-line notice); cost stays 3. Bots never draft cards they can't use or feel (8 cards).
 - Speed: looping animations that repainted every frame now composite (park glint, Coach dot, in-match badges and clock pulse, shimmers and loading peck). About 7,000 fewer paints a minute in a bot game.
 - Look: popups wait for the result splash and level badge; New stamps on Achievements and a shine on new Scrapbook finds; Scrapbook opens on the first new find; Coach names wrap and short tab names; Settings in sentence case; even Achievements chip rows; List menu and Skins in the shared park panel; Collection cards in parchment; one blue button on Puzzles; hover never sticks after a tap on phones; vent legend shows once a vent opens; the phone board leaves room for New game.
