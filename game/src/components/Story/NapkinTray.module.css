@@ -172,7 +172,7 @@
 
 /* Playing a Napkin: the icon scribbles, then crumples into place (200 ms). Reduce Motion: none. */
 .crumple {
-  animation: crumple 0.2s ease-out both;
+  animation: crumple calc(0.2s * var(--motion-scale, 1)) ease-out both;
 }
 
 @keyframes crumple {

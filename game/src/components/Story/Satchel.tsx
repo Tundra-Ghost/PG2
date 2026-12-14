@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react';
+import { motionScale } from '../../settings';
 import { napkinDef, type RunAction, type RunRecord, type RunSession } from '@pigeon-chess/game-core';
 import { boonSlots, mapNapkinPlays, napkinKindLabel, napkinName, RARITY_LABEL, type BoonRow } from './napkinView';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
@@ -22,7 +23,7 @@ export const PACK_FLIP_MS = 200;
 export function NapkinTile({ id, children, flip }: { id: string; children?: ReactNode; flip?: number }) {
   const def = napkinDef(id);
   return (
-    <div className={`${styles.napkin} ${flip !== undefined ? styles.flip : ''}`} style={flip !== undefined ? { animationDelay: `${flip * PACK_STAGGER_MS}ms`, animationDuration: `${PACK_FLIP_MS}ms` } : undefined} data-rarity={def?.rarity ?? 'common'}>
+    <div className={`${styles.napkin} ${flip !== undefined ? styles.flip : ''}`} style={flip !== undefined ? { animationDelay: `${flip * PACK_STAGGER_MS * motionScale()}ms`, animationDuration: `${PACK_FLIP_MS * motionScale()}ms` } : undefined} data-rarity={def?.rarity ?? 'common'}>
       <ShopIcon id={id} size={40} className={styles.napkinIcon} />
       <p className={styles.napkinType}>
         {napkinKindLabel(id)} · {RARITY_LABEL[def?.rarity ?? 'common']}

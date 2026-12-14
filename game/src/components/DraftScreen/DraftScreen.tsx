@@ -1,6 +1,7 @@
 import { RadioGroup } from '../../a11y/radioGroup';
 import { useModalSheet } from '../../a11y/useModalSheet';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { motionScale } from '../../settings';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import {
   ALL_MODIFIERS,
@@ -427,12 +428,12 @@ export default function DraftScreen({
     if (added.length === 0) return;
     playCardFlip();
     setFresh(new Set(added));
-    const timer = setTimeout(() => setFresh(new Set()), 400);
+    const timer = setTimeout(() => setFresh(new Set()), 400 * motionScale());
     return () => clearTimeout(timer);
   }, [allPicksKey]);
   useEffect(() => {
     playCardDeal();
-    const timer = setTimeout(() => setDealing(false), 900);
+    const timer = setTimeout(() => setDealing(false), 900 * motionScale());
     return () => clearTimeout(timer);
   }, []);
   // The draft's small beats (draftMotion.ts): your unpicked card settles back down, the picks

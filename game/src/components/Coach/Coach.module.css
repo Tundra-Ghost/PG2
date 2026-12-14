@@ -150,7 +150,7 @@
 }
 
 .fadeIn {
-  animation: fadeIn 0.18s ease-out both;
+  animation: fadeIn calc(0.18s * var(--motion-scale, 1)) ease-out both;
 }
 
 @keyframes fadeIn {
@@ -178,7 +178,7 @@
 }
 
 .hop img {
-  animation: hop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation: hop calc(0.36s * var(--motion-scale, 1)) cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
 @keyframes bob {
@@ -201,7 +201,7 @@
   color: #ffffff;
   background: #2f7d32;
   border-radius: 999px;
-  animation: pop 0.22s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation: pop calc(0.22s * var(--motion-scale, 1)) cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
 @keyframes pop {
@@ -533,7 +533,7 @@
 }
 
 .hopIn {
-  animation: hopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hopIn calc(0.26s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes hopIn {
@@ -827,7 +827,7 @@
 }
 
 .scenePulse {
-  animation: coach-scene-pulse 1.2s ease-in-out 3;
+  animation: coach-scene-pulse calc(1.2s * var(--motion-scale, 1)) ease-in-out 3;
 }
 
 @keyframes coach-scene-pulse {
