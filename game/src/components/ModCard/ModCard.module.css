@@ -357,8 +357,9 @@
   font-size: 0.95rem;
 }
 
-/* Compact tall cards on phones (the draft grid): a shorter icon band and tighter text, so two
-   rows of cards with their Draft buttons fit on a 360x740 screen. */
+/* Compact tall cards on phones (the draft grid): a shorter icon band and tighter text. With the
+   draft's three-line summary (.lineDraft), a 360x740 screen shows one full row of cards and most
+   of the next. */
 @media (max-width: 600px) {
   .compact.tall .art { height: 48px; }
   .compact.tall .art > span { width: 34px !important; height: 34px !important; }
