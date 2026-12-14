@@ -122,6 +122,9 @@ interface BoardProps {
   onInfo?: (message: string) => void;
   /** A short message shown over the top of the board (why a click did nothing, event banners). */
   notice?: string | null;
+  /** The notice is a modifier event. On phones the ticker under the board already shows it, so
+   *  the board does not repeat it over the top ranks (#1085). */
+  noticeIsEvent?: boolean;
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
@@ -268,6 +271,7 @@ export default function Board({
   onInfo,
   pick = null,
   notice = null,
+  noticeIsEvent = false,
   showLegalMoves = true,
   autoQueen = false,
   showCoordinates = true,
@@ -1261,7 +1265,7 @@ export default function Board({
             aria-label={readOnly ? undefined : 'Board. Arrow keys move between squares, Enter or Space picks up or moves, Escape puts back.'}
           >
             {notice && (
-              <div key={notice} className={styles.notice} role="status">{notice}</div>
+              <div key={notice} className={styles.notice} data-event={noticeIsEvent ? '' : undefined} role="status">{notice}</div>
             )}
             {recalcKey > 0 && (
               <div key={recalcKey} className={styles.recalcFlash} role="status">RECALCULATING…</div>

@@ -423,6 +423,16 @@
   .notice { animation: none; }
 }
 
+/* Phones: a modifier event is already the ticker line under the board (MatchDrawer), so the board
+   does not repeat it over ranks 7 and 8 (#1085). Same breakpoints as the ticker. Other notices
+   (a rule reminder, an online error) still show. */
+@media (max-width: 720px) {
+  .notice[data-event] { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .notice[data-event] { display: block; }
+}
+
 /* Reduced motion: the rule flashes show for their full time without fading. */
 :global(body.reduce-motion) .pieceMovedFlash,
 :global(body.reduce-motion) .recalcFlash {
