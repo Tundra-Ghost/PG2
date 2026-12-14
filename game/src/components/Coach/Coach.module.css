@@ -1211,9 +1211,10 @@
   }
 }
 
-/* The coach's name on the lesson list: sentence case in the body font, so it reads as a name and
-   fits on one line at 360. Lessons keep the small caps label. */
-.listRoot .speaker {
+/* The coach's name on the lesson list: sentence case in the body font, so it reads as a name.
+   On phones it takes two lines beside the portrait. Lessons and the graduation prompt keep the
+   small caps label. */
+.listRoot .listSpeaker {
   font-family: var(--font-body);
   font-size: 0.9rem;
   font-weight: 700;
