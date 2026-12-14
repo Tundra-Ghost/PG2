@@ -83,7 +83,7 @@
 .next {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: grow 700ms ease-out both;
+  animation: grow calc(700ms * var(--motion-scale, 1)) ease-out both;
 }
 
 @keyframes grow {

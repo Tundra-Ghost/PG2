@@ -146,7 +146,7 @@
 .screenPanel {
   /* The park shows at once; the panel fades in after a moment, so a screen that loads
      quickly never flashes the skeleton, and a slow one never shows an empty page. */
-  animation: screenSkeletonIn 160ms ease-out 180ms both;
+  animation: screenSkeletonIn calc(160ms * var(--motion-scale, 1)) ease-out calc(180ms * var(--motion-scale, 1)) both;
   width: 100%;
   max-width: var(--sk-panel-width, var(--menu-panel-list, 560px));
   display: grid;

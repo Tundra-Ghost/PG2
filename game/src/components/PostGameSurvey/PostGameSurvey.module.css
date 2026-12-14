@@ -9,7 +9,7 @@
   padding: 1rem;
   background: rgb(var(--ink-rgb) / 0.72);
   backdrop-filter: blur(3px);
-  animation: fadeIn 0.2s ease both;
+  animation: fadeIn calc(0.2s * var(--motion-scale, 1)) ease both;
 }
 
 @keyframes fadeIn {

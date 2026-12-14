@@ -3,7 +3,7 @@
 .wrap {
   position: relative;
   pointer-events: auto;
-  transition: opacity 200ms ease, transform 200ms ease;
+  transition: opacity calc(200ms * var(--motion-scale, 1)) ease, transform calc(200ms * var(--motion-scale, 1)) ease;
 }
 /* Room for the close button, so the name never runs under it. */
 .toast { padding-right: 3.2rem; touch-action: none; }

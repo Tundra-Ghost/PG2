@@ -16,7 +16,7 @@
   background: #112032;
   box-shadow: 0 8px 20px rgba(16, 37, 66, 0.25);
   pointer-events: auto;
-  animation: pillIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: pillIn calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .reload,

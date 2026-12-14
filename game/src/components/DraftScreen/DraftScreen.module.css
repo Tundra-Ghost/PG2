@@ -515,7 +515,7 @@
   padding: 1rem;
   background: rgb(var(--ink-rgb) / 0.7);
   backdrop-filter: blur(3px);
-  animation: fade 0.15s ease both;
+  animation: fade calc(0.15s * var(--motion-scale, 1)) ease both;
 }
 
 @keyframes fade {
@@ -536,7 +536,7 @@
   border: 1px solid rgb(var(--gold-rgb) / 0.3);
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(16, 37, 66, 0.6);
-  animation: rise 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise calc(0.2s * var(--motion-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes rise {
@@ -941,8 +941,8 @@
 /* ── Motion: deal, flip and hands (150 to 300 ms, never blocks input) ──── */
 /* The first cards deal in like a hand being fanned out. */
 .dealing .cardWrap {
-  animation: deal 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
-  animation-delay: calc(var(--i, 0) * 22ms);
+  animation: deal calc(0.26s * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 22ms * var(--motion-scale, 1));
   transform-origin: 50% 140%;
 }
 
@@ -955,7 +955,7 @@
 
 /* A picked card flips over to show its new state. */
 .flipped {
-  animation: flip 0.26s ease-out;
+  animation: flip calc(0.26s * var(--motion-scale, 1)) ease-out;
 }
 
 @keyframes flip {
@@ -982,7 +982,7 @@
   border: 1px solid color-mix(in srgb, var(--cat) 60%, #0b1726);
   border-radius: 3px;
   transform: rotate(calc(var(--fan) * 9deg));
-  animation: flip 0.24s ease-out;
+  animation: flip calc(0.24s * var(--motion-scale, 1)) ease-out;
 }
 
 /* Your pick presses down and lifts back up; an unpicked card lifts, then settles. Under 250 ms

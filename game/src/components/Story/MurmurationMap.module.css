@@ -47,7 +47,7 @@
     /* courses of stone */
     repeating-linear-gradient(180deg, transparent 0 22px, rgb(93 104 120 / 0.12) 22px 24px),
     repeating-linear-gradient(90deg, transparent 0 46px, rgb(93 104 120 / 0.08) 46px 48px);
-  transition: transform 500ms ease-out;
+  transition: transform calc(500ms * var(--motion-scale, 1)) ease-out;
   pointer-events: none;
 }
 
@@ -62,7 +62,7 @@
 .next {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: draw 600ms ease-out both;
+  animation: draw calc(600ms * var(--motion-scale, 1)) ease-out both;
 }
 
 @keyframes draw {

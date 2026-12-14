@@ -304,7 +304,7 @@
 }
 
 .boughtIcon {
-  animation: boughtPop 0.25s ease-out both;
+  animation: boughtPop calc(0.25s * var(--motion-scale, 1)) ease-out both;
 }
 
 @keyframes boughtPop {
