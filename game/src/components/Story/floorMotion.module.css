@@ -1,0 +1,69 @@
+/* Story screens between floors (floorMotion.tsx): deal-in and pick confirm. Transform and opacity
+   only; timings follow Animation Speed through --motion-scale; Reduce Motion keeps it all still. */
+
+.group {
+  display: contents;
+}
+
+/* An offered card, or a line of the floor intro, deals in from a little below. */
+.deal {
+  animation: dealIn calc(240ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.3, 1)
+    calc(var(--deal-i, 0) * 60ms * var(--motion-scale, 1)) both;
+}
+
+@keyframes dealIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* While the screen change into Story plays (screenTransition.ts sets data-nav), the deal waits,
+   so the cross-fade never hides it. */
+:global(html[data-nav]) .deal {
+  animation-play-state: paused;
+}
+
+/* A tap or key during the deal: everything shows at once. */
+.done .deal {
+  animation: none;
+}
+
+/* The pick confirm: the picked card pops, the rest step back. */
+.pickOn {
+  animation: pickOn calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+@keyframes pickOn {
+  45% {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.pickOff {
+  animation: pickOff calc(220ms * var(--motion-scale, 1)) ease-out both;
+}
+
+@keyframes pickOff {
+  to {
+    opacity: 0.4;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal,
+  .pickOn,
+  .pickOff {
+    animation: none;
+  }
+}
+
+:global(body.reduce-motion) .deal,
+:global(body.reduce-motion) .pickOn,
+:global(body.reduce-motion) .pickOff {
+  animation: none;
+}
