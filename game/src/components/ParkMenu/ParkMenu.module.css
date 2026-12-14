@@ -222,7 +222,8 @@
    shows one frame: a transform runs on the compositor, background-position would restyle the
    page every frame. The strip moves by whole frames, the same frames as before. */
 .sprite {
-  display: block; width: 100%; position: relative; overflow: hidden;
+  /* clip-path, not overflow: hidden, which would let a flex item shrink and move the signs. */
+  display: block; width: 100%; position: relative; clip-path: inset(0);
   image-rendering: pixelated;
 }
 .strip {
