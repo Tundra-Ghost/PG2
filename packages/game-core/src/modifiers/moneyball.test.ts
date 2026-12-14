@@ -201,6 +201,8 @@ describe('Moneyball counts pieces other cards take (rules version 3)', () => {
     // The order follows the cards' hooks; drops and Napkins look pieces up by type.
     const ledger = getMoneyballLedger(today, 'black');
     expect(ledger.tokens).toBe(1);
+    // The chain's own event comes before the Token it earned.
+    expect(today.eventHistory[today.eventHistory.length - 1]?.modifierId).toBe(ID);
     expect([...ledger.pool].sort()).toEqual(['bishop', 'knight']);
     // Version 2 counted only the move's own capture.
     const old = chain({ ...rook }, berserker, { [ID]: 2 });
@@ -214,6 +216,8 @@ describe('Moneyball counts pieces other cards take (rules version 3)', () => {
     // The order follows the cards' hooks; drops and Napkins look pieces up by type.
     const ledger = getMoneyballLedger(today, 'black');
     expect(ledger.tokens).toBe(1);
+    // The chain's own event comes before the Token it earned.
+    expect(today.eventHistory[today.eventHistory.length - 1]?.modifierId).toBe(ID);
     expect([...ledger.pool].sort()).toEqual(['bishop', 'knight']);
     const old = chain({ ...rook }, reject, { [ID]: 2 });
     expect(getMoneyballLedger(old, 'black')).toEqual({ tokens: 1, pool: ['knight'] });
@@ -243,6 +247,9 @@ describe('Moneyball counts pieces other cards take (rules version 3)', () => {
     const today = hop();
     expect(today.pieces.get('e6')).toMatchObject({ type: 'pigeon', color: 'white' });
     expect(getMoneyballLedger(today, 'black')).toEqual({ tokens: 1, pool: ['knight'] });
+    // The hop shows first, then the Token it earned.
+    const titles = today.eventHistory.map(e => e.modifierId);
+    expect(titles.indexOf(MODIFIER_IDS.hatofulGambit)).toBeLessThan(titles.indexOf(ID));
     const old = hop({ [ID]: 2 });
     expect(old.pieces.get('e6')).toMatchObject({ type: 'pigeon', color: 'white' });
     expect(getMoneyballLedger(old, 'black')).toEqual({ tokens: 0, pool: [] });

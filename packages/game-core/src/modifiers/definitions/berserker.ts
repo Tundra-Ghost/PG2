@@ -171,8 +171,7 @@ export const berserkerDef: ModifierDefinition = {
 
     const chainedTarget = nextState.pieces.get(chainTo);
     const chainMove = buildMove(nextState, move.to, chainTo);
-    // Moneyball counts the chained piece as lost (rules version 3).
-    const next = creditExtraCapture(applyMoveInternal(nextState, chainMove), chainedTarget);
+    const next = applyMoveInternal(nextState, chainMove);
     const previousCounter = getEventCounter(next.modifierState[ID]);
     const event: BerserkerChainEvent = {
       counter: previousCounter + 1,
@@ -181,7 +180,8 @@ export const berserkerDef: ModifierDefinition = {
       capturedType: chainedTarget?.type ?? null,
     };
     next.modifierState[ID] = event;
-    return appendGameEvent(next, {
+    // Moneyball counts the chained piece as lost (rules version 3), after the chain's own event.
+    return creditExtraCapture(appendGameEvent(next, {
       ply: nextState.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
@@ -190,7 +190,7 @@ export const berserkerDef: ModifierDefinition = {
       message: chainedTarget
         ? `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
         : `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}.`,
-    });
+    }), chainedTarget);
   },
 
   // Ensure berserker flag survives promotion (if berserker pawn promotes)

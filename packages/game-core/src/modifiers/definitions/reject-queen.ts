@@ -48,14 +48,14 @@ export const rejectQueenDef: ModifierDefinition = {
     if (!chainTo) return next;
 
     const target = next.pieces.get(chainTo)!;
-    // Moneyball counts the chained piece as lost (rules version 3).
-    next = creditExtraCapture(applyMoveInternal(next, buildMove(next, move.to, chainTo)), target);
-    return appendGameEvent(next, {
+    next = applyMoveInternal(next, buildMove(next, move.to, chainTo));
+    // Moneyball counts the chained piece as lost (rules version 3), after the chain's own event.
+    return creditExtraCapture(appendGameEvent(next, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
       title: 'Underpromotion',
       message: `The promoted ${piece.color} ${piece.type} chains from ${move.to} to ${chainTo}, capturing the ${target.color} ${target.type}.`,
-    });
+    }), target);
   },
 };

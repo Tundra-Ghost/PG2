@@ -231,6 +231,7 @@ export const hatofulGambitDef: ModifierDefinition = {
       applyNextEvery(next, plies);
       const landed: Square[] = [];
       const notes: string[] = [];
+      const taken: Piece[] = [];
       for (const piece of [...next.pieces.values()]) {
         const to = planned[piece.id];
         if (!to || piece.type !== 'pigeon' || !hopping.includes(piece.color)) continue;
@@ -246,8 +247,7 @@ export const hatofulGambitDef: ModifierDefinition = {
           continue;
         }
         next = hop(next, piece, to);
-        // Moneyball counts a piece the hop takes as lost (rules version 3).
-        if (victim && victim.color !== piece.color) next = creditExtraCapture(next, victim);
+        if (victim && victim.color !== piece.color) taken.push(victim);
         landed.push(to);
         notes.push(victim
           ? `The ${piece.color} pigeon hops ${piece.square}-${to} and takes the ${opponent(piece.color)} ${victim.type.replace('_', ' ')}.`
@@ -264,6 +264,8 @@ export const hatofulGambitDef: ModifierDefinition = {
           message: notes.join(' '),
         });
       }
+      // Moneyball counts a piece a hop takes as lost (rules version 3), after the hop's own event.
+      for (const victim of taken) next = creditExtraCapture(next, victim);
     }
 
     if (announcing.length > 0) {

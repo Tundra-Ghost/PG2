@@ -15,6 +15,7 @@ import { modifierRegistry } from '../../modifiers/registry';
 import { clearDoubleJump, closingTimeRule, grantDoubleJump, SECOND_HAND_NAME } from './oneShot';
 import { BLOC_DEFS, BLOCS, FLOCK_TUNING, MOTION_CLASH, MOTIONS, SITTINGS, VOTERS, type Bloc, type MotionId, type Sitting } from './flockData';
 import { houseRuleBusy, registerEffectSlot } from '../house/framework';
+import { creditExtraCapture } from '../../modifiers/definitions/moneyball';
 
 /**
  * Tower 5's boss, the Flock (docs/story/tower-5.md section 9). The Vote:
@@ -559,7 +560,8 @@ function onCapture(state: GameState, move: Move): GameState {
   const chained = applyMoveInternal(state, buildMove(state, move.to, chainTo));
   // Recorded as done so the chain happens once.
   save(chained, { ...s, motion: { ...m, flockMoved: true } });
-  return event(chained, 'Berserk', `The ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]);
+  // Moneyball counts the chained piece as lost (rules version 3), after the chain's own event.
+  return creditExtraCapture(event(chained, 'Berserk', `The ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]), victim);
 }
 
 // ── Move rules ──────────────────────────────────────────────────────────────

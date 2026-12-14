@@ -148,7 +148,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.moneyball,
     version: 3,
-    since: '2026-12-14T18:12:00Z',
+    since: '2026-12-14T18:25:00Z',
     what: 'Pieces taken by a Berserker or Reject Queen extra capture, or by a Pigeon hop, count as lost: they go on the buy-back list and earn a Mercenary Token. Before, only the move\'s own capture counted.',
   },
 ];
