@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: Hatoful Gambit (2026-12-14)**
+- Hatoful Gambit (E001), rules version 2: a Pigeon hop never gives check. From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: Moneyball (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
 - Moneyball (E008), rules version 3 (manager ruling): a Token for each of your pieces the enemy takes, however it takes it. Pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop, a vent jump or an enemy cannon shot now count. A piece your own side takes (your own cannon shot, a sacrifice, your own vent jump) earns nothing. Before, only the move's own capture counted, whoever made it.
@@ -1435,6 +1438,8 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 - Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Changed (2026-12-14): rules version 2 (manager ruling). A hop never gives check: the Pigeon announces another square, or stays put if its announced square would now give check. Before, a hop could check, even mate, the side about to move (only Black's Pigeons could, since hops fall on Black's moves). Older replays keep version 1.
+- Note: the Story boss Margaret's Pigeons use the same hop rule, so they never check you either (King rule).
 - Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E002 · The Small Council
