@@ -13,7 +13,9 @@
   border: 0; border-radius: 50%; background: transparent; color: #2f4560;
   font: 400 24px/1 var(--font-body); cursor: pointer;
 }
-.close:hover { background: rgb(0 0 0 / 0.08); }
+@media (hover: hover) {
+  .close:hover { background: rgb(0 0 0 / 0.08); }
+}
 .close:focus-visible { outline: 3px solid var(--ui-gold-light); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .wrap { transition: none; } }
 :global(body.reduce-motion) .wrap { transition: none; }

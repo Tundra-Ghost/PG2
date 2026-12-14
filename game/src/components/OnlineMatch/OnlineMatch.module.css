@@ -244,9 +244,11 @@
   cursor: pointer;
 }
 
-.controlBtn:hover:not(:disabled) {
-  border-color: var(--ui-gold);
-  color: var(--ui-gold);
+@media (hover: hover) {
+  .controlBtn:hover:not(:disabled) {
+    border-color: var(--ui-gold);
+    color: var(--ui-gold);
+  }
 }
 
 .controlBtn:disabled {
@@ -310,8 +312,10 @@
   padding: 0;
 }
 
-.forget:hover {
-  color: rgb(var(--parchment-rgb) / 0.9);
+@media (hover: hover) {
+  .forget:hover {
+    color: rgb(var(--parchment-rgb) / 0.9);
+  }
 }
 
 /* Phone-only copy of the draw offer, shown above the board. */

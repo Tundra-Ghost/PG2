@@ -22,14 +22,28 @@
   /* Older browsers without color-mix(): a plain grey that reads on light and dark panels. */
   background-color: rgba(127, 127, 127, 0.18);
   background-color: color-mix(in srgb, currentColor 12%, transparent);
-  background-image: linear-gradient(
+  /* The shimmer slides over it on its own layer (::after), so it never repaints. */
+  position: relative;
+  overflow: hidden;
+}
+
+/* A soft light, twice the bar's width, sweeps left to right every 1.6 s. A transform: the old
+   background-position went from 150% to -50%, which is this layer moving from -75% to +25% of its
+   own width, frame for frame. */
+.bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  background: linear-gradient(
     90deg,
     transparent 0%,
     color-mix(in srgb, currentColor 9%, transparent) 50%,
     transparent 100%
   );
-  background-size: 200% 100%;
-  background-repeat: no-repeat;
+  transform: translateX(-75%);
   animation: shimmer 1.6s ease-in-out infinite;
 }
 
@@ -70,24 +84,22 @@
 
 @keyframes shimmer {
   from {
-    background-position: 150% 0;
+    transform: translateX(-75%);
   }
   to {
-    background-position: -50% 0;
+    transform: translateX(25%);
   }
 }
 
 /* Reduce Motion: still bars, no shimmer. */
 @media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: none;
-    background-image: none;
+  .bar::after {
+    content: none;
   }
 }
 
-:global(body.reduce-motion) .bar {
-  animation: none;
-  background-image: none;
+:global(body.reduce-motion) .bar::after {
+  content: none;
 }
 
 .error {
@@ -112,15 +124,23 @@
   padding: 0 1rem;
 }
 
-/* ScreenSkeleton: the same frame as the menu screens, so the real panel replaces it in place. */
+/* ScreenSkeleton: the same frame as the menu screens, so the real panel replaces it in place.
+   Each shape copies one screen's own outer padding, panel padding and width, so the gear in the
+   skeleton's top row lands where that screen's gear will (#1156). The default copies Story. */
 .screen {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 2rem 1rem;
+  padding: var(--sk-screen-pad, 1.5rem 1rem);
   box-sizing: border-box;
+}
+
+.backBar {
+  flex-shrink: 0;
+  width: 92px;
+  height: 44px;
 }
 
 .screenPanel {
@@ -128,10 +148,11 @@
      quickly never flashes the skeleton, and a slow one never shows an empty page. */
   animation: screenSkeletonIn 160ms ease-out 180ms both;
   width: 100%;
-  max-width: var(--menu-panel-list, 560px);
+  max-width: var(--sk-panel-width, var(--menu-panel-list, 560px));
   display: grid;
+  align-content: start;
   gap: 1rem;
-  padding: 1.75rem;
+  padding: var(--sk-panel-pad, 1.25rem);
 }
 
 .screenTitle {
@@ -139,9 +160,111 @@
   height: 1.8rem;
 }
 
+/* Roadmap (Roadmap.module.css): a wide card, edge to edge from 600px down. */
+.roadmap {
+  --sk-screen-pad: 2rem 1rem;
+  --sk-panel-pad: 1.75rem;
+  --sk-panel-width: var(--menu-panel-wide, 1080px);
+}
+
+@media (max-width: 600px) {
+  .roadmap {
+    --sk-screen-pad: 0.75rem 0;
+    --sk-panel-pad: 1.1rem 1rem;
+  }
+}
+
+/* Collection and Puzzles (CollectionVault / PuzzleScreen .root and .panel). */
+.vault,
+.puzzles {
+  --sk-screen-pad: clamp(0.8rem, 2vw, 1.4rem);
+  --sk-panel-pad: clamp(1rem, 3vw, 2rem);
+  --sk-panel-width: 1080px;
+}
+
+.puzzles {
+  --sk-screen-pad: clamp(0.6rem, 3vw, 2rem);
+}
+
+/* Profile (ProfileSetup .scroll and .content): a wider framed panel. */
+.profile {
+  --sk-screen-pad: 1rem;
+  --sk-panel-pad: clamp(1rem, 3vw, 2rem);
+  --sk-panel-width: 1280px;
+}
+
+/* On phones the loaded Profile panel sits 6px further out than its 1rem gutter suggests. */
+@media (max-width: 600px) {
+  .profile {
+    --sk-screen-pad: 0.625rem;
+  }
+}
+
 @media (min-width: 1024px) {
-  .screen {
+  .vault,
+  .puzzles,
+  .profile {
+    --sk-panel-width: var(--menu-panel-wide, 1080px);
+  }
+
+  .vault,
+  .puzzles,
+  .profile {
     padding-top: var(--menu-panel-top, 2rem);
+  }
+}
+
+/* Collection's top row sits inside its bordered header box (CollectionVault .header). */
+.vault :global(.park-topbar) {
+  margin: calc(1rem + 1px) calc(1rem + 1px) 0;
+}
+
+@media (max-width: 560px) {
+  .vault {
+    --sk-screen-pad: 0.6rem;
+  }
+}
+
+/* Coach's lesson list (Coach.module.css .listRoot and .listPanel). */
+.coach {
+  --sk-screen-pad: max(1rem, env(safe-area-inset-top)) clamp(0.6rem, 3vw, 2rem) max(1.5rem, env(safe-area-inset-bottom));
+  --sk-panel-pad: clamp(1rem, 3vw, 1.75rem);
+}
+
+/* Scrapbook and Skins (Scrapbook.module.css): a wide card, edge to edge from 480px down. */
+.page {
+  --sk-screen-pad: 2rem 1rem;
+  --sk-panel-pad: 1.75rem;
+  --sk-panel-width: var(--menu-panel-wide, 1080px);
+}
+
+@media (max-width: 600px) {
+  .page {
+    --sk-screen-pad: 1.5rem 1rem;
+    --sk-panel-pad: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 0;
+  }
+
+  .screen.page .screenPanel {
+    max-width: none;
+    min-height: 100dvh;
+    padding: 1rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Roadmap has no frame at the sides on phones. */
+@media (max-width: 600px) {
+  .screen.roadmap .screenPanel {
+    border-left: 0;
+    border-right: 0;
   }
 }
 

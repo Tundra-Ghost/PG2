@@ -48,7 +48,9 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.park-picker-button:hover:not(:disabled) { border-color: var(--park-wood-dark); }
+@media (hover: hover) {
+  .park-picker-button:hover:not(:disabled) { border-color: var(--park-wood-dark); }
+}
 .park-picker-button:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 .park-picker-button[aria-expanded='true'] { border-color: var(--park-wood-dark); }
 .park-picker-button:disabled { opacity: 0.55; cursor: not-allowed; }

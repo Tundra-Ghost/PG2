@@ -219,8 +219,10 @@
   cursor: pointer;
 }
 
-.option:hover:not(:disabled) {
-  background: rgb(var(--gold-rgb) / 0.06);
+@media (hover: hover) {
+  .option:hover:not(:disabled) {
+    background: rgb(var(--gold-rgb) / 0.06);
+  }
 }
 
 .picked {
@@ -453,9 +455,11 @@
   box-shadow: inset 0 0 0 1px rgb(var(--gold-rgb) / 0.6);
 }
 
-.quirkPicker .quirkBadge:hover:not(:disabled),
-.quirkPicker .quirkBadgeEmpty:hover:not(:disabled) {
-  border-color: transparent;
+@media (hover: hover) {
+  .quirkPicker .quirkBadge:hover:not(:disabled),
+  .quirkPicker .quirkBadgeEmpty:hover:not(:disabled) {
+    border-color: transparent;
+  }
 }
 
 .quirkPicker .quirkBadgeEmpty :global(.park-picker-value.is-placeholder) {

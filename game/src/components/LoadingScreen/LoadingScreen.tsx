@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import pigeonPeck from '../../assets/park/pigeon-peck.webp';
 import styles from './LoadingScreen.module.css';
 import { BackButton } from '../ParkUI/ParkUI';
@@ -37,7 +37,7 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
       <div className={styles.inner} role="status">
         {shown && (
           <>
-            <span className={styles.bird} style={{ backgroundImage: `url(${pigeonPeck})` }} aria-hidden="true" />
+            <span className={styles.bird} style={{ '--peck': `url(${pigeonPeck})` } as CSSProperties} aria-hidden="true" />
             <p className={styles.title}>{title}</p>
             <p className={styles.line}>{line}</p>
           </>
