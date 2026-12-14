@@ -141,9 +141,15 @@
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
 }
 
-/* Quiet buttons are short words: two to a row on a phone. */
+/* Quiet buttons are short words: always at least two to a row, four on wide screens. */
 .quiets {
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .quiets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* A Play plank: a small painting, then the name with a short line under it. */
@@ -278,5 +284,15 @@
 
   .title {
     font-size: 1.9rem;
+  }
+
+  /* Shorter quiet buttons on phones, so two fit side by side. */
+  .quiet {
+    min-height: 44px;
+    padding: 0 0.7rem;
+  }
+
+  .quiet .rowName {
+    font-size: 0.95rem;
   }
 }
