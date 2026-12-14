@@ -144,6 +144,7 @@
 }
 
 .newGameBtn {
+  composes: park-main from global;
   margin-top: 1rem;
   background: var(--ui-gold);
   color: var(--ui-bg-dark);
@@ -200,6 +201,7 @@
 }
 
 .newGameBtnSmall {
+  composes: park-quiet from global;
   background: transparent;
   border: 1px solid rgba(45, 108, 179, 0.35);
   color: var(--ui-gold);
