@@ -151,7 +151,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       <div className={styles.intro}>
         <CoachPortrait size={64} />
         <div>
-          <span className={styles.speaker}>Pigeon, Street Theory Grandmaster</span>
+          <span className={`${styles.speaker} ${styles.listSpeaker}`}>Pigeon, Street Theory Grandmaster</span>
           <CoachLine text="Short lessons. Skip any of them. Nothing is locked." />
         </div>
       </div>

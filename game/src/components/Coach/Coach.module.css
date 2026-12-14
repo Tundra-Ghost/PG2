@@ -1052,12 +1052,13 @@
   cursor: pointer;
 }
 
-/* Tab names: the short name on narrow phones keeps the five tabs on one line. */
+/* Tab names: the short name below 768px keeps the five tabs on one line. The full names wrap
+   to two lines until about 768px (#1079 review). */
 .tabShort {
   display: none;
 }
 
-@media (max-width: 440px) {
+@media (max-width: 767px) {
   .tabFull {
     display: none;
   }
@@ -1066,8 +1067,15 @@
     display: inline;
   }
 
+  /* Each tab is as wide as its name plus an even share of the rest, so a longer name
+     ("Tactics") gets more room than "More" (#1079). */
+  .tabs {
+    gap: 0.3rem;
+  }
+
   .tab,
   .tabOn {
+    flex: 1 1 auto;
     min-width: 0;
     padding: 0.4rem 0.3rem;
     white-space: nowrap;
@@ -1092,6 +1100,14 @@
   padding: 0.25rem 0.5rem;
   /* A softer corner than a pill, so two-line text is not cut by the curve. */
   border-radius: 12px;
+}
+
+/* Phones under 400px: the real bold DM Sans is a little wider, so one step smaller (#1079). */
+@media (max-width: 399px) {
+  .tab,
+  .tabOn {
+    font-size: 0.86rem;
+  }
 }
 
 /* 320px phones: five short tab names need a slightly smaller size. */
@@ -1193,4 +1209,15 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+}
+
+/* The coach's name on the lesson list: sentence case in the body font, so it reads as a name.
+   On phones it takes two lines beside the portrait. Lessons and the graduation prompt keep the
+   small caps label. */
+.listRoot .listSpeaker {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
