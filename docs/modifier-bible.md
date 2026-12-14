@@ -1411,6 +1411,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 - Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1478,12 +1479,14 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
 - Ruling (rules version 2, 2026-12-08): the extra capture never takes a King the rules protect, even when the first capture gave check. In 2v1 a friend's spare King is an ordinary piece and can be taken; the bot's King and a friend's last King cannot. Older replays keep version 1.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E007 · Reject Queen, Embrace Knight
 **Subtitle:** The Underpromoter · *Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner's pawns promote to knight, bishop or rook only. The promoted piece chains one extra capture on its first capture after promotion.
 - Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
+- Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E008 · Moneyball
 **Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 6 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
@@ -1491,7 +1494,7 @@ The owner's pawns promote to knight, bishop or rook only. The promoted piece cha
 Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8. At most 2 drops a game: after the second, no more Tokens.
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
-- Ruling: only captures earn tokens. Pieces lost to lava, storm or gravity do not.
+- Ruling: only captures earn tokens. Pieces lost to lava, storm, gravity or a mine do not.
 - Ruling (rules version 3): a capture made by another card counts too. A piece taken by a Berserker extra capture (BOY.), a Reject Queen chain capture or a Pigeon hop (Hatoful Gambit) goes on the buy-back list and earns a Token, like the move's own capture. Before (rules versions 1 and 2), only the move's own capture counted. Games from before the change replay with the old rule.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
