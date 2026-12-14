@@ -18,6 +18,21 @@
 **Rules: Bandersnatch Protocol (2026-12-14)**
 - Bandersnatch Protocol (A008), rules version 3: the echo must be legal under every other card, or there is none. From the card audit, manager ruling. Older replays keep version 2.
 
+**Rules: I Hereby Declare (2026-12-14)**
+- I Hereby Declare (C001), rules version 2: enemy abilities are blocked only when a piece they move lands on or crosses the line. From the card audit, manager ruling. Older replays keep version 1.
+
+**Rules: This Is My Swamp (2026-12-14)**
+- This Is My Swamp (A006), rules version 2: abilities that leave the piece in place work from the Swamp at any range. From the card audit, manager ruling. Older replays keep version 1.
+
+**Rules: Conscientious Objector (2026-12-14)**
+- Conscientious Objector (B007), rules version 2: the pacifist attacks nothing (no check, no guarding). From the card audit, manager ruling. Older replays keep version 1.
+
+**Rules: They Were The Traitor (2026-12-14)**
+- They Were The Traitor (B006), rules version 3: never defects into a check on its old King. From the card audit, manager ruling. Older replays keep version 2.
+
+**Rules: Hatoful Gambit (2026-12-14)**
+- Hatoful Gambit (E001), rules version 2: a Pigeon hop never gives check. From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: Moneyball (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
 - Moneyball (E008), rules version 3 (manager ruling): a Token for each of your pieces the enemy takes, however it takes it. Pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop, a vent jump or an enemy cannon shot now count. A piece your own side takes (your own cannon shot, a sacrifice, your own vent jump) earns nothing. Before, only the move's own capture counted, whoever made it.
@@ -243,7 +258,7 @@ These rules apply to every card. A card can never break them.
 
 1. **The King is sacred.** No modifier may capture, remove, freeze in place forever, or hide the real King. Kings are immune or spared wherever a card would remove pieces.
 2. **No self-check.** A move that leaves your own King in check is always illegal. Modifier moves (autonomous moves, slides, chains) skip any option that would do this.
-3. **Check uses normal movement.** A piece gives check by its normal chess movement, even when a modifier stops it from moving. A knight stuck in the Swamp or a piece held by Gerald still gives check.
+3. **Check uses normal movement.** A piece gives check by its normal chess movement, even when a modifier stops it from moving. A knight stuck in the Swamp or a piece held by Gerald still gives check. The exceptions are pieces a card says attack nothing: Ghost Pieces (D002) and the Conscientious Objector's pacifist (B007, rules version 2).
 4. **No legal moves.** If modifiers block every move for the side to play:
    - In check: that side is checkmated.
    - Not in check: the turn is skipped and the event shows in the feed.
@@ -339,6 +354,7 @@ The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its 
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
 - Conflict: The Magic Roundabout. Both use the centre; only one may be in a match, whoever drafts it.
 - Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
+- Changed (2026-12-14): rules version 2 (manager ruling). Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!, and any that act from a distance) are not limited by the 1-square rule. A piece stuck in the mud still cannot act. Older replays keep version 1.
 
 ### MOD-A007 · Gravitational Anomaly
 **Subtitle:** Don't Think About It · *Ref: Interstellar / Gravity Falls* · **Tier S** · Cost 5 · Curse 2 · Scope: Shared · Modes: All except Ranked S1 · **Built**
@@ -645,6 +661,7 @@ From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor
 - Ruling: King safety. The King is never picked. With only the King, heavy pieces, the Bodyguard and no pawns left, nothing is picked and the search goes on.
 - Changed from design (balance, 2026-12-08, rules version 2): the traitor was any non-king, non-pawn piece, so the Queen or a rook often defected (34% win rate at bot depth 2 with curses spending their points). Now only knights, bishops and other light pieces (never the Bodyguard); pawns as before when none is left. The harness test read 44%, the recheck with the built code 45%. Cost stays -3. Games from before the change replay with the old rule (rules version 1).
 - Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
+- Changed (2026-12-14): rules version 3 (manager ruling, King rule). A traitor never defects into a check on the King it served: such a piece is not picked, and a marked one that would give check stays loyal while the search starts again (the feed says it hesitates). Before, a defection at the start of your turn could check or mate you. Older replays keep version 2.
 
 ### MOD-B007 · Conscientious Objector
 *Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
@@ -654,6 +671,7 @@ One random pawn will not capture. It moves, blocks and promotes normally. If it 
 *This is not a glitch. This is its truth.*
 
 - Conflict: Retaliatory Swipe. The Objector cannot use it.
+- Changed (2026-12-14): rules version 2 (manager ruling). The pacifist attacks nothing: it never gives check, cannot mate, and guards no square from the enemy King. Before, only its captures were blocked. Older replays keep version 1.
 
 ### MOD-B008 · 7/10 — Too Many Pieces
 *Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
@@ -909,6 +927,7 @@ Select the King and press the ability button, then click a square on the King's 
 - Synergy: This Is My Swamp. Decree a line through the Swamp.
 - Conflict: Heavy Is The Crown. A slow King delays the decree.
 - Changed from v0.2: the line must pass through the King's square. Attacks still cross it.
+- Changed (2026-12-14): rules version 2 (manager ruling). An enemy ability is judged by where pieces end up: it is blocked only if a piece it moves (its own, or one it pulls, such as GET OVER HERE!) lands on or crosses the line. A FOR THE EMPEROR shot across the line, a Sacrifice, a bribe and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused. Older replays keep version 1.
 
 ### MOD-C002 · Forgive Me, For I Have Moved
 *Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
@@ -1439,6 +1458,8 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 - Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Changed (2026-12-14): rules version 2 (manager ruling). A hop never gives check: the Pigeon announces another square, or stays put if its announced square would now give check. Before, a hop could check, even mate, the side about to move (only Black's Pigeons could, since hops fall on Black's moves). Older replays keep version 1.
+- Note: the Story boss Margaret's Pigeons use the same hop rule, so they never check you either (King rule).
 - Interaction: Moneyball. A piece this takes counts as lost: it goes on its owner's buy-back list and earns a Mercenary Token (Moneyball rules version 3).
 
 ### MOD-E002 · The Small Council

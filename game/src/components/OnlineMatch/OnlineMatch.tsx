@@ -699,7 +699,7 @@ export default function OnlineMatch({
                     collapsed={panelCollapsed}
                     onToggleCollapsed={() => setPanelCollapsed(prev => !prev)}
                     playerLabel="Your draft"
-                    opponentLabel={`${opponentName} draft`}
+                    opponentLabel={`${opponentName}'s draft`}
                     playerColor={myColor}
                     mastery={roomMastery}
                     cardStyles={roomStyles}

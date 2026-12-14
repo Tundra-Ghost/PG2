@@ -1,6 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Piece, PieceType } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
+import { isInCheck, pieceAttackSquares } from '../../engine/moveGenerator';
 import { prngPickIndex, prngStep } from '../../engine/prng';
 import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
@@ -44,13 +45,40 @@ const NEVER_V2 = new Set<PieceType>(['queen', 'rook', 'chancellor', 'cannon', 'g
  */
 function pickTraitor(state: GameState, color: Color, prngState: number): [Piece | null, number] {
   const lightOnly = rulesVersion(state, ID) >= 2;
+  const kingSafe = rulesVersion(state, ID) >= 3;
   const own = Array.from(state.pieces.values()).filter(p =>
-    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && NEVER_V2.has(p.type)));
+    p.color === color && p.type !== 'king' && p.type !== 'egg' && !p.isGhost && !(lightOnly && NEVER_V2.has(p.type))
+    && !(kingSafe && wouldCheck(state, p)));
   const pieces = own.filter(p => p.type !== 'pawn');
   const candidates = pieces.length > 0 ? pieces : own;
   if (candidates.length === 0) return [null, prngState];
   const [idx, next] = prngPickIndex(prngState, candidates.length);
   return [candidates[idx], next];
+}
+
+/**
+ * Rules version 3 (manager ruling, 2026-12-14): a piece whose defection would check its old
+ * side's King is never picked, and a warned piece that would check when its time comes stays
+ * loyal and the search starts again (King rule: a card never checks a King on its own).
+ */
+function wouldCheck(state: GameState, piece: Piece): boolean {
+  const next = cloneState(state);
+  const opponent: Color = piece.color === 'white' ? 'black' : 'white';
+  next.pieces.set(piece.square, { ...piece, color: opponent, isTraitor: false });
+  if (!isInCheck(next, piece.color)) return false;
+  // Already in check from the opponent's move: only a new checker counts.
+  const before = checkers(state, piece.color);
+  return [...checkers(next, piece.color)].some(id => !before.has(id));
+}
+
+/** Ids of the pieces attacking a King of `color`. */
+function checkers(state: GameState, color: Color): Set<string> {
+  const kings = [...state.pieces.values()].filter(p => p.color === color && p.type === 'king').map(p => p.square);
+  const out = new Set<string>();
+  for (const p of state.pieces.values()) {
+    if (p.color !== color && pieceAttackSquares(state, p).some(sq => kings.includes(sq))) out.add(p.id);
+  }
+  return out;
 }
 
 function warn(state: GameState, color: Color): GameState {
@@ -84,6 +112,19 @@ function defect(state: GameState, color: Color, pieceId: string): GameState {
     return next;
   }
 
+  if (rulesVersion(state, ID) >= 3 && wouldCheck(state, traitor)) {
+    // It would check the King it served: it stays loyal, the mark goes, and the search starts
+    // again (so parking the King on its line cannot dodge the curse for good).
+    next.pieces.set(traitor.square, { ...traitor, isTraitor: false });
+    writeState(next, color, { phase: 'waiting' });
+    return appendGameEvent(next, {
+      ply: state.moveHistory.length + 1,
+      type: 'modifier',
+      modifierId: ID,
+      title: 'Traitor',
+      message: `${label(color)}'s ${getShownType(state, traitor, color === 'white' ? 'black' : 'white')} on ${traitor.square} hesitates and stays loyal. The search for a traitor starts again.`,
+    });
+  }
   const opponent: Color = color === 'white' ? 'black' : 'white';
   next.pieces.set(traitor.square, { ...traitor, color: opponent, isTraitor: false });
   if (traitor.type === 'rook') {

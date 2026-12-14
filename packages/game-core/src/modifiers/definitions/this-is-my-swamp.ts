@@ -5,8 +5,9 @@ import { MODIFIER_IDS } from '../ids';
 import { bootsReady } from '../../engine/relics';
 import { useBoots } from '../boots';
 import { rulesVersion } from '../../engine/rulesVersions';
+import { getActiveAbility } from '../../engine/abilities';
 import { lineSquares } from '../../engine/hops';
-import type { GameState, Piece, Square } from '../../engine/types';
+import type { GameState, Move, Piece, Square } from '../../engine/types';
 
 const ID = MODIFIER_IDS.thisIsMySwamp;
 
@@ -52,6 +53,19 @@ function distance(from: string, to: string): number {
   return Math.max(df, dr);
 }
 
+/**
+ * Rules version 2 (manager ruling, 2026-12-14): an ability that leaves its own piece where it is
+ * (a shot, a declared confession, a pull: FOR THE EMPEROR, Forgive Me, GET OVER HERE!, and any
+ * ability marked entersTarget false) is not a move out of the Swamp, so the 1-square rule does
+ * not limit it. A piece stuck in the mud still cannot act.
+ */
+const IN_PLACE_ABILITIES = new Set<string>([MODIFIER_IDS.forTheEmperor, MODIFIER_IDS.forgiveMe, MODIFIER_IDS.getOverHere]);
+
+function staysInPlace(state: GameState, move: Move): boolean {
+  if (!move.ability || rulesVersion(state, ID) < 2) return false;
+  return IN_PLACE_ABILITIES.has(move.ability) || getActiveAbility(state, move.ability, move.playerColor)?.entersTarget === false;
+}
+
 export const thisIsMySwampDef: ModifierDefinition = {
   id: ID,
   name: 'This Is My Swamp',
@@ -71,6 +85,7 @@ export const thisIsMySwampDef: ModifierDefinition = {
   },
 
   onPreMoveValidate(state, move) {
+    if (staysInPlace(state, move)) return { blocked: (state.pieces.get(move.from)?.cooldowns[ID] ?? 0) > 0, reason: 'That piece is stuck in the Swamp.' };
     const piece = state.pieces.get(move.from);
     if (!piece) return { blocked: false };
 
@@ -94,6 +109,7 @@ export const thisIsMySwampDef: ModifierDefinition = {
   },
 
   onPostMove(state, move) {
+    if (staysInPlace(state, move)) return state;
     // A long move out of the Swamp (an ability move too) only happens with the Boots: use them up.
     const mover = move.ability ? undefined : state.pieces.get(move.to);
     const exempt = !!mover && (leaps(state, mover, move.from, move.to) || (mover.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE));

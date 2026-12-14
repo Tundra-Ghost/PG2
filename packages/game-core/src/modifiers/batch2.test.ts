@@ -224,8 +224,8 @@ describe('MOD-B006 They Were The Traitor (rules version 2: knights and bishops)'
     return picked;
   }
 
-  it('today\'s games are on version 2', () => {
-    expect(rulesVersion(minorState(), TRAITOR)).toBe(2);
+  it('today\'s games are on version 2 or later', () => {
+    expect(rulesVersion(minorState(), TRAITOR)).toBeGreaterThanOrEqual(2);
   });
 
   it('picks only a knight or a bishop: never the Queen or a rook', () => {
@@ -287,5 +287,48 @@ describe('MOD-B006 They Were The Traitor (rules version 2: knights and bishops)'
     expect(state.pieces.get('b1')).toMatchObject({ type: 'knight', color: 'black', isTraitor: false });
     expect(state.flags.castlingRights.white.queenSide).toBe(true);
     expect(state.eventHistory[state.eventHistory.length - 1]?.message).toBe("White's knight was The Traitor. 4 pieces remain.");
+  });
+});
+
+describe('MOD-B006 They Were The Traitor, rules version 3: never defects into check', () => {
+  function stateWith(bishopSquare: Square): GameState {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([
+        makePiece('king', 'white', 'a1'),
+        makePiece('bishop', 'white', bishopSquare, 'tb'),
+        makePiece('pawn', 'white', 'h2'),
+        makePiece('king', 'black', 'h8'),
+      ]),
+      [{ id: TRAITOR, sourceColor: 'white' }],
+    );
+    state.turnNumber = TRAITOR_EARLIEST_TURN;
+    return state;
+  }
+
+  it('never warns a piece whose defection would check its old King', () => {
+    // A bishop on c3 that turned black would check the King on a1; the pawn is picked or nothing.
+    const state = stateWith('c3');
+    for (let seed = 1; seed < 200; seed++) {
+      const next = chessEngine.beginTurn({ ...state, prngState: seed });
+      expect(next.pieces.get('c3')?.isTraitor ?? false).toBe(false);
+    }
+  });
+
+  it('a warned piece that would now give check stays loyal, and the search starts again', () => {
+    const state = stateWith('c3');
+    state.pieces.set('c3', { ...state.pieces.get('c3')!, isTraitor: true });
+    state.modifierState[TRAITOR] = { white: { phase: 'warned', pieceId: 'tb' } };
+    const next = chessEngine.beginTurn(state);
+    expect(next.pieces.get('c3')?.color).toBe('white');
+    expect(chessEngine.isInCheck(next, 'white')).toBe(false);
+    expect(next.eventHistory[next.eventHistory.length - 1]?.message).toMatch(/hesitates/);
+    // The mark goes and the search starts again, so the owner cannot dodge the curse for good.
+    expect(next.pieces.get('c3')?.isTraitor ?? false).toBe(false);
+    expect((next.modifierState[TRAITOR] as { white?: { phase: string } }).white?.phase).toBe('waiting');
+
+    // Rules version 2 (older replays) still defects, with check.
+    const old = { ...state, rules: { [TRAITOR]: 2 } };
+    const oldNext = chessEngine.beginTurn(old);
+    expect(oldNext.pieces.get('c3')?.color).toBe('black');
   });
 });

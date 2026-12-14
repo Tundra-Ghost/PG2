@@ -61,6 +61,11 @@
   color: var(--ui-muted);
 }
 
+/* A bar and its number stay on one line: the bar gives way, never the number (16/16 at 320 px). */
+.meterValue {
+  flex-wrap: nowrap;
+}
+
 /* A small bar: the accent on a pale track, with an edge, so an empty one still shows. */
 .meter {
   position: relative;
