@@ -182,7 +182,7 @@ let skipped = 0;
     });
     await step('profile', async () => {
       await go('profile'); await audit(p, `${n} profile`);
-      for (const tab of ['stats', 'titles', 'achievements', 'history', 'edit']) {
+      for (const tab of ['Stats', 'Titles', 'Achievements', 'History', 'Edit profile']) {
         const t = p.getByRole('tab', { name: tab, exact: true });
         if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
       }

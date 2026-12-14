@@ -225,6 +225,16 @@
   cursor: not-allowed;
 }
 
+/* In the park, a disabled button ("Saved") is flat cream with wood text, not a faded slate blue (#1094). */
+:root :global(.park-screen) .primaryBtn:disabled {
+  opacity: 1;
+  color: var(--park-wood);
+  background: var(--park-cream);
+  border-color: rgb(var(--gold-rgb) / 0.35);
+  box-shadow: none;
+  text-shadow: none;
+}
+
 .secondaryBtn {
   color: var(--ui-gold);
   border: 1px solid rgba(31, 85, 144, 0.35);
@@ -261,8 +271,7 @@
 }
 
 .tab {
-  /* The shared chip text (#1049). The labels are the tab ids ("stats"), so capitalize makes
-     them "Stats" on screen while their names stay as they are. */
+  /* The shared chip text (#1049). */
   composes: park-chip from global;
   min-height: 44px;
   padding: 0.55rem 0.9rem;
@@ -285,8 +294,9 @@
   text-shadow: 1px 1px 0 var(--park-wood-dark);
 }
 
+/* The labels carry their own capitals (TAB_LABELS), so "Edit profile" reads the same as the card's button (#1094). */
 :root .tab {
-  text-transform: capitalize;
+  text-transform: none;
 }
 
 .panel {
