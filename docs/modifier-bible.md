@@ -15,9 +15,11 @@
 
 ## Change log
 
+**Text: Recalculating… fake dots (2026-12-14)**
+- Display only: fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now, and a piece with no such square shows none. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
+
 **Rules: Recalculating… (2026-12-14)**
 - Recalculating… (D007), rules version 2 (owner request): picking a fake dot costs the turn; it passes and counts as the move. While a pass is forbidden (in check, a touched piece, Spoiler Alert, a move demand) the player still chooses again. Cost stays 3. Bots are not fooled, so the balance analyst should recheck the cost.
-- Fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
 
 **Text: The Floor Is Lava (2026-12-08)**
 - The card's full rules still described v0.2 (every 10 turns, rotating). They now match the rules above and the engine: lava moves every 3 moves, counting both players. Type line "Rotating" is now "Moving". No rule change.
@@ -1197,7 +1199,7 @@ Adds 1 square to the owner's view range in any fog card. Cat Mode is only offere
 ### MOD-D007 · Recalculating…
 **Subtitle:** Move Hints Corrupted · *Ref: GPS rerouting* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: No Ranked · **Built**
 
-When a player selects a piece, 1 or 2 fake legal-move dots appear, on squares the piece could reach if the way were clear. Picking a fake one shows "RECALCULATING…" and the player's turn passes. Real moves are always shown.
+When a player selects a piece, up to 2 fake legal-move dots appear, on squares the piece could reach if the way were clear. Picking a fake one shows "RECALCULATING…" and the player's turn passes. Real moves are always shown.
 
 - Note: banked en passant hints are never faked.
 - Built: fake dots sit on the piece's own move shape (the squares it reaches on an empty board, a pawn's diagonals included), within 3 squares, never on your own pieces. So a fake looks like a move that is blocked, pinned or not allowed right now, never like a jump the piece cannot make. A piece with no such square (a knight whose free jumps are all real) shows no fake dot. They stay the same while the piece is selected. Bots are not fooled.

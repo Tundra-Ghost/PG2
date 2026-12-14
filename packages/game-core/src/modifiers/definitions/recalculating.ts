@@ -88,6 +88,8 @@ export function recalculatingCostsTurn(state: GameState): boolean {
  * the rules cost a turn, `to` is a square a fake dot can sit on (within range, not a void, not an
  * own piece), and a pass is allowed now. A pass is not allowed while getShooBlocker says no (in
  * check, a touched piece, Spoiler Alert, a move demand): the player chooses again, like Lunch Break.
+ * It does not ask for the move shape either: that is checked only where dots are drawn, so picks
+ * recorded before fakes followed the shape still replay.
  * It does not ask whether `to` is a real move: the board asks that in the player's own view (the
  * server checks the dots that seat was shown), and a replay applies the pick as recorded.
  */

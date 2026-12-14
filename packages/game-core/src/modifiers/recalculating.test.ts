@@ -38,6 +38,12 @@ describe('Recalculating…', () => {
       expect(fakes.length).toBeGreaterThanOrEqual(1);
       for (const sq of fakes) expect(['d3', 'd4', 'b3', 'a4', 'f3', 'g4']).toContain(sq);
     }
+    // A Ghost pawn keeps its diagonal fakes.
+    const ghost = new Map(state.pieces);
+    ghost.set('e2', { ...state.pieces.get('e2')!, isGhost: true });
+    const ghostFakes = fakeMoveHintsFor({ ...state, pieces: ghost }, 'e2');
+    expect(ghostFakes.length).toBeGreaterThanOrEqual(1);
+    for (const sq of ghostFakes) expect(['d3', 'f3']).toContain(sq);
     // A knight with every free jump real shows no fake dot.
     expect(fakeMoveHintsFor(state, 'g1')).toEqual([]);
   });
@@ -120,6 +126,11 @@ describe('Recalculating… rules version 2: a fake dot costs the turn', () => {
   it('only the side to move, only its own piece', () => {
     const state = withCard(chessEngine.getInitialState());
     expect(canPickFakeHint(state, 'g8', fakeMoveHintsFor(state, 'g8')[0] ?? 'h5')).toBe(false);
+  });
+
+  it('a v2 pick recorded before fakes followed the move shape still replays', () => {
+    const state = withCard(chessEngine.getInitialState());
+    expect(applyReplayAction(state, { t: 'recalc', from: 'g1', to: 'g3' })?.turn).toBe('black');
   });
 
   it('replays as recorded', () => {

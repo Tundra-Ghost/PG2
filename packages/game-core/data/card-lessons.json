@@ -4051,7 +4051,7 @@
             }
           ],
           "lines": [
-            "Recalculating: when either player picks a piece, 1 or 2 fake dots appear where it could go if the way were clear.",
+            "Recalculating: when either player picks a piece, up to 2 fake dots appear where it could go if the way were clear.",
             "In a real game, a fake dot costs your turn. Here you just pick again. Real moves always show. Move the queen."
           ],
           "goalText": "Move the queen to the star.",
