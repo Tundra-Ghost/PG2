@@ -175,6 +175,19 @@ describe('MOD-C001 I Hereby Declare', () => {
     expect(chessEngine.validateMove(state, move('h5', 'h2', 'black', { ability: GOH })).valid).toBe(true);
   });
 
+  it('rules version 2: an enemy Moneyball drop may not land on the line', () => {
+    const MONEY = MODIFIER_IDS.moneyball;
+    let state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'd8'), makePiece('pawn', 'white', 'h2')]),
+      [{ id: NFZ, sourceColor: 'black' }, { id: MONEY, sourceColor: 'white' }],
+    );
+    state.modifierState[MONEY] = { white: { tokens: 1, pool: ['knight'] } };
+    state.turn = 'black';
+    state = chessEngine.applyMove(state, move('d8', 'd4', 'black', { ability: NFZ }));
+    expect(chessEngine.validateMove(state, move('a1', 'd3', 'white', { ability: MONEY, dropType: 'knight' })).valid).toBe(false);
+    expect(chessEngine.validateMove(state, move('a1', 'c3', 'white', { ability: MONEY, dropType: 'knight' })).valid).toBe(true);
+  });
+
   it('a rank target closes the king rank', () => {
     const state = chessEngine.applyMove(setup(), move('e1', 'b1', 'white', { ability: NFZ }));
     expect(getNoFlySquares(state).get('h1')).toBe('white');

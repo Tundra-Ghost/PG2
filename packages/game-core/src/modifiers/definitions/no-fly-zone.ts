@@ -38,7 +38,12 @@ function abilityCrosses(state: GameState, move: Move): boolean {
   const before = new Map([...state.pieces.values()].map(p => [p.id, p]));
   for (const piece of after.pieces.values()) {
     const was = before.get(piece.id);
-    if (!was || was.square === piece.square || was.type === 'pigeon') continue;
+    // A piece the ability puts on the board (a Moneyball drop) lands where it appears.
+    if (!was) {
+      if (piece.color === move.playerColor && piece.type !== 'pigeon' && enemyLines.some(line => crosses(line, piece.square, piece.square))) return true;
+      continue;
+    }
+    if (was.square === piece.square || was.type === 'pigeon') continue;
     if (enemyLines.some(line => crosses(line, was.square, piece.square))) return true;
   }
   return false;
