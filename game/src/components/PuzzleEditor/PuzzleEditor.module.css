@@ -10,7 +10,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
   align-items: center;
   padding: 1rem;
@@ -67,7 +67,7 @@
 .kicker {
   display: block;
   color: rgb(var(--gold-rgb));
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
 }
 
 .title {
@@ -119,7 +119,7 @@
 .sectionTitle {
   margin: 0;
   color: rgb(var(--gold-rgb));
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 500;
 }
 
@@ -299,13 +299,13 @@
   text-transform: uppercase;
   letter-spacing: 0.16em;
   color: rgb(var(--gold-rgb));
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
 }
 
 .field input {
   width: 100%;
   min-width: 0;
-  min-height: 2.3rem;
+  min-height: 44px;
   padding: 0 0.6rem;
   color: var(--ui-parchment);
   font-family: var(--font-body);
@@ -327,7 +327,7 @@
 
 .segmented button {
   flex: 1;
-  min-height: 2.1rem;
+  min-height: 44px;
   padding: 0 0.6rem;
   color: rgb(var(--parchment-rgb) / 0.82);
   font-family: var(--font-body);
@@ -406,8 +406,8 @@
 }
 
 .removeButton {
-  width: 2rem;
-  height: 2rem;
+  width: 44px;
+  height: 44px;
   color: rgb(var(--parchment-rgb) / 0.82);
   font-size: 1.2rem;
   background: transparent;
@@ -476,4 +476,44 @@
 .secondaryButton:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Shared styles (puzzle editor pass): the top bar holds Back and the gear, Save is the main
+   button, and the other actions and tools are quiet buttons, all at least 44px tall. */
+.topBar {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.headerActions {
+  flex-wrap: wrap;
+}
+
+.secondaryButton {
+  composes: park-quiet from global;
+}
+
+.primaryButton {
+  composes: park-main from global;
+  padding: 0 1.1rem;
+}
+
+.toolButton {
+  composes: park-quiet from global;
+}
+
+.segmented button {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Four shape buttons share a phone-width row: less side padding so "Diamond" fits at 360. */
+.shapeRow > button {
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+/* The :root lift on the shared quiet style sets its size, so match it to override at 360. */
+:root .shapeRow > button {
+  font-size: 0.82rem;
 }

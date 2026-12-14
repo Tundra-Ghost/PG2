@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { changeScreen, isAbort, navDirection, screenTransitionsOn } from './screenTransition';
+import { changeScreen, isAbort, navDirection, screenChanging, screenSettled, screenTransitionsOn } from './screenTransition';
 
 describe('menu screen changes', () => {
   it('lifts a menu screen in, and goes Back to the park', () => {
@@ -38,6 +38,31 @@ describe('menu screen changes', () => {
 
   describe('with View Transitions', () => {
     afterEach(() => vi.unstubAllGlobals());
+
+    it('says a change is playing until it finishes, then settles (the Story map waits for this)', async () => {
+      expect(screenChanging()).toBe(false);
+      await expect(screenSettled()).resolves.toBeUndefined();
+      let finish!: () => void;
+      const finished = new Promise<void>(resolve => { finish = resolve; });
+      vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+      vi.stubGlobal('document', {
+        body: { classList: { contains: () => false } },
+        documentElement: { dataset: {} },
+        querySelectorAll: () => [],
+        querySelector: () => null,
+        startViewTransition: () => ({ finished, skipTransition: () => {} }),
+      });
+      changeScreen('forward', () => {});
+      expect(screenChanging()).toBe(true);
+      let settled = false;
+      const wait = screenSettled().then(() => { settled = true; });
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      finish();
+      await wait;
+      expect(settled).toBe(true);
+      expect(screenChanging()).toBe(false);
+    });
 
     it('lets the later change win when an earlier one is still waiting', async () => {
       const callbacks: (() => void | Promise<void>)[] = [];

@@ -1,0 +1,51 @@
+/* Story map motion after a floor is cleared (mapMotion.ts). Transform and opacity only.
+   Timings follow Animation Speed through --motion-scale; Reduce Motion turns it all off. */
+
+/* The "You are here" marker hops from the node Viktor left: two small hops along the way. */
+.hop {
+  animation: hereHop calc(360ms * var(--motion-scale, 1)) cubic-bezier(0.35, 0, 0.45, 1) both;
+}
+
+@keyframes hereHop {
+  0% { transform: translate(var(--hop-x, 0), var(--hop-y, 0)); }
+  25% { transform: translate(calc(var(--hop-x, 0) * 0.75), calc(var(--hop-y, 0) * 0.75 - 14px)); }
+  50% { transform: translate(calc(var(--hop-x, 0) * 0.5), calc(var(--hop-y, 0) * 0.5)); }
+  75% { transform: translate(calc(var(--hop-x, 0) * 0.25), calc(var(--hop-y, 0) * 0.25 - 14px)); }
+  100% { transform: translate(0, 0); }
+}
+
+/* The cleared node's tick lands as the marker does: a small stamp. */
+.stamp {
+  animation: tickStamp calc(240ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.7, 0.4, 1) calc(300ms * var(--motion-scale, 1)) both;
+}
+
+@keyframes tickStamp {
+  0% { opacity: 0; transform: scale(1.8) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(0.88) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* Tower 2's chains keep their own loop; a newly open one fades in instead of drawing on. */
+.inkFade {
+  animation-name: inkFade;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+@keyframes inkFade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hop,
+  .stamp,
+  .inkFade {
+    animation: none;
+  }
+}
+
+:global(body.reduce-motion) .hop,
+:global(body.reduce-motion) .stamp,
+:global(body.reduce-motion) .inkFade {
+  animation: none;
+}

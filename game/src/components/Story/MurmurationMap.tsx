@@ -1,11 +1,13 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { FlockBird, PigeonNode, SittingBird, Spire, TwelvePerches } from './MurmurationArt';
-import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, hopStyle, isMaskHidden, NODE_LABEL, nodeState, runKey, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { flockDrift, sanctumFloor, sanctumShortFloor, wobbleSeed, wobblyPath, type Point } from './towerMapTheme';
 import { captionName, maskCaption, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './MurmurationMap.module.css';
 import { useScrollToNext } from './scrollToNext';
+import { useMapMotion } from './mapMotion';
+import motionStyles from './mapMotion.module.css';
 
 const BOSS_NAME = 'The Flock';
 const BOSS_CARDS = 'The Birds';
@@ -75,7 +77,6 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
   const hereFloor = session.map.floors.flat().find(n => n.id === session.at)?.floor ?? 0;
-  useScrollToNext(skyRef, session.at);
 
   const keep = <K,>(store: Map<K, HTMLElement>, id: K) => (el: HTMLElement | null) => {
     if (el) store.set(id, el);
@@ -112,6 +113,10 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
   }, [measure, session.map, session.at]);
 
   const segments = segmentsOf(session, visited);
+  const motion = useMapMotion(skyRef, runKey(session), session.at, segments.filter(seg => seg.kind === 'next').length);
+  const hop = hopStyle(motion, geo, session.at);
+  useScrollToNext(skyRef, session.at, motion.from !== null);
+  let inkIndex = 0;
 
   return (
     <div className={styles.sky} ref={skyRef}>
@@ -128,7 +133,8 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
             return (
               <path
                 key={seg.key}
-                className={seg.kind === 'next' ? styles.next : undefined}
+                className={seg.kind === 'next' && motion.live ? styles.next : undefined}
+                style={seg.kind === 'next' && motion.live ? motion.ink(inkIndex++) : undefined}
                 d={wobblyPath(a, b, seg.key)}
                 fill="none"
                 stroke={color}
@@ -212,7 +218,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                           {boss ? <TwelvePerches state={state} /> : <PigeonNode type={node.type} state={state} masked={hidden} fly={styles.fly} rest={styles.rest} />}
                         </span>
                         {(state === 'done' || state === 'here') && (
-                          <span className={styles.tick} aria-hidden="true">
+                          <span className={`${styles.tick} ${state === 'here' && motion.from ? motionStyles.stamp : ''}`} style={state === 'here' && motion.from ? motion.play : undefined} aria-hidden="true">
                             ✓
                           </span>
                         )}
@@ -228,7 +234,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                       {maskShort && <span className={styles.maskLine}>{maskShort}</span>}
                       {overgrownShort && <span className={styles.ivy}>Overgrown {overgrownShort}</span>}
                       {cards && <span className={styles.cards}>{cards}</span>}
-                      {state === 'here' && <span className={styles.youTag}>You are here</span>}
+                      {state === 'here' && <span className={`${styles.youTag} ${hop ? motionStyles.hop : ''}`} style={hop ?? undefined}>You are here</span>}
                     </button>
                   );
                 })}

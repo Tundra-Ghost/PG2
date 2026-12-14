@@ -1,12 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { BRASS, ClockNodeIcon, Gear, GreatClock, Pendulum } from './ClockArt';
-import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, hopStyle, NODE_LABEL, nodeState, runKey, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { hourTag, type Point } from './towerMapTheme';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import { captionName, npcCardNames } from './mapCaption';
 import styles from './ClockMap.module.css';
 import { useScrollToNext } from './scrollToNext';
+import { useMapMotion } from './mapMotion';
+import motionStyles from './mapMotion.module.css';
 
 const BOSS_NAME = 'The Archivist';
 const BOSS_CARDS = 'Forgive Me, For I Have Moved, Heavy Is The Crown';
@@ -41,7 +43,6 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
   const [geo, setGeo] = useState<Geometry | null>(null);
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
-  useScrollToNext(caseRef, session.at);
 
   const keep = (store: Map<string, HTMLElement>, id: string) => (el: HTMLElement | null) => {
     if (el) store.set(id, el);
@@ -75,6 +76,10 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
   }, [measure, session.map, session.at]);
 
   const segments = segmentsOf(session, visited);
+  const motion = useMapMotion(caseRef, runKey(session), session.at, segments.filter(seg => seg.kind === 'next').length);
+  const hop = hopStyle(motion, geo, session.at);
+  useScrollToNext(caseRef, session.at, motion.from !== null);
+  let inkIndex = 0;
 
   return (
     <div className={styles.case} ref={caseRef}>
@@ -95,19 +100,22 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
             const b = geo.in[seg.to];
             if (!a || !b) return null;
             const { color, width, dash } = CHAIN[seg.kind];
+            const ink = seg.kind === 'next' && motion.live;
+            // A newly open chain fades in on a group, so its own looping tick along keeps running.
             return (
-              <line
-                key={seg.key}
-                className={seg.kind === 'next' ? styles.next : undefined}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                stroke={color}
-                strokeWidth={width}
-                strokeDasharray={dash}
-                strokeLinecap="round"
-              />
+              <g key={seg.key} className={ink ? motionStyles.inkFade : undefined} style={ink ? motion.ink(inkIndex++) : undefined}>
+                <line
+                  className={seg.kind === 'next' ? styles.next : undefined}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  stroke={color}
+                  strokeWidth={width}
+                  strokeDasharray={dash}
+                  strokeLinecap="round"
+                />
+              </g>
             );
           })}
         </svg>
@@ -175,7 +183,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                       <span className={styles.badge} ref={keep(outs.current, node.id)}>
                         <ClockNodeIcon type={node.type} dim={state === 'locked'} />
                         {(state === 'done' || state === 'here') && (
-                          <span className={styles.tick} aria-hidden="true">
+                          <span className={`${styles.tick} ${state === 'here' && motion.from ? motionStyles.stamp : ''}`} style={state === 'here' && motion.from ? motion.play : undefined} aria-hidden="true">
                             ✓
                           </span>
                         )}
@@ -189,7 +197,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                         </span>
                       )}
                       {cards && !narrow && <span className={styles.cards}>{cards}</span>}
-                      {state === 'here' && <span className={styles.youTag}>You are here</span>}
+                      {state === 'here' && <span className={`${styles.youTag} ${hop ? motionStyles.hop : ''}`} style={hop ?? undefined}>You are here</span>}
                     </button>
                   );
                 })}

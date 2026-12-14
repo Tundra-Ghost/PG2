@@ -1,11 +1,13 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
-import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, hopStyle, isMaskHidden, NODE_LABEL, nodeState, runKey, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import { captionName, fitWords, maskCaption, npcCardNames } from './mapCaption';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
+import { useMapMotion } from './mapMotion';
+import motionStyles from './mapMotion.module.css';
 
 /**
  * Card names in a node shrink once their longest word passes this many letters, never below
@@ -48,7 +50,6 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
   const [geo, setGeo] = useState<Geometry | null>(null);
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
-  useScrollToNext(hallRef, session.at);
 
   const keep = (store: Map<string, HTMLElement>, id: string) => (el: HTMLElement | null) => {
     if (el) store.set(id, el);
@@ -87,6 +88,10 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
   }, [measure, session.map, session.at]);
 
   const segments = segmentsOf(session, visited);
+  const motion = useMapMotion(hallRef, runKey(session), session.at, segments.filter(seg => seg.kind === 'next').length);
+  const hop = hopStyle(motion, geo, session.at);
+  useScrollToNext(hallRef, session.at, motion.from !== null);
+  let inkIndex = 0;
 
   return (
     <div className={styles.hall} ref={hallRef}>
@@ -105,7 +110,8 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
             return (
               <path
                 key={seg.key}
-                className={seg.kind === 'next' ? styles.next : undefined}
+                className={seg.kind === 'next' && motion.live ? styles.next : undefined}
+                style={seg.kind === 'next' && motion.live ? motion.ink(inkIndex++) : undefined}
                 d={wobblyPath(a, b, seg.key)}
                 fill="none"
                 stroke={color}
@@ -169,7 +175,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                       <span className={styles.badge} ref={keep(outs.current, node.id)}>
                         {boss ? <TreatySeal state={state} /> : <MirrorNodeIcon type={node.type} state={state} masked={hidden} />}
                         {(state === 'done' || state === 'here') && (
-                          <span className={styles.tick} aria-hidden="true">
+                          <span className={`${styles.tick} ${state === 'here' && motion.from ? motionStyles.stamp : ''}`} style={state === 'here' && motion.from ? motion.play : undefined} aria-hidden="true">
                             ✓
                           </span>
                         )}
@@ -184,7 +190,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                       )}
                       {maskShort && <span className={styles.maskLine}>{maskShort}</span>}
                       {cards && !narrow && <span className={styles.cards} style={fitWords(cards.replace(/,/g, ''), CARD_WORD_BUDGET, CARD_MIN_SCALE)}>{cards}</span>}
-                      {state === 'here' && <span className={styles.youTag}>You are here</span>}
+                      {state === 'here' && <span className={`${styles.youTag} ${hop ? motionStyles.hop : ''}`} style={hop ?? undefined}>You are here</span>}
                     </button>
                   );
                 })}
