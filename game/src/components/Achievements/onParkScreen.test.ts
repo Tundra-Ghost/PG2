@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parkScreenShowing, screenLoading, topRowClearance } from './onParkScreen';
+import { clearsTopRow, parkScreenShowing, screenLoading, topRowClearance } from './onParkScreen';
 
 describe('parkScreenShowing', () => {
   it('is true on a park menu screen or the Park', () => {
@@ -47,5 +47,20 @@ describe('screenLoading', () => {
     // Most park menu screens are a div.park-screen, with no <main>.
     expect(screenLoading(page(['.park-screen']))).toBe(false);
     expect(screenLoading(page(['.park-screen', '#app-loading']))).toBe(true);
+  });
+});
+
+describe('clearsTopRow', () => {
+  it('always on park screens', () => {
+    expect(clearsTopRow(true, false, 390)).toBe(true);
+    expect(clearsTopRow(true, false, 1440)).toBe(true);
+  });
+  it('puzzle popups move under the top row on phones only, off the board (#1129)', () => {
+    expect(clearsTopRow(false, true, 360)).toBe(true);
+    expect(clearsTopRow(false, true, 759)).toBe(true);
+    expect(clearsTopRow(false, true, 760)).toBe(false);
+  });
+  it('other screens keep their own place', () => {
+    expect(clearsTopRow(false, false, 360)).toBe(false);
   });
 });
