@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.knownUnknowns;
@@ -35,8 +36,10 @@ export function getBlindSpot(state: GameState, color: Color): Square[] {
 function placeSpots(state: GameState): GameState {
   const next = cloneState(state);
   const old = next.modifierState[ID] as Spots | undefined;
-  const [wi, p1] = prngPickIndex(next.prngState, CORNERS.length);
-  const white = CORNERS[wi];
+  // Rules version 2: White's spot moves too. Version 1 could put it back where it was.
+  const whiteOptions = rulesVersion(state, ID) < 2 ? CORNERS : CORNERS.filter(c => c !== old?.white);
+  const [wi, p1] = prngPickIndex(next.prngState, whiteOptions.length);
+  const white = whiteOptions[wi];
   const taken = new Set(cover(white));
   const options = CORNERS.filter(c => c !== old?.black && cover(c).every(sq => !taken.has(sq)));
   const [bi, p2] = prngPickIndex(p1, options.length);

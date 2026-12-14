@@ -157,6 +157,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T18:01:00Z',
     what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
   },
+  {
+    card: MODIFIER_IDS.knownUnknowns,
+    version: 2,
+    since: '2026-12-14T18:38:00Z',
+    what: 'At a shift both Blind Spots move to a new square. Before, only Black\'s had to move; White\'s could land where it already was.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

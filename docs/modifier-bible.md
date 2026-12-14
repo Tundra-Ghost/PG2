@@ -15,6 +15,10 @@
 
 ## Change log
 
+**Rules: Known Unknowns (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
+- Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
+
 **Rules: Death And Taxes, MINE! (2026-12-14)**
 - From Builder 97's card audit. Minor rule fixes, no cost change. Older replays keep version 1.
 - Death And Taxes (B013), rules version 2: the tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.
@@ -1188,6 +1192,7 @@ Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rou
 Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per player and move every 15 rounds. Players see the outline of their own Blind Spot.
 
 - Built: spots sit in ranks 3-6 and never overlap. Your own pieces inside your spot stay visible. Bots plan with the same fog, but always know where the enemy King is.
+- Ruling (rules version 2): at a shift both spots move: each lands on a corner other than its own old one. Before (rules version 1), only Black's had to move, and White's could land where it already was. Games from before the change replay with the old rule.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D005 · Sus
