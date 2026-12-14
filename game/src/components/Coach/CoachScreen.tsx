@@ -168,7 +168,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
             title={TAB_NAMES[id]}
             onClick={() => { playClick(); setTab(id); }}
           >
-            <span className={styles.tabName}>{TAB_SHORT[id]}</span>
+            {TAB_SHORT[id]}
             {id === 'more' && laterWaiting && <span className={styles.tabNew}>New</span>}
           </button>
         ))}

@@ -52,7 +52,7 @@ describe('the More tab', () => {
 
   it('opens first with a New mark when a later lesson waits; closed lessons say what opens them', () => {
     const html = render(true, id => id === 'L1');
-    expect(html).toMatch(/aria-selected="true"[^>]*><span class="[^"]*tabName[^"]*">More<\/span><span class="[^"]*tabNew[^"]*">New<\/span>/);
+    expect(html).toMatch(/aria-selected="true"[^>]*title="More lessons"[^>]*>More<span class="[^"]*tabNew[^"]*">New<\/span>/);
     expect(html).toMatch(/>L1<\/span><span[^>]*>Mastery and Trinkets/);
     for (const lesson of LESSON_SUMMARIES.filter(l => l.opens && l.id !== 'L1')) expect(html).toContain('Opens on your first visit');
   });
@@ -60,6 +60,6 @@ describe('the More tab', () => {
   it('opens on a track otherwise, with no New mark', () => {
     const html = render(false, () => false);
     expect(html).not.toMatch(/tabNew/);
-    expect(html).toMatch(/aria-selected="true"[^>]*title="Modifier School"[^>]*><span class="[^"]*tabName[^"]*">School</);
+    expect(html).toMatch(/aria-selected="true"[^>]*title="Modifier School"[^>]*>School</);
   });
 });

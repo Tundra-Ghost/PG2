@@ -242,7 +242,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
       <header className={styles.topBar}>
         <BackButton label="Lessons" onClick={() => { playClick(); onBack(); }} />
         <h1
-          className={wrapTitle ? `${styles.lessonTitle} ${styles.cardTitle}` : styles.lessonTitle}
+          className={styles.lessonTitle}
           // A long card or tactics name shrinks (to about 13px) and wraps to a second line; it is never cut.
           style={wrapTitle ? { fontSize: `clamp(${cardData ? '0.82rem' : '0.75rem'}, ${(3.6 * Math.min(1, (cardData ? 16 : 13) / titleLength)).toFixed(2)}vw + 0.4rem, 1.5rem)` } : undefined}
         >
