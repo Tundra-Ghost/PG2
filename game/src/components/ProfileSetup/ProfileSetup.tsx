@@ -441,7 +441,8 @@ export default function ProfileSetup({
               {editable && discord && <DiscordRow discord={discord} />}
             </div>
 
-            {editable ? (
+            {/* The Edit tab has its own Edit pigeon and Save under the form, so the card's pair hides there (#1045). */}
+            {editable && activeTab !== 'edit' ? (
               <div className={styles.heroActions}>
                 {onEditPigeon && (
                   <button

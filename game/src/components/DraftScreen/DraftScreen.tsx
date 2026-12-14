@@ -25,6 +25,7 @@ import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import PointsMeter from './PointsMeter';
+import { useJustRemoved, useRisingPulse, useTick } from './draftMotion';
 import { noteAddsDetail, pickNote, pointsLeftText, shortNote } from './draftNotes';
 import { DraftSide } from './DraftSide';
 import { warmMatchBoard } from '../PhaserBoard/warmBoard';
@@ -434,6 +435,12 @@ export default function DraftScreen({
     const timer = setTimeout(() => setDealing(false), 900);
     return () => clearTimeout(timer);
   }, []);
+  // The draft's small beats (draftMotion.ts): your unpicked card settles back down, the picks
+  // count ticks, and Start match pulses once when your draft is full.
+  const unpicked = useJustRemoved(playerSelectedIds);
+  const picksTick = useTick(playerSelected.length);
+  const draftFull = !practice && (playerSelected.length >= MAX_COUNT || BUDGET - playerTotalCost <= 0);
+  const startPulse = useRisingPulse(draftFull);
   /** Phones: the draft sheet, open on one side's tab. */
   const [summaryOpen, setSummaryOpen] = useState<null | 'you' | 'them' | 'partner'>(null);
   const detailCard = detailId ? ALL_MODIFIERS.find(card => card.id === detailId) ?? null : null;
@@ -606,7 +613,7 @@ export default function DraftScreen({
           Random
         </button>
       )}
-      <button className={styles.primaryBtn} onClick={handleFinishDraft}>
+      <button className={`${styles.primaryBtn} ${startPulse ? styles.startPulse : ''}`} onClick={handleFinishDraft}>
         Start match
       </button>
     </>
@@ -911,7 +918,7 @@ export default function DraftScreen({
             return (
               <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
                 <button
-                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
+                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? (mine ? styles.pressLift : styles.flipped) : ''} ${unpicked.has(card.id) ? styles.pressDrop : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
                     playCardFlip();
@@ -970,7 +977,7 @@ export default function DraftScreen({
           </span>
           <MiniHand cards={playerSelected} />
           <span className={styles.barText}>
-            <span><strong>{practice ? playerSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks</span>
+            <span><strong key={picksTick.n} className={picksTick.dir === 'up' ? styles.tickUp : picksTick.dir === 'down' ? styles.tickDown : undefined}>{practice ? playerSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks</span>
             {!practice && (
               <span className={styles.barLeft}>
                 {pointsLeftText(BUDGET - playerTotalCost)}

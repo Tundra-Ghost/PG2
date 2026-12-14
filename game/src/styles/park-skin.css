@@ -324,3 +324,14 @@
 }
 .park-conn.is-online .park-conn-dot { background: #2f7d1e; }
 .park-conn.is-offline .park-conn-dot { background: #b83228; }
+
+/* ── Option chips: one text style (#1018 retest) ───────
+   Game type, clock, colour and filter chips use the button text style: sentence case in the body
+   font, like the 2v1 chips and the buttons. Screens add it with `composes: park-chip from global;`. */
+:root .park-chip {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
