@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardSqueeze, DRAWER_MIN_PX, drawerFit, MAX_BOARD_SQUEEZE_PX } from './MatchDrawer';
+import { boardSqueeze, DRAWER_MIN_PX, drawerFit, MAX_BOARD_SQUEEZE_PX, refitsOnResize } from './MatchDrawer';
 
 describe('the phone match drawer never covers the board (#177)', () => {
   it('takes the room under the board, less the bar', () => {
@@ -30,3 +30,12 @@ describe('a phone match keeps New Game above the bottom bar (#1122)', () => {
     expect(boardSqueeze(200, 500)).toBe(MAX_BOARD_SQUEEZE_PX);
   });
 });
+
+describe('the phone board never changes size mid-game for the address bar (#1122)', () => {
+  it('fits again only for a new width, such as turning the phone', () => {
+    expect(refitsOnResize(360, 360)).toBe(false);
+    expect(refitsOnResize(360, 360.4)).toBe(false);
+    expect(refitsOnResize(360, 740)).toBe(true);
+  });
+});
+

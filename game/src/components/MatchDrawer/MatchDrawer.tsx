@@ -46,6 +46,15 @@ export function useMatchDrawer(chatEntries: MatchChatEntry[]) {
 
 export type MatchDrawerState = ReturnType<typeof useMatchDrawer>;
 
+/**
+ * Whether a resize fits the phone board again (#1122): only a new width, such as turning the phone.
+ * The address bar showing or hiding as you scroll changes the height alone, and the board must
+ * never change size mid-game for that.
+ */
+export function refitsOnResize(oldWidth: number, newWidth: number): boolean {
+  return Math.round(oldWidth) !== Math.round(newWidth);
+}
+
 /** How long after a phone match opens the board may still fit itself; after that its size stays put. */
 export const FIT_SETTLE_MS = 1500;
 
@@ -101,21 +110,25 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   // legend or status row pushed New Game under this bar. When the match opens, shrink the board by
   // however much the page overflows (never under its own minimum), then keep that size: the board
   // never changes size while you play. Anything that grows later scrolls clear of the bar instead,
-  // with the page's bottom padding. A resize (turning the phone) fits it again.
+  // with the page's bottom padding. Only a new width (turning the phone) fits it again: the phone's
+  // address bar showing or hiding changes the height alone, and must not resize the board.
   useEffect(() => {
     const bar = barRef.current;
-    if (!bar || getComputedStyle(bar).display === 'none') return;
+    if (!bar) return;
     const root = document.documentElement;
     const hud = bar.closest<HTMLElement>('[data-drawer]');
     let frame = 0;
+    let width = window.innerWidth;
     const fit = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (hud?.dataset.drawer === 'open') return;
-        const current = parseFloat(root.style.getPropertyValue('--board-squeeze')) || 0;
-        const over = document.documentElement.scrollHeight - window.innerHeight;
-        const next = boardSqueeze(current, over);
-        if (Math.abs(next - current) >= 1) root.style.setProperty('--board-squeeze', `${next}px`);
+        // Wide screens and landscape phones hide the bar; the open drawer pads the page.
+        if (getComputedStyle(bar).display === 'none' || hud?.dataset.drawer === 'open') return;
+        // Measure fresh with no squeeze, then set it, in one frame (nothing paints in between),
+        // so a fit never builds on an old value.
+        root.style.removeProperty('--board-squeeze');
+        const next = boardSqueeze(0, root.scrollHeight - window.innerHeight);
+        if (next > 0) root.style.setProperty('--board-squeeze', `${next}px`);
       });
     };
     fit();
@@ -125,12 +138,18 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
     watch.observe(document.body);
     if (hud) watch.observe(hud);
     const settled = window.setTimeout(() => watch.disconnect(), FIT_SETTLE_MS);
-    window.addEventListener('resize', fit);
+    const onResize = () => {
+      const next = window.innerWidth;
+      if (!refitsOnResize(width, next)) return;
+      width = next;
+      fit();
+    };
+    window.addEventListener('resize', onResize);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(settled);
       watch.disconnect();
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', onResize);
       root.style.removeProperty('--board-squeeze');
     };
   }, []);
