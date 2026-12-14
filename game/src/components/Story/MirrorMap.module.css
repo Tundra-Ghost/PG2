@@ -394,12 +394,11 @@
   .three .name,
   .three .maskLine,
   .three .sub {
-    font-size: 0.74rem;
-    /* Last resort: a long single word ("Ambassador") is hyphenated, or breaks, rather than run
-       into its neighbour. */
-    -webkit-hyphens: auto;
-    hyphens: auto;
-    overflow-wrap: anywhere;
+    font-size: 0.72rem;
+    /* Words never split: a long one ("Cloakroom", "Ambassador") runs a little wider than its node,
+       centred under it, and still clears its neighbour's (Story audit). */
+    overflow-wrap: normal;
+    hyphens: manual;
   }
 
   .three .node {
