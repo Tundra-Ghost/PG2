@@ -305,12 +305,14 @@
   text-shadow: none;
 }
 :root .park-quiet:disabled { opacity: 0.55; cursor: not-allowed; }
-/* Hover: the edge turns solid wood with an inner ring, so the button under the pointer is clear.
-   Only the edge changes, so a filled "on" quiet button (In use, a pinned tile) keeps its look. */
+/* Hover: the edge turns solid with an inner ring, so the button under the pointer is clear.
+   It uses the theme colour (wood in the park, blue elsewhere). An "on" state that has its own
+   edge or ring sets --quiet-hover-edge / --quiet-hover-ring so hover keeps that look. */
 @media (hover: hover) {
   :root .park-quiet:hover:not(:disabled) {
-    border-color: var(--park-wood);
-    box-shadow: inset 0 0 0 1px var(--park-wood);
+    border-color: var(--quiet-hover-edge, rgb(var(--gold-rgb)));
+    box-shadow: inset 0 0 0 1px var(--quiet-hover-edge, rgb(var(--gold-rgb))),
+      var(--quiet-hover-ring, 0 0 0 0 transparent);
   }
 }
 
