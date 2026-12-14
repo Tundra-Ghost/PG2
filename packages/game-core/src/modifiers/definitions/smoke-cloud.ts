@@ -65,9 +65,10 @@ function addCloud(state: GameState, corner: Square, owner: Color): GameState {
 }
 
 /**
- * Who owns the timed cloud that comes on ply `plies`. Rules version 2: they take turns,
- * Black first (the 1st, 3rd, 5th... cloud is Black's, the 2nd, 4th... White's). Version 1
- * gave every timed cloud to the side that just moved, which was always Black.
+ * Who owns the timed cloud on ply `plies`, which must be a multiple of SMOKE_EVERY_PLIES.
+ * Rules version 2: they take turns by ply, the cloud on ply 20, 60, 100... is Black's and
+ * on ply 40, 80... White's. Version 1 gave each to the side that had just moved, nearly
+ * always Black.
  */
 export function timedCloudOwner(state: GameState, plies: number): Color {
   if (rulesVersion(state, ID) < 2) return state.turn;

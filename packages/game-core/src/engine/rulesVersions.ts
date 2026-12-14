@@ -149,7 +149,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.smokeCloud,
     version: 2,
     since: '2026-12-14T18:26:00Z',
-    what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, every timed cloud was Black\'s (the side that had just moved).',
+    what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, each timed cloud went to the side that had just moved, nearly always Black.',
   },
 ];
 

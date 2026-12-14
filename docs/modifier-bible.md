@@ -17,7 +17,7 @@
 
 **Rules: What's In The Cloud, Bro (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
-- What's In The Cloud, Bro (D003), rules version 2: timed clouds take turns, Black first. Before, every timed cloud was Black's.
+- What's In The Cloud, Bro (D003), rules version 2: timed clouds take turns, Black first. Before, each timed cloud went to the side that had just moved, nearly always Black.
 
 **Draft: bots skip cards they ignore (2026-12-14)**
 - Manager ruling: bots don't draft cards they can't use or can't feel. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009), No, I Don't Think I Will (B003) or 50 First Moves (B005), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer, never sees a flip and never reads the move list, so those drafts would cost it nothing or almost nothing, or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before, and Story opponents keep their set cards (Barnaby's 50 First Moves, Crystal Ball for Hindsight and one Tower 5 opponent). Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
@@ -1177,7 +1177,7 @@ The owner places 2 Ghost Pieces during setup. They look real to the opponent. An
 Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rounds. Pieces inside are hidden from the opponent of whoever made the cloud. Movement through smoke is normal.
 
 - Built: a capture cloud covers the capture square (shifted to stay on the board). The timed cloud lands in the middle of the board. Both sides see the smoke itself. Bots plan with the same fog, but always know where the enemy King is.
-- Ruling (rules version 2): timed clouds take turns. The 1st, 3rd, 5th... timed cloud is Black's, the 2nd, 4th... White's. Before (rules version 1), each timed cloud belonged to the side that had just moved, and that was always Black (a timed cloud comes after every 20th ply). Games from before the change replay with the old rule.
+- Ruling (rules version 2): timed clouds take turns. The 1st, 3rd, 5th... timed cloud is Black's, the 2nd, 4th... White's. Before (rules version 1), each timed cloud belonged to the side that had just moved, and that was nearly always Black (a timed cloud comes after every 20th ply). Games from before the change replay with the old rule.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D004 · Known Unknowns
