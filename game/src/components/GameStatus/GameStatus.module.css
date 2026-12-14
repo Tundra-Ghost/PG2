@@ -812,7 +812,7 @@
   overflow: hidden;
   border: 2px solid #4a2c14;
   border-radius: 10px;
-  background: linear-gradient(180deg, #a8743f 0%, #8a5a2e 55%, #74491f 100%);
+  background: linear-gradient(180deg, #8a5a2e 0%, #74491f 55%, #5f3a17 100%);
   box-shadow: inset 0 1px 0 rgb(255 228 180 / 0.45), 0 3px 0 #3a2210, 0 6px 14px rgb(20 12 4 / 0.35);
   color: #fff4dc;
   text-shadow: 0 1px 0 #3a2210;
@@ -822,8 +822,8 @@
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.12em;
+  font-weight: 500;
   text-transform: uppercase;
-  opacity: 0.9;
 }
 
 .levelBadgeLevel {

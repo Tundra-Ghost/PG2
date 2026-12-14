@@ -35,7 +35,11 @@ export function noteLevel(key: string, before: LocalProfile | null | undefined, 
   } catch {
     // No storage: the card still shows it; the Roost just does not pulse.
   }
-  for (const listener of listeners) listener();
+  // Later, never now: this can run inside a React state update (the online result), and telling the
+  // result card then would update another component mid-render.
+  queueMicrotask(() => {
+    for (const listener of listeners) listener();
+  });
 }
 
 /** The level this match (`key`) raised the player to, or null. */

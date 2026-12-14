@@ -1211,6 +1211,8 @@ export default function App() {
       setDraftResume(null);
       // The match already started and its moves were already announced.
       recordedStartIds.current.add(state.id);
+      // Its level-up moment counts from here: what it earns from now on.
+      levelAtStart.current = profile ? { gameId: state.id, profile } : null;
       lastReactedMoveId.current = `${state.id}:${state.moveHistory.length}`;
       lastAnnouncedEventId.current = state.eventHistory[state.eventHistory.length - 1]?.id ?? null;
       setMatch({ state, actions: save.match.actions });
@@ -1397,12 +1399,22 @@ export default function App() {
   }, [screen, profile, gameState.id, currentMatchMode]);
 
   // The level-up moment: once this match has ended, the level it reached (its start, its result
-  // and any achievement it unlocked) against the level before it.
+  // and any achievement it unlocked) against the level before it. Only while its screen is up:
+  // leaving the match, or another account signing in, forgets the start, so a level gained anywhere
+  // else (an online game, an abandoned save, a sign-in) never shows on this match's card.
+  const levelScreen = screen === 'settings' ? prevScreen : screen;
+  const levelOwner = account.account?.id ?? account.account?.username ?? 'guest';
+  useEffect(() => {
+    if (levelScreen !== 'game') levelAtStart.current = null;
+  }, [levelScreen]);
+  useEffect(() => {
+    levelAtStart.current = null;
+  }, [levelOwner]);
   useEffect(() => {
     const start = levelAtStart.current;
-    if (!profile || !start || start.gameId !== gameState.id || !isFinished(gameState)) return;
+    if (levelScreen !== 'game' || !profile || !start || start.gameId !== gameState.id || !isFinished(gameState)) return;
     noteLevel(gameState.id, start.profile, profile);
-  }, [profile, gameState]);
+  }, [profile, gameState, levelScreen]);
 
   useEffect(() => {
     if (!profile) return;
@@ -2009,6 +2021,8 @@ export default function App() {
     setPendingDialogue(null);
     // The match already started and its moves were already announced.
     recordedStartIds.current.add(state.id);
+    // Its level-up moment counts from here: what it earns from now on.
+    levelAtStart.current = profile ? { gameId: state.id, profile } : null;
     lastReactedMoveId.current = `${state.id}:${state.moveHistory.length}`;
     lastAnnouncedEventId.current = state.eventHistory[state.eventHistory.length - 1]?.id ?? null;
     // A match that ended before the reload was already counted and kept as a replay.
@@ -2805,6 +2819,7 @@ export default function App() {
             profile={profile}
             editable={false}
             heading="The Roost"
+            levelPulse
             // Only a player the server says is signed out is asked to sign in (#1017).
             subtitle={account.session !== 'signedOut' ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
             serverStats={{ signedIn: Boolean(account.account), session: account.session, onRetrySession: account.retrySession }}

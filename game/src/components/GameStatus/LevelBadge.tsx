@@ -30,10 +30,12 @@ export default function LevelBadge({ matchKey }: { matchKey: string | null | und
   }, [animate, reveal.skipped]);
   if (level === null) return null;
   return (
-    <div className={`${styles.levelBadgeRow} ${animate ? styles.levelBadgeDrop : ''}`} data-level-badge="" role="status">
+    <div className={`${styles.levelBadgeRow} ${animate ? styles.levelBadgeDrop : ''}`} data-level-badge="">
       <span className={styles.levelBadge}>
-        <span className={styles.levelBadgeLabel}>Level up</span>
-        <span className={styles.levelBadgeLevel}>Level {level}!</span>
+        <span className={styles.levelBadgeLabel} aria-hidden="true">Level up</span>
+        <span className={styles.levelBadgeLevel}>
+          Level {level}!<span className={styles.srOnly}> You levelled up.</span>
+        </span>
         <span className={styles.levelSparkle} aria-hidden="true" />
       </span>
     </div>

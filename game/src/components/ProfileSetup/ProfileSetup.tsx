@@ -107,6 +107,8 @@ interface ProfileSetupProps {
   editable?: boolean;
   /** Someone else's profile: titles come only from the profile, not this browser's items. */
   notMine?: boolean;
+  /** The Roost: after a level-up, the Level chip pulses once here (levelMoment.ts). */
+  levelPulse?: boolean;
   onSave?: (profile: LocalProfile) => void;
   onBack: () => void;
   heading?: string;
@@ -211,6 +213,7 @@ export default function ProfileSetup({
   profile,
   editable = true,
   notMine = false,
+  levelPulse: levelPulseHere = false,
   onSave,
   onBack,
   heading,
@@ -283,11 +286,11 @@ export default function ProfileSetup({
   ]);
 
   const level = getProfileLevel(viewProfile);
-  // After a level-up, the player's own Level chip pulses once, the next time it shows (levelMoment.ts).
+  // After a level-up, the player's own Level chip on the Roost pulses once, the next time it shows (levelMoment.ts).
   const [levelPulse, setLevelPulse] = useState(false);
   useEffect(() => {
     // Seen either way: with Reduce Motion it is used up without a pulse.
-    if (!notMine && takeRoostPulse() && !prefersCalm()) setLevelPulse(true);
+    if (levelPulseHere && !notMine && takeRoostPulse() && !prefersCalm()) setLevelPulse(true);
     // Once, when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

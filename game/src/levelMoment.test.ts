@@ -44,6 +44,14 @@ describe('the level-up moment', () => {
     expect(takeRoostPulse()).toBe(false);
   });
 
+  it('notes one match once: the same note again (a StrictMode re-run) asks for no second pulse', () => {
+    const up = nextLevelWins(0);
+    noteLevel('g3', withWins(up - 1), withWins(up));
+    expect(takeRoostPulse()).toBe(true);
+    noteLevel('g3', withWins(up - 1), withWins(up));
+    expect(takeRoostPulse()).toBe(false);
+  });
+
   it('asks for nothing when the level stayed the same', () => {
     noteLevel('g2', withWins(0), withWins(0));
     expect(takeRoostPulse()).toBe(false);
