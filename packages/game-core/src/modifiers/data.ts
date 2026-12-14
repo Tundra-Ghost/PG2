@@ -1082,7 +1082,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Every 10 rounds, and on each capture, a 2×2 smoke cloud appears for 3 rounds. You see through your own smoke. Opponent does not. Pieces inside the cloud are invisible to them.',
     flavor: '"Something was captured in there. Viktor thinks it was his knight. Viktor is not sure anymore."',
     prototypeRules:
-      'Every 10 rounds, and on each capture, a 2×2 smoke cloud appears for 3 rounds. A capture puts the cloud over the capture square. The side that made the cloud sees through it; the other side does not see pieces inside. Bots play with the same fog, but always know where your King is.',
+      'Every 10 rounds, and on each capture, a 2×2 smoke cloud appears for 3 rounds. A capture puts the cloud over the capture square, and the capturing side made it. Timed clouds take turns: the first is Black\'s, the next White\'s, and so on. The side that made the cloud sees through it; the other side does not see pieces inside. Bots play with the same fog, but always know where your King is.',
   },
   {
     id: 'MOD-D004',
@@ -1098,7 +1098,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Each player has a randomly assigned 2×2 Blind Spot they cannot see even if adjacent. Blind Spots differ per player and shift every 15 rounds. Players see their Blind Spot outline but not the contents.',
     flavor: '"Viktor knows there is a 2×2 area he cannot see. Viktor knows that he does not know. Viktor is spiralling."',
     prototypeRules:
-      'Each player has a 2×2 Blind Spot in the middle of the board, marked by a dashed outline. Enemy pieces inside it are hidden, and enemy moves into it are not shown in the log. The two spots never overlap and move every 15 rounds. Bots play with the same fog, but always know where your King is.',
+      'Each player has a 2×2 Blind Spot in the middle of the board, marked by a dashed outline. Enemy pieces inside it are hidden, and enemy moves into it are not shown in the log. The two spots never overlap. Every 15 rounds both move to a new place (it may still overlap where it was). Bots play with the same fog, but always know where your King is.',
   },
   {
     id: 'MOD-D005',

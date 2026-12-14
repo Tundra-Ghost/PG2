@@ -17,6 +17,13 @@
 
 **Rules: Crop Circles (2026-12-14)**
 - Crop Circles (A019), rules version 2: a Vent or portal jump never captures inside a circle. From the card audit, manager ruling. Older replays keep version 1.
+**Rules: Known Unknowns (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
+- Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
+
+**Rules: What's In The Cloud, Bro (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
+- What's In The Cloud, Bro (D003), rules version 2: timed clouds take turns, Black first. Before, each timed cloud went to the side that had just moved, nearly always Black.
 
 **Text: card audit (2026-12-14)**
 - The card text was matched to the code for A001, A003-A008, A015, A018, B001, B003-B007, B013, B018, C001-C003, C005, C006, C018, C019, D002-D006, D008, D009, D013, D016, D017, E001-E006, E009-E013, E019 and E020. No rules changed.
@@ -1188,7 +1195,8 @@ Only the drafter gets 2 Ghost knights or bishops, placed at random on their thir
 
 Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rounds. Pieces inside are hidden from the opponent of whoever made the cloud. Movement through smoke is normal.
 
-- Built: a capture cloud covers the capture square (shifted to stay on the board). The timed cloud lands in the middle of the board and belongs to the side that just moved. Both sides see the smoke itself. Bots plan with the same fog, but always know where the enemy King is.
+- Built: a capture cloud covers the capture square (shifted to stay on the board). The timed cloud lands in the middle of the board. Both sides see the smoke itself. Bots plan with the same fog, but always know where the enemy King is.
+- Ruling (rules version 2): timed clouds take turns. The 1st, 3rd, 5th... timed cloud is Black's, the 2nd, 4th... White's. Before (rules version 1), each timed cloud belonged to the side that had just moved, and that was nearly always Black (a timed cloud comes after every 20th ply). Games from before the change replay with the old rule.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D004 · Known Unknowns
@@ -1197,6 +1205,7 @@ Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rou
 Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per player and move every 15 rounds. Players see the outline of their own Blind Spot.
 
 - Built: spots sit in ranks 3-6 and never overlap. Your own pieces inside your spot stay visible. Bots plan with the same fog, but always know where the enemy King is.
+- Ruling (rules version 2): at a shift both spots move: each lands on a corner other than its own old one. Before (rules version 1), only Black's had to move, and White's could land where it already was. Games from before the change replay with the old rule.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D005 · Sus
