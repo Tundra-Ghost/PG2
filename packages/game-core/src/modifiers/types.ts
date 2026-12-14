@@ -113,6 +113,13 @@ export interface ModifierDefinition {
    */
   onTurnReady?: (state: GameState) => GameState;
 
+  /**
+   * Called once a move's record is in moveHistory, at the very end of a move. onTurnReady
+   * runs before that (for the next side's turn), so a card that saved the game there can
+   * complete the save with the record here (MOD-C015).
+   */
+  onMoveRecorded?: (state: GameState) => GameState;
+
   /** Called after validation, before board update — can mutate the move. */
   onPreMoveApply?: (state: GameState, move: Move) => PreMoveApplyResult;
 

@@ -223,6 +223,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T21:03:00Z',
     what: 'A mark is owed only when your Spoiler fires. Each side rolls at the start of its turn: the chance starts at 10% and grows by 5 points after each roll that does not fire, and resets to 10% when it does. A mark binds the next move only. Before, every move marked the next piece.',
   },
+  {
+    card: MODIFIER_IDS.ctrlZ,
+    version: 2,
+    since: '2026-12-14T22:52:00Z',
+    what: 'After an undo the move list matches the board. Before, the opponent\'s reply before the undone round dropped out of the list (the board kept it), so cards that count moves could count one short.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

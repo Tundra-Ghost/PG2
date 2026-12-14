@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState } from '../../engine/types';
 import { appendGameEvent, playTakenOverTurns } from '../../engine/gameLoop';
 import { fromWire, toWire, type WireGameState } from '../../net/wire';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor } from '../owner';
 import { getTouchedPiece } from './commitment-issues';
@@ -107,6 +108,26 @@ export const ctrlZDef: ModifierDefinition = {
     if (at !== undefined && state.turnNumber - at <= 1) return state;
     const side: SideUndo = { current: toWire(bare(state)), ...(mine.current ? { snapshot: mine.current } : {}) };
     return { ...state, modifierState: { ...state.modifierState, [ID]: { ...undo, [color]: side } } };
+  },
+
+  // Rules version 2: onTurnReady runs inside a move, before that move is in moveHistory,
+  // so a save taken there has the new board but not the move that made it. Once the record
+  // is in, add it, so an undo brings back the move list as it was (#1220). Version 1 kept
+  // the short list: the move before the undone round dropped out of the history.
+  onMoveRecorded(state) {
+    if (rulesVersion(state, ID) < 2) return state;
+    const undo = read(state);
+    let changed = false;
+    const next: UndoState = { ...undo };
+    for (const color of ['white', 'black'] as Color[]) {
+      const side = undo[color];
+      if (!side?.current || side.current.turnNumber !== state.turnNumber) continue;
+      const saved = fromWire(side.current);
+      if (saved.moveHistory.length !== state.moveHistory.length - 1) continue;
+      next[color] = { ...side, current: toWire({ ...saved, moveHistory: state.moveHistory }) };
+      changed = true;
+    }
+    return changed ? { ...state, modifierState: { ...state.modifierState, [ID]: next } } : state;
   },
 
   // Online: the snapshots hold the whole past board, hidden pieces included. Only whether it is ready is sent.

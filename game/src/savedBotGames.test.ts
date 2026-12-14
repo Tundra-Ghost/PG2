@@ -9,6 +9,7 @@ import {
   removeSavedGame,
   saveClock,
   saveGame,
+  savedRules,
   type SavedAction,
   type SavedBotGame,
 } from './savedBotGames';
@@ -134,11 +135,17 @@ describe('saved bot games', () => {
     const undone = applyAction(first.state, { t: 'undo' })!;
     const after = playLogged(undone, 4);
     const actions = [...first.actions, { t: 'undo' as const }, ...after.actions];
-    const rebuilt = rebuildMatch('undo', { prngSeed: 777, playerModifierIds: mods, botModifierIds: [], actions });
+    // A save keeps the rules it was played under, as App.tsx does.
+    const match = { prngSeed: 777, playerModifierIds: mods, botModifierIds: [], ...savedRules(start, mods), actions };
+    expect(match.rules?.[MODIFIER_IDS.ctrlZ]).toBe(2);
+    const rebuilt = rebuildMatch('undo', match);
     expect(rebuilt).not.toBeNull();
     expect(snapshot(rebuilt!)).toEqual(snapshot(after.state));
+    // A save from before rules version 2 records no versions: it still rebuilds, under version 1.
+    const { rules: _rules, ...old } = match;
+    expect(rebuildMatch('undo', old)).not.toBeNull();
     // A second undo in the log does not apply: the save is dropped, not played wrong.
-    expect(rebuildMatch('undo', { prngSeed: 777, playerModifierIds: mods, botModifierIds: [], actions: [...actions, { t: 'undo' }] })).toBeNull();
+    expect(rebuildMatch('undo', { ...match, actions: [...actions, { t: 'undo' }] })).toBeNull();
   });
 
   it('rebuilds a Sus match with the same disguised piece', () => {

@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: Ctrl+Z (2026-12-14)**
+- Bug fix (#1220). Ctrl+Z (C015), rules version 2: after an undo the move list matches the board; before, the opponent's reply before the undone round dropped out of the list. No cost change. Older replays keep version 1.
+
 **Rules: Spoiler Alert (2026-12-14)**
 - Owner request ("it's just not fun and it feels tedious"). Spoiler Alert (D019), rules version 2: a mark is owed only when your Spoiler fires. Each side's chance starts at 10%, grows by 5 points after each turn it misses and resets to 10% when it fires; the roll is seeded, and the server rolls online. Both chances show under the board, and the feed announces a Spoiler. Older replays keep version 1 (every move marks). The card binds far less often now, so the balance analyst should recheck its cost (3).
 
@@ -1123,6 +1126,7 @@ Once per match, before your move, undo the last round: your last move and your o
 - Ruling: random events of that round (lava, storm, gravity) are not rerolled. The seed is kept, so the world repeats.
 - Ruling: cannot undo a round that ended the game.
 - Built: a Ctrl+Z button sits with the ability buttons; tap it twice (bigger on phones). At the start of each of your turns the game is saved (engine hook onTurnReady, after turn-start effects); Ctrl+Z puts back the save from the start of your previous turn, seed and all, and you move again. So free abilities used that turn (Flashlight) are undone too, and it does not cost your move. A move YOU DIED plays for you is played again the same way (same seed); a Speedrun timeout is undone and you choose the move yourself. An extra turn (tempo token) is part of the same turn: you cannot undo halfway through it, and the undo takes back both moves and gives the token back. A turn the game skipped (no legal move) does not count, so the undo goes back to your last real turn. You cannot undo while you must move a touched piece (Commitment Issues). If both sides have the card, each keeps its own undo. Bots never draft it. Saved games record it as an action and replay it. Online, the server keeps the saves and the players only learn whether the undo is ready.
+- Ruling (rules version 2, bug fix #1220): after an undo the move list matches the board. The save made at the start of your turn now includes the move just played, so the opponent's reply before the undone round stays in the list. Before (rules version 1) it dropped out of the list while staying on the board, so cards that count moves from the list (Hatoful Gambit's hops, timed clouds, Known Unknowns' shifts) could count one short after an undo. Games from before the change replay with the old rule.
 
 ### MOD-C016 · Bullet Time
 *Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Knight · 1 use a game · Scope: Owner · Modes: All · **Built**
