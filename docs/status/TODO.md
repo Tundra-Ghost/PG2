@@ -38,17 +38,24 @@ Last updated: 14 Dec 2026. The manager keeps this file current.
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
 - **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stop on usage limits now and then; the manager restarts them at each check-in.
-- **Graphic artist 2:** match-end achievement popups wait until the result card has finished.
-- **Animator:** level-up badge on the result card and a Roost chip pulse.
-- **Builder 96:** park sprites step more cheaply (about a third less work on phones).
-- **Playtester:** round 20 audit.
-- **Graphic artist 1, Builder 95, 97, 98:** standing by.
+- **Builder 96:** the board loop sleeps when nothing moves (draft 1166; waits on a full playtest match).
+- **Animator:** motion audit (Reduce Motion and Animation Speed on every screen).
+- **Graphic artist 1:** quiet button border contrast (1168).
+- **Graphic artist 2:** one title style for Puzzles and Settings.
+- **Playtester:** full match on the idle-board branch; retest #1161.
+- **Builder 97, 98:** standing by for the next playtest round.
+- **Owner to confirm:** Recalculating v2 allows picking a fake dot on purpose to pass (manager ruling, 14 Dec).
+- **Data analyst, when active:** count fake-dot passes per player per game; revisit Recalculating's curse if the average goes above 3. Note that think time after a pass includes the passer's thinking.
 - When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
 - Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
 
 ### Done 14 Dec
 
+- Rules: Recalculating v2 (a fake dot costs the turn, fake dots follow the piece's move shape, a short fizzle beat, a one-line notice); cost stays 3. Bots never draft cards they can't use or feel (8 cards).
+- Speed: looping animations that repainted every frame now composite (park glint, Coach dot, in-match badges and clock pulse, shimmers and loading peck). About 7,000 fewer paints a minute in a bot game.
+- Look: popups wait for the result splash and level badge; New stamps on Achievements and a shine on new Scrapbook finds; Scrapbook opens on the first new find; Coach names wrap and short tab names; Settings in sentence case; even Achievements chip rows; List menu and Skins in the shared park panel; Collection cards in parchment; one blue button on Puzzles; hover never sticks after a tap on phones; vent legend shows once a vent opens; the phone board leaves room for New game.
+- Fixes: the tap that skips the result card no longer presses New game; no gear jump on cold reload.
 - Look: Online lobby, Friends, Choose opponent, Replays, Achievements, the Roost, Skins, puzzle editor, the 2v1 and 1v1 match panels, List and More menus, Roadmap and Coach in one park style; sentence-case titles, chips and tabs; real bold font; 10 clearer modifier icons; desktop panels on two shared widths.
 - Motion: check flash and mate tip, capture pop with feathers, draft picks, the Story map hop and card deal-in, achievement popups that hang in, a quieter park with breathing lamps and fountain glints.
 - Fixes: signed-in players never see "Sign in" while the server is slow; Story tokens show one count; Story map paths never cross; the phone drawer never covers the board; bot chat bubble, Profile save and edit, stats counts, and a flaky server test.
