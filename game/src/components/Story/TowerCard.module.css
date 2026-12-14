@@ -18,21 +18,16 @@
   background: linear-gradient(180deg, #34475f, #5a6f87 84%, #6f8f4e 84%);
 }
 
-/* First frame of the 5-frame sheet, pixel sharp; a still picture, so nothing moves. */
+/* The first frame of the sheet (--frames across), pixel sharp; a still picture, so nothing moves. */
 .sprite {
   display: block;
   /* 128px: the bell tower at exactly 1x, so its pixels stay even. */
   height: 8rem;
   max-width: 100%;
-  background: var(--sheet) no-repeat 0 0 / 500% 100%;
+  background: var(--sheet) no-repeat 0 0 / calc(var(--frames, 5) * 100%) 100%;
   image-rendering: pixelated;
 }
 
-.glyph {
-  width: 2.75rem;
-  height: 5.5rem;
-  color: var(--park-wood);
-}
 
 .body {
   display: flex;
