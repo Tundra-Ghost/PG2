@@ -17,6 +17,7 @@
 
 **Rules: Bandersnatch Protocol (2026-12-14)**
 - Bandersnatch Protocol (A008), rules version 3: the echo must be legal under every other card, or there is none. From the card audit, manager ruling. Older replays keep version 2.
+
 **Rules: Known Unknowns (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
 - Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
