@@ -30,6 +30,9 @@ import {
   resign,
   isPromotionMove,
   redactForViewer,
+  canPassOnFakeDot,
+  fakeMoveHintsFor,
+  pickFakeHint,
   toWire,
   advanceClock,
   clockRemaining,
@@ -1224,6 +1227,36 @@ export class RoomManager {
     room.state = chessEngine.shooGerald(room.state);
     room.drawOffer = null;
     this.touch(room, prev, { t: 'shoo' });
+    return { ok: true };
+  }
+
+  /**
+   * MOD-D007 Recalculating… (rules version 2): the side to move picked a fake dot, and the turn
+   * passes. The dot must be one this seat was shown: fake dots are worked out from the seat's own
+   * view (fog, hidden pieces, no random seed), the same view its board drew them from.
+   */
+  pickFakeDot(roomId: string, color: Color, raw: unknown): ActionAck {
+    const req = raw as { from?: unknown; to?: unknown } | null;
+    const square = (v: unknown): v is Square => typeof v === 'string' && /^[a-h][1-8]$/.test(v);
+    if (!req || !square(req.from) || !square(req.to)) return { ok: false, reason: 'Bad square.' };
+    const room = this.rooms.get(roomId);
+    if (!room) return { ok: false, reason: 'Room closed.' };
+    if (drafting(room)) return { ok: false, reason: DRAFT_RUNNING };
+    if (this.checkFlag(room)) {
+      this.touch(room);
+      return { ok: false, reason: this.flagReason(room, color) };
+    }
+    if (room.state.turn !== color) return { ok: false, reason: 'not your turn' };
+    const { from, to } = req;
+    const view = redactForViewer(room.state, color, { aliasId: id => aliasId(room.id, id) });
+    if (!fakeMoveHintsFor(view, from).includes(to)) return { ok: false, reason: 'That is not a fake dot.' };
+    // "Is it a real move" was asked in the seat's own view above, so a hidden piece on the
+    // square does not change the answer. The pass itself is checked on the real board.
+    if (!canPassOnFakeDot(room.state, from, to)) return { ok: false, reason: 'You can\'t pass now. Choose again.' };
+    const prev = room.state;
+    room.state = pickFakeHint(room.state, from, to);
+    room.drawOffer = null;
+    this.touch(room, prev, { t: 'recalc', from, to });
     return { ok: true };
   }
 

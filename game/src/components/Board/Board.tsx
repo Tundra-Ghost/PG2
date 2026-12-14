@@ -8,6 +8,10 @@ import {
   flipSquare,
   flippedMovesLeft,
   getFakeMoveHints,
+  canPickFakeHint,
+  displayLegalMoves,
+  pickFakeHint,
+  recalculatingCostsTurn,
   getAbilityChoices,
   getAbilityOptions,
   getActiveAbility,
@@ -111,6 +115,11 @@ interface BoardProps {
   /** The board only sends intents: online the server applies them, in bot games App applies and saves them. */
   onMove?: (move: Move) => void;
   onShooGerald?: () => void;
+  /**
+   * MOD-D007 Recalculating… (rules version 2): a fake dot was picked and it costs the turn.
+   * Without it, the board applies the pass itself through onStateChange.
+   */
+  onFakeDot?: (from: Square, to: Square) => void;
   /** Online play: MOD-B015 sends the touched piece to the server. Local play applies it here. */
   onTouchPiece?: (square: Square) => void;
   /** MOD-C015: online and in bot games the undo is sent out. Local play applies it here. */
@@ -183,15 +192,8 @@ interface PendingPromotion {
   to: Square;
 }
 
-function getDisplayLegalMoves(state: GameState, from: Square): Square[] {
-  const legalMoves = chessEngine.getLegalMoves(state, from);
-  return legalMoves.filter(to => {
-    if (chessEngine.isPromotionMove(state, from, to)) {
-      return getValidPromotionTypes(state, from, to).length > 0;
-    }
-    return chessEngine.validateMove(state, buildMove(state, from, to)).valid;
-  });
-}
+/** The real dots for a piece. Shared with the server (game-core), so both work out the same Recalculating… fake dots. */
+const getDisplayLegalMoves = displayLegalMoves;
 
 /** Plain-chess refusals. Only a card's own reason is worth showing on select. */
 const ENGINE_REASONS = new Set([
@@ -264,6 +266,7 @@ export default function Board({
   onStateChange,
   onMove,
   onShooGerald,
+  onFakeDot,
   onTouchPiece,
   onUndo,
   controlColor,
@@ -847,11 +850,24 @@ export default function Board({
         return;
       }
 
-      // MOD-D007: a fake dot. The player picks again, no move lost.
+      // MOD-D007: a fake dot. Rules version 2 spends the turn; when a pass is not allowed, in 2v1
+      // or under the old rules the player picks again, no move lost. The pass's own event line
+      // says "Turn lost" once it is accepted (online the server can still refuse).
       if (fakeMoves.includes(square)) {
         setRecalcKey(key => key + 1);
+        if (canPickFakeHint(state, selected, to) && (onFakeDot || onStateChange)) {
+          setSelected(null);
+          setFakeMoves([]);
+          setLegalMoves([]);
+          if (onFakeDot) onFakeDot(selected, to);
+          else onStateChange?.(pickFakeHint(state, selected, to));
+          return;
+        }
         setFakeMoves(fakes => fakes.filter(sq => sq !== square));
         setLegalMoves(moves => moves.filter(sq => sq !== square));
+        if (recalculatingCostsTurn(state) && getShooBlocker(state)) {
+          onInfo?.(chessEngine.isInCheck(state, state.turn) ? 'RECALCULATING… In check, so choose again.' : 'RECALCULATING… You can\'t pass now, so choose again.');
+        }
         return;
       }
 
@@ -900,7 +916,7 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, boardWideMode, cancelQuirk, pendingQuirk, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, pick, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, boardWideMode, cancelQuirk, pendingQuirk, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, pick, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, onFakeDot, onStateChange, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   // Wider boards (2v1) have more files; a standard board is 8 by 8.

@@ -379,15 +379,25 @@
 @keyframes coachBob { 50% { transform: translateY(-3.125%); } }
 /* A glint: a light streak crosses each lens of his sunglasses, clipped to the lens (art pixels
    16-23 and 27-34 across, 14-19 down, of 64). */
+/* The glint: a light stripe on a strip three lenses wide that slides across (a transform, so it
+   does not repaint). The old background-position went from 120% to -20%: the strip moves from
+   -80% to +13.333% of its own width, the same path. */
 .glint {
   position: absolute; top: 21.875%; width: 12.5%; height: 7.8125%; overflow: hidden; opacity: 0;
-  background: linear-gradient(115deg, transparent 45%, rgb(255 255 255 / 0.85) 48% 52%, transparent 55%) 120% 0 / 300% 100% no-repeat;
+}
+.glint::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 300%; height: 100%;
+  background: linear-gradient(115deg, transparent 45%, rgb(255 255 255 / 0.85) 48% 52%, transparent 55%) no-repeat 0 0 / 100% 100%;
+  transform: translateX(-80%);
 }
 .glintL { left: 25%; }
 .glintR { left: 42.1875%; height: 9.375%; }
 .coachBird[data-idle='glint'] .glint { animation: coachGlint var(--idle-ms, 600ms) linear; }
-.coachBird[data-idle='glint'] .glintR { animation-delay: calc(var(--idle-ms, 600ms) * 0.15); }
-@keyframes coachGlint { 0% { opacity: 1; background-position: 120% 0; } 85% { opacity: 1; background-position: -20% 0; } 100% { opacity: 0; background-position: -20% 0; } }
+.coachBird[data-idle='glint'] .glint::before { animation: coachGlintSweep var(--idle-ms, 600ms) linear; }
+.coachBird[data-idle='glint'] .glintR,
+.coachBird[data-idle='glint'] .glintR::before { animation-delay: calc(var(--idle-ms, 600ms) * 0.15); }
+@keyframes coachGlint { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes coachGlintSweep { 0% { transform: translateX(-80%); } 85%, 100% { transform: translateX(calc(40% / 3)); } }
 .root { --bench-l: 14%; --bench-b: 8%; --bench-w: calc(96 * var(--s)); }
 
 /* ── UI layer: painted wooden signs. Cream on dark wood passes 4.5:1 at any time of day. ── */
@@ -707,16 +717,25 @@ a.plank { text-decoration: none; }
 @media (hover: hover) { .discord:hover { text-decoration: none; filter: brightness(1.15); } } /* not on touch (#1107) */
 
 /* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
-.o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
-@keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
-@media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
+/* The pulse is a ring behind the dot that grows from 12px to 20px (the old 4px box-shadow) and
+   back: a transform, so the idle park does not repaint for it. Over the dot it is the dot's own
+   red, so only the part outside shows. */
+.o_coach .badge { position: relative; z-index: 0; display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; }
+.o_coach .badge::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: rgba(184, 50, 40, 0.35); transform: scale(1);
+  animation: coachDot 1.6s ease-in-out infinite;
+}
+@keyframes coachDot { 50% { transform: scale(calc(20 / 12)); } }
+@media (prefers-reduced-motion: reduce) { .o_coach .badge, .o_coach .badge::after { animation: none; } }
 /* A new unlock (unlocks.ts): a small dot, like the Coach's, without the pulse. */
 .newDot { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 6px; vertical-align: middle; border: 2px solid #fff8f0; box-sizing: content-box; }
 .meDot { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; }
 .iconPlank { position: relative; }
 .phoneDot { display: none; position: absolute; top: 2px; right: 2px; margin: 0; }
 @media (max-aspect-ratio: 4/5) { .phoneDot { display: inline-block; } }
-:global(body.reduce-motion) .o_coach .badge { animation: none; }
+:global(body.reduce-motion) .o_coach .badge,
+:global(body.reduce-motion) .o_coach .badge::after { animation: none; }
 
 /* Phones in portrait: a tidier lawn (owner note: "the menu on mobile is cluttered again").
    Achievements, Scrapbook and Replays leave the scene for the More list, and List moves
