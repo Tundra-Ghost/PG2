@@ -537,7 +537,11 @@ export function getFavoriteModifiers(profile: LocalProfile, scope: 'all' | 'rece
     .map(entry => entry[0]);
 }
 
-function finishedGames(stats: ModeStats): number {
+/**
+ * Games that ended: wins, losses and draws. `gamesPlayed` goes up when a match starts, so a
+ * match left unfinished counts there but not here. Stat cards show this number (#1059).
+ */
+export function finishedGames(stats: ModeStats): number {
   return stats.wins + stats.losses + stats.draws;
 }
 
@@ -620,8 +624,10 @@ export function getAchievementCompletion(profile: LocalProfile): {
 }
 
 export function getWinRate(stats: ModeStats): number {
-  if (stats.gamesPlayed === 0) return 0;
-  return Math.round((stats.wins / stats.gamesPlayed) * 100);
+  // Out of finished games, so a match left unfinished never lowers the rate (#1059).
+  const finished = finishedGames(stats);
+  if (finished === 0) return 0;
+  return Math.round((stats.wins / finished) * 100);
 }
 
 /** Viktor's rank in Story matches: "Grandmaster" until the Flock is beaten, then "World Champion" (tower-5.md section 11). */
