@@ -4,6 +4,7 @@ import { rulesVersion } from '../../engine/rulesVersions';
 import { appendGameEvent, applyMoveInternal, buildMove, cloneState, isPromotionMove } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
+import { validateMove } from '../../engine/moveValidator';
 
 const ID = MODIFIER_IDS.bandersnatch;
 const FILES = 'abcdefgh';
@@ -48,6 +49,19 @@ export const bandersnatchDef: ModifierDefinition = {
     const mirrored: Move = buildMove(state, from, to);
     if (mirrored.isCastle) return state;
     if (isPromotionMove(state, from, to)) mirrored.promotion = 'queen';
+    // Version 3 (manager ruling, 2026-12-14): the echo must be legal under every other card too
+    // (a Winter freeze, the Swamp, Tide water, Crop Circles…). If not, there is no echo, and the
+    // feed says so.
+    if (rulesVersion(state, ID) >= 3 && !validateMove(state, mirrored).valid) {
+      return appendGameEvent(state, {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: ID,
+        title: 'Bandersnatch Protocol',
+        squares: [from],
+        message: `The ${label(twin)} on ${from} cannot echo that move.`,
+      });
+    }
     const captured = state.pieces.get(to);
     const after = applyMoveInternal(cloneState(state), mirrored);
     // Version 2: the mirrored move is part of the same move, so it does not tick

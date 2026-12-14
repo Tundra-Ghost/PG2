@@ -105,3 +105,31 @@ describe('Bandersnatch Protocol', () => {
     expect(next.pieces.get('e1')?.type).toBe('king');
   });
 });
+
+describe('Bandersnatch Protocol rules version 3: the echo obeys every other card', () => {
+  function stuckTwin(rules?: Record<string, number>) {
+    const swamp = MODIFIER_IDS.thisIsMySwamp;
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'e1'),
+      makePiece('king', 'black', 'e8'),
+      makePiece('rook', 'white', 'c2'),
+      // The twin is stuck in the Swamp's mud, so the Swamp refuses any move it makes.
+      { ...makePiece('rook', 'white', 'f2'), cooldowns: { [swamp]: 2 } },
+    ]);
+    state.activeModifiers = [card, { id: swamp, name: 'This Is My Swamp', activeFor: 'both', sourceColor: null }];
+    if (rules) state.rules = rules;
+    return state;
+  }
+
+  it('no echo when another card forbids it, and the feed says so', () => {
+    const state = chessEngine.applyMove(stuckTwin(), move('c2', 'c4', 'white'));
+    expect(state.pieces.get('f2')?.type).toBe('rook');
+    expect(state.pieces.has('f4')).toBe(false);
+    expect(state.eventHistory.some(e => e.message === 'The white rook on f2 cannot echo that move.')).toBe(true);
+  });
+
+  it('rules version 2 (older replays) still echoes', () => {
+    const state = chessEngine.applyMove(stuckTwin({ [MODIFIER_IDS.bandersnatch]: 2 }), move('c2', 'c4', 'white'));
+    expect(state.pieces.get('f4')?.type).toBe('rook');
+  });
+});
