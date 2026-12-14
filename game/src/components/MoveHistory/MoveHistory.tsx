@@ -180,6 +180,24 @@ export default function MoveHistory({
       }
     });
 
+    // A turn-start event before its ply's move exists (a Spoiler that fires on the first
+    // move, #1217) shows at once, just before where that move will go.
+    for (const [ply, events] of eventsByPly) {
+      if (ply <= moveHistory.length) continue;
+      const shown = events.filter(event => !blackout || event.modifierId === MODIFIER_IDS.fiftyFirstMoves);
+      for (const [eventIndex, event] of shown.entries()) {
+        feedEntries.push({
+          key: event.id,
+          kind: 'event',
+          actor: event.title,
+          text: formatEventMessage(event.message, whiteLabel, blackLabel),
+          emphasis: event.color ? moveFeedSide(event.color, viewerColor) : 'opponent',
+          order: ply * 100 - 50 + eventIndex,
+          avatarLabel: event.title.slice(0, 1).toUpperCase(),
+        });
+      }
+    }
+
     if (blackout) {
       feedEntries.push({
         key: 'blackout',
