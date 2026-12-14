@@ -51,6 +51,31 @@ describe('Known Unknowns', () => {
     expect(getBlindSpot(after, 'black').join()).not.toBe(before);
   });
 
+  /** White's and Black's spot corners before and after one shift, from a seed. */
+  function shiftFrom(seed: number, rules?: Record<string, number>) {
+    const base = withCard();
+    if (rules) base.rules = rules;
+    base.prngState = seed;
+    const before = knownUnknownsDef.onActivate!(base);
+    before.moveHistory = new Array(BLIND_SPOT_SHIFT_PLIES - 1).fill(undefined);
+    const after = knownUnknownsDef.onPostMove!(before, { from: 'a1', to: 'a2', playerColor: 'white' });
+    return { before: [getBlindSpot(before, 'white')[0], getBlindSpot(before, 'black')[0]], after: [getBlindSpot(after, 'white')[0], getBlindSpot(after, 'black')[0]] };
+  }
+
+  it('moves both spots at a shift (rules version 2)', () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const { before, after } = shiftFrom(seed);
+      expect(after[0], `seed ${seed}: White's spot`).not.toBe(before[0]);
+      expect(after[1], `seed ${seed}: Black's spot`).not.toBe(before[1]);
+    }
+  });
+
+  it('under rules version 1 White\'s spot could stay where it was', () => {
+    const stayed = Array.from({ length: 199 }, (_, i) => shiftFrom(i + 1, { [card.id]: 1 })).filter(s => s.after[0] === s.before[0]);
+    expect(stayed.length).toBeGreaterThan(0);
+    for (const s of stayed) expect(s.after[1]).not.toBe(s.before[1]);
+  });
+
   it('has no blind spot without the card', () => {
     expect(getBlindSpot(chessEngine.getInitialState(), 'white')).toEqual([]);
   });

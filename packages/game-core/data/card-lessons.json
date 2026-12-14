@@ -3525,6 +3525,7 @@
     },
     {
       "card": "MOD-D004",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {

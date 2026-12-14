@@ -25,6 +25,7 @@ import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 import { getHiddenPieceIds } from '../engine/visibility';
 import { SMOKE_EVERY_PLIES, getSmokeSquares, smokeCloudDef } from '../modifiers/definitions/smoke-cloud';
+import { BLIND_SPOT_SHIFT_PLIES, getBlindSpot, knownUnknownsDef } from '../modifiers/definitions/known-unknowns';
 import type { GameState } from '../engine/types';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
@@ -481,6 +482,29 @@ describe('14 Dec 2026: What\'s In The Cloud, Bro timed clouds take turns (rules 
     };
     expect(secondCloud({ [CLOUD]: 1 })).toBe('black');
     expect(secondCloud(currentRules([CLOUD]))).toBe('white');
+  });
+});
+
+describe('14 Dec 2026: Known Unknowns moves both Blind Spots at a shift (rules version 2)', () => {
+  const KNOWN = MODIFIER_IDS.knownUnknowns;
+  const change = RULE_CHANGES.find(c => c.card === KNOWN && c.version === 2)!;
+
+  it('lists the change at version 2; a game from before it plays version 1', () => {
+    expect(latestRulesVersion(KNOWN)).toBe(2);
+    expect(rulesAt([KNOWN], new Date(Date.parse(change.since) - 60_000).toISOString())).toEqual({ [KNOWN]: 1 });
+    expect(rulesAt([KNOWN], change.since)).toEqual({ [KNOWN]: 2 });
+  });
+
+  it('a replayed state reads its version: some version 1 shifts leave White\'s spot put, no version 2 shift does', () => {
+    const whiteStays = (rules: Record<string, number> | undefined) => Array.from({ length: 60 }, (_, i) => {
+      const state = startReplayState('g', i + 1, [KNOWN], [], {}, undefined, rules);
+      const before = getBlindSpot(state, 'white')[0];
+      state.moveHistory = new Array(BLIND_SPOT_SHIFT_PLIES - 1).fill(undefined);
+      const after = knownUnknownsDef.onPostMove!(state, move('a2', 'a3', 'white'));
+      return getBlindSpot(after, 'white')[0] === before;
+    }).filter(Boolean).length;
+    expect(whiteStays({ [KNOWN]: 1 })).toBeGreaterThan(0);
+    expect(whiteStays(currentRules([KNOWN]))).toBe(0);
   });
 });
 

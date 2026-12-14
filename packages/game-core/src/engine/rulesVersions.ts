@@ -164,6 +164,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, each timed cloud went to the side that had just moved, nearly always Black.',
   },
   {
+    card: MODIFIER_IDS.knownUnknowns,
+    version: 2,
+    since: '2026-12-14T18:38:00Z',
+    what: 'At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black\'s had to move; White\'s could land where it already was.',
+  },
+  {
     card: MODIFIER_IDS.moneyball,
     version: 3,
     since: '2026-12-14T18:51:00Z',

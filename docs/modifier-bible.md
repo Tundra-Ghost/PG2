@@ -19,6 +19,10 @@
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
 - Moneyball (E008), rules version 3 (manager ruling): a Token for each of your pieces the enemy takes, however it takes it. Pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop, a vent jump or an enemy cannon shot now count. A piece your own side takes (your own cannon shot, a sacrifice, your own vent jump) earns nothing. Before, only the move's own capture counted, whoever made it.
 
+**Rules: Known Unknowns (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
+- Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
+
 **Rules: What's In The Cloud, Bro (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
 - What's In The Cloud, Bro (D003), rules version 2: timed clouds take turns, Black first. Before, each timed cloud went to the side that had just moved, nearly always Black.
@@ -1204,6 +1208,7 @@ Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rou
 Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per player and move every 15 rounds. Players see the outline of their own Blind Spot.
 
 - Built: spots sit in ranks 3-6 and never overlap. Your own pieces inside your spot stay visible. Bots plan with the same fog, but always know where the enemy King is.
+- Ruling (rules version 2): at a shift both spots move: each lands on a corner other than its own old one. Before (rules version 1), only Black's had to move, and White's could land where it already was. Games from before the change replay with the old rule.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D005 · Sus
