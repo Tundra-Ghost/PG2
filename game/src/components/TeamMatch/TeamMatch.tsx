@@ -579,7 +579,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>
           {friends.map(friend => (
-            <div key={friend.seat} className={`${styles.friend} ${friend.out ? styles.out : ''}`} data-seat={friend.seat}>
+            <div key={friend.seat} className={`on-dark ${styles.friend} ${friend.out ? styles.out : ''}`} data-seat={friend.seat}>
               <div className={styles.friendHead}>
                 <span className={styles.friendName}>
                   <span className={`${styles.seatChip} ${friend.seat === room.seat ? styles.seatMine : ''}`} aria-hidden="true">{friend.seat}</span>

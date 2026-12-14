@@ -530,3 +530,67 @@
     max-width: var(--menu-panel-list);
   }
 }
+
+/* ── The 2v1 match in the 1v1 match style ─────────────
+   Team banners are navy cards like the 1v1 player banners (on-dark flips the text to light);
+   the HP bar is light blue on navy; the chosen board view is a solid blue chip; the turn line
+   is the 1v1 one's colour and size. */
+.friend {
+  background: linear-gradient(180deg, #0e2642, #1f4d87);
+  border: 1px solid rgb(171 202 237 / 0.6);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  box-shadow: 0 6px 16px rgb(16 37 66 / 0.18);
+}
+
+.friend.out {
+  background: linear-gradient(180deg, #2a3a4e, #3a5170);
+  border-color: rgb(171 202 237 / 0.35);
+}
+
+.friendHead {
+  color: var(--ui-parchment);
+  font-size: 1rem;
+}
+
+.kings {
+  color: var(--ui-gold);
+}
+
+.hpBar {
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(171 202 237 / 0.45);
+}
+
+.hpFill {
+  background: #9cc8f7;
+}
+
+.hpText,
+.cards {
+  color: var(--ui-parchment2);
+}
+
+.hpText {
+  font-weight: 600;
+}
+
+/* On the navy card the seat chips keep a light edge so they stand out. */
+.friend .seatChip {
+  border-color: #eef3fa;
+}
+
+.turn {
+  color: var(--ui-gold);
+  font-size: 1rem;
+}
+
+.viewRow button[aria-checked="true"] {
+  color: #ffffff;
+  background: #1f5590;
+  border-color: #0d233c;
+  font-weight: 700;
+}
