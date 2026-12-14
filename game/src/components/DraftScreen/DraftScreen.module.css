@@ -999,9 +999,69 @@
   animation: flip 0.24s ease-out;
 }
 
+/* Your pick presses down and lifts back up; an unpicked card lifts, then settles. Under 250 ms
+   (draftMotion.ts). The opponent's picks keep the flip, so you can tell theirs from yours. */
+.pressLift {
+  animation: pressLift calc(240ms * var(--motion-scale, 1)) cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+@keyframes pressLift {
+  0% { transform: none; }
+  30% { transform: translateY(2px) scale(0.965); }
+  70% { transform: translateY(-4px) scale(1.015); box-shadow: 0 10px 18px rgb(16 37 66 / 0.25); }
+  100% { transform: none; }
+}
+
+.pressDrop {
+  animation: pressDrop calc(220ms * var(--motion-scale, 1)) ease-out;
+}
+
+@keyframes pressDrop {
+  0% { transform: none; }
+  40% { transform: translateY(-3px); }
+  75% { transform: translateY(1px) scale(0.98); }
+  100% { transform: none; }
+}
+
+/* The picks count ticks: up when one is added, down when one goes. */
+.tickUp,
+.tickDown {
+  display: inline-block;
+  animation: tickUp calc(200ms * var(--motion-scale, 1)) ease-out;
+}
+
+.tickDown {
+  animation-name: tickDown;
+}
+
+@keyframes tickUp {
+  from { transform: translateY(6px); opacity: 0.2; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes tickDown {
+  from { transform: translateY(-6px); opacity: 0.2; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The draft is full: Start match pulses once, gently (two short swells, about 600 ms in all). */
+.startPulse {
+  animation: startPulse calc(240ms * var(--motion-scale, 1)) ease-in-out 2;
+}
+
+@keyframes startPulse {
+  0%, 100% { transform: none; box-shadow: none; }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 4px rgb(31 85 144 / 0.25); }
+}
+
 /* Reduce Motion: no deal, no flip, and hands lie flat in a clean row. */
 :global(body.reduce-motion) .dealing .cardWrap,
 :global(body.reduce-motion) .flipped,
+:global(body.reduce-motion) .pressLift,
+:global(body.reduce-motion) .pressDrop,
+:global(body.reduce-motion) .tickUp,
+:global(body.reduce-motion) .tickDown,
+:global(body.reduce-motion) .startPulse,
 :global(body.reduce-motion) .miniCard {
   animation: none;
 }
@@ -1014,6 +1074,11 @@
 @media (prefers-reduced-motion: reduce) {
   .dealing .cardWrap,
   .flipped,
+  .pressLift,
+  .pressDrop,
+  .tickUp,
+  .tickDown,
+  .startPulse,
   .miniCard {
     animation: none;
   }
