@@ -1,3 +1,4 @@
+import { useRef, type CSSProperties } from 'react';
 import {
   ACHIEVEMENT_CATEGORIES,
   achievementGoal,
@@ -10,6 +11,8 @@ import { MAX_PINS } from '../../achievementPins';
 import AchievementIcon from './AchievementIcon';
 import { prefersCalm } from '../../settings';
 import styles from './Achievements.module.css';
+import { NewTag } from '../NewHere/NewHere';
+import { useNewMoments } from '../NewHere/newMoment';
 
 /** Scrolls to a section and moves focus to its heading. A button, not a #link: the URL hash carries sign-in. */
 function jumpTo(id: string) {
@@ -49,15 +52,21 @@ interface AchievementListProps {
   progress: AchievementProgress;
   pins?: string[];
   onTogglePin?: (id: string) => void;
+  /** Unlocked since the last visit: they stamp in as they come into view, with a "New" tag (newMoment.ts). */
+  newIds?: ReadonlySet<string>;
 }
 
 /** Every achievement a player can see, by section, with progress bars and pins (#275). */
-export default function AchievementList({ progress, pins = [], onTogglePin }: AchievementListProps) {
+export default function AchievementList({ progress, pins = [], onTogglePin, newIds }: AchievementListProps) {
   const visible = visibleAchievements();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useNewMoments(rootRef, newIds ? [...newIds].sort().join(',') : '');
+  // The new ones stamp in one after another, in page order.
+  let newIndex = 0;
   const full = pins.length >= MAX_PINS;
   const sections = achievementSections(progress, visible);
   return (
-    <div className={styles.sections}>
+    <div className={styles.sections} ref={rootRef}>
       {/* Over 100 cards make a very long page on a phone: a row of links jumps to each section. */}
       <nav className={styles.jump} aria-label="Achievement sections">
         {sections.map(section => (
@@ -85,10 +94,12 @@ export default function AchievementList({ progress, pins = [], onTogglePin }: Ac
               {items.map(def => {
                 const card = achievementCard(def, progress);
                 const pinned = pins.includes(def.id);
+                const isNew = Boolean(card.unlockedAt && newIds?.has(def.id));
                 return (
                   <li
                     key={def.id}
                     className={`${styles.card} ${card.unlockedAt ? styles.unlocked : ''} ${def.rare && card.unlockedAt ? styles.rareCard : ''}`}
+                    {...(isNew ? { 'data-new-moment': 'stamp', style: { '--new-i': newIndex++ % 4 } as CSSProperties } : {})}
                   >
                     <span className={styles.badge}>
                       <AchievementIcon category={def.category} size={18} />
@@ -97,6 +108,7 @@ export default function AchievementList({ progress, pins = [], onTogglePin }: Ac
                       <span className={styles.name}>
                         {card.name}
                         {(def.rare || def.megaRare) && card.name !== '???' && <span className={styles.rareTag}>{def.megaRare ? 'Mega-rare' : 'Rare'}</span>}
+                        {isNew && <NewTag />}
                       </span>
                       <span className={styles.description}>{card.description}</span>
                       {card.where && <span className={styles.where}>Counts in: {card.where}</span>}

@@ -22,3 +22,8 @@ export default function NewHere({ notices, note }: { notices: readonly UnlockNot
 export function NewTag() {
   return <span className={styles.tag}>New</span>;
 }
+
+/** The clipped layer a new find's shine crosses (newMoment.ts); goes inside the item, which has position: relative. */
+export function NewShine() {
+  return <span className={styles.shineBox} aria-hidden="true" />;
+}

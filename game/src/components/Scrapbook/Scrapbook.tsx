@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import NewHere from '../NewHere/NewHere';
+import NewHere, { NewShine, NewTag } from '../NewHere/NewHere';
+import { useNewMoments } from '../NewHere/newMoment';
 import type { UnlockNotice } from '../../unlocks';
 import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
@@ -119,17 +120,22 @@ function playedOn(at: string): string {
 
 const NAPKIN_RARITY = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare' } as const;
 
-function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | undefined; onSkins?: () => void }) {
+function ItemCard({ view, held, onSkins, isNew = false }: { view: ItemView; held: number | undefined; onSkins?: () => void; isNew?: boolean }) {
   const { item, owned, hidden } = view;
+  const fresh = isNew && owned;
   // Art shows as a silhouette when locked; stamps and secrets show a blank slot.
   const art = item.kind in KIND_WORD || hidden || !hasArt(item) ? null : <Thumb item={item} />;
   return (
-    <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`}>
+    <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`} {...(fresh ? { 'data-new-moment': 'shine' } : {})}>
+      {fresh && <NewShine />}
       <span className={`${styles.thumb} ${!owned && art ? styles.silhouette : ''}`} aria-hidden="true">
         {owned || art ? (art ?? <Thumb item={item} />) : <span className={styles.blank}>?</span>}
       </span>
       <div className={styles.itemHead}>
-        <span className={styles.itemName}>{hidden ? '???' : item.name}</span>
+        <span className={styles.itemName}>
+          {hidden ? '???' : item.name}
+          {fresh && <NewTag />}
+        </span>
         <span className={styles.rarity}>{RARITY_LABEL[item.rarity]}</span>
       </div>
       {owned && <p className={styles.flavour}>{item.flavour}</p>}
@@ -160,7 +166,7 @@ function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | unde
   );
 }
 
-function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange' | 'focusCard'>) {
+function CardsTab({ save, owned, onChange, focusCard, newCards }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange' | 'focusCard'> & { newCards: ReadonlySet<string> }) {
   const cards = cardMastery(save, owned);
   // Cards the level-up list opened a pick on, until the player looks (newPicks.ts).
   const [fresh, setFresh] = useState(() => readNewPicks());
@@ -187,7 +193,9 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
             ref={card.id === focusCard ? focusRow : undefined}
             {...(card.id === focusCard ? { 'data-card-focus': '' } : {})}
             className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}
+            {...(newCards.has(card.id) ? { 'data-new-moment': 'shine' } : {})}
           >
+            {newCards.has(card.id) && <NewShine />}
             <div className={styles.cardHead}>
               <ModifierIcon id={card.id} size={32} className={styles.cardIcon} />
               <span className={styles.cardName}>{card.name}</span>
@@ -328,6 +336,10 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
     // Only when a card is opened from the level-up list.
   }, [focusCard]);
   const [held, setHeld] = useState<Record<string, number>>({});
+  // New finds since the last visit (unlocks.ts): items shine on their page, new Styles and Quirks on Card Mastery (newMoment.ts).
+  const newItems = new Set(newHere.filter(n => n.key.startsWith('item:')).map(n => n.key.slice(5)));
+  const newCards = new Set(newHere.filter(n => n.kind === 'style' || n.kind === 'quirk').map(n => n.key.replace(/^(style|quirk):/, '')));
+  useNewMoments(sheet, newHere.length ? `${index}:${newHere.map(n => n.key).join(',')}` : '');
   // "Held by X% of players" on rare items. Offline, it just doesn't show.
   useEffect(() => {
     let live = true;
@@ -415,13 +427,13 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
             </span>
           )}
           {page.id === 'cards' ? (
-            <CardsTab save={save} owned={owned} onChange={onChange} focusCard={focusCard} />
+            <CardsTab save={save} owned={owned} onChange={onChange} focusCard={focusCard} newCards={newCards} />
           ) : page.id === 'napkins' ? (
             <NapkinAlbumPage album={album} />
           ) : (
             <ul className={styles.grid}>
               {pageItems(page, owned).map(view => (
-                <ItemCard key={view.item.id} view={view} held={held[view.item.id]} onSkins={onSkins} />
+                <ItemCard key={view.item.id} view={view} held={held[view.item.id]} onSkins={onSkins} isNew={newItems.has(view.item.id)} />
               ))}
             </ul>
           )}
