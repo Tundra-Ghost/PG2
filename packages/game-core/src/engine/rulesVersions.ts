@@ -148,7 +148,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.cropCircles,
     version: 2,
-    since: '2026-12-14T19:15:00Z',
+    since: '2026-12-14T18:25:00Z',
     what: 'A Vent or portal jump never captures a piece inside an active circle: the jump jams instead. Before, a jump could take a piece in a circle.',
   },
 ];
