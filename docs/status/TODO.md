@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 13 Dec 2026. The manager keeps this file current.
+Last updated: 14 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -37,15 +37,27 @@ Last updated: 13 Dec 2026. The manager keeps this file current.
 
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
-- **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stopped on usage limits from 9 to 13 Dec and were restarted on 13 Dec.
-- **Graphic artist 2:** selected chips, one Back button, Coach restyle (approved, being updated to main), then the achievement toast.
-- **Graphic artist 1:** draft screen polish B (Start match leads, one points meter).
-- **Animator:** menu panels lift in and sink out on Back.
-- **Playtester:** round 17 polish audit and retests.
-- **Builder 95, 96, 97, 98:** standing by for round 17 items.
+- **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stop on usage limits now and then; the manager restarts them at each check-in.
+- **Graphic artist 1:** Replays and Achievements screens in the park style.
+- **Graphic artist 2:** Choose Opponent bot list cards.
+- **Animator:** park achievement popup appears in place on phones and clear of the sign on desktop (#1051).
+- **Builder 98:** Profile stays open after Save.
+- **Playtester:** retests, then round 18 audit.
+- **Builder 95, 96, 97:** standing by.
 - When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
 - Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
+
+### Done 13 Dec
+
+- Menus: panels lift in and sink out on Back; the bird flock flies only on the way back to the park, behind the towers.
+- One look across menus: one Back button and gear everywhere (Scrapbook too), filled selected chips in sentence case, one blue main button style, Coach, Online lobby and Friends in the park style, Settings cleaned up (no unfinished rows, account ID behind a Copy link).
+- Draft screen: Start match leads in a solid bottom bar with one points meter; small motion for picks and a single Start match pulse.
+- Results: an ordered entrance (title, Elo count-up, Mastery bars).
+- Achievement popups: park look on park screens, hang-in motion, fade out; Flock Together now shows its popup.
+- Story start: tower pictures and a token badge.
+- Desktop puzzles and Coach lessons: a bigger board beside a readable panel.
+- Fixes: signed-in players never see "Sign in" while the server is slow; loading skeletons with Retry; Ongoing shows the opponent's pigeon and old drafts clear; the bot chat bubble no longer covers the board on phones; aborted screen changes are no longer reported as crashes; "Elo" spelled the same everywhere.
 
 ### Done 9 Dec
 
