@@ -51,10 +51,12 @@
 }
 
 .turnText {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
+  /* Sentence case in the body font, like the 2v1 turn line. */
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--ui-gold);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   /* Usernames can be long; keep the line to one row. */
   min-width: 0;
   overflow: hidden;

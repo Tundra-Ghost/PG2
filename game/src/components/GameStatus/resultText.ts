@@ -15,12 +15,13 @@ function sideName(side: Side, sides: ResultSides | undefined): string {
 }
 
 /**
- * The turn line. Online games name the player to move; others say the colour.
- * Names keep the colour in brackets, and the dot shows it too.
+ * The turn line, in sentence case like the 2v1 line ("Your move.", "Pidge to move."). Online games
+ * name the player to move; others say the colour. Names keep the colour in brackets, and the dot
+ * shows it too.
  */
 export function turnText(turn: Side, turnNames?: Partial<Record<Side, string>>): string {
   const name = turnNames?.[turn];
-  return name ? `${name.toUpperCase()} (${turn.toUpperCase()}) TO MOVE` : `${turn.toUpperCase()} TO MOVE`;
+  return name ? `${name} (${turn}) to move` : `${turn === 'white' ? 'White' : 'Black'} to move`;
 }
 
 const DRAW_LABELS: Record<string, string> = {

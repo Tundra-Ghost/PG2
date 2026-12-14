@@ -72,11 +72,11 @@ describe('timeout result', () => {
 
 describe('turnText', () => {
   it('says the colour without names', () => {
-    expect(turnText('white')).toBe('WHITE TO MOVE');
-    expect(turnText('black', { white: 'gerald' })).toBe('BLACK TO MOVE');
+    expect(turnText('white')).toBe('White to move');
+    expect(turnText('black', { white: 'gerald' })).toBe('Black to move');
   });
 
   it('names the player to move online', () => {
-    expect(turnText('black', { white: 'gerald', black: 'pidge' })).toBe('PIDGE (BLACK) TO MOVE');
+    expect(turnText('black', { white: 'gerald', black: 'pidge' })).toBe('pidge (black) to move');
   });
 });
