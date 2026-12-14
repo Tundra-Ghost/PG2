@@ -189,3 +189,43 @@
   font-weight: 900;
   text-align: center;
 }
+
+/* ── Blue tone (tone="blue") ───────────────────────────
+   On the blue board screens (the puzzle editor) the field and its sheet use the match colours:
+   a white field with a navy edge, and a navy-headed sheet, so one screen has one look. */
+.park-picker.is-blue .park-picker-button {
+  border: 2px solid #1f5590;
+  background: #ffffff;
+  box-shadow: 0 2px 0 #163f6b;
+  color: #112032;
+}
+@media (hover: hover) {
+  .park-picker.is-blue .park-picker-button:hover:not(:disabled) { border-color: #163f6b; }
+}
+.park-picker.is-blue .park-picker-button[aria-expanded='true'] { border-color: #163f6b; }
+/* Keep the dark halo round the yellow ring: on the pale blue page the yellow alone barely shows. */
+.park-picker.is-blue .park-picker-button:focus-visible { box-shadow: 0 2px 0 #163f6b, 0 0 0 6px #1b2433; }
+.park-picker.is-blue .park-picker-value.is-placeholder { color: #3d5470; }
+.park-picker.is-blue .park-picker-caret { border-top-color: #1f5590; }
+
+.park-picker-layer.is-blue.is-sheet { background: rgb(12 32 55 / 0.28); }
+.park-picker-layer.is-blue .park-picker-panel {
+  border-color: #163f6b;
+  background: #f6f9fc;
+  box-shadow: 0 0 0 3px #1f5590, 0 12px 28px rgb(16 37 66 / 0.35);
+  color: #112032;
+}
+.park-picker-layer.is-blue .park-picker-head {
+  border-bottom-color: #163f6b;
+  background: #1f5590;
+}
+.park-picker-layer.is-blue .park-picker-title { color: #ffffff; text-shadow: none; }
+.park-picker-layer.is-blue .park-picker-close { --park-wood: #163f6b; }
+.park-picker-layer.is-blue .park-picker-option { color: #112032; }
+.park-picker-layer.is-blue .park-picker-option.is-active { background: #e3edf9; border-color: rgb(31 85 144 / 0.5); }
+.park-picker-layer.is-blue .park-picker-option.is-selected { background: #ffffff; border-color: #1f5590; }
+.park-picker-layer.is-blue .park-picker-option.is-selected.is-active { background: #e3edf9; }
+.park-picker-layer.is-blue .park-picker-option.is-disabled .park-picker-label,
+.park-picker-layer.is-blue .park-picker-desc { color: #3d5470; }
+.park-picker-layer.is-blue .park-picker-icon,
+.park-picker-layer.is-blue .park-picker-check { color: #1f5590; }

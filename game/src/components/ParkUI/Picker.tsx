@@ -47,6 +47,8 @@ export interface PickerProps<V extends string = string> {
   title?: string;
   /** What the closed button shows for the chosen option. Default: its label. */
   valueText?: (option: PickerOption<V>) => string;
+  /** 'blue' on the blue board screens (the puzzle editor), so the field and its sheet match them. */
+  tone?: 'park' | 'blue';
 }
 
 const PHONE_QUERY = '(max-width: 600px), (pointer: coarse) and (max-width: 900px)';
@@ -58,7 +60,7 @@ function isPhone(): boolean {
 const join = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
 export function Picker<V extends string = string>({
-  value, options, onChange, label, hideLabel, placeholder = 'Choose…', disabled, className, buttonClassName, labelClassName, title, valueText,
+  value, options, onChange, label, hideLabel, placeholder = 'Choose…', disabled, className, buttonClassName, labelClassName, title, valueText, tone = 'park',
 }: PickerProps<V>) {
   const id = useId();
   const labelId = `${id}-label`;
@@ -197,7 +199,7 @@ export function Picker<V extends string = string>({
 
   const list = shown ? (
     <div
-      className={join('park-sheet', 'park-picker-layer', sheet ? 'is-sheet' : 'is-popover', calm && 'is-calm')}
+      className={join('park-sheet', 'park-picker-layer', sheet ? 'is-sheet' : 'is-popover', calm && 'is-calm', tone === 'blue' && 'is-blue')}
       onClick={e => { if (e.target === e.currentTarget) close(); }}
     >
       <div
@@ -255,7 +257,7 @@ export function Picker<V extends string = string>({
   ) : null;
 
   return (
-    <div className={join('park-picker', className)}>
+    <div className={join('park-picker', tone === 'blue' && 'is-blue', className)}>
       <span id={labelId} onClick={() => buttonRef.current?.focus()} className={hideLabel ? 'park-picker-sr' : (labelClassName ?? 'park-picker-labeltext')}>{label}</span>
       <button
         ref={buttonRef}

@@ -178,14 +178,63 @@
   width: 100%;
 }
 
+/* The board's frame, as on the Test board (Board.module.css): the files above and below, the
+   ranks either side, on the frame colour. */
+.boardFrame {
+  --coord: 22px;
+  display: grid;
+  grid-template-columns: var(--coord) minmax(0, 1fr) var(--coord);
+  grid-template-rows: var(--coord) auto var(--coord);
+  background: var(--board-frame);
+  border: 3px solid var(--board-border);
+  box-shadow: 0 8px 32px rgb(16 37 66 / 0.3), 0 2px 8px rgb(16 37 66 / 0.22);
+}
+
+.coordRow,
+.coordCol {
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  color: var(--board-label, #c4defb);
+  opacity: 0.8;
+}
+
+.coordRow { grid-column: 2; }
+.coordCol { flex-direction: column; }
+.coordTop { grid-row: 1; }
+.coordBottom { grid-row: 3; }
+.coordLeft { grid-column: 1; grid-row: 2; }
+.coordRight { grid-column: 3; grid-row: 2; }
+
+.coordRow > span,
+.coordCol > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .boardFrame { --coord: 18px; border-width: 2px; }
+  .coordRow, .coordCol { font-size: 0.54rem; }
+}
+
+/* Phones: the frame runs to the screen edges and its strips slim down, so the squares stay
+   about 40 px for a finger (they were 37 px at 360 with the frame inside the page padding). */
+@media (max-width: 480px) {
+  .boardFrame { --coord: 13px; margin-inline: calc(-1 * clamp(0.8rem, 2vw, 1.4rem)); }
+  .coordRow, .coordCol { font-size: 0.54rem; }
+}
+
 .board {
+  grid-column: 2;
+  grid-row: 2;
   width: 100%;
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
-  border: 6px solid var(--board-frame);
-  outline: 1px solid var(--board-border);
 }
 
 .square {
@@ -217,11 +266,6 @@
   background:
     repeating-linear-gradient(45deg, rgb(var(--gold-rgb) / 0.08) 0 2px, transparent 2px 9px),
     var(--board-frame);
-}
-
-.closed .rankLabel,
-.closed .fileLabel {
-  color: rgb(var(--gold-rgb));
 }
 
 @media (hover: hover) {
@@ -267,35 +311,6 @@
   width: 80%;
   height: 80%;
   pointer-events: none;
-}
-
-.rankLabel,
-.fileLabel {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.light .rankLabel,
-.light .fileLabel {
-  color: #1f5590;
-}
-
-.dark .rankLabel,
-.dark .fileLabel {
-  color: #0d233c;
-}
-
-.rankLabel {
-  top: 2px;
-  left: 3px;
-}
-
-.fileLabel {
-  bottom: 1px;
-  right: 3px;
 }
 
 .field {
