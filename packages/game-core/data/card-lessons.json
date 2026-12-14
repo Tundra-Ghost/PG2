@@ -3491,6 +3491,7 @@
     },
     {
       "card": "MOD-D003",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -3525,6 +3526,7 @@
     },
     {
       "card": "MOD-D004",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
