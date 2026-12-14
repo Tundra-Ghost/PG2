@@ -2,7 +2,8 @@
 .root {
   min-height: 100vh;
   display: flex;
-  align-items: center;
+  /* Starts at the top like Replays and the Coach, so the panel does not jump between screens (#1089). */
+  align-items: flex-start;
   justify-content: center;
   padding: 2rem 1rem;
   background-color: var(--ui-bg-dark);

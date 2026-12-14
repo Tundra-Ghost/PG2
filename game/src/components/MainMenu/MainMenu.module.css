@@ -1,1044 +1,313 @@
+/* The List menu: every place as a list, for players who turn the park off.
+   A park panel like the other menu screens: the shared top bar, a title, the profile card,
+   then three groups. Play is wood planks; the rest are quiet buttons. */
+
 .root {
-  /* Blue and white menu theme. Shared tokens are redefined here, so every
-     part of the menu that uses them follows. */
-  --cream-rgb: 255 255 255;
-  --ink-rgb: 16 37 66;
-  --shadow-rgb: 22 48 84;
-  --ui-ink: #102542;
-  --ui-gold: #2f6fb3;
-  --ui-cream: #ffffff;
-  --menu-accent: #2f6fb3;
-  --menu-accent-ink: #ffffff;
-
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: #cfdcec;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
 }
 
-.root::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url('../../assets/menu/menu-background.webp') center bottom / cover no-repeat;
-  /* The art is sepia; turn it into a cool blue-grey skyline. */
-  filter: sepia(0.6) hue-rotate(175deg) saturate(1.3) brightness(1.08);
-  pointer-events: none;
-}
-
-.root::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgb(var(--cream-rgb) / 0.72) 0%, rgb(var(--cream-rgb) / 0.42) 30%, rgb(var(--cream-rgb) / 0.14) 58%, rgb(var(--cream-rgb) / 0.05) 100%),
-    linear-gradient(180deg, rgb(var(--cream-rgb) / 0.38) 0%, rgb(var(--cream-rgb) / 0.1) 42%, rgb(var(--shadow-rgb) / 0.18) 100%);
-  pointer-events: none;
-}
-
-.scroll {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  overflow-y: auto;
-  padding: clamp(0.75rem, 2.2vw, 2rem);
-}
-
-.poster {
-  position: relative;
-  width: min(100%, 1240px);
-  min-height: calc(100vh - clamp(1.5rem, 4.4vw, 4rem));
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(280px, 0.66fr) minmax(600px, 1.34fr);
-  grid-template-rows: 1fr auto;
-  gap: clamp(0.5rem, 1vw, 0.85rem);
-}
-
-.brandPanel {
-  position: relative;
-  z-index: 3;
-  align-self: start;
-  min-height: 520px;
-  padding: clamp(1.5rem, 4vw, 3.8rem) clamp(1rem, 3vw, 2.6rem);
-  color: var(--ui-ink);
-}
-
-.brandPanel::before {
-  content: '';
-  position: absolute;
-  inset: 0 clamp(-0.4rem, -0.8vw, -0.2rem) auto clamp(-0.5rem, -1vw, -0.25rem);
-  height: min(52vh, 470px);
-  background:
-    linear-gradient(90deg, rgb(var(--cream-rgb) / 0.66) 0%, rgb(var(--cream-rgb) / 0.42) 58%, transparent 100%),
-    linear-gradient(180deg, rgb(var(--cream-rgb) / 0.42), rgb(var(--cream-rgb) / 0.08));
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
-  pointer-events: none;
-}
-
-.brandMark {
-  width: fit-content;
-  margin: 0 auto 1.1rem;
-  color: rgb(var(--ink-rgb) / 0.85);
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1;
-}
-
-.brandTitle {
-  position: relative; /* above the panel's cream wash */
-  margin: 0;
+.panel {
+  width: 100%;
+  max-width: 720px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.title {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(3.2rem, 6.6vw, 6.2rem);
+  font-size: 2.2rem;
   font-weight: 900;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  color: var(--ui-ink);
-  text-shadow: 0 2px 20px rgb(var(--cream-rgb) / 0.38);
-}
-
-/* The landing page lockup: serious headline, wry gold italic. */
-.brandTitle span:last-child {
-  font-style: italic;
-  font-weight: 700;
+  line-height: 1.1;
   color: var(--ui-gold);
-  text-shadow: 0 1px 0 rgb(var(--ink-rgb) / 0.35), 0 2px 18px rgb(var(--cream-rgb) / 0.5);
 }
 
-.brandSubtitle {
-  position: relative;
-  max-width: 26rem;
-  margin: clamp(1.2rem, 2.4vw, 2rem) auto 0;
-  color: rgb(var(--ink-rgb) / 0.85);
+.lede {
+  margin: -0.4rem 0 0;
   font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.55;
-  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ui-muted);
 }
 
-.profileButton {
+/* The profile card: the pigeon, the name and one line of numbers. */
+.profile {
   position: relative;
-  z-index: 1;
-  width: min(100%, 360px);
-  margin: clamp(1.5rem, 3vw, 2.4rem) auto 0;
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 0.65rem;
-  align-items: center;
-  padding: 0.5rem 0.65rem;
-  color: var(--ui-ink);
-  text-align: left;
-  background: rgb(var(--cream-rgb) / 0.34);
-  border: 1px solid rgb(var(--ink-rgb) / 0.16);
-  border-radius: 8px;
-  box-shadow: 0 12px 24px rgb(var(--shadow-rgb) / 0.14);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.profileButton:hover,
-.modeCard:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-
-.profileInitial,
-.profileImage {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-}
-
-.profileInitial {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--ui-ink);
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  background: linear-gradient(135deg, #ffffff, #c9dcf2 52%, #7fa3cf);
-  box-shadow: inset 0 0 0 1px rgb(var(--cream-rgb) / 0.58);
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+  color: var(--ui-parchment);
+  cursor: pointer;
 }
 
-.profileImage {
-  object-fit: cover;
+.profile:hover {
+  border-color: var(--ui-gold);
+}
+
+.avatar {
+  flex: none;
+  display: flex;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--ui-surface-2);
 }
 
 .profileText {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.08rem;
+  gap: 0.15rem;
 }
 
 .profileName {
-  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   font-family: var(--font-display);
-  font-size: 1rem;
-  line-height: 1.05;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.guest {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid rgb(var(--gold-rgb) / 0.55);
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ui-gold-deep);
 }
 
 .profileMeta {
-  overflow: hidden;
-  color: rgb(var(--ink-rgb) / 0.85);
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--ui-muted);
 }
 
-.brandStats {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 360px);
-  margin: 0.65rem auto 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.brandStats div {
-  min-width: 0;
-  padding: 0.55rem 0.65rem;
-  background: rgb(var(--cream-rgb) / 0.24);
-  border: 1px solid rgb(var(--ink-rgb) / 0.1);
-  border-radius: 8px;
-}
-
-.brandStats dt,
-.soonBadge {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-}
-
-.brandStats dt {
-  color: rgb(var(--ink-rgb) / 0.85);
-  font-size: 0.52rem;
-  letter-spacing: 0.12em;
-}
-
-.brandStats dd {
-  overflow: hidden;
-  margin: 0.12rem 0 0;
-  color: rgb(var(--ink-rgb) / 0.88);
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardDeck {
-  position: relative;
-  justify-self: center;
-  width: min(100%, 760px);
-  height: clamp(760px, calc(100vh - 3.5rem), 1120px);
-  min-height: 760px;
-  isolation: isolate;
-}
-
-.cardDeck::before {
-  content: '';
+.profileDot {
   position: absolute;
-  inset: 0.35rem 0.15rem 0.5rem;
-  z-index: 0;
-  border-radius: 34px;
-  background:
-    linear-gradient(180deg, rgb(var(--cream-rgb) / 0.18), rgb(var(--cream-rgb) / 0.04)),
-    rgb(var(--shadow-rgb) / 0.04);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--shadow-rgb) / 0.08),
-    0 28px 60px rgb(var(--shadow-rgb) / 0.12);
-  pointer-events: none;
+  top: 6px;
+  right: 6px;
+  margin: 0;
 }
 
-.modeCard {
-  position: absolute;
-  overflow: hidden;
-  display: block;
-  text-align: left;
-  border: none;
-  border-radius: 28px;
-  box-shadow:
-    0 28px 52px rgb(var(--shadow-rgb) / 0.24),
-    0 2px 0 rgb(var(--cream-rgb) / 0.35) inset;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
-}
-
-.modeCard:hover:not(:disabled) {
-  box-shadow:
-    0 32px 60px rgb(var(--shadow-rgb) / 0.3),
-    0 2px 0 rgb(var(--cream-rgb) / 0.42) inset;
-}
-
-.modeCard:disabled {
-  cursor: not-allowed;
-}
-
-.modeCard::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(110deg, rgb(var(--cream-rgb) / 0.18), transparent 34%),
-    radial-gradient(circle at 90% 10%, rgb(var(--cream-rgb) / 0.16), transparent 28%);
-  pointer-events: none;
-}
-
-.sizeStandard {
-  z-index: 5;
-  width: 47%;
-  /* Three cards plus Settings must stack in the right column without
-     overlapping, so a card is at most a quarter of the deck. */
-  height: clamp(190px, 25%, 280px);
-  min-height: 190px;
-}
-
-.sizeSettings {
-  z-index: 9;
-  width: 89%;
-  height: clamp(132px, 17.5%, 164px);
-  min-height: 132px;
-}
-
-.cardPlay {
-  top: 2.5%;
-  right: 2%;
-  transform: rotate(3deg);
-}
-
-.cardPuzzles {
-  top: 29%;
-  right: 2%;
-  transform: rotate(-2deg);
-}
-
-.cardStats {
-  left: 2.5%;
-  top: 55%;
-  transform: rotate(3deg);
-}
-
-.cardCollection {
-  right: 2.5%;
-  top: 55.5%;
-  transform: rotate(2deg);
-}
-
-.cardStory {
-  z-index: 4;
-  left: 2%;
-  top: 1.5%;
-  transform: rotate(-3deg);
-}
-
-.cardOnline {
-  z-index: 4;
-  left: 2%;
-  top: 28%;
-  transform: rotate(-4deg);
-}
-
-.cardSettings {
-  left: 5.5%;
-  bottom: 0.8%;
-  transform: rotate(-1deg);
-}
-
-.toneOlive {
-  color: var(--ui-ink);
-  background: #b7bb92;
-}
-
-.toneBlue {
-  color: var(--ui-cream);
-  background: #506c78;
-}
-
-.toneSand {
-  color: #46372b;
-  background: #d1b686;
-}
-
-.tonePlum {
-  color: var(--ui-cream);
-  background: #7a6982;
-}
-
-.toneSlate {
-  color: var(--ui-cream);
-  background: #243137;
-}
-
-.toneSteel {
-  color: var(--ui-cream);
-  /* Darker than the art steel so cream text reads at 4.5:1 or better. */
-  background: #5e777e;
-}
-
-.cardDisabled {
-  filter: saturate(0.74) brightness(0.92);
-}
-
-.cardCopy {
-  position: relative;
-  z-index: 2;
-  width: min(58%, 280px);
-  height: 100%;
+/* Link account, for guests: a quiet button that says why. */
+.link {
+  composes: park-quiet from global;
   display: flex;
   flex-direction: column;
-  /* safe: if the copy is taller than the card, keep the title visible. */
-  justify-content: safe center;
-  gap: 0.45rem;
-  padding: clamp(0.9rem, 1.6vw, 1.5rem) clamp(1rem, 2vw, 1.8rem);
-}
-
-.sizeSettings .cardCopy {
-  width: min(38%, 280px);
-  padding: 1.2rem 1.7rem;
-}
-
-.cardLabel {
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3.4vw, 3.2rem);
-  font-weight: 900;
-  line-height: 1;
-}
-
-.cardCollection .cardLabel,
-.cardSettings .cardLabel {
-  font-size: clamp(1.4rem, 2.4vw, 2.4rem);
-}
-
-.cardDetail {
-  max-width: 14rem;
-  font-family: var(--font-body);
-  font-size: clamp(0.88rem, 1.2vw, 1.04rem);
-  line-height: 1.45;
-}
-
-.cardArrow {
-  width: 2.5rem;
-  height: 2.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.5rem;
-  color: currentColor;
-  font-family: var(--font-body);
-  font-size: 1.25rem;
-  line-height: 1;
-  background: rgba(0, 0, 0, 0.16);
-  border-radius: 999px;
-}
-
-.soonBadge {
-  position: absolute;
-  z-index: 4;
-  left: clamp(1rem, 2vw, 1.8rem);
-  bottom: clamp(0.8rem, 1.4vw, 1.2rem);
-  color: currentColor;
-  font-size: 0.55rem;
-  letter-spacing: 0.14em;
-  opacity: 0.58;
-}
-
-.cardArtSlot {
-  --card-image: none;
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 54%;
-  background-image:
-    linear-gradient(90deg, transparent, rgb(var(--cream-rgb) / 0.08)),
-    var(--card-image);
-  background-position: center;
-  background-size: cover;
-  pointer-events: none;
-}
-
-.artPlay,
-.artStory,
-.artPuzzles,
-.artStats,
-.artCollection,
-.artSkins,
-.artScrapbook,
-.artOnline,
-.artSettings {
-  /* Future card art hooks: replace none with a card-specific image URL. */
-  --card-image: none;
-}
-
-.artPlay {
-  --card-image: url('../../assets/menu/play-card.webp');
-  width: 74%;
-  background-position: 60% center;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
-}
-
-.artPlay .artFallback {
-  display: none;
-}
-
-.artPuzzles,
-.artStats,
-.artCollection,
-.artSkins,
-.artScrapbook,
-.artOnline {
-  inset: 0;
+  align-items: flex-start;
+  gap: 0.1rem;
   width: 100%;
-  background-position: center;
+  padding: 0.5rem 0.9rem;
+  text-align: left;
 }
 
-.artPuzzles {
-  --card-image: url('../../assets/menu/puzzles-card.webp');
-}
-
-.artStats {
-  --card-image: url('../../assets/menu/stats-card.webp');
-  background-position: 48% center;
-}
-
-.artCollection {
-  --card-image: url('../../assets/menu/collection-card.webp');
-  background-position: 52% center;
-}
-
-/* Park pixel art: keep the pixels crisp when the card scales it. */
-.artSkins {
-  --card-image: url('../../assets/menu/skins-card.webp');
-  background-position: 70% 60%;
-  image-rendering: pixelated;
-}
-
-.artScrapbook {
-  --card-image: url('../../assets/menu/scrapbook-card.webp');
-  background-position: 70% 60%;
-  image-rendering: pixelated;
-}
-
-.artOnline {
-  --card-image: url('../../assets/menu/online-card.webp');
-  background-position: center;
-}
-
-.artPuzzles .artFallback,
-.artStats .artFallback,
-.artCollection .artFallback,
-.artSkins .artFallback,
-.artScrapbook .artFallback,
-.artOnline .artFallback,
-.artSettings .artFallback {
-  display: none;
-}
-
-.sizeSettings .cardArtSlot {
-  width: 66%;
-}
-
-.sizeSettings .artSettings {
-  --card-image: url('../../assets/menu/settings-card.webp');
-  inset: 0;
-  width: 100%;
-  background-image:
-    linear-gradient(90deg, rgba(23, 32, 36, 0.88) 0%, rgba(23, 32, 36, 0.58) 38%, rgba(23, 32, 36, 0.12) 72%),
-    var(--card-image);
-  background-position: center;
-}
-
-.artFallback {
-  position: absolute;
-  inset: 0;
-}
-
-.artFallback::before,
-.artFallback::after {
-  content: '';
-  position: absolute;
-  border-radius: 999px;
-  background: rgb(var(--cream-rgb) / 0.18);
-}
-
-.artFallback::before {
-  width: 44%;
-  aspect-ratio: 1;
-  right: 16%;
-  top: 14%;
-}
-
-.artFallback::after {
-  width: 30%;
-  aspect-ratio: 1;
-  right: 8%;
-  bottom: 12%;
-}
-
-.artBoard,
-.artPiece,
-.artAccent {
-  position: absolute;
-  display: block;
-}
-
-.artBoard {
-  right: 8%;
-  bottom: 7%;
-  width: 72%;
-  height: 30%;
-  opacity: 0.36;
-  transform: rotate(-4deg);
-  background:
-    linear-gradient(45deg, rgb(var(--cream-rgb) / 0.2) 25%, transparent 25% 50%, rgb(var(--cream-rgb) / 0.2) 50% 75%, transparent 75%),
-    rgba(0, 0, 0, 0.14);
-  background-size: 32px 32px;
-  border-radius: 4px;
-}
-
-.artPiece {
-  right: 16%;
-  bottom: 22%;
-  width: 26%;
-  height: 38%;
-  border-radius: 45% 45% 18% 18%;
-  background: rgb(var(--cream-rgb) / 0.68);
-  box-shadow: inset -12px -14px 0 rgba(0, 0, 0, 0.12);
-}
-
-.artPiece::before {
-  content: '';
-  position: absolute;
-  left: 25%;
-  top: -24%;
-  width: 50%;
-  aspect-ratio: 1;
-  border-radius: 999px;
-  background: inherit;
-}
-
-.artAccent {
-  right: 36%;
-  top: 18%;
-  width: 18%;
-  aspect-ratio: 1;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.16);
-}
-
-.artSettings .artPiece {
-  width: 18%;
-  height: 18%;
-  right: 24%;
-  bottom: 38%;
-  border-radius: 4px;
-}
-
-.artSettings .artPiece::before {
-  display: none;
-}
-
-.artCollection .artAccent,
-.artSettings .artAccent {
-  background:
-    linear-gradient(90deg, transparent 42%, rgb(var(--cream-rgb) / 0.42) 42% 58%, transparent 58%),
-    linear-gradient(0deg, transparent 42%, rgb(var(--cream-rgb) / 0.42) 42% 58%, transparent 58%),
-    rgba(0, 0, 0, 0.16);
-}
-
-@media (max-width: 1120px) {
-  .poster {
-    grid-template-columns: 1fr;
-  }
-
-  .brandPanel {
-    min-height: 0;
-    padding-block: 1.4rem;
-  }
-
-  .brandPanel::before {
-    display: none;
-  }
-
-  .brandTitle {
-    font-size: clamp(2.8rem, 10vw, 5rem);
-  }
-
-  .poster {
-    min-height: 0;
-    grid-template-rows: auto auto;
-  }
-
-  /* Below desktop the scattered deck overlaps itself, so the cards
-     line up in a tidy two-column grid instead. */
-  .cardDeck {
-    width: min(100%, 760px);
-    height: auto;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
-    padding: 0.85rem;
-  }
-
-  .modeCard,
-  .sizeStandard,
-  .sizeSettings,
-  .cardPlay,
-  .cardStory,
-  .cardPuzzles,
-  .cardStats,
-  .cardCollection,
-  .cardOnline,
-  .cardSettings {
-    position: relative;
-    inset: auto;
-    z-index: 1;
-    width: 100%;
-    height: 220px;
-    min-height: 0;
-    transform: none;
-  }
-
-  .cardPlay { order: 1; grid-column: 1 / -1; }
-  .cardOnline { order: 2; }
-  .cardPuzzles { order: 3; }
-  .cardStats { order: 4; }
-  .cardCollection { order: 5; }
-  .cardStory { order: 6; grid-column: 1 / -1; }
-
-  .cardSettings {
-    order: 7;
-    grid-column: 1 / -1;
-    height: 150px;
-  }
-
-  .modeCard {
-    border-radius: 22px;
-  }
-
-  .cardLabel,
-  .cardCollection .cardLabel,
-  .cardSettings .cardLabel {
-    font-size: clamp(1.6rem, 3.6vw, 2.4rem);
-  }
-
-  /* Play spans both columns: a narrower slot keeps the pigeon's head in frame. */
-  .artPlay {
-    width: 52%;
-    background-position: center 30%;
-  }
-
-  /* Full-bleed art sits behind the copy; a scrim keeps the words readable. */
-  .artPuzzles,
-  .artStats,
-  .artCollection,
-  .artSkins,
-  .artScrapbook,
-  .artOnline {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 30%, #000 62%);
-    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 30%, #000 62%);
-  }
-}
-
-@media (max-width: 780px) {
-  .scroll {
-    padding: 0.65rem;
-  }
-
-  .poster {
-    gap: 0.75rem;
-  }
-
-  .brandPanel {
-    padding: 1rem 0.6rem;
-  }
-
-  .brandTitle {
-    align-items: flex-start;
-    font-size: clamp(2.4rem, 12vw, 3.6rem);
-  }
-
-  .brandMark {
-    display: none;
-  }
-
-  .brandSubtitle {
-    margin-left: 0;
-    text-align: left;
-  }
-
-  .profileButton,
-  .brandStats {
-    margin-left: 0;
-  }
-
-  .cardDeck {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0;
-  }
-
-  .cardDeck::before {
-    display: none;
-  }
-
-  .modeCard,
-  .sizeStandard,
-  .sizeSettings,
-  .cardPlay,
-  .cardStory,
-  .cardPuzzles,
-  .cardStats,
-  .cardCollection,
-  .cardOnline,
-  .cardSettings {
-    height: auto;
-    min-height: 168px;
-  }
-
-  .cardCopy {
-    width: 64%;
-    padding: 1.2rem;
-  }
-
-  .cardLabel {
-    font-size: clamp(1.7rem, 9vw, 2.6rem);
-  }
-
-  .cardArtSlot {
-    width: 46%;
-  }
-
-  /* The Park pictures have a dark left side made for the words, so they fill the card. */
-  .artSkins,
-  .artScrapbook {
-    width: 100%;
-  }
-
-}
-
-@media (max-width: 480px) {
-  .profileButton {
-    grid-template-columns: 42px minmax(0, 1fr);
-  }
-
-  .profileInitial,
-  .profileImage {
-    width: 42px;
-    height: 42px;
-  }
-
-  .modeCard {
-    min-height: 180px;
-    border-radius: 18px;
-  }
-
-  .cardCopy {
-    width: 72%;
-    padding: 1rem;
-  }
-
-  .cardDetail {
-    font-size: 0.86rem;
-  }
-
-  .cardArtSlot {
-    width: 42%;
-  }
-
-  /* The Park pictures have a dark left side made for the words, so they fill the card. */
-  .artSkins,
-  .artScrapbook {
-    width: 100%;
-  }
-}
-
-.friendsButton {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 360px);
-  margin: 0.65rem auto 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.6rem 0.85rem;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
+/* A group's label, like Board and Move effect on the Skins screen. */
+.group {
+  margin: 0.3rem 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 500;
-  color: var(--ui-ink);
-  background: rgb(var(--cream-rgb) / 0.34);
-  border: 1px solid rgb(var(--ink-rgb) / 0.16);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: transform 0.16s ease;
-}
-
-a.friendsButton {
-  box-sizing: border-box;
-  text-decoration: none;
-}
-
-.friendsButton:hover {
-  transform: translateY(-1px);
-}
-
-.friendsBadge {
-  min-width: 1.4rem;
-  padding: 0.1rem 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-align: center;
-  color: var(--ui-cream);
-  background: var(--ui-chaos);
-  border-radius: 999px;
-}
-
-.guestTag {
-  display: inline-block;
-  margin-left: 0.45rem;
-  padding: 0.08rem 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  vertical-align: middle;
-  color: rgb(var(--ink-rgb) / 0.85);
-  background: rgb(var(--ink-rgb) / 0.08);
-  border-radius: 4px;
+  color: var(--ui-gold);
 }
 
-.linkButton {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 360px);
-  margin: 0.65rem auto 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 0.85rem;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--menu-accent-ink);
-  background: var(--menu-accent);
-  border: 1px solid rgb(var(--ink-rgb) / 0.2);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: transform 0.16s ease;
-}
-
-.linkButton:hover {
-  transform: translateY(-1px);
-}
-
-.linkHint {
-  font-size: 0.72rem;
-  font-weight: 400;
-}
-
-@media (max-width: 780px) {
-  .linkButton {
-    margin-left: 0;
-  }
-}
-
-/* Quick access: top right of the scrolling page. It scrolls with the content (#638). */
-.quickBar {
-  position: absolute;
-  z-index: 10;
-  top: calc(0.75rem + env(safe-area-inset-top));
-  right: calc(0.75rem + env(safe-area-inset-right));
-  display: flex;
+.planks,
+.quiets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
   gap: 0.5rem;
 }
 
-.quickButton {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
+.planks {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+}
+
+/* Planks side by side are the same height. */
+.planks > li {
+  display: flex;
+}
+
+/* Quiet buttons are short words: always at least two to a row, four on wide screens. */
+.quiets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .quiets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A Play plank: a small painting, then the name with a short line under it. */
+.plank.plank {
+  width: 100%;
+  min-height: 64px;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.4rem;
+  text-align: left;
+}
+
+.rowText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+/* The old menu's card paintings, small, in a dark frame. */
+.thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--park-wood-dark);
+  border-radius: 4px;
+  background: center 20% / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgb(255 244 220 / 0.25);
+}
+
+/* Story and Ongoing use the park's towers: the top of the first frame on an evening sky. */
+.towerThumb {
+  display: flex;
   justify-content: center;
   overflow: hidden;
-  color: var(--ui-ink);
-  background: rgb(var(--cream-rgb) / 0.62);
-  border: 1px solid rgb(var(--ink-rgb) / 0.18);
-  border-radius: 999px;
-  box-shadow: 0 6px 16px rgb(var(--shadow-rgb) / 0.18);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  transition: transform 0.16s ease, background 0.16s ease;
+  background: linear-gradient(180deg, #34475f, #5a6f87);
+  image-rendering: pixelated;
 }
 
-.quickButton:hover {
-  transform: translateY(-1px);
-  background: rgb(var(--cream-rgb) / 0.82);
+.towerThumb > span {
+  flex: none;
+  margin-top: 4px;
+  background: no-repeat 0 0 / 500% 100%;
 }
 
-.quickAvatar {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/* Whole-number scales keep the pixels even: the belltower frame (48x128) at half size, the
+   clocktower frame (64x160) at half size. */
+.bell {
+  width: 24px;
+  height: 64px;
 }
 
-.quickInitial {
-  width: 100%;
-  height: 100%;
+.clock {
+  width: 32px;
+  height: 80px;
+}
+
+.quiet {
+  composes: park-quiet from global;
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  background: linear-gradient(135deg, #ffffff, #c9dcf2 52%, #7fa3cf);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  text-align: left;
+  text-decoration: none;
 }
 
-.quickIcon {
-  display: block;
+.rowName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1rem;
 }
 
-/* Card words sit on painted art: a soft shadow keeps them readable on any part of it. */
-.toneBlue .cardCopy,
-.tonePlum .cardCopy,
-.toneSlate .cardCopy,
-.toneSteel .cardCopy {
-  text-shadow: 0 1px 3px rgba(10, 20, 35, 0.6), 0 0 12px rgba(10, 20, 35, 0.35);
+.rowDetail {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-shadow: none;
+  opacity: 0.92;
 }
 
-.toneOlive .cardCopy,
-.toneSand .cardCopy {
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55), 0 0 10px rgba(255, 255, 255, 0.35);
+.link .rowDetail {
+  color: var(--ui-muted);
+  opacity: 1;
 }
 
-/* On the light cards the arrow text is dark, so its circle lightens instead of darkening. */
-.toneOlive .cardArrow,
-.toneSand .cardArrow {
-  background: rgba(255, 255, 255, 0.72);
+.badge {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff8f0;
+  background: #b83228;
 }
 
-/* A new unlock (unlocks.ts): the same small red dot as on the Park menu. */
+.footer {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--ui-muted);
+}
+
 .newDot {
-  display: inline-block; width: 12px; height: 12px; margin-left: 0.4rem; vertical-align: middle;
-  border-radius: 50%; background: #b83228; border: 2px solid #fff8f0; box-sizing: content-box;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 0.2rem;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #b83228;
+  border: 2px solid #fff8f0;
+  box-sizing: content-box;
 }
-.quickWrap { position: relative; display: inline-flex; }
-.quickDot { position: absolute; top: -2px; right: -2px; margin: 0; pointer-events: none; }
+
 .srOnly {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-/* The card's dot sits after the name without taking room, so it never wraps onto a line of its own. */
-.cardLabel { position: relative; }
-.cardDot { position: absolute; margin-left: 0.35rem; top: 0.2em; }
+@media (max-width: 600px) {
+  .root {
+    padding: 0.75rem 0.6rem;
+  }
 
-/* Narrow phones: the round quick buttons span most of the top row, so the title starts under them. */
-@media (max-width: 389px) {
-  .brandTitle { margin-top: calc(2.6rem + env(safe-area-inset-top)); }
+  .panel {
+    padding: 1rem;
+  }
+
+  .title {
+    font-size: 1.9rem;
+  }
+
+  /* Shorter quiet buttons on phones, so two fit side by side. */
+  .quiet {
+    min-height: 44px;
+    padding: 0 0.7rem;
+  }
+
+  .quiet .rowName {
+    font-size: 0.95rem;
+  }
 }
