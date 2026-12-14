@@ -364,10 +364,12 @@ export default function App() {
   const [modifierPanelCollapsed, setModifierPanelCollapsed] = useState(false);
   const [profileViewer, setProfileViewer] = useState<ProfileViewerState | null>(null);
   /**
-   * Where Skins' Back goes: the screen it was opened from (Profile > Edit Pigeon opens on
+   * Where Skins' Back goes: the screen it was opened from (Profile > Edit profile > Dress your pigeon opens on
    * the pigeon). Null means the menu. Kept while the Scrapbook is opened from Skins.
    */
   const [skinsFrom, setSkinsFrom] = useState<Screen | null>(null);
+  /** Profile opens on this tab once: the Edit profile tab after dressing the pigeon (#1094). */
+  const [profileStartTab, setProfileStartTab] = useState<'edit' | null>(null);
   /** Set when Skins opened the Scrapbook, so Back returns to Skins. */
   const [scrapbookFromSkins, setScrapbookFromSkins] = useState(false);
   /** The Scrapbook page last open, so a trip to Skins comes back to it. */
@@ -713,11 +715,19 @@ export default function App() {
     // A new screen starts at the top. Without this, mobile kept the draft
     // screen's scroll offset and opened the match with the board off-screen.
     window.scrollTo(0, 0);
-    // Profile > Edit Pigeon: Skins opens on the pigeon. The page scrolls itself when it
+    // Profile > Edit profile > Dress your pigeon: Skins opens on the pigeon. The page scrolls itself when it
     // loads late; when it is already loaded its scroll runs before this reset, so redo it here.
     if (screen === 'skins' && skinsFrom === 'profile') document.getElementById('avatar-title')?.scrollIntoView({ block: 'start' });
     // The same for a card opened from the level-up list.
     if (screen === 'scrapbook' && scrapbookFocus) document.querySelector('[data-card-focus]')?.scrollIntoView({ block: 'center' });
+  }, [screen]);
+  // The Edit profile tab is opened once, on the way back from Skins: forgotten after the first
+  // screen that follows Skins, whichever it is (#1094). Keyed on leaving Skins, not on the flag,
+  // because the flag is set a render before the screen changes to Skins.
+  const wasSkins = useRef(false);
+  useEffect(() => {
+    if (wasSkins.current && screen !== 'skins') setProfileStartTab(null);
+    wasSkins.current = screen === 'skins';
   }, [screen]);
 
   // ── Addresses: each screen has its own URL, and Back/Forward move between them ──
@@ -2751,8 +2761,11 @@ export default function App() {
             onEditPigeon={saved => {
               if (saved) setProfile(saved);
               setSkinsFrom('profile');
+              setProfileStartTab('edit');
               setScreen('skins');
             }}
+            // Back from dressing the pigeon: open on the Edit profile tab it was dressed from (#1094).
+            initialTab={profileStartTab ?? undefined}
             // Save keeps the player on Profile; the screen says it saved (round 17 retest).
             onSave={nextProfile => setProfile(nextProfile)}
             onBack={() => setScreen('menu')}

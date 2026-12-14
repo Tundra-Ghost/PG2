@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import NewHere from '../NewHere/NewHere';
 import type { UnlockNotice } from '../../unlocks';
 import {
@@ -128,6 +129,8 @@ interface ProfileSetupProps {
   portraitSrc?: string | null;
   /** Opens the pigeon editor (Scrapbook > Pigeons). Gets the profile with any unsaved edits saved first. */
   onEditPigeon?: (saved: LocalProfile | null) => void;
+  /** The tab to open on: Edit profile when coming back from dressing the pigeon (#1094). Read once, when the screen opens. */
+  initialTab?: 'edit';
   /** The Stats screen: show the server's full stats and the Records page (PlayerStats). Opens on the Stats tab. */
   serverStats?: { signedIn: boolean; session?: SessionState; onRetrySession?: () => void };
 }
@@ -219,6 +222,7 @@ export default function ProfileSetup({
   pigeon,
   portraitSrc,
   onEditPigeon,
+  initialTab,
   serverStats,
   newHere = [],
 }: ProfileSetupProps) {
@@ -242,7 +246,7 @@ export default function ProfileSetup({
   const tabs: TabId[] = editable
     ? ['overview', 'stats', 'titles', 'achievements', 'history', 'edit']
     : ['overview', 'stats', 'titles', 'achievements', 'history'];
-  const [activeTab, setActiveTab] = useState<TabId>(serverStats ? 'stats' : 'overview');
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab && editable ? initialTab : serverStats ? 'stats' : 'overview');
   // On a phone the tab row scrolls sideways; its right edge fades while more tabs are off to the side.
   const tabBarRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -487,7 +491,8 @@ export default function ProfileSetup({
                   className={styles.secondaryBtn}
                   onClick={() => {
                     playClick();
-                    setActiveTab('edit');
+                    // Selected before focus moves, so a screen reader hears "Edit profile, tab, selected".
+                    flushSync(() => setActiveTab('edit'));
                     const tabEl = tabBarRef.current?.querySelector<HTMLElement>('[data-tab="edit"]');
                     if (tabEl) {
                       scrollTabIntoRow(tabEl);

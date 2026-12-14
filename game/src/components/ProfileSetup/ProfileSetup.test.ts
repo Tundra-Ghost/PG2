@@ -42,10 +42,28 @@ describe('Profile card Discord link', () => {
 describe('Save keeps the player on Profile (round 17 retest)', () => {
   it('once the saved profile comes back, the card has no Save button and Edit reads Saved', () => {
     // App now only stores the saved profile; the screen stays. With nothing changed since,
-    // the card shows no Save, and the Edit tab's button reads "Saved" until something changes.
+    // the card shows no Save, and the Edit profile tab's button reads "Saved" until something changes.
     const html = render({});
     expect(html).not.toContain('Save profile');
     expect(html).not.toContain('Profile saved.');
+  });
+});
+
+describe('One way in to editing (#1094)', () => {
+  it('the card says Edit profile and the old Edit pigeon button is gone', () => {
+    const html = render({});
+    expect(html).toContain('>Edit profile</button>');
+    expect(html).not.toContain('Edit pigeon');
+  });
+
+  it('a read-only profile has no Edit profile at all', () => {
+    expect(render({ editable: false })).not.toContain('Edit profile');
+  });
+
+  it('opens on the Edit profile tab when coming back from dressing the pigeon', () => {
+    const html = renderToStaticMarkup(createElement(ProfileSetup, { profile, editable: true, onBack: noop, onEditPigeon: noop, initialTab: 'edit' }));
+    expect(html).toContain('Dress your pigeon');
+    expect(html).toMatch(/aria-selected="true"[^>]*data-tab="edit"/);
   });
 });
 
