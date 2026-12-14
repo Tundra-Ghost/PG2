@@ -145,6 +145,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T09:05:00Z',
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
+  {
+    card: MODIFIER_IDS.thisIsMySwamp,
+    version: 2,
+    since: '2026-12-14T18:45:00Z',
+    what: 'Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!) work from the Swamp at any range. Before, the 1-square rule counted the distance to the target.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */
