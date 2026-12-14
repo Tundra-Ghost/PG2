@@ -124,6 +124,18 @@
 }
 
 @keyframes splashIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Checkmate hold: the board dims a little while the King tips over, then the sign comes in on top.
+   Takes no taps. Only mounted with motion on (splashHoldMs is 0 under Reduce Motion). */
+.mateDim {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+  background: rgb(13 35 60 / 0.28);
+  animation: mateDimIn calc(var(--hold, 600ms) * 0.6) ease-out both;
+}
+@keyframes mateDimIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes signIn {
   from { opacity: 0; transform: scale(0.6) rotate(-4deg); }
   to { opacity: 1; transform: scale(1) rotate(0); }
