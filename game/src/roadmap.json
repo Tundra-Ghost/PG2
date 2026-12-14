@@ -1,21 +1,20 @@
 {
-  "updated": "4 Dec 2026",
+  "updated": "14 Dec 2026",
   "sections": [
     {
       "id": "new",
       "title": "What's new",
       "items": [
+        { "title": "A calmer, clearer look", "text": "Menus and screens now share one park style, with the same buttons everywhere and steady panel sizes on desktop." },
+        { "title": "3D board (beta)", "text": "Tilt the board and drag around it to turn it. Turn it on in Settings." },
+        { "title": "Results and Mastery", "text": "The result card now comes in step by step, and Mastery bars show your cards levelling up." },
+        { "title": "Big moments on the board", "text": "Check and checkmate get their own moment, and captures land with a small pop." },
+        { "title": "A Story map that moves", "text": "The Story map and its cards now move as you climb, and paths never cross." },
+        { "title": "A living Park", "text": "Lamps glow, the fountain glints and pigeons ruffle their feathers. It all rests while a menu is open." },
+        { "title": "Clear loading screens", "text": "Screens that wait for the server show what is coming, and a Retry button if something goes wrong." },
         { "title": "Your stats", "text": "A new Stats screen with 163 stats, your personal records, game-wide records and firsts. Choose who can see them." },
         { "title": "Animated pigeon pieces", "text": "The Pigeon Set: chess pieces that are pigeons, and that move like pigeons." },
-        { "title": "Livelier boards", "text": "New animations for check, mate, promotion and castling, and short effects when cards fire." },
-        { "title": "A livelier Park", "text": "Day and night, a sun, a moon and stars, lit windows at night and more wandering pigeons." },
-        { "title": "Avatar frames", "text": "14 frames for your pigeon, earned from achievements, towers and ranked." },
-        { "title": "Mythic skins", "text": "Three very rare skins to earn: the Phosphor Set, Prism Feathers and the Halo." },
-        { "title": "More coach lessons", "text": "The Pigeon now teaches Mastery and Trinkets, online play and 2v1." },
-        { "title": "A better draft", "text": "Sort the cards, hide the ones you can't afford, and see each player's picks at the side." },
-        { "title": "16 new achievements", "text": "For the coach, 2v1, ranked, piece sets, the Scrapbook, Mastery, puzzles and replays." },
-        { "title": "Sign in with Discord", "text": "Sign up or sign in with Discord, and show your Discord on your profile card." },
-        { "title": "Roadmap and sharing", "text": "This Roadmap with a suggestion box, and Share to Discord for replays and results." }
+        { "title": "Sign in with Discord", "text": "Sign up or sign in with Discord, and show your Discord on your profile card." }
       ]
     },
     {
