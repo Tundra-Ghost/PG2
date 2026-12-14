@@ -148,7 +148,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.noFlyZone,
     version: 2,
-    since: '2026-12-14T19:00:00Z',
+    since: '2026-12-14T18:25:00Z',
     what: 'An enemy ability is refused only when a piece it moves (its own, or one it pulls) lands on or crosses the line. Ranged shots, Sacrifice and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused.',
   },
 ];
