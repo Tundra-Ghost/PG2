@@ -60,6 +60,7 @@ export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, o
             }}
           >
             See everything you have found in the Scrapbook
+            <span aria-hidden="true">›</span>
           </button>
         )}
         <SetBuilder owned={owned} newIds={newIds} />
