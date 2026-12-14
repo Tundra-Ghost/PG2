@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
+import { getLights, getMasks, getSky, getSpoilerChances, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
@@ -82,6 +82,8 @@ export default function GameStatus({
   const lights = getLights(state);
   // Masquerade (MOD-D020): rounds left behind the masks.
   const masks = getMasks(state);
+  // Spoiler Alert (MOD-D019, rules version 2): each side's Spoiler chance, and who owes a mark now.
+  const spoiler = getSpoilerChances(state);
   // Rubber Banding (MOD-B018): each owner's ping counter.
   const pings = (['white', 'black'] as Color[])
     .map(color => ({ color, left: movesUntilLag(state, color) }))
@@ -140,6 +142,15 @@ export default function GameStatus({
                 {masks}
               </span>
             )}
+            {state.status === 'active' && spoiler && (() => {
+              const due = (['white', 'black'] as Color[]).find(color => spoiler[color].due);
+              const text = `Spoiler: White ${spoiler.white.chance}%, Black ${spoiler.black.chance}%`;
+              return (
+                <span className={`${styles.sky} ${due ? styles.pingDue : styles.ping}`} aria-label={due ? `${text}. ${due === 'white' ? 'White' : 'Black'} must mark a piece this move.` : text}>
+                  {due ? `${due === 'white' ? 'White' : 'Black'} Spoiler: mark a piece` : text}
+                </span>
+              );
+            })()}
             {state.status === 'active' && pings.map(({ color, left }) => {
               const who = color === 'white' ? 'White' : 'Black';
               const text = left === 0

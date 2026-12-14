@@ -169,6 +169,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T18:38:00Z',
     what: 'At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black\'s had to move; White\'s could land where it already was.',
   },
+  {
+    card: MODIFIER_IDS.spoilerAlert,
+    version: 2,
+    since: '2026-12-14T21:03:00Z',
+    what: 'A mark is owed only when your Spoiler fires. Each side rolls at the start of its turn: the chance starts at 10% and grows by 5 points after each roll that does not fire, and resets to 10% when it does. Before, every move marked the next piece.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

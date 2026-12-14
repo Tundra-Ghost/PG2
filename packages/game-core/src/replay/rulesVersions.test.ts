@@ -24,6 +24,7 @@ import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, st
 import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 import { getHiddenPieceIds } from '../engine/visibility';
+import { needsSpoilerMark } from '../modifiers/definitions/spoiler-alert';
 import { SMOKE_EVERY_PLIES, getSmokeSquares, smokeCloudDef } from '../modifiers/definitions/smoke-cloud';
 import { BLIND_SPOT_SHIFT_PLIES, getBlindSpot, knownUnknownsDef } from '../modifiers/definitions/known-unknowns';
 import type { GameState } from '../engine/types';
@@ -504,5 +505,31 @@ describe('14 Dec 2026: Known Unknowns moves both Blind Spots at a shift (rules v
     }).filter(Boolean).length;
     expect(whiteStays({ [KNOWN]: 1 })).toBeGreaterThan(0);
     expect(whiteStays(currentRules([KNOWN]))).toBe(0);
+  });
+});
+
+describe('14 Dec 2026: Spoiler Alert marks only when a Spoiler fires (rules version 2)', () => {
+  const SPOILER = MODIFIER_IDS.spoilerAlert;
+  const change = RULE_CHANGES.find(c => c.card === SPOILER && c.version === 2)!;
+
+  it('lists the change at version 2; a game from before it plays version 1', () => {
+    expect(latestRulesVersion(SPOILER)).toBe(2);
+    expect(rulesAt([SPOILER], new Date(Date.parse(change.since) - 60_000).toISOString())).toEqual({ [SPOILER]: 1 });
+    expect(rulesAt([SPOILER], change.since)).toEqual({ [SPOILER]: 2 });
+  });
+
+  it('a replayed version 1 game marks every move; today most moves mark nothing', () => {
+    const marked = (rules: Record<string, number> | undefined) => {
+      let state = startReplayState('g', 77, [SPOILER], [], {}, undefined, rules);
+      let count = 0;
+      for (let i = 0; i < 20 && state.status === 'active'; i++) {
+        const m = getEggBotMove(state, state.turn)!;
+        if (needsSpoilerMark(state, m)) count++;
+        state = applyReplayAction(state, { t: 'move', move: m })!;
+      }
+      return count;
+    };
+    expect(marked({ [SPOILER]: 1 })).toBe(20);
+    expect(marked(currentRules([SPOILER]))).toBeLessThan(20);
   });
 });

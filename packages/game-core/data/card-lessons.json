@@ -4298,6 +4298,7 @@
     },
     {
       "card": "MOD-D019",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -4308,9 +4309,24 @@
               "owner": "white"
             }
           ],
+          "cardState": {
+            "MOD-D019": {
+              "state": {
+                "roll": {
+                  "chance": {
+                    "white": 10,
+                    "black": 0
+                  },
+                  "due": {
+                    "white": true
+                  }
+                }
+              }
+            }
+          },
           "lines": [
-            "Spoiler Alert: after each move, you pick the piece you will move next. Both players see an amber ring on it.",
-            "Your next move must be with that piece. In check, the mark is cancelled. Push the pawn and mark your knight on g1."
+            "Spoiler Alert: each turn a side may get a Spoiler. The chance starts at 10% and grows each turn it misses.",
+            "Yours just fired. Push the pawn, then mark your knight on g1: your next move must be with it."
           ],
           "goalText": "Push e2 to e4 and mark the knight. Then move it.",
           "goals": [
@@ -4334,7 +4350,7 @@
           ]
         }
       ],
-      "done": "That is Spoiler Alert. Every move tells the next one."
+      "done": "That is Spoiler Alert. When it fires, your move tells the next one."
     }
   ]
 }

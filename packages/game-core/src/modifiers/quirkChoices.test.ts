@@ -106,6 +106,8 @@ describe('Quirk choices and hidden information', () => {
     const hatoful = MODIFIER_IDS.hatofulGambit;
     const pieces = [makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('pigeon', 'white', 'd4', 'pw')];
     const base = withRelics(makeEmptyState(pieces), { white: ['quirk:hatoful_carrier'] });
+    // Rules version 1, where every move marks, so a mark is owed unless the move is free.
+    base.rules = { [MODIFIER_IDS.spoilerAlert]: 1 };
     const state = chessEngine.activateDraftModifiers(base, [{ id: hatoful, sourceColor: 'white' }, { id: MODIFIER_IDS.spoilerAlert, sourceColor: 'white' }]);
     expect(needsSpoilerMark(state, move('d4', 'f5', 'white', { ability: hatoful }))).toBe(false);
     expect(needsSpoilerMark(state, move('a1', 'a2', 'white'))).toBe(true);

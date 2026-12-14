@@ -225,10 +225,13 @@ describe('capture streak', () => {
   });
 
   it('Spoiler Alert: a marked piece must move, so the payoff waits', () => {
-    let state = chessEngine.beginTurn(chessEngine.activateDraftModifiers(withStreak(makeEmptyState([
+    const base = withStreak(makeEmptyState([
       makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), makePiece('knight', 'white', 'b1'),
       makePiece('rook', 'white', 'h1'), makePiece('knight', 'black', 'g8'), makePiece('pawn', 'black', 'a7'),
-    ]), 'on'), [{ id: MODIFIER_IDS.spoilerAlert, sourceColor: null }]));
+    ]), 'on');
+    // Rules version 1, where every move marks: the test needs a mark on each move.
+    base.rules = { [MODIFIER_IDS.spoilerAlert]: 1 };
+    let state = chessEngine.beginTurn(chessEngine.activateDraftModifiers(base, [{ id: MODIFIER_IDS.spoilerAlert, sourceColor: null }]));
     state = chessEngine.applyMove(state, move('b1', 'c3', 'white', { spoiler: 'h1' }));
     state = chessEngine.applyMove(state, move('g8', 'f6', 'black', { spoiler: 'a7' }));
     state.streak!.ready = ['white'];
