@@ -39,6 +39,8 @@ export function topRowClearance(doc: Document = document, width = window.innerWi
     ? 'button, a[href], .park-topbar, .park-back, [data-settings-gear]'
     : `.park-topbar, .park-back, [data-settings-gear], [data-park-top] button${heading ? ', .park-screen h1' : ''}`;
   let bottom = 0;
+  // A title counts only under a top row: a centred panel's title (Tailor's Choice) is not at the top.
+  let titleBottom = 0;
   doc.querySelectorAll(selector).forEach(el => {
     // Not the popup itself, nor a dialog floating over the screen (it is not the top row).
     if (el.closest?.('[role="status"], [role="dialog"], [role="alertdialog"], [aria-modal="true"]')) return;
@@ -48,8 +50,10 @@ export function topRowClearance(doc: Document = document, width = window.innerWi
     // In the corner, only small things in the top band count: never the Park's scenery (the clock
     // tower is a tall button that reaches up into the top on short wide screens).
     if (corner && (r.right <= from || r.bottom > 200 || r.height > 120)) return;
-    bottom = Math.max(bottom, r.bottom);
+    if (el.tagName === 'H1') titleBottom = Math.max(titleBottom, r.bottom);
+    else bottom = Math.max(bottom, r.bottom);
   });
+  if (bottom > 0) bottom = Math.max(bottom, titleBottom);
   return bottom > 0 ? Math.round(bottom + 8) : null;
 }
 
