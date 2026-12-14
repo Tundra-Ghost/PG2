@@ -541,6 +541,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         aria-labelledby="park-more-title"
         hidden={!moreOpen}
         data-park-sheet=""
+        data-park-covers=""
       >
         <div className={styles.sheetHead}>
           <h2 id="park-more-title" className={styles.sheetTitle}>More</h2>

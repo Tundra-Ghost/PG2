@@ -154,24 +154,31 @@
 .night .lampB::after { animation-delay: -2.6s; }
 @keyframes lampBreathe { from { opacity: 0.68; } to { opacity: 1; } }
 
-/* The fountain's water glints: one-pixel lights that blink on and fade, each on its own beat
-   (opacity in steps, so they stay crisp pixels). Reduce Motion: none show. */
+/* The fountain's water glints: a two-pixel streak each (the art is 88 x 56), on water pixels, blinking on
+   and fading on their own beats (opacity in steps, so they stay crisp). Softer at dusk and night,
+   so they never outshine the dimmed fountain (a full tint would hide a single pixel). Reduce Motion: none show. */
 .glintW {
-  position: absolute; width: 2.3%; aspect-ratio: 1; background: #eefbff; opacity: 0;
+  position: absolute; width: calc(2 * 100% / 88); height: calc(100% / 56); background: #eefbff; opacity: 0;
+  left: calc(var(--gx) * 100% / 88); top: calc(var(--gy) * 100% / 56);
+  --glint-peak: 0.95;
   animation: waterGlint 3.4s steps(1, end) infinite;
 }
-.gA { left: 22%; top: 56%; }
-.gB { left: 68%; top: 50%; animation-duration: 4.1s; animation-delay: -1.3s; }
-.gC { left: 52%; top: 66%; animation-duration: 3.7s; animation-delay: -2.4s; }
-.gD { left: 46%; top: 17%; animation-duration: 2.9s; animation-delay: -0.6s; }
-@keyframes waterGlint { 0%, 100% { opacity: 0; } 8% { opacity: 0.95; } 12% { opacity: 0.45; } 16% { opacity: 0; } }
+.gA { --gx: 19; --gy: 31; }
+.gB { --gx: 60; --gy: 28; animation-duration: 4.1s; animation-delay: -1.3s; }
+.gC { --gx: 50; --gy: 37; animation-duration: 3.7s; animation-delay: -2.4s; }
+.gD { --gx: 44; --gy: 9; animation-duration: 2.9s; animation-delay: -0.6s; }
+.dusk .glintW { --glint-peak: 0.75; }
+.night .glintW { --glint-peak: 0.7; }
+@keyframes waterGlint { 0%, 100% { opacity: 0; } 8% { opacity: var(--glint-peak); } 12% { opacity: calc(var(--glint-peak) * 0.5); } 16% { opacity: 0; } }
 
-/* Nothing in view moves while nobody can see it: the tab is hidden or a dialog covers the park
-   (parkPause.ts). Only the scenery; the More sheet and popups keep their own motion. */
+/* The scenery holds still while the tab is hidden or a panel covers the park (Settings, the More
+   sheet: parkPause.ts). Only the scenery and the objects' sprites; the sheet and popups keep their
+   own motion. */
 .paused :is(.sky, .layer),
 .paused :is(.sky, .layer) *,
 .paused :is(.sky, .layer) *::before,
-.paused :is(.sky, .layer) *::after { animation-play-state: paused !important; }
+.paused :is(.sky, .layer) *::after,
+.paused .objects .sprite { animation-play-state: paused !important; }
 
 /* Night: lit windows on the skyline and the near houses. They glow, so they skip the night tint. */
 .windows { display: none; filter: none; }
@@ -295,15 +302,17 @@
   44%, 56% { transform: translateX(48vw); }
   100% { transform: translateX(-80px); }
 }
-/* Now and then a wandering pigeon ruffles its feathers: a quick puff and settle, at the bottom of a long
-   quiet loop, so it reads as a rare moment. Transform only. */
-.ruffle { position: absolute; inset: 0; transform-origin: 50% 100%; animation: ruffle 9s ease-in-out infinite; }
-.wanderB .ruffle { animation-duration: 12.5s; animation-delay: -5s; }
+/* Once a visit, while a wandering pigeon stands still (44% to 56% of its path), it ruffles its
+   feathers: a quick puff and settle. Same length and start as its path, so it never lands mid-stride.
+   Transform only. */
+.ruffle { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.wanderA .ruffle { animation: ruffle calc(var(--walk-dur) * 1.25) ease-in-out infinite; animation-delay: calc(var(--walk-dur) * -0.4); }
+.wanderB .ruffle { animation: ruffle calc(var(--walk-dur) * 1.6) ease-in-out infinite; animation-delay: calc(var(--walk-dur) * -1.1); }
 @keyframes ruffle {
-  0%, 90%, 100% { transform: none; }
-  92% { transform: scale(1.1, 0.9); }
-  94% { transform: scale(0.94, 1.07); }
-  96% { transform: scale(1.03, 0.98); }
+  0%, 49%, 50.4%, 100% { transform: none; }
+  49.35% { transform: scale(1.1, 0.9); }
+  49.7% { transform: scale(0.94, 1.07); }
+  50.05% { transform: scale(1.03, 0.98); }
 }
 @keyframes showWalk { 0% { opacity: 1; } 44% { opacity: 0; } 56% { opacity: 1; } }
 @keyframes showPeck { 0% { opacity: 0; } 44% { opacity: 1; } 52% { opacity: 0; } }
