@@ -202,17 +202,31 @@
 
 /* Explains the piece and tile markers of the active modifiers. */
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 0.85rem;
+  /* The rows and an invisible copy of every row the match can show share one cell,
+     so the legend is as tall as it will ever get and nothing below the board jumps. */
+  display: grid;
   padding: 0.3rem 0.5rem 0.4rem;
-  /* One row high even when no row shows this turn, so nothing below the board jumps. */
+  /* One row high even when no row shows this turn. */
   min-height: calc(1.2rem + 0.7rem);
   border-top: 1px solid rgba(45, 108, 179, 0.15);
   font-family: var(--font-body);
   font-size: 0.7rem;
   color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.legendRows,
+.legendGhost {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 0.25rem 0.85rem;
+  min-width: 0;
+}
+
+.legendGhost {
+  visibility: hidden;
 }
 
 .legendItem {
@@ -541,7 +555,7 @@
   .withAbilities { --land-abilities: 2.4rem; }
 
   /* One line each, scrolling sideways, so their height is known. */
-  .legend,
+  .legendRows,
   .abilityBar {
     flex-wrap: nowrap;
     justify-content: flex-start;
@@ -549,6 +563,9 @@
     white-space: nowrap;
     scrollbar-width: none;
   }
+
+  /* The height is fixed here, so the room-keeping copy has nothing to do. */
+  .legendGhost { display: none; }
 
   .legend { height: 1.9rem; min-height: 0; padding-block: 0.3rem; }
   .abilityBar { height: 2.4rem; min-height: 0; padding-block: 0.2rem; }

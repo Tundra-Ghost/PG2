@@ -29,7 +29,7 @@ import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
 import { prefersCalm } from '../../settings';
 import { SPRITES } from '../../characters';
-import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
+import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds, type MarkerLegendEntry } from './interaction';
 import SquareComponent from '../Square/Square';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
@@ -1192,13 +1192,19 @@ export default function Board({
 
   const activeIds = state.activeModifiers.map(mod => mod.id);
   // Only what this player can see, so fog never gives away a hidden Egg.
-  const markerLegend = getMarkerLegend(activeIds, {
-    eggOnBoard: squareViews.some(view => view.piece?.type === 'egg'),
-    flippedMovesLeft: flippedMovesLeft(state, controlColor ?? state.turn),
+  const legendViewer = {
     touchScreen: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
     viewerModifierIds: viewerModifierIds(state, controlColor ?? state.turn),
     oldRules: oldRuleCards(state, activeIds),
+  };
+  const markerLegend = getMarkerLegend(activeIds, {
+    ...legendViewer,
+    eggOnBoard: squareViews.some(view => view.piece?.type === 'egg'),
+    ventOpen: squareViews.some(view => view.ventOpen === true),
+    flippedMovesLeft: flippedMovesLeft(state, controlColor ?? state.turn),
   });
+  // Every row that can show in this match, whatever is on the board now (the legend's room).
+  const legendRoom = getMarkerLegend(activeIds, legendViewer);
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
   const hasLegend = getMarkerLegend(activeIds).length > 0;
@@ -1529,16 +1535,16 @@ export default function Board({
 
         {hasLegend && (
           <div className={styles.legend} aria-label="Board markers" data-board-legend>
-            {markerLegend.map(entry => (
-              <span key={entry.label} className={styles.legendItem}>
-                {entry.mark === 'G' ? (
-                  <img src={SPRITES.gerald} alt="" className={styles.legendSprite} />
-                ) : (
-                  <span className={styles.legendMark}>{entry.mark}</span>
-                )}
-                {entry.label}
-              </span>
-            ))}
+            <div className={styles.legendRows}>
+              {markerLegend.map(entry => <LegendItem key={entry.label} entry={entry} />)}
+            </div>
+            {/* Every row this match can show, invisible in the same cell, so the legend is as
+                tall as it will ever get and a row that appears later (an open vent) moves nothing. */}
+            {legendRoom.length > markerLegend.length && (
+              <div className={styles.legendGhost} aria-hidden="true" data-legend-ghost>
+                {legendRoom.map(entry => <LegendItem key={entry.label} entry={entry} />)}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1567,5 +1573,18 @@ export default function Board({
         />
       )}
     </>
+  );
+}
+
+function LegendItem({ entry }: { entry: MarkerLegendEntry }) {
+  return (
+    <span className={styles.legendItem}>
+      {entry.mark === 'G' ? (
+        <img src={SPRITES.gerald} alt="" className={styles.legendSprite} />
+      ) : (
+        <span className={styles.legendMark}>{entry.mark}</span>
+      )}
+      {entry.label}
+    </span>
   );
 }

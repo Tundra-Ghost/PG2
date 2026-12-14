@@ -132,10 +132,18 @@
   .boardWrap :global([data-board-legend]) {
     height: auto;
     min-height: calc(1.2rem + 0.7rem);
+  }
+
+  .boardWrap :global([data-board-legend]) > * {
     flex-wrap: wrap;
     justify-content: center;
     overflow-x: visible;
     white-space: normal;
+  }
+
+  /* The legend wraps again here, so the room-keeping copy is back. */
+  .boardWrap :global([data-legend-ghost]) {
+    display: flex;
   }
 }
 

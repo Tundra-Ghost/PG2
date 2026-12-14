@@ -65,6 +65,16 @@ describe('board marker legend', () => {
     expect(getMarkerLegend(hatchery, { eggOnBoard: false })).toEqual([]);
   });
 
+  it('shows the Open vent row only once a vent has opened', () => {
+    const vents = [MODIFIER_IDS.ventTiles];
+    expect(getMarkerLegend(vents, { ventOpen: false })).toEqual([]);
+    expect(getMarkerLegend(vents, { ventOpen: true })).toEqual([
+      { mark: '⊜', label: 'Open vent: any non-King piece landing here jumps to the opposite square' },
+    ]);
+    // With no board context (the layout check), the row still counts, so the board keeps its size.
+    expect(getMarkerLegend(vents)).toHaveLength(1);
+  });
+
   describe('No, I Don\'t Think I Will row', () => {
     const B003 = 'MOD-B003';
     const row = (ctx: Parameters<typeof getMarkerLegend>[1]) => getMarkerLegend([B003], ctx)[0];

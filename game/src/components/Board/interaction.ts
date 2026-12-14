@@ -21,6 +21,8 @@ export interface MarkerLegendEntry {
 export interface MarkerLegendContext {
   /** An Egg (MOD-E016) is still waiting to hatch. */
   eggOnBoard?: boolean;
+  /** Vent Tiles (MOD-A003): a vent has opened, so its marker is on the board. */
+  ventOpen?: boolean;
   /** No, I Don't Think I Will (MOD-B003): flipped moves the viewer has left. */
   flippedMovesLeft?: number;
   /** A touch screen, so the legend says "tap" instead of "click". */
@@ -81,7 +83,13 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.slayQueen, mark: '♞', label: 'Amazon: this Queen also jumps like a knight, to empty squares only',
     labelFor: ctx => onOldRules(ctx, MODIFIER_IDS.slayQueen) ? 'Amazon: this Queen also moves like a knight' : 'Amazon: this Queen also jumps like a knight, to empty squares only' },
   { modifierId: MODIFIER_IDS.threeKings, mark: '⛨', label: 'Royal Guard' },
-  { modifierId: MODIFIER_IDS.ventTiles, mark: '⊜', label: 'Open vent: any non-King piece landing here jumps to the opposite square' },
+  {
+    modifierId: MODIFIER_IDS.ventTiles,
+    mark: '⊜',
+    label: 'Open vent: any non-King piece landing here jumps to the opposite square',
+    // Vents start hidden. The row waits until one opens, so nobody looks for a vent that isn't there.
+    showIf: ctx => ctx.ventOpen !== false,
+  },
   { modifierId: MODIFIER_IDS.heavyIsTheCrown, mark: '♔', label: 'King order' },
   { modifierId: MODIFIER_IDS.hatofulGambit, mark: '◎', label: 'Pigeon hop' },
   { modifierId: MODIFIER_IDS.knownUnknowns, mark: '⬚', label: 'Blind Spot' },
