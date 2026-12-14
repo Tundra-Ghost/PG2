@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVE_BEATS_MS, isCaptureRemoval, FAKE_DOT_BEAT_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS } from './moveFeel';
+import { MOVE_BEATS_MS, isCaptureRemoval, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS } from './moveFeel';
 
 describe('everyday move beats', () => {
   it('each stays under 250 ms at Normal speed', () => {
@@ -27,5 +27,22 @@ describe('Recalculating… fake dot beat', () => {
     expect(NOPE_AT_MS).toBeLessThan(FIZZLE_SWELL_MS + FIZZLE_POP_MS);
     expect(FIZZLE_SWELL_MS + FIZZLE_POP_MS).toBeLessThanOrEqual(FAKE_DOT_BEAT_MS);
     expect(NOPE_AT_MS + NOPE_MS).toBeLessThanOrEqual(FAKE_DOT_BEAT_MS);
+  });
+});
+
+describe('the fake-dot beat at every Animation Speed', () => {
+  it('scales with speed but never runs past 500 ms, since it holds input', () => {
+    expect(fakeDotBeatMs(0.6)).toBeCloseTo(252);
+    expect(fakeDotBeatMs(1)).toBe(420);
+    expect(fakeDotBeatMs(1.4)).toBe(500);
+    expect(fakeDotSqueeze(1)).toBe(1);
+    expect(fakeDotSqueeze(0.6)).toBe(1);
+  });
+
+  it('squeezes the fizzle and shake with it, so both still end before the turn passes', () => {
+    const scale = 1.4;
+    const k = fakeDotSqueeze(scale);
+    expect((NOPE_AT_MS + NOPE_MS) * k * scale).toBeLessThanOrEqual(fakeDotBeatMs(scale));
+    expect((FIZZLE_SWELL_MS + FIZZLE_POP_MS) * k * scale).toBeLessThanOrEqual(fakeDotBeatMs(scale));
   });
 });
