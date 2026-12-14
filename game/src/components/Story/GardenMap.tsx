@@ -1,12 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { BossBud, GARDEN, GardenNodeIcon, HangingFern, VinePot } from './GardenArt';
-import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, hopStyle, NODE_LABEL, nodeState, runKey, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import { captionName, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './GardenMap.module.css';
 import { useScrollToNext } from './scrollToNext';
+import { useMapMotion } from './mapMotion';
+import motionStyles from './mapMotion.module.css';
 
 const BOSS_NAME = 'The Groundskeeper';
 const BOSS_CARDS = 'The Roomba (her mower), Pruning Season';
@@ -50,7 +52,6 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
   const [geo, setGeo] = useState<Geometry | null>(null);
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
-  useScrollToNext(glassRef, session.at);
 
   const keep = (store: Map<string, HTMLElement>, id: string) => (el: HTMLElement | null) => {
     if (el) store.set(id, el);
@@ -84,6 +85,10 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
   }, [measure, session.map, session.at]);
 
   const segments = segmentsOf(session, visited);
+  const motion = useMapMotion(glassRef, runKey(session), session.at, segments.filter(seg => seg.kind === 'next').length);
+  const hop = hopStyle(motion, geo, session.at);
+  useScrollToNext(glassRef, session.at, motion.from !== null);
+  let inkIndex = 0;
 
   return (
     <div className={styles.glass} ref={glassRef}>
@@ -107,7 +112,8 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
             return (
               <g key={seg.key}>
                 <path
-                  className={seg.kind === 'next' ? styles.next : undefined}
+                  className={seg.kind === 'next' && motion.live ? styles.next : undefined}
+                  style={seg.kind === 'next' && motion.live ? motion.ink(inkIndex++) : undefined}
                   d={wobblyPath(a, b, seg.key)}
                   fill="none"
                   stroke={color}
@@ -168,7 +174,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                       <span className={styles.badge} ref={keep(outs.current, node.id)}>
                         {boss ? <BossBud state={state} /> : <GardenNodeIcon type={node.type} state={state} />}
                         {(state === 'done' || state === 'here') && (
-                          <span className={styles.tick} aria-hidden="true">
+                          <span className={`${styles.tick} ${state === 'here' && motion.from ? motionStyles.stamp : ''}`} style={state === 'here' && motion.from ? motion.play : undefined} aria-hidden="true">
                             ✓
                           </span>
                         )}
@@ -188,7 +194,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                         </span>
                       )}
                       {cards && !narrow && <span className={styles.cards}>{cards}</span>}
-                      {state === 'here' && <span className={styles.youTag}>You are here</span>}
+                      {state === 'here' && <span className={`${styles.youTag} ${hop ? motionStyles.hop : ''}`} style={hop ?? undefined}>You are here</span>}
                     </button>
                   );
                 })}
