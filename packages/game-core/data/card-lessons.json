@@ -4315,10 +4315,13 @@
                 "roll": {
                   "chance": {
                     "white": 10,
-                    "black": 0
+                    "black": 10
                   },
                   "due": {
                     "white": true
+                  },
+                  "rolledTurn": {
+                    "white": 3
                   }
                 }
               }

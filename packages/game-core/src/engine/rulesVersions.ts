@@ -179,7 +179,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.spoilerAlert,
     version: 2,
     since: '2026-12-14T21:03:00Z',
-    what: 'A mark is owed only when your Spoiler fires. Each side rolls at the start of its turn: the chance starts at 10% and grows by 5 points after each roll that does not fire, and resets to 10% when it does. Before, every move marked the next piece.',
+    what: 'A mark is owed only when your Spoiler fires. Each side rolls at the start of its turn: the chance starts at 10% and grows by 5 points after each roll that does not fire, and resets to 10% when it does. A mark binds the next move only. Before, every move marked the next piece.',
   },
 ];
 

@@ -155,7 +155,7 @@ describe('MOD-D019 Spoiler Alert, rules version 2: a mark only when your Spoiler
   }
   const fires = (state: GameState) => state.eventHistory.filter(e => e.modifierId === ID).length;
 
-  it('starts at 10% for each side and shows both on the status line', () => {
+  it('shows both chances on the status line, starting at 10% each', () => {
     const state = v2({ white: 0, black: 0 });
     expect(getSpoilerChances(state)).toEqual({ white: { chance: 5, due: false }, black: { chance: 0, due: false } });
     expect(getSpoilerChances(start(army()))).toBeNull();
@@ -178,7 +178,10 @@ describe('MOD-D019 Spoiler Alert, rules version 2: a mark only when your Spoiler
   it('when it fires: it is announced, the move must mark, the mark binds one move, and the chance resets', () => {
     let state = v2({ white: 100, black: 0 });
     expect(fires(state)).toBe(1);
-    expect(state.eventHistory[state.eventHistory.length - 1]?.message).toBe('Spoiler! White must mark the piece it will move next.');
+    const fired = state.eventHistory[state.eventHistory.length - 1]!;
+    expect(fired.message).toBe('White marks a piece.');
+    // #1201: one whole line under the board at 360, even with a long player name in place of the side.
+    expect(`${fired.title}: ${fired.message.replace('White', 'x'.repeat(20))}`.length).toBeLessThanOrEqual(50);
     expect(getSpoilerChances(state)?.white).toEqual({ chance: SPOILER_START_CHANCE, due: true });
     expect(needsSpoilerMark(state, move('b1', 'c3', 'white'))).toBe(true);
     state = chessEngine.applyMove(state, move('b1', 'c3', 'white', { spoiler: 'h1' }));

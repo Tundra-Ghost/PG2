@@ -1337,7 +1337,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     tier: 'A',
     scope: 'shared',
     description:
-      'Each turn a side may get a Spoiler: 10% at first, 5 points more each turn it misses. When it fires, that move must mark the piece you will move next. Both players see the mark. In check, the mark is cancelled.',
+      'Each turn a side may get a Spoiler: 10% at first, 5 points more each turn it misses. When it fires it goes back to 10%, and that move must mark the piece you will move next. Both players see the mark. In check, the mark is cancelled.',
     flavor: '"Viktor has been told the ending. He is disappointed. He will still play the move."',
     prototypeRules:
       'At the start of each of your turns your Spoiler may fire. The chance starts at 10%, grows by 5 points after each turn it does not fire, and goes back to 10% when it does; both sides\' chances show under the board, and the feed announces a Spoiler. When yours fires, after you pick your move, tap the piece you will move next (the preview shows your piece on its new square; a piece the move places cannot be marked). Both players see an amber ring on each side\'s marked piece. Your next move must be with that piece (a move or one of its abilities). In check, the mark is cancelled and any legal move goes. If the marked piece has no legal move, or it was captured, any move goes. Castling counts as a King move. Free abilities (Flashlight) are not moves and do not need a mark. Bots mark their busiest piece; moves the game plays for you mark the piece that moved. Under fog you do not see an enemy mark on a square you cannot see.',

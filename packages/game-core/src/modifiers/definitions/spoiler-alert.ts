@@ -189,7 +189,8 @@ export const spoilerAlertDef: ModifierDefinition = {
       modifierId: ID,
       title: 'Spoiler Alert',
       color,
-      message: `Spoiler! ${side} must mark the piece it will move next.`,
+      // One short line under the board at 360, with a player's name in place of the side (#1201).
+      message: `${side} marks a piece.`,
     });
   },
 
