@@ -6,6 +6,7 @@ import { MODIFIER_IDS } from './ids';
 import { SEAGULL_EVERY, getSeagullTarget } from './definitions/mine';
 import { getValidOptions } from '../draft/rules';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { enPassantPawnSquare } from '../engine/push';
 
 const MINE = MODIFIER_IDS.mine;
 
@@ -56,6 +57,48 @@ describe('MOD-B017 MINE!', () => {
     state = chessEngine.applyMove({ ...state, positionHistory: {} }, move('e2', 'e4', 'white'));
     expect(state.pieces.get('e3')).toMatchObject({ type: 'pawn', color: 'white' });
     expect(state.flags.enPassantSquare).toBeNull();
+  });
+
+  it('keeps en passant when the carried pawn is not the one that double-stepped (rules v2)', () => {
+    const play = (rules?: Record<string, number>) => {
+      let state = withMine([
+        makePiece('king', 'white', 'a1'),
+        makePiece('pawn', 'white', 'f5'),
+        makePiece('pawn', 'white', 'e2'),
+        makePiece('pawn', 'black', 'd4'),
+        makePiece('king', 'black', 'h8'),
+      ]);
+      if (rules) state.rules = rules;
+      state = playWhiteMoves(state, SEAGULL_EVERY - 1);
+      state = chessEngine.applyMove({ ...state, positionHistory: {} }, move('h8', 'g8', 'black'));
+      return chessEngine.applyMove({ ...state, positionHistory: {} }, move('e2', 'e4', 'white'));
+    };
+    // The seagull carries the lead pawn (f5) back; e4 can still be taken en passant.
+    const state = play();
+    expect(state.pieces.get('f4')).toMatchObject({ type: 'pawn', color: 'white' });
+    expect(state.flags.enPassantSquare).toBe('e3');
+    expect(chessEngine.getLegalMoves(state, 'd4')).toContain('e3');
+    // Rules v1 (old replays) cleared en passant on any carry.
+    const old = play({ [MINE]: 1 });
+    expect(old.pieces.get('f4')).toMatchObject({ type: 'pawn', color: 'white' });
+    expect(old.flags.enPassantSquare).toBeNull();
+  });
+
+  it('finds the en passant pawn for either side', () => {
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'a1'),
+      makePiece('pawn', 'white', 'e4'),
+      makePiece('pawn', 'black', 'd5'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    state.flags.enPassantSquare = 'e3';
+    expect(enPassantPawnSquare(state, 'white')).toBe('e4');
+    expect(enPassantPawnSquare(state, 'black')).toBeNull();
+    state.flags.enPassantSquare = 'd6';
+    expect(enPassantPawnSquare(state, 'black')).toBe('d5');
+    expect(enPassantPawnSquare(state, 'white')).toBeNull();
+    state.flags.enPassantSquare = null;
+    expect(enPassantPawnSquare(state, 'white')).toBeNull();
   });
 
   it('never gives a Sus disguise away', () => {

@@ -140,6 +140,31 @@ describe('MOD-B013 Death And Taxes', () => {
     expect(state.flags.enPassantSquare).toBeNull();
   });
 
+  it('keeps en passant when the taxed pawn is not the one that double-stepped (rules v2)', () => {
+    const board = () => withTax([
+      makePiece('king', 'white', 'a1'),
+      makePiece('pawn', 'white', 'b2'),
+      makePiece('pawn', 'white', 'e2'),
+      makePiece('pawn', 'black', 'd4'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    let state = board();
+    state.ownMoves = { white: TAX_EVERY - 1, black: TAX_EVERY - 1 };
+    state = chessEngine.applyMove(state, move('e2', 'e4', 'white'));
+    // The rearmost pawn (b2) is taxed; e4 can still be taken en passant.
+    expect(state.pieces.get('b2')).toBeUndefined();
+    expect(state.flags.enPassantSquare).toBe('e3');
+    expect(chessEngine.getLegalMoves(state, 'd4')).toContain('e3');
+
+    // Rules v1 (old replays) cleared en passant on any tax.
+    let old = board();
+    old.rules = { [TAX]: 1 };
+    old.ownMoves = { white: TAX_EVERY - 1, black: TAX_EVERY - 1 };
+    old = chessEngine.applyMove(old, move('e2', 'e4', 'white'));
+    expect(old.pieces.get('b2')).toBeUndefined();
+    expect(old.flags.enPassantSquare).toBeNull();
+  });
+
   it('warns even when the owner is in check on tax day', () => {
     let state = withTax([
       makePiece('king', 'white', 'e1'),

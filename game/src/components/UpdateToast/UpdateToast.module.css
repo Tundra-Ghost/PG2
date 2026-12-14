@@ -62,7 +62,7 @@
   outline-offset: -3px;
 }
 
-/* Phone match: sit above the Moves & Chat bar, and step aside while the drawer is open. */
+/* Phone match: sit above the Moves and chat bar, and step aside while the drawer is open. */
 @media (max-width: 720px) {
   :global(body:has([data-drawer])) .region {
     bottom: calc(4.6rem + env(safe-area-inset-bottom));

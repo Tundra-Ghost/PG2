@@ -80,7 +80,7 @@ describe('boardDialogue', () => {
     for (const status of ['checkmate', 'draw', 'resigned', 'timeout', 'abandoned'] as const) {
       expect(boardDialogue(line, status)).toBeNull();
     }
-    // The line is not lost: it is in Moves & Chat.
+    // The line is not lost: it is in Moves and chat.
     expect(withWaitingLines([], line, [], 'checkmate').map(entry => entry.id)).toEqual(['twins']);
   });
 });
