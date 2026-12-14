@@ -393,8 +393,8 @@
   width: 4.5rem;
   flex: none;
   font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 0.85rem;
+  font-weight: 600;
+  font-size: 0.9rem;
   color: var(--ui-parchment);
 }
 
@@ -449,12 +449,16 @@
 
 .statusWhole,
 .statusMixed {
-  padding: 0.1rem 0.5rem;
+  composes: park-chip from global;
+  padding: 0.1rem 0.6rem;
   border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+}
+
+/* Smaller than a chip button: it is a label, not a control. */
+:root .statusWhole,
+:root .statusMixed {
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .statusWhole {
@@ -487,18 +491,22 @@
   gap: 0.5rem 1rem;
 }
 
+/* Same card as the Board and Move effect options below. */
 .wholeSet {
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding: 0.3rem;
+  background: rgb(var(--gold-rgb) / 0.04);
   border: 1px solid rgb(var(--gold-rgb) / 0.22);
+  border-radius: 6px;
 }
 
 .wholeSetOn {
   border-color: var(--ui-gold);
   box-shadow: 0 0 0 1px var(--ui-gold) inset;
+  background: rgb(var(--gold-rgb) / 0.1);
 }
 
 .wholeName {
@@ -506,26 +514,21 @@
   min-width: 0;
   overflow-wrap: break-word;
   font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 0.85rem;
+  font-weight: 600;
+  font-size: 0.9rem;
   color: var(--ui-parchment);
 }
 
 .wholeButton {
   composes: park-quiet from global;
   flex: none;
-  min-height: 44px;
   padding: 0 0.7rem;
-  border: 1px solid var(--ui-gold);
-  background: var(--ui-surface);
-  color: var(--ui-gold);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  cursor: pointer;
 }
 
-.wholeButton[aria-current='true'] {
+/* The set in use: a filled wood button, like the other "on" chips. */
+:root .wholeButton[aria-current='true'] {
   background: var(--ui-gold);
+  border-color: var(--ui-gold);
   color: var(--ui-surface);
   cursor: default;
 }
