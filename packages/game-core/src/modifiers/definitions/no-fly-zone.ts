@@ -1,10 +1,54 @@
 import type { ModifierDefinition } from '../types';
-import type { Color, GameState, Square } from '../../engine/types';
+import type { Color, GameState, Move, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
+import { getActiveAbility, performAbility } from '../../engine/abilities';
+import { rulesVersion } from '../../engine/rulesVersions';
 
 const ID = MODIFIER_IDS.noFlyZone;
 const FILES = 'abcdefgh';
+const BLOCKED = { blocked: true, reason: 'I Hereby Declare: the king has banned crossing that line.' };
+
+/** True when a piece going from `from` to `to` lands on or crosses the line. */
+function crosses(line: NoFlyLine, from: Square, to: Square): boolean {
+  const a = coord(from, line.axis) - line.index;
+  const b = coord(to, line.axis) - line.index;
+  return b === 0 || Math.sign(a) * Math.sign(b) < 0;
+}
+
+/**
+ * Rules version 2 (manager ruling, 2026-12-14): an enemy ability is judged by where pieces end
+ * up, not by its target square. It is refused only when a piece it moves (its own piece, or a
+ * piece it pulls) lands on or crosses the line. A ranged shot, a Sacrifice, a bribe or any
+ * ability that moves nothing passes. Pigeons still ignore the line.
+ */
+function abilityCrosses(state: GameState, move: Move): boolean {
+  const enemyLines = lines(state).filter(line => line.color !== move.playerColor);
+  if (enemyLines.length === 0) return false;
+  // An ability that is not valid anyway gets its own refusal, not this one.
+  const piece = state.pieces.get(move.from);
+  const spec = getActiveAbility(state, move.ability!, move.playerColor);
+  if (!piece || !spec?.getTargets(state, piece).includes(move.to)) return false;
+  let after: GameState;
+  try {
+    after = performAbility(cloneState(state), move).state;
+  } catch {
+    return false;
+  }
+  const before = new Map([...state.pieces.values()].map(p => [p.id, p]));
+  for (const piece of after.pieces.values()) {
+    const was = before.get(piece.id);
+    // A piece the ability puts on the board (a Moneyball drop) lands where it appears.
+    if (!was) {
+      if (piece.color === move.playerColor && piece.type !== 'pigeon' && enemyLines.some(line => crosses(line, piece.square, piece.square))) return true;
+      continue;
+    }
+    if (was.square === piece.square || was.type === 'pigeon') continue;
+    if (enemyLines.some(line => crosses(line, was.square, piece.square))) return true;
+  }
+  return false;
+}
+
 /** Enemy turns a declared line stays closed. */
 export const NO_FLY_TURNS = 3;
 
@@ -100,13 +144,14 @@ export const noFlyZoneDef: ModifierDefinition = {
 
   onPreMoveValidate(state, move) {
     const piece = state.pieces.get(move.from);
+    if (move.ability && rulesVersion(state, ID) >= 2) return abilityCrosses(state, move) ? BLOCKED : { blocked: false };
     if (!piece || piece.type === 'pigeon') return { blocked: false };
     for (const line of lines(state)) {
       if (line.color === move.playerColor) continue;
       const from = coord(move.from, line.axis) - line.index;
       const to = coord(move.to, line.axis) - line.index;
       if (to === 0 || Math.sign(from) * Math.sign(to) < 0) {
-        return { blocked: true, reason: 'I Hereby Declare: the king has banned crossing that line.' };
+        return BLOCKED;
       }
     }
     return { blocked: false };

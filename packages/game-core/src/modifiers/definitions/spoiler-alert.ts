@@ -148,6 +148,8 @@ export const spoilerAlertDef: ModifierDefinition = {
   },
 
   onPreMoveValidate(state, move) {
+    // A Bandersnatch echo is the card's doing: the mark binds only the player's own move.
+    if (move.echo) return { blocked: false };
     // Rules version 2: a mark still binds the next move even when this move owes no new one.
     const binds = rolls(state) && inPlay(state) && state.status === 'active' && !isFreeAbility(state, move);
     if (!binds && !needsSpoilerMark(state, move)) return { blocked: false };
