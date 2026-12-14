@@ -19,6 +19,11 @@ export function scrollTargetIndex(nodes: readonly NodeButtonLike[]): number | nu
   return open >= 0 ? open : null;
 }
 
+/** Whether the first open node (above) and where you stand both fit on one screen. */
+export function opensFit(open: Pick<DOMRect, 'top'>, here: Pick<DOMRect, 'bottom'>, viewport: number): boolean {
+  return here.bottom - open.top <= viewport;
+}
+
 /**
  * The map lists the top floor first, so on a phone the floor you play next
  * starts far below the fold. Bring it into view on open and after every step.
@@ -37,6 +42,13 @@ export function useScrollToNext(root: RefObject<HTMLElement | null>, step: strin
       if (index === null) return;
       // 'nearest' leaves the page alone when the node is already on screen.
       const target = buttons[index];
+      // A skip ahead (the Hedge Maze Shortcut) can open nodes too far up to show with where you stand
+      // on a short phone: then the open nodes come first, from the top one down.
+      const open = buttons.find(b => !b.disabled);
+      if (open && open !== target && !opensFit(open.getBoundingClientRect(), target.getBoundingClientRect(), window.innerHeight)) {
+        open.scrollIntoView?.({ block: 'start', behavior: prefersCalm() || instant ? 'auto' : 'smooth' });
+        return;
+      }
       if (instant) {
         // A hop to show: jump there at once, so the marker is not moving while the page still scrolls.
         // Off screen (a phone), centre it, so the floor it hops from (below) and the next one (above)

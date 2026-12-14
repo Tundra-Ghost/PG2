@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scrollTargetIndex } from './scrollToNext';
+import { opensFit, scrollTargetIndex } from './scrollToNext';
 
 const node = (disabled: boolean, current = false) => ({ disabled, current });
 
@@ -19,5 +19,14 @@ describe('scrollTargetIndex', () => {
   it('returns null for an empty map', () => {
     expect(scrollTargetIndex([])).toBeNull();
     expect(scrollTargetIndex([node(true), node(true)])).toBeNull();
+  });
+});
+
+describe('opensFit', () => {
+  it('fits the next floor with where you stand on a phone', () => {
+    expect(opensFit({ top: 900 }, { bottom: 1150 }, 640)).toBe(true);
+  });
+  it('does not fit a skip ahead two floors up on a short phone', () => {
+    expect(opensFit({ top: 400 }, { bottom: 1150 }, 640)).toBe(false);
   });
 });

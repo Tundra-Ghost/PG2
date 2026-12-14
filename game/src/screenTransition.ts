@@ -86,7 +86,6 @@ let latest = 0;
 
 type TransitionDoc = Document & { startViewTransition?: (cb: () => void | Promise<void>) => ViewTransitionLike };
 
-/** True when a screen change can play: the browser has View Transitions and motion is on. */
 /**
  * Whether a screen change is playing now. Motion on the new screen (the Story map's hop)
  * waits for screenSettled, so the cross-fade never hides its start.
@@ -104,6 +103,7 @@ export function screenSettled(): Promise<void> {
   );
 }
 
+/** True when a screen change can play: the browser has View Transitions and motion is on. */
 export function screenTransitionsOn(): boolean {
   return typeof document !== 'undefined' && typeof (document as TransitionDoc).startViewTransition === 'function' && !prefersCalm();
 }

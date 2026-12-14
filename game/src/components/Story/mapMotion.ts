@@ -64,7 +64,8 @@ interface Phase {
 
 /**
  * The map motion for one run. `run` names the run (its seed), `at` is where Viktor stands,
- * `inks` how many paths are newly open. `root` is the map, where a tap or key skips.
+ * `inks` how many paths are newly open. `root` is the map, where a tap (a click, so starting
+ * a scroll on a phone does not count) or a key skips.
  */
 export function useMapMotion(root: RefObject<HTMLElement | null>, run: string, at: string | null, inks: number): MapMotion {
   const key = `${run}:${at ?? START}`;
@@ -99,11 +100,11 @@ export function useMapMotion(root: RefObject<HTMLElement | null>, run: string, a
     // The clock starts once the screen change is over; a tap still skips while it plays.
     const timer = held ? 0 : window.setTimeout(end, mapMotionMs(arriving, inks) * motionScale() + 50);
     const el = root.current;
-    el?.addEventListener('pointerdown', end, true);
+    el?.addEventListener('click', end, true);
     el?.addEventListener('keydown', end, true);
     return () => {
       window.clearTimeout(timer);
-      el?.removeEventListener('pointerdown', end, true);
+      el?.removeEventListener('click', end, true);
       el?.removeEventListener('keydown', end, true);
     };
     // inks only sets the length; a redraw with the same step must not restart the clock.

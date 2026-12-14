@@ -111,7 +111,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
               <path
                 key={seg.key}
                 className={seg.kind === 'next' && motion.live ? styles.next : undefined}
-                  style={seg.kind === 'next' && motion.live ? motion.ink(inkIndex++) : undefined}
+                style={seg.kind === 'next' && motion.live ? motion.ink(inkIndex++) : undefined}
                 d={wobblyPath(a, b, seg.key)}
                 fill="none"
                 stroke={color}
