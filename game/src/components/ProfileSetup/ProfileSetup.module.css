@@ -261,8 +261,7 @@
 }
 
 .tab {
-  /* The shared chip text (#1049). The labels are the tab ids ("stats"), so capitalize makes
-     them "Stats" on screen while their names stay as they are. */
+  /* The shared chip text (#1049). */
   composes: park-chip from global;
   min-height: 44px;
   padding: 0.55rem 0.9rem;
@@ -285,8 +284,9 @@
   text-shadow: 1px 1px 0 var(--park-wood-dark);
 }
 
+/* The labels carry their own capitals (TAB_LABELS), so "Edit profile" reads the same as the card's button (#1094). */
 :root .tab {
-  text-transform: capitalize;
+  text-transform: none;
 }
 
 .panel {

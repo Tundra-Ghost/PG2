@@ -134,6 +134,24 @@ interface ProfileSetupProps {
 
 type TabId = 'overview' | 'stats' | 'titles' | 'achievements' | 'history' | 'edit';
 
+/** Tab names as shown. One way in to editing (#1094): the Edit profile tab holds the form and the pigeon. */
+const TAB_LABELS: Record<TabId, string> = {
+  overview: 'Overview',
+  stats: 'Stats',
+  titles: 'Titles',
+  achievements: 'Achievements',
+  history: 'History',
+  edit: 'Edit profile',
+};
+
+/** On a phone the tab row scrolls sideways: brings a tab fully into view, scrolling only the row, never the page. */
+function scrollTabIntoRow(tabEl: HTMLElement) {
+  const bar = tabEl.parentElement;
+  if (bar && bar.scrollWidth > bar.clientWidth) {
+    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
+  }
+}
+
 const REGIONS = [
   'North America',
   'South America',
@@ -301,7 +319,7 @@ export default function ProfileSetup({
   const titleSub =
     subtitle ??
     (editable
-      ? 'Change your name, title and motto under Edit. Dress your pigeon there too.'
+      ? 'Change your name, title and motto, or dress your pigeon, under Edit profile.'
       : 'Read-only profile view.');
 
   /** Saves the drafts (so leaving for the editor loses nothing), then opens the pigeon editor. */
@@ -461,20 +479,24 @@ export default function ProfileSetup({
               {editable && discord && <DiscordRow discord={discord} />}
             </div>
 
-            {/* The Edit tab has its own Edit pigeon and Save under the form, so the card's pair hides there (#1045). */}
+            {/* The Edit profile tab has its own pigeon button and Save under the form, so the card's pair hides there (#1045). */}
             {editable && activeTab !== 'edit' ? (
               <div className={styles.heroActions}>
-                {onEditPigeon && (
-                  <button
-                    className={styles.secondaryBtn}
-                    onClick={() => {
-                      playClick();
-                      handleEditPigeon();
-                    }}
-                  >
-                    Edit pigeon
-                  </button>
-                )}
+                {/* One way in (#1094): the card's button opens the Edit profile tab, where the pigeon is dressed too. */}
+                <button
+                  className={styles.secondaryBtn}
+                  onClick={() => {
+                    playClick();
+                    setActiveTab('edit');
+                    const tabEl = tabBarRef.current?.querySelector<HTMLElement>('[data-tab="edit"]');
+                    if (tabEl) {
+                      scrollTabIntoRow(tabEl);
+                      tabEl.focus({ preventScroll: true });
+                    }
+                  }}
+                >
+                  Edit profile
+                </button>
                 {dirty && (
                   <button
                     className={styles.primaryBtn}
@@ -498,20 +520,15 @@ export default function ProfileSetup({
                 key={tab}
                 role="tab"
                 aria-selected={activeTab === tab}
+                data-tab={tab}
                 className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
                 onClick={event => {
                   playClick();
                   setActiveTab(tab);
-                  // On a phone the tab row scrolls sideways: bring the chosen tab fully into view,
-                  // scrolling only the row, never the page.
-                  const tabEl = event.currentTarget;
-                  const bar = tabEl.parentElement;
-                  if (bar && bar.scrollWidth > bar.clientWidth) {
-                    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
-                  }
+                  scrollTabIntoRow(event.currentTarget);
                 }}
               >
-                {tab}
+                {TAB_LABELS[tab]}
               </button>
             ))}
           </div>
@@ -739,7 +756,7 @@ export default function ProfileSetup({
                         handleEditPigeon();
                       }}
                     >
-                      Edit pigeon
+                      Dress your pigeon
                     </button>
                   )}
                   <button
