@@ -75,16 +75,16 @@ const PHONE_QUERY = '(max-width: 600px)';
 
 export type TeamView = 'left' | 'whole' | 'right';
 
-/**
- * Friend A starts on files a to f, Friend B on g to l: each opens on their own half.
- * A short landscape phone (#837) opens on the whole board: a half view is sized to the
- * screen width, so it would be taller than the screen and hide your own pieces.
- */
 /** Which side of the zoomed phone board is cut off, so the fade goes there. */
 export function cutSide(shownView: TeamView): 'left' | 'right' {
   return shownView === 'right' ? 'left' : 'right';
 }
 
+/**
+ * Friend A starts on files a to f, Friend B on g to l: each opens on their own half.
+ * A short landscape phone (#837) opens on the whole board: a half view is sized to the
+ * screen width, so it would be taller than the screen and hide your own pieces.
+ */
 /**
  * How the board shows a view on a phone. The flat board zooms and pans the page
  * to a half; the 3D board instead aims its camera at the half's files (focus3d,
