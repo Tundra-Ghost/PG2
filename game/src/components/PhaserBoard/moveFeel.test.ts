@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVE_BEATS_MS, isCaptureRemoval, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS } from './moveFeel';
+import { MOVE_BEATS_MS, isCaptureRemoval, newSpoilerMarks, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS } from './moveFeel';
 
 describe('everyday move beats', () => {
   it('each stays under 250 ms at Normal speed', () => {
@@ -44,5 +44,17 @@ describe('the fake-dot beat at every Animation Speed', () => {
     const k = fakeDotSqueeze(scale);
     expect((NOPE_AT_MS + NOPE_MS) * k * scale).toBeLessThanOrEqual(fakeDotBeatMs(scale));
     expect((FIZZLE_SWELL_MS + FIZZLE_POP_MS) * k * scale).toBeLessThanOrEqual(fakeDotBeatMs(scale));
+  });
+});
+
+describe('newSpoilerMarks (a new Spoiler Alert mark rings once)', () => {
+  it('rings only marks that just appeared', () => {
+    expect(newSpoilerMarks(new Set(), ['e2'])).toEqual(['e2']);
+    expect(newSpoilerMarks(new Set(['e2']), ['e2'])).toEqual([]);
+    expect(newSpoilerMarks(new Set(['e2']), ['e2', 'g1'])).toEqual(['g1']);
+  });
+
+  it('does not ring on the first picture', () => {
+    expect(newSpoilerMarks(null, ['e2'])).toEqual([]);
   });
 });

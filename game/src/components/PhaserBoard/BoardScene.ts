@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
-import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS } from './moveFeel';
+import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS, newSpoilerMarks } from './moveFeel';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -13,6 +13,9 @@ import { LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_L
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { IdleSleep } from './idleSleep';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
+
+/** The Spoiler Alert mark's gold (its ring and its ping). */
+const SPOILER_GOLD = 0xf2b233;
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -930,6 +933,9 @@ export class BoardScene extends Phaser.Scene {
     this.screenImage.setVisible(true);
   }
 
+  /** Spoiler marks on the last picture; null before the first. */
+  private shownSpoilers: Set<string> | null = null;
+
   private redraw() {
     this.wake();
     // Animation Speed (Settings): every tween on this board runs at this rate. Timers that are
@@ -955,6 +961,8 @@ export class BoardScene extends Phaser.Scene {
     const cues: [SquareView, number, number][] = [];
 
     this.fogShape = `${this.columns}x${this.views.length}`;
+    /** Spoiler Alert marks drawn this time, by square: a new one gets a ping (below). */
+    const spoilerMarks = new Map<string, [number, number]>();
     this.views.forEach((view, index) => {
       const x = (index % this.columns) * CELL;
       const y = Math.floor(index / this.columns) * CELL;
@@ -1017,7 +1025,10 @@ export class BoardScene extends Phaser.Scene {
       // Drawn over the fog: both players always see the flock (like the eye).
       if (view.flock) this.drawFlock(view.flock, x, y);
       if (view.confession) this.drawConfession(view.confession, cx, cy);
-      if (view.spoiler) this.drawSpoiler(cx, cy);
+      if (view.spoiler) {
+        this.drawSpoiler(cx, cy);
+        spoilerMarks.set(view.square, [cx, cy]);
+      }
       if (view.mirrorEdge) this.drawMirrorEdge(view.mirrorEdge === 'right' ? x + CELL : x, y);
       // Drawn over the fog: both players always see the eye and the Roomba.
       if (view.surveillance) this.drawEye(cx, cy);
@@ -1216,6 +1227,14 @@ export class BoardScene extends Phaser.Scene {
 
     this.wasHidden = { shape: this.fogShape, squares: new Set(this.views.filter(view => view.isHidden).map(view => view.square)) };
     for (const [view, cx, cy] of cues) this.playCue(view, cx, cy);
+    // Spoiler Alert: a mark that just appeared rings once in its gold, so both players see which
+    // piece must move next. Not on the first picture or a snapped board; none with Reduce Motion.
+    for (const square of newSpoilerMarks(this.shownSpoilers, spoilerMarks.keys())) {
+      if (this.calm) break;
+      const [cx, cy] = spoilerMarks.get(square)!;
+      this.playRing(cx, cy, SPOILER_GOLD);
+    }
+    this.shownSpoilers = new Set(spoilerMarks.keys());
 
     for (const [id, sprite] of this.pieceSprites) {
       if (!seenPieces.has(id)) {
@@ -3331,8 +3350,8 @@ export class BoardScene extends Phaser.Scene {
     const g = this.fogLayer;
     const r = CELL * 0.44;
     g.lineStyle(4, 0x7a4a00, 0.9).strokeCircle(cx, cy, r);
-    g.lineStyle(2.5, 0xf2b233, 1).strokeCircle(cx, cy, r);
-    g.fillStyle(0xf2b233, 1).fillTriangle(cx + r - 2, cy - r - 2, cx + r + 8, cy - r + 4, cx + r - 2, cy - r + 10);
+    g.lineStyle(2.5, SPOILER_GOLD, 1).strokeCircle(cx, cy, r);
+    g.fillStyle(SPOILER_GOLD, 1).fillTriangle(cx + r - 2, cy - r - 2, cx + r + 8, cy - r + 4, cx + r - 2, cy - r + 10);
   }
 
   private drawConfession(kind: 'piece' | 'target', cx: number, cy: number) {
