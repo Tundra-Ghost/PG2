@@ -491,8 +491,11 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const [treeError, setTreeError] = useState<string | null>(null);
 
   /** The account's tokens and upgrades (signed in only): for the Upgrades screen and the start badge (#1087). */
+  /** The latest load: an older answer that arrives late (after a purchase) is ignored. */
+  const treeLoad = useRef(0);
   function loadAccountTree() {
     if (!signedIn) return;
+    const load = ++treeLoad.current;
     setAccountTree(null);
     setTreeError(null);
     // Let a finished run's check pay first, so the Prestige shown includes it.
@@ -500,6 +503,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
       .catch(() => undefined)
       .then(() => fetchStoryTree().catch(() => null))
       .then(t => {
+        if (load !== treeLoad.current) return;
         if (t) setAccountTree(t);
         else setTreeError("Couldn't reach the server, so your account's upgrades can't be shown. Try again later.");
       });
@@ -515,6 +519,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
     if (signedIn) {
       const out = await buyStoryTree(id).catch(() => ({ ok: false as const, note: "Couldn't reach the server. Try again." }));
       if (!out.ok) return out.note;
+      // The purchase's answer is the newest: a load still in flight must not overwrite it.
+      treeLoad.current += 1;
       setAccountTree({ prestige: out.prestige, tree: out.tree });
       return null;
     }
@@ -776,7 +782,6 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           {signedIn && treeError && !accountTree && (
             <LoadError what="Your tokens" message="Couldn't reach the server to show your account's tokens." onRetry={loadAccountTree} />
           )}
-          {tokenView.note && <p className={styles.meta}>{tokenView.note}</p>}
           {save.epilogueSeen && (
             <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openCredits(); }}>
               Watch the credits
