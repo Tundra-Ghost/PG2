@@ -1945,13 +1945,8 @@ export class BoardScene extends Phaser.Scene {
     }
     // A mate not played yet tips over in playCue.
     if (mate && !this.calm && !this.playedCues.has(`${view.cue!.key}:${view.square}`)) return;
-    const want = this.mateAngle(mate);
+    const want = mate ? MATE_ANGLE : 0;
     if (sprite.angle !== want) sprite.setAngle(want);
-  }
-
-  /** A mated King lies on its side, except with Reduce Motion: then it stays up and the still red square tells the mate. */
-  private mateAngle(mate: boolean): number {
-    return mate && !prefersCalm() ? MATE_ANGLE : 0;
   }
 
   /**
@@ -1961,7 +1956,7 @@ export class BoardScene extends Phaser.Scene {
    * - promotion: once the pawn lands, a gold flash and the new piece pops (300 ms);
    * - castling: the rook hops over the King instead of sliding through it;
    * - en passant: a red ring where the taken pawn stood, linked to the pawn that took it.
-   * Reduce Motion: nothing plays; the still red square shows check or mate, and the King stays up.
+   * Reduce Motion: nothing plays; the still red square shows check, and a mated King is simply shown on its side.
    */
   private playCue(view: SquareView, cx: number, cy: number) {
     const cue = view.cue!;
@@ -1970,7 +1965,7 @@ export class BoardScene extends Phaser.Scene {
     this.playedCues.add(id);
     const sprite = view.piece ? this.pieceSprites.get(view.piece.id) : undefined;
     if (this.calm) {
-      sprite?.setAngle(this.mateAngle(cue.kind === 'mate'));
+      sprite?.setAngle(cue.kind === 'mate' ? MATE_ANGLE : 0);
       return;
     }
     const red = readTheme(this.skins.board).check[0];
