@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import type { SquareView } from '../Board/boardView';
 import { BoardScene, CELL } from './BoardScene';
 import styles from './PhaserBoard.module.css';
+import { destroyBoardGame } from './idleSleep';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 
@@ -56,6 +57,25 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
       scene,
     });
     sceneRef.current = scene;
+    // A still board stops drawing (phone battery); anything that can change the picture wakes it.
+    scene.enableIdleSleep();
+    const wake = () => scene.wake();
+    const onVisible = () => {
+      if (!document.hidden) wake();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    // FIT scaling checks the host's size on each frame: a resize must wake the loop to be seen.
+    // The scale manager only re-measures when dirty or every 500 ms of frames, so mark it dirty.
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      game.scale.dirty = true;
+      wake();
+    });
+    resize?.observe(hostRef.current);
+    // Reduce Motion turning off restarts the idle loops; turning on holds them still.
+    const calmQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    calmQuery?.addEventListener?.('change', wake);
+    const calmClass = typeof MutationObserver === 'undefined' ? null : new MutationObserver(wake);
+    calmClass?.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     scene.setSkins(latestSkins.current);
     scene.setLooks(latestLooks.current);
     scene.setBoard(latestViews.current, files);
@@ -68,15 +88,17 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
       game.events.once(Phaser.Core.Events.POST_RENDER, () => {
         if (live) latestOnReady.current?.();
       });
+      scene.wake();
     });
     return () => {
       live = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      resize?.disconnect();
+      calmQuery?.removeEventListener?.('change', wake);
+      calmClass?.disconnect();
       sceneRef.current = null;
       latestOnScene.current?.(null);
-      // Phaser removes its canvas on its next frame; take it out now so a
-      // quick remount (React StrictMode) never shows two boards.
-      game.canvas?.remove();
-      game.destroy(true);
+      destroyBoardGame(game);
     };
   }, []);
 

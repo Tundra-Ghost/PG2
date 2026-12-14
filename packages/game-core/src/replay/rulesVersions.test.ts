@@ -24,6 +24,8 @@ import { applyReplayAction, recordRuleCandidates, replayFrames, replayRecord, st
 import { move } from '../modifiers/testHelpers';
 import { readProof, replayStoryMatch } from '../story/verify';
 import { getHiddenPieceIds } from '../engine/visibility';
+import { SMOKE_EVERY_PLIES, getSmokeSquares, smokeCloudDef } from '../modifiers/definitions/smoke-cloud';
+import { BLIND_SPOT_SHIFT_PLIES, getBlindSpot, knownUnknownsDef } from '../modifiers/definitions/known-unknowns';
 import type { GameState } from '../engine/types';
 
 const YOU_DIED = MODIFIER_IDS.youDied;
@@ -198,7 +200,8 @@ describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', (
 
   it('a game finished before the change plays both cards on version 1; one after, on version 2', () => {
     expect(latestRulesVersion(RUBBER)).toBe(2);
-    expect(latestRulesVersion(MONEY)).toBe(2);
+    // Moneyball changed again on 14 Dec (version 3); 9 Dec is still version 2.
+    expect(latestRulesVersion(MONEY)).toBe(3);
     expect(rulesAt([RUBBER, MONEY], OLD)).toEqual({ [RUBBER]: 1, [MONEY]: 1 });
     expect(rulesAt([RUBBER, MONEY], NEW)).toEqual({ [RUBBER]: 2, [MONEY]: 2 });
     // A record written before the change lists YOU DIED only: the two cards were still on version 1.
@@ -211,7 +214,7 @@ describe('Rubber Banding and Moneyball rules version 2 (balance, 8 Dec 2026)', (
     expect(rulesVersion(state, MONEY)).toBe(1);
     const today = startReplayState('g', 77, [RUBBER, MONEY], [], {}, undefined, currentRules([RUBBER, MONEY]));
     expect(rulesVersion(today, RUBBER)).toBe(2);
-    expect(rulesVersion(today, MONEY)).toBe(2);
+    expect(rulesVersion(today, MONEY)).toBe(3);
   });
 });
 
@@ -456,5 +459,83 @@ describe('14 Dec 2026: Death And Taxes and MINE! end en passant only for the paw
     expect(last.pieces.get('h4')).toMatchObject({ type: 'pawn', color: 'white' });
     expect(last.pieces.get('e3')).toMatchObject({ type: 'pawn', color: 'black' });
     expect(play(card, actions, { [card]: 1 })).toBeNull();
+  });
+});
+
+describe('14 Dec 2026: What\'s In The Cloud, Bro timed clouds take turns (rules version 2)', () => {
+  const CLOUD = MODIFIER_IDS.smokeCloud;
+  const change = RULE_CHANGES.find(c => c.card === CLOUD && c.version === 2)!;
+
+  it('lists the change at version 2; a game from before it plays version 1', () => {
+    expect(latestRulesVersion(CLOUD)).toBe(2);
+    expect(rulesAt([CLOUD], new Date(Date.parse(change.since) - 60_000).toISOString())).toEqual({ [CLOUD]: 1 });
+    expect(rulesAt([CLOUD], change.since)).toEqual({ [CLOUD]: 2 });
+  });
+
+  it('a replayed version 1 game gives the 2nd timed cloud to Black; today it is White\'s', () => {
+    const secondCloud = (rules: Record<string, number> | undefined) => {
+      const state = startReplayState('g', 77, [CLOUD], [], {}, undefined, rules);
+      state.moveHistory = new Array(2 * SMOKE_EVERY_PLIES - 1).fill(undefined);
+      state.turn = 'black';
+      const after = smokeCloudDef.onPostMove!(state, move('a7', 'a6', 'black'));
+      return [...getSmokeSquares(after).values()][0];
+    };
+    expect(secondCloud({ [CLOUD]: 1 })).toBe('black');
+    expect(secondCloud(currentRules([CLOUD]))).toBe('white');
+  });
+});
+
+describe('14 Dec 2026: Known Unknowns moves both Blind Spots at a shift (rules version 2)', () => {
+  const KNOWN = MODIFIER_IDS.knownUnknowns;
+  const change = RULE_CHANGES.find(c => c.card === KNOWN && c.version === 2)!;
+
+  it('lists the change at version 2; a game from before it plays version 1', () => {
+    expect(latestRulesVersion(KNOWN)).toBe(2);
+    expect(rulesAt([KNOWN], new Date(Date.parse(change.since) - 60_000).toISOString())).toEqual({ [KNOWN]: 1 });
+    expect(rulesAt([KNOWN], change.since)).toEqual({ [KNOWN]: 2 });
+  });
+
+  it('a replayed state reads its version: some version 1 shifts leave White\'s spot put, no version 2 shift does', () => {
+    const whiteStays = (rules: Record<string, number> | undefined) => Array.from({ length: 60 }, (_, i) => {
+      const state = startReplayState('g', i + 1, [KNOWN], [], {}, undefined, rules);
+      const before = getBlindSpot(state, 'white')[0];
+      state.moveHistory = new Array(BLIND_SPOT_SHIFT_PLIES - 1).fill(undefined);
+      const after = knownUnknownsDef.onPostMove!(state, move('a2', 'a3', 'white'));
+      return getBlindSpot(after, 'white')[0] === before;
+    }).filter(Boolean).length;
+    expect(whiteStays({ [KNOWN]: 1 })).toBeGreaterThan(0);
+    expect(whiteStays(currentRules([KNOWN]))).toBe(0);
+  });
+});
+
+describe('14 Dec 2026: Moneyball counts pieces other cards take (rules version 3)', () => {
+  const MONEY = MODIFIER_IDS.moneyball;
+  const change = RULE_CHANGES.find(c => c.card === MONEY && c.version === 3)!;
+
+  it('lists the change at version 3; a game from before it plays version 2', () => {
+    expect(latestRulesVersion(MONEY)).toBe(3);
+    const before = new Date(Date.parse(change.since) - 60_000).toISOString();
+    expect(rulesAt([MONEY], before)).toEqual({ [MONEY]: 2 });
+    expect(rulesAt([MONEY], change.since)).toEqual({ [MONEY]: 3 });
+    expect(rulesAt([MONEY], '2026-12-08T07:00:00Z')).toEqual({ [MONEY]: 1 });
+  });
+
+  it('a replayed version 2 game leaves a Berserker chain off the list; today it is on it', () => {
+    const chainUnder = (rules: Record<string, number> | undefined) => {
+      const state = startReplayState('g', 77, [MODIFIER_IDS.berserker], [MONEY], {}, undefined, rules);
+      state.pieces.clear();
+      for (const p of [
+        { id: 'wk', type: 'king', color: 'white', square: 'a1' },
+        { id: 'wr', type: 'rook', color: 'white', square: 'd1', isBerserker: true },
+        { id: 'bk', type: 'king', color: 'black', square: 'h8' },
+        { id: 'bn', type: 'knight', color: 'black', square: 'd4' },
+        { id: 'bb', type: 'bishop', color: 'black', square: 'd6' },
+      ] as const) state.pieces.set(p.square, { ...p, cooldowns: {} } as never);
+      state.turn = 'white';
+      const after = chessEngine.applyMove(state, move('d1', 'd4', 'white'));
+      return (after.modifierState[MONEY] as { black?: { pool: string[] } } | undefined)?.black?.pool ?? [];
+    };
+    expect(chainUnder({ [MONEY]: 2 })).toEqual(['knight']);
+    expect([...chainUnder(currentRules([MONEY]))].sort()).toEqual(['bishop', 'knight']);
   });
 });

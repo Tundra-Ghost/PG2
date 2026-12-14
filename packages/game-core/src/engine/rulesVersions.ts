@@ -146,6 +146,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
   {
+    card: MODIFIER_IDS.hatofulGambit,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A Pigeon hop never gives check. The Pigeon picks another square, or stays put if its announced square would give check. Before, a hop could check or even mate the side about to move.',
+  },
+  {
     card: MODIFIER_IDS.deathAndTaxes,
     version: 2,
     since: '2026-12-14T18:01:00Z',
@@ -156,6 +162,24 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     version: 2,
     since: '2026-12-14T18:01:00Z',
     what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
+  },
+  {
+    card: MODIFIER_IDS.smokeCloud,
+    version: 2,
+    since: '2026-12-14T18:26:00Z',
+    what: 'Timed clouds take turns: the 1st, 3rd, 5th... is Black\'s, the 2nd, 4th... White\'s. Before, each timed cloud went to the side that had just moved, nearly always Black.',
+  },
+  {
+    card: MODIFIER_IDS.knownUnknowns,
+    version: 2,
+    since: '2026-12-14T18:38:00Z',
+    what: 'At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black\'s had to move; White\'s could land where it already was.',
+  },
+  {
+    card: MODIFIER_IDS.moneyball,
+    version: 3,
+    since: '2026-12-14T18:51:00Z',
+    what: 'Each of your pieces an enemy takes earns a Token, however it is taken: a Berserker or Reject Queen extra capture, a Pigeon hop and a vent jump now count. A piece your own side takes (your own cannon shot) earns nothing. Before, only the move\'s own capture counted, whoever made it.',
   },
 ];
 
