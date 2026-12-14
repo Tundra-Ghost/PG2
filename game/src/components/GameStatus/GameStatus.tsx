@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
@@ -95,7 +95,8 @@ export default function GameStatus({
   // A game that was already over when the screen opened goes straight to the result card.
   const wasOver = useRef(isOver);
   const [splash, setSplash] = useState(false);
-  useEffect(() => {
+  // Before paint: the result card must never show for a frame ahead of the splash (or a checkmate's hold).
+  useLayoutEffect(() => {
     if (splashStarts(wasOver.current, isOver)) setSplash(true);
     if (!isOver) setSplash(false);
     wasOver.current = isOver;
@@ -167,7 +168,7 @@ export default function GameStatus({
       )}
 
       {splash && outcome && msg && (
-        <ResultSplash outcome={outcome} line={`${msg.headline}, ${msg.sub}`} onDone={() => setSplash(false)} />
+        <ResultSplash outcome={outcome} line={`${msg.headline}, ${msg.sub}`} mate={state.status === 'checkmate'} onDone={() => setSplash(false)} />
       )}
 
       {isOver && !seeBoard && !splash && (
