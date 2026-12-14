@@ -280,7 +280,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
         }}
       />
 
-      <div ref={boxRef} className={`park-sheet ${styles.box}`} role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div ref={boxRef} className={`park-sheet ${styles.box}`} role="dialog" aria-modal="true" aria-labelledby="settings-title" data-park-covers="">
         {/* ── Box header ─────────────────────────────────────── */}
         <div className={styles.boxHeader}>
           <span className={`park-sign ${styles.boxTitle}`} id="settings-title">Settings</span>

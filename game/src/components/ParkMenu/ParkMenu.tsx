@@ -9,6 +9,7 @@ import defaultFrame from '../../assets/park/default-frame.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { startIdleLoop } from './idleLoop';
+import { useParkCovered } from './parkPause';
 import FlockSweep, { type Sweep } from '../FlockSweep/FlockSweep';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
@@ -127,6 +128,8 @@ const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
 export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // The ambience holds still while the tab is hidden or a dialog covers the park (parkPause.ts).
+  const covered = useParkCovered();
   const moreButton = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   /** An action picked in the sheet waits for the sheet's history entry to go, then runs. */
@@ -359,14 +362,15 @@ export default function ParkMenu(props: ParkMenuProps) {
         </button>
     ));
 
-  const prop = (src: string, cls: string) => (
+  const prop = (src: string, cls: string, extra?: ReactNode) => (
     <span className={`${styles.prop} ${cls}`} aria-hidden="true">
       <img src={src} alt="" decoding="async" />
+      {extra}
     </span>
   );
 
   return (
-    <main ref={rootRef} className={`${styles.root} ${styles[time]}`} aria-label="Park menu" data-park-time={time}>
+    <main ref={rootRef} className={`${styles.root} ${styles[time]} ${covered ? styles.paused : ''}`} aria-label="Park menu" data-park-time={time}>
       <div className={styles.sky} aria-hidden="true">
         {/* Night: a field of stars that twinkles slowly. The sun becomes a crescent moon. */}
         <span className={styles.stars} />
@@ -391,7 +395,8 @@ export default function ParkMenu(props: ParkMenuProps) {
         {/* Bushes along the far edge of the lawn hide the join with the railings. */}
         <div className={`${styles.verge} ${styles.vergeL}`} style={{ backgroundImage: `url(${LAYERS.verge})` }} />
         <div className={`${styles.verge} ${styles.vergeR}`} style={{ backgroundImage: `url(${LAYERS.verge})` }} />
-        {prop(PROPS.fountain, styles.fountain)}
+        {/* The water glints now and then: four one-pixel lights, each on its own beat. */}
+        {prop(PROPS.fountain, styles.fountain, (['gA', 'gB', 'gC', 'gD'] as const).map(id => <span key={id} className={`${styles.glintW} ${styles[id]}`} />))}
         {prop(PROPS.lamp, `${styles.lamp} ${styles.lampA}`)}
         {prop(PROPS.lamp, `${styles.lamp} ${styles.lampB}`)}
       </div>
@@ -408,9 +413,12 @@ export default function ParkMenu(props: ParkMenuProps) {
         {/* Two more park pigeons wander through on their own paths (plain grey, so Gerald stays Gerald). */}
         {(['wanderA', 'wanderB'] as const).map(id => (
           <span key={id} aria-hidden="true" className={`${styles.wanderer} ${styles[id]}`} style={{ '--sheet': `url(${geraldSheet})` } as CSSProperties}>
-            <span className={styles.gWalk} />
-            <span className={styles.gPeck} />
-            <span className={styles.gTurn} />
+            {/* Now and then a quick ruffle of the feathers. */}
+            <span className={styles.ruffle}>
+              <span className={styles.gWalk} />
+              <span className={styles.gPeck} />
+              <span className={styles.gTurn} />
+            </span>
           </span>
         ))}
       </div>
@@ -533,6 +541,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         aria-labelledby="park-more-title"
         hidden={!moreOpen}
         data-park-sheet=""
+        data-park-covers=""
       >
         <div className={styles.sheetHead}>
           <h2 id="park-more-title" className={styles.sheetTitle}>More</h2>
