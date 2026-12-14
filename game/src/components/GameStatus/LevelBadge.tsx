@@ -3,12 +3,16 @@ import { motionScale } from '../../settings';
 import { useLevelUp } from '../../levelMoment';
 import { REVEAL_MS, useRevealState } from './reveal';
 import styles from './GameStatus.module.css';
+import { useHoldResultMoment } from './resultHold';
 
 /** When the badge drops in, at Normal speed: as the last Card Mastery bar finishes filling. */
 export const LEVEL_BADGE_AT_MS = 1100;
 /** The drop, then one soft sparkle over it. */
 export const LEVEL_BADGE_MS = 320;
 export const LEVEL_SPARKLE_MS = 420;
+/** The sparkle starts after the drop (GameStatus.module.css); the badge's show ends with it. */
+export const LEVEL_SPARKLE_AT_MS = 1300;
+export const LEVEL_BADGE_END_MS = LEVEL_SPARKLE_AT_MS + LEVEL_SPARKLE_MS;
 
 /**
  * "Level 5!" on the result card when this match raised the player's level (levelMoment.ts): a navy
@@ -28,6 +32,19 @@ export default function LevelBadge({ matchKey }: { matchKey: string | null | und
     // The entrance ended: a tap before its natural end skips the badge too; the natural end does not.
     if (performance.now() - born.current < REVEAL_MS * motionScale() - 30) setAnimate(false);
   }, [animate, reveal.skipped]);
+  // Popups from the game's end wait for the badge's drop and sparkle too (resultHold.ts), so they
+  // come after it; a tap that skips the entrance skips the badge and frees them.
+  const [playing, setPlaying] = useState(animate);
+  useEffect(() => {
+    if (!animate) {
+      setPlaying(false);
+      return;
+    }
+    const left = LEVEL_BADGE_END_MS * motionScale() - (performance.now() - born.current);
+    const timer = window.setTimeout(() => setPlaying(false), Math.max(0, left));
+    return () => window.clearTimeout(timer);
+  }, [animate]);
+  useHoldResultMoment(level !== null && playing);
   if (level === null) return null;
   return (
     <div className={`${styles.levelBadgeRow} ${animate ? styles.levelBadgeDrop : ''}`} data-level-badge="">
