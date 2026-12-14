@@ -231,7 +231,7 @@ These rules apply to every card. A card can never break them.
 
 1. **The King is sacred.** No modifier may capture, remove, freeze in place forever, or hide the real King. Kings are immune or spared wherever a card would remove pieces.
 2. **No self-check.** A move that leaves your own King in check is always illegal. Modifier moves (autonomous moves, slides, chains) skip any option that would do this.
-3. **Check uses normal movement.** A piece gives check by its normal chess movement, even when a modifier stops it from moving. A knight stuck in the Swamp or a piece held by Gerald still gives check.
+3. **Check uses normal movement.** A piece gives check by its normal chess movement, even when a modifier stops it from moving. A knight stuck in the Swamp or a piece held by Gerald still gives check. The exceptions are pieces a card says attack nothing: Ghost Pieces (D002) and the Conscientious Objector's pacifist (B007, rules version 2).
 4. **No legal moves.** If modifiers block every move for the side to play:
    - In check: that side is checkmated.
    - Not in check: the turn is skipped and the event shows in the feed.
