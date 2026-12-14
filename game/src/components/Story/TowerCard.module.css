@@ -1,4 +1,5 @@
-/* A tower on the Story start screen (TowerCard.tsx): art on the left, text and Start on the right. */
+/* A tower on the Story start screen (TowerCard.tsx): art on the left, text and Start on the right
+   (art on top on a narrow phone). */
 .card {
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr);
@@ -43,9 +44,8 @@
   color: var(--ui-parchment);
 }
 
-/* Narrow phones and short landscape screens: a smaller picture, so the line keeps room
-   and five towers don't take a long scroll. */
-@media (max-width: 400px), (max-height: 430px) {
+/* Short landscape screens: a smaller picture, so five towers don't take a long scroll. */
+@media (max-height: 430px) {
   .card {
     grid-template-columns: 3.5rem minmax(0, 1fr);
     gap: 0.7rem;
@@ -53,5 +53,22 @@
 
   .sprite {
     height: 6.25rem;
+  }
+}
+
+/* Narrow phones: the picture goes above the line as a short banner, so the line gets the card's
+   full width instead of a column of 7 to 9 short lines (Story audit). */
+@media (max-width: 400px) and (min-height: 431px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .art {
+    padding: 0.4rem 0.25rem 0.25rem;
+  }
+
+  .sprite {
+    height: 5rem;
   }
 }
