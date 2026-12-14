@@ -630,7 +630,7 @@
 }
 
 /* Phones: the toast stays at the top while the result card is up (#407). The card's
-   actions sit at its foot, and the bottom of the screen holds the Moves & Chat bar,
+   actions sit at its foot, and the bottom of the screen holds the Moves and chat bar,
    so the top is the one place the toast covers only the card's heading for a moment. */
 
 /* Reduce Motion: the toast just appears and goes, no slide. */

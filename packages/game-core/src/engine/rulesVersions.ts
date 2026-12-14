@@ -151,6 +151,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T18:25:00Z',
     what: 'A traitor never defects into a check on the King it served: such a piece is not picked, and a warned one waits a turn. Before, a defection could check or mate the owner at the start of their turn.',
   },
+  {
+    card: MODIFIER_IDS.deathAndTaxes,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.',
+  },
+  {
+    card: MODIFIER_IDS.mine,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

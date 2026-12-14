@@ -306,7 +306,54 @@
    tooltips on the top ranks still show above the board. The buttons above pan
    it; the board keeps its taps and drags. */
 .zoomed {
+  position: relative;
   overflow-x: clip;
+}
+
+/* A soft shadow on the clipped side says "more board this way". It lets every tap
+   through and is narrow, so the edge squares stay readable. */
+.zoomed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 12px;
+  pointer-events: none;
+}
+
+/* Each side has its own fade-in, so it restarts on a pan and only shows once the board has
+   slid over (the glide is 200ms). */
+.cutRight::after {
+  right: 0;
+  background: linear-gradient(to left, rgb(12 32 55 / 0.55), rgb(12 32 55 / 0));
+  animation: edgeFadeRight 260ms ease-in both;
+}
+
+.cutLeft::after {
+  left: 0;
+  background: linear-gradient(to right, rgb(12 32 55 / 0.55), rgb(12 32 55 / 0));
+  animation: edgeFadeLeft 260ms ease-in both;
+}
+
+@keyframes edgeFadeRight {
+  0%, 70% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes edgeFadeLeft {
+  0%, 70% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+:global(body.reduce-motion) .zoomed::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoomed::after {
+    animation: none;
+  }
 }
 
 .zoomInner {

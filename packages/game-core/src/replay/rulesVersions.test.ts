@@ -408,3 +408,53 @@ describe('Phase 2 curses (8 Dec 2026): old games replay under their old rules (d
     if (now) expect(now.some(t => /White's (queen|rook) was The Traitor/.test(t))).toBe(false);
   });
 });
+
+describe('14 Dec 2026: Death And Taxes and MINE! end en passant only for the pawn that double-stepped', () => {
+  const m = (from: string, to: string, playerColor: 'white' | 'black', extra: Record<string, unknown> = {}): ReplayAction =>
+    ({ t: 'move', move: { ...move(from as never, to as never, playerColor), ...extra } });
+  // A recorded en passant move carries its flag, as the board builds it.
+  const ep = (from: string, to: string, playerColor: 'white' | 'black') => m(from, to, playerColor, { isEnPassant: true });
+  const play = (card: string, actions: ReplayAction[], rules?: Record<string, number>) =>
+    replayFrames('g', 77, { white: [card], black: [] }, actions, {}, undefined, rules);
+
+  it('Death And Taxes: White\'s 10th move double-steps while a2 is taxed; d4xe3 en passant is legal only on version 2', () => {
+    const card = MODIFIER_IDS.deathAndTaxes;
+    expect(latestRulesVersion(card)).toBe(2);
+    const actions = [
+      m('h2', 'h3', 'white'), m('d7', 'd5', 'black'), m('h3', 'h4', 'white'), m('d5', 'd4', 'black'),
+      m('h4', 'h5', 'white'), m('a7', 'a6', 'black'), m('g2', 'g3', 'white'), m('a6', 'a5', 'black'),
+      m('g3', 'g4', 'white'), m('b7', 'b6', 'black'), m('b1', 'c3', 'white'), m('b6', 'b5', 'black'),
+      m('g1', 'f3', 'white'), m('c7', 'c6', 'black'), m('c3', 'b1', 'white'), m('c6', 'c5', 'black'),
+      m('f3', 'g1', 'white'), m('h7', 'h6', 'black'),
+      // 10th move: the tax takes a2 (the rearmost pawn); e4 can still be taken en passant.
+      m('e2', 'e4', 'white'), ep('d4', 'e3', 'black'),
+    ];
+    const today = play(card, actions);
+    expect(today).not.toBeNull();
+    const last = today![actions.length];
+    expect(last.pieces.get('a2')).toBeUndefined();
+    expect(last.pieces.get('e4')).toBeUndefined();
+    expect(last.pieces.get('e3')).toMatchObject({ type: 'pawn', color: 'black' });
+    // Version 1 ended en passant on any tax, so the old game could not have had this capture.
+    expect(play(card, actions, { [card]: 1 })).toBeNull();
+  });
+
+  it('MINE!: White\'s 8th move double-steps while the seagull carries h5; d4xe3 en passant is legal only on version 2', () => {
+    const card = MODIFIER_IDS.mine;
+    expect(latestRulesVersion(card)).toBe(2);
+    const actions = [
+      m('h2', 'h3', 'white'), m('d7', 'd5', 'black'), m('h3', 'h4', 'white'), m('d5', 'd4', 'black'),
+      m('h4', 'h5', 'white'), m('a7', 'a6', 'black'), m('g2', 'g3', 'white'), m('a6', 'a5', 'black'),
+      m('b1', 'c3', 'white'), m('b7', 'b6', 'black'), m('c3', 'b1', 'white'), m('b6', 'b5', 'black'),
+      m('g1', 'f3', 'white'), m('c7', 'c6', 'black'),
+      // 8th move: the seagull carries the lead pawn h5 back to h4; e4 can still be taken en passant.
+      m('e2', 'e4', 'white'), ep('d4', 'e3', 'black'),
+    ];
+    const today = play(card, actions);
+    expect(today).not.toBeNull();
+    const last = today![actions.length];
+    expect(last.pieces.get('h4')).toMatchObject({ type: 'pawn', color: 'white' });
+    expect(last.pieces.get('e3')).toMatchObject({ type: 'pawn', color: 'black' });
+    expect(play(card, actions, { [card]: 1 })).toBeNull();
+  });
+});
