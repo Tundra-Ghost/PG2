@@ -26,8 +26,9 @@ const LESSON_CARDS = CARD_LESSON_IDS.map(id => ALL_MODIFIERS.find(card => card.i
   .sort((a, b) => a.card.category.localeCompare(b.card.category) || a.index - b.index)
   .map(({ card }) => card);
 const CARD_ORDER = LESSON_CARDS.map(card => card.id);
-const TAB_NAMES: Record<Tab, string> = { modifiers: 'Modifier School', basics: 'Chess Basics', tactics: 'Tactics', cards: 'Modifiers', more: 'More' };
-/** Shorter tab names for narrow phones, so the five tabs fit on one line. */
+/** Each tab's full name, shown as its tooltip. */
+const TAB_NAMES: Record<Tab, string> = { modifiers: 'Modifier School', basics: 'Chess Basics', tactics: 'Tactics', cards: 'Modifier cards', more: 'More lessons' };
+/** The tab names: short, so the five tabs fit on one line on a phone and in the 560px desktop panel (#1126). */
 const TAB_SHORT: Record<Tab, string> = { modifiers: 'School', basics: 'Basics', tactics: 'Tactics', cards: 'Cards', more: 'More' };
 
 /** What opens each later lesson (design section 4.3), said on its row until it opens. */
@@ -164,10 +165,10 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? styles.tabOn : styles.tab}
+            title={TAB_NAMES[id]}
             onClick={() => { playClick(); setTab(id); }}
           >
-            <span className={styles.tabFull}>{TAB_NAMES[id]}</span>
-            <span className={styles.tabShort}>{TAB_SHORT[id]}</span>
+            {TAB_SHORT[id]}
             {id === 'more' && laterWaiting && <span className={styles.tabNew}>New</span>}
           </button>
         ))}

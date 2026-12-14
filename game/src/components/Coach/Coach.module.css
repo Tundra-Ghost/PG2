@@ -53,13 +53,13 @@
 
 .lessonTitle {
   margin: 0;
-  overflow: hidden;
   font-family: var(--font-display);
   font-size: clamp(1.05rem, 3.6vw, 1.5rem);
   line-height: 1.15;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* The whole name shows: it wraps to a second line between the buttons instead of being cut (#1125). */
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .lessonId {
@@ -67,14 +67,6 @@
 }
 
 /* A card lesson's title: the full card name, on up to two lines. */
-.cardTitle {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: break-word;
-  text-wrap: balance;
-}
-
 .goal {
   margin: 0.5rem 0;
   padding: 0.5rem 0.75rem;
@@ -1069,21 +1061,8 @@
   cursor: pointer;
 }
 
-/* Tab names: the short name below 768px keeps the five tabs on one line. The full names wrap
-   to two lines until about 768px (#1079 review). */
-.tabShort {
-  display: none;
-}
-
+/* Tabs show short names at every size (#1126). Below 768px they squeeze a little more. */
 @media (max-width: 767px) {
-  .tabFull {
-    display: none;
-  }
-
-  .tabShort {
-    display: inline;
-  }
-
   /* Each tab is as wide as its name plus an even share of the rest, so a longer name
      ("Tactics") gets more room than "More" (#1079). */
   .tabs {
