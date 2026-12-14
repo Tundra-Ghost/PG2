@@ -18,9 +18,11 @@
   background: rgb(var(--cream-rgb) / 0.035);
 }
 
-.filterButton:hover,
-.categoryCard:hover {
-  border-color: rgb(var(--gold-rgb) / 0.52);
+@media (hover: hover) {
+  .filterButton:hover,
+  .categoryCard:hover {
+    border-color: rgb(var(--gold-rgb) / 0.52);
+  }
 }
 
 .titleBlock {

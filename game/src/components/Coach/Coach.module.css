@@ -234,8 +234,10 @@
   border: 2px solid var(--coach-blue);
 }
 
-.primary:hover:not(:disabled) {
-  background: var(--coach-blue-dark);
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background: var(--coach-blue-dark);
+  }
 }
 
 .primary:disabled {
@@ -410,8 +412,10 @@
   cursor: default;
 }
 
-.lessonRow:hover {
-  border-color: var(--coach-blue);
+@media (hover: hover) {
+  .lessonRow:hover {
+    border-color: var(--coach-blue);
+  }
 }
 
 .rowId {
@@ -1187,8 +1191,10 @@
   box-shadow: 0 2px 0 var(--park-wood-dark);
   text-shadow: 1px 1px 0 var(--park-wood-dark);
 }
-.listRoot .primary:hover:not(:disabled) {
-  background: #1f5590;
+@media (hover: hover) {
+  .listRoot .primary:hover:not(:disabled) {
+    background: #1f5590;
+  }
 }
 
 .listRoot .stateDone {

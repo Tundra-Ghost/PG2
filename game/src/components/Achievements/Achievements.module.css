@@ -140,8 +140,10 @@
   border: 1px solid var(--ui-gold);
 }
 
-.jumpLink:hover {
-  background: var(--ui-surface-2);
+@media (hover: hover) {
+  .jumpLink:hover {
+    background: var(--ui-surface-2);
+  }
 }
 
 .jumpLink:focus-visible {
