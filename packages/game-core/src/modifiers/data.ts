@@ -1484,10 +1484,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'Each piece you lose generates a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held, 2 drops a game.',
+      'Each of your pieces an enemy captures earns a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held, 2 drops a game.',
     flavor: '"Viktor lost a bishop. Viktor ran the numbers. Viktor bought the bishop back at a discount."',
     prototypeRules:
-      'Each of your pieces captured earns a Mercenary Token (max 1). Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8. At most 2 drops a game: after the second, you earn no more Tokens.',
+      'Each of your pieces an enemy captures earns a Mercenary Token (max 1), including pieces taken by a Berserker or Reject Queen extra capture, a Pigeon hop or a vent jump. A piece your own side takes (your own cannon shot, a sacrifice) earns nothing. Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8. At most 2 drops a game: after the second, you earn no more Tokens.',
   },
 
   // Asymmetric Armies 009-020
