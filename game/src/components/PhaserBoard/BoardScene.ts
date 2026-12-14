@@ -13,6 +13,7 @@ import { LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_L
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { IdleSleep } from './idleSleep';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
+import { stripeSegments } from './stripes';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -23,7 +24,7 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const CHESS_GLYPH = /[\u2654-\u265F]/;
 
 // Draw order, bottom to top.
-const DEPTH = { squares: 0, screen: 0.5, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
+const DEPTH = { squares: 0, screen: 0.5, tiles: 1, pulse: 2, storm: 2.4, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
 /** A dragged piece grows a little, so it reads as lifted. */
 const LIFT = 1.15;
 /** How long a dropped piece waits on its new square for the game to confirm the move. */
@@ -115,6 +116,19 @@ function readTheme(board: BoardSkins['board']): Theme {
   };
 }
 
+/** WCAG contrast ratio of two 0xRRGGBB colours. */
+export function contrast(a: number, b: number): number {
+  const lum = (c: number) => {
+    const ch = [(c >> 16) & 255, (c >> 8) & 255, c & 255].map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
 /**
  * Mastery 5 gold: a four-point star, gold on a dark edge so it reads on every
  * square (gold alone is too faint on light squares). Still, never animated.
@@ -130,20 +144,13 @@ function goldStar(g: Phaser.GameObjects.Graphics, x: number, y: number, r: numbe
   }
 }
 
-/** Diagonal stripes clipped to one square. `slope` 1 runs like "/", -1 like "\". */
-function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: number, slope: 1 | -1) {
-  for (let c = -CELL; c < CELL * 2; c += spacing) {
-    // Line through the square: points (t, c - slope * t) for t in [0, CELL], clipped to [0, CELL].
-    const pts: [number, number][] = [];
-    for (const t of [0, CELL]) {
-      const v = slope === 1 ? c - t : c + t - CELL;
-      if (v >= 0 && v <= CELL) pts.push([t, v]);
-    }
-    for (const v of [0, CELL]) {
-      const t = slope === 1 ? c - v : v - c + CELL;
-      if (t > 0 && t < CELL) pts.push([t, v]);
-    }
-    if (pts.length >= 2) g.lineBetween(x + pts[0][0], y + pts[0][1], x + pts[1][0], y + pts[1][1]);
+/**
+ * Diagonal stripes in one square, kept inside it by half the line width (stripes.ts).
+ * `width` is the width just set with lineStyle (Phaser keeps no public copy of it).
+ */
+function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: number, slope: 1 | -1, width: number) {
+  for (const [x0, y0, x1, y1] of stripeSegments(CELL, spacing, slope, width / 2)) {
+    g.lineBetween(x + x0, y + y0, x + x1, y + y1);
   }
 }
 
@@ -197,6 +204,8 @@ export class BoardScene extends Phaser.Scene {
   private squareLayer!: Phaser.GameObjects.Graphics;
   private tileLayer!: Phaser.GameObjects.Graphics;
   private pulseLayer!: Phaser.GameObjects.Graphics;
+  /** Storm warning corners: over the pulsing stripes, so they stay still and whole. */
+  private stormLayer!: Phaser.GameObjects.Graphics;
   private fogLayer!: Phaser.GameObjects.Graphics;
   private markLayer!: Phaser.GameObjects.Graphics;
   private badgeLayer!: Phaser.GameObjects.Graphics;
@@ -675,6 +684,7 @@ export class BoardScene extends Phaser.Scene {
     this.tileLayer = this.add.graphics().setDepth(DEPTH.tiles);
     this.fogLayer = this.add.graphics().setDepth(DEPTH.fog);
     this.pulseLayer = this.add.graphics().setDepth(DEPTH.pulse);
+    this.stormLayer = this.add.graphics().setDepth(DEPTH.storm);
     this.badgeLayer = this.add.graphics().setDepth(DEPTH.badges);
     this.markLayer = this.add.graphics().setDepth(DEPTH.marks);
     this.dropRing = this.add.graphics().setDepth(DEPTH.dropRing);
@@ -944,6 +954,7 @@ export class BoardScene extends Phaser.Scene {
     const tiles = this.tileLayer.clear();
     const fog = this.fogLayer.clear();
     const pulse = this.pulseLayer.clear();
+    this.stormLayer.clear();
     const marks = this.markLayer.clear();
     const badges = this.badgeLayer.clear();
     for (const label of this.labels) label.destroy();
@@ -969,7 +980,8 @@ export class BoardScene extends Phaser.Scene {
         // never reads as a dark square.
         g.fillStyle(0x070503, 1).fillRect(x, y, CELL, CELL);
         g.lineStyle(1, 0xc8973a, 0.12);
-        stripes(g, x, y, 10, 1);
+        // Width 0: a faint 1px hatch can't spill, and unclipped it runs on across closed squares.
+        stripes(g, x, y, 10, 1, 0);
         return;
       }
       if (overlay) {
@@ -979,7 +991,7 @@ export class BoardScene extends Phaser.Scene {
         g.fillStyle(view.isLight ? theme.light : theme.dark, 1).fillRect(x, y, CELL, CELL);
       }
 
-      this.drawTile(view, x, y, tiles, pulse);
+      this.drawTile(view, x, y, tiles, pulse, view.isLight ? theme.light : theme.dark);
       if (view.statue) {
         seenStatue = true;
         this.drawStatue(tiles, x, y);
@@ -1364,6 +1376,7 @@ export class BoardScene extends Phaser.Scene {
     y: number,
     tiles: Phaser.GameObjects.Graphics,
     pulse: Phaser.GameObjects.Graphics,
+    squareColor: number,
   ) {
     const cx = x + CELL / 2;
     const cy = y + CELL / 2;
@@ -1395,8 +1408,11 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, x + CELL * 0.3, y + CELL * 0.35, CELL * 0.32, 0x96a0be, 0.55);
       glow(tiles, x + CELL * 0.7, y + CELL * 0.6, CELL * 0.36, 0x7882a5, 0.5);
     } else if (view.storm === 'warning') {
-      pulse.lineStyle(5 * this.tilt.stroke, 0x788cbe, 0.35);
-      stripes(pulse, x, y, 11 * this.tilt.stripe, -1);
+      pulse.lineStyle(5 * this.tilt.stroke, 0x788cbe, 0.5);
+      stripes(pulse, x, y, 11 * this.tilt.stripe, -1, 5 * this.tilt.stroke);
+      // A piece covers most of the stripes, so the corners carry the warning too: still,
+      // solid brackets over the stripes, navy or light, whichever stands out on this square.
+      this.drawStormCorners(x, y, squareColor);
     }
     if (view.isSwamp) {
       tiles.fillStyle(0x5c8c3c, 0.32).fillRect(x, y, CELL, CELL);
@@ -1444,7 +1460,7 @@ export class BoardScene extends Phaser.Scene {
     }
     if (view.noFlyZone) {
       tiles.lineStyle(6, 0xd64034, 0.22);
-      stripes(tiles, x, y, 12, 1);
+      stripes(tiles, x, y, 12, 1, 6);
     }
     if (view.quietZone) {
       const inset = CELL * 0.04;
@@ -2630,7 +2646,7 @@ export class BoardScene extends Phaser.Scene {
     if (kind === 'warning') {
       // Solid dark stripes and a frame, so it never reads as the faint storm warning.
       g.lineStyle(4 * this.tilt.stroke, 0x1f2633, 0.8);
-      stripes(g, x, y, 12 * this.tilt.stripe, 1);
+      stripes(g, x, y, 12 * this.tilt.stripe, 1, 4 * this.tilt.stroke);
       g.lineStyle(3 * this.tilt.stroke, 0x1f2633, 0.9).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
       return;
     }
@@ -3262,6 +3278,32 @@ export class BoardScene extends Phaser.Scene {
     // A navy outline keeps the ring clear on light and dark squares.
     g.lineStyle(7, 0x14213d, 0.85).strokeEllipse(cx, cy, w, h);
     g.lineStyle(4, color, 1).strokeEllipse(cx, cy, w, h);
+  }
+
+  /**
+   * The Storm Closes In: four corner brackets on a square the storm takes soon. The core is
+   * storm navy or near-white, whichever contrasts more with the square, on an edge of the other.
+   */
+  private drawStormCorners(x: number, y: number, squareColor: number) {
+    const g = this.stormLayer;
+    const NAVY = 0x34457a, LIGHT = 0xf4f6fb;
+    const core = contrast(NAVY, squareColor) >= contrast(LIGHT, squareColor) ? NAVY : LIGHT;
+    const edge = core === NAVY ? LIGHT : NAVY;
+    // The wide edge line stays inside the square, also on the tilted board.
+    const inset = 4 * this.tilt.stroke;
+    const arm = CELL * 0.26;
+    const l = x + inset, t = y + inset, r = x + CELL - inset, b = y + CELL - inset;
+    const corners: [number, number, number, number][] = [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]];
+    for (const [width, color, alpha] of [[8, edge, 0.9], [4, core, 1]] as const) {
+      g.lineStyle(width * this.tilt.stroke, color, alpha);
+      for (const [cx, cy, dx, dy] of corners) {
+        g.beginPath();
+        g.moveTo(cx + dx * arm, cy);
+        g.lineTo(cx, cy);
+        g.lineTo(cx, cy + dy * arm);
+        g.strokePath();
+      }
+    }
   }
 
   /** Death And Taxes: a dashed red frame on navy with a coin, on the pawn taxed after this move. */

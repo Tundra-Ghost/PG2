@@ -144,7 +144,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The four central squares (d4, d5, e4, e5) are the Swamp. Any piece in the Swamp moves at 1 square per turn. Knights and other leapers are trapped for 2 turns upon entering.',
     flavor: '"Viktor entered the Swamp to seize the centre. The Swamp seized Viktor. They are negotiating terms."',
     prototypeRules:
-      'A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper when it hops) that lands in the Swamp is stuck for 2 turns, then leaps out normally (a Nightrider with a single jump). The Elephant follows the 1-square rule. Swamp pieces still give check at full range.',
+      'A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper when it hops) that lands in the Swamp is stuck for 2 turns, then leaps out normally (a Nightrider with a single jump). The Elephant follows the 1-square rule. Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!) work at any range. Swamp pieces still give check at full range.',
   },
   {
     id: 'MOD-A007',
@@ -175,7 +175,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'A line splits the board between the d and e files. A move on either half is copied by its mirror twin: your piece on the mirror of the start square makes the mirrored move, if it can. Kings never mirror.',
     flavor: '"Viktor moved his bishop left. His bishop also moved right. Viktor is questioning his own free will."',
     prototypeRules:
-      'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it. It can capture. Kings never mirror, and abilities and castling are not mirrored. A mirrored pawn on the last rank becomes a Queen. A move and its mirror count as one move for the 50-move rule.',
+      'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it under every card in play; if another card forbids it, there is no echo and the feed says so. It can capture. Kings never mirror, and abilities and castling are not mirrored. A mirrored pawn on the last rank becomes a Queen. A move and its mirror count as one move for the 50-move rule.',
   },
 
   // Board Mutations 009-020
@@ -467,7 +467,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'After turn 10, at a random point, one of your knights, bishops or other light pieces defects to the opponent (never the Queen, a rook or the Bodyguard). You are warned 1 turn in advance.',
     flavor: '"Knight was The Traitor. 7 pieces remain. Viktor stares at the screen. Viktor voted wrong."',
     prototypeRules:
-      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of yours (Pigeons and the Archbishop count). Never the Queen, a rook (or a Chancellor, Cannon or Grasshopper) or the Bodyguard. A pawn only if none is left. It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
+      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of yours (Pigeons and the Archbishop count). Never the Queen, a rook (or a Chancellor, Cannon or Grasshopper) or the Bodyguard. A pawn only if none is left (or none can defect safely). It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. It never defects into a check on your King: such a piece is not picked, and a marked one that would give check stays loyal while the search starts again. Happens once per match.',
   },
   {
     id: 'MOD-B007',
@@ -479,10 +479,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 1,
     tier: 'B',
     description:
-      'One randomly selected pawn holds deeply personal convictions and will not capture. It moves, blocks, and promotes — but will not take a piece. If promoted, the new piece is also a pacifist.',
+      'One randomly selected pawn holds deeply personal convictions and will not capture. It moves, blocks, and promotes — but will not take a piece. If promoted, the new piece is also a pacifist. It attacks nothing, so it never gives check.',
     flavor: '"The pawn has values. Viktor respects this. Viktor is also trying to win a chess match."',
     prototypeRules:
-      'Plays as written.',
+      'One random pawn of yours will not capture. It still moves, blocks and promotes. It attacks nothing: it never gives check and guards no square. If promoted, the new piece is also a pacifist.',
   },
   {
     id: 'MOD-B008',
@@ -728,7 +728,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The King declares a No-Fly Zone on his own row or column. For 3 turns, no enemy piece may land on that line or cross it. Pigeons are exempt — they cannot read executive orders.',
     flavor: '"The King has issued an executive order banning rooks from the d-file. Enforcement is ongoing."',
     prototypeRules:
-      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. Pigeons ignore it. Then the king waits 8 of your turns.',
+      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. An enemy ability is blocked only if a piece it moves, or a piece it pulls, lands on or crosses the line; a shot across it or a Sacrifice still works. Pigeons ignore it. Then the king waits 8 of your turns.',
   },
   {
     id: 'MOD-C002',
@@ -1375,7 +1375,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Replace both Knights with Pigeon pieces. Pigeons move like Knights but every 5 turns each Pigeon announces (1 turn in advance) where it will autonomously hop — and then hops there regardless of your wishes, unless the square is no longer safe.',
     flavor: '"The pigeons have opinions about their positioning. Viktor is negotiating. The pigeons are not."',
     prototypeRules:
-      'Your knights become Pigeons. They move like knights. Every 5 rounds each of your Pigeons picks a square and both players see it. One move later it hops there on its own and captures anything there. A hop never takes a king or leaves a king in check; if the square is no longer safe, the Pigeon stays put. Gerald will not sit on Pigeons. A Pigeon from Hatchery, or one that changed sides, hops only if its side has this card. A Pigeon you cannot see shows no ring. Cannot be drafted with Lawrence Of Arabia, Knight Rider or Bullet Time.',
+      'Your knights become Pigeons. They move like knights. Every 5 rounds each of your Pigeons picks a square and both players see it. One move later it hops there on its own and captures anything there. A hop never takes a king, never gives check and never leaves a king in check; if the square is no longer safe, the Pigeon stays put. Gerald will not sit on Pigeons. A Pigeon from Hatchery, or one that changed sides, hops only if its side has this card. A Pigeon you cannot see shows no ring. Cannot be drafted with Lawrence Of Arabia, Knight Rider or Bullet Time.',
   },
   {
     id: 'MOD-E002',

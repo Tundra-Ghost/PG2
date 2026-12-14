@@ -779,7 +779,8 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // Pieces a board event removed: they reset the streak but are nobody's capture.
   const boardEventRemoved = new Set<string>();
   lastBoardEventRemoved = boardEventRemoved;
-  for (const def of [...postMoveDefs.filter(d => !d.postMoveLast), ...postMoveDefs.filter(d => d.postMoveLast)]) {
+  const isLast = (d: ModifierDefinition) => (typeof d.postMoveLast === 'function' ? d.postMoveLast(preparedState) : !!d.postMoveLast);
+  for (const def of [...postMoveDefs.filter(d => !isLast(d)), ...postMoveDefs.filter(isLast)]) {
     if (def.onPostMove) {
       const before = def.streakNeutral && next.streak ? next : null;
       next = asActor(preparedMove.playerColor, () => def.onPostMove!(next, preparedMove), seatToMove(preparedState));

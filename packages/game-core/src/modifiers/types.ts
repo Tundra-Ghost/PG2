@@ -132,7 +132,7 @@ export interface ModifierDefinition {
   onPostMove?: (state: GameState, move: Move) => GameState;
 
   /** Run this card's onPostMove after every other card's, whatever the draft order (MOD-B018). */
-  postMoveLast?: boolean;
+  postMoveLast?: boolean | ((state: GameState) => boolean);
 
   /**
    * A board event (The Storm, Gravity): pieces its onPostMove removes belong to

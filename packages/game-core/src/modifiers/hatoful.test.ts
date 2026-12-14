@@ -3,7 +3,7 @@ import './index';
 import { chessEngine } from '../engine/ChessEngine';
 import type { GameState } from '../engine/types';
 import { MODIFIER_IDS } from './ids';
-import { getPigeonHops, hatofulGambitDef, PIGEON_HOP_PLIES } from './definitions/hatoful-gambit';
+import { getPigeonHops, hatofulGambitDef, PIGEON_HOP_PLIES, safeHops } from './definitions/hatoful-gambit';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
 const ID = MODIFIER_IDS.hatofulGambit;
@@ -51,6 +51,43 @@ describe('Hatoful Gambit', () => {
     state.pieces.set('e6', makePiece('pawn', 'white', 'e6'));
     const after = hatofulGambitDef.onPostMove!(state, move('a8', 'a7', 'black'));
     expect(after.pieces.get('d4')?.id).toBe('p1');
+  });
+
+  it('rules version 2: a hop never gives check; the Pigeon stays put instead', () => {
+    const pieces = () => [makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'a8'), makePiece('pigeon', 'white', 'c4', 'p1')];
+    // White just moved, so Black is about to move; b6 would check the black King on a8.
+    const state = atPly(makeEmptyState(pieces()), PIGEON_HOP_PLIES - 1);
+    state.turn = 'white';
+    state.modifierState[ID] = { plans: { p1: 'b6' } };
+    const after = hatofulGambitDef.onPostMove!(state, move('h1', 'h2', 'white'));
+    expect(after.pieces.get('c4')?.id).toBe('p1');
+    expect(after.pieces.has('b6')).toBe(false);
+
+    // Rules version 1 (older replays) still hops and checks.
+    const old = atPly(makeEmptyState(pieces()), PIGEON_HOP_PLIES - 1);
+    old.turn = 'white';
+    old.rules = { [ID]: 1 };
+    old.modifierState[ID] = { plans: { p1: 'b6' } };
+    expect(hatofulGambitDef.onPostMove!(old, move('h1', 'h2', 'white')).pieces.get('b6')?.id).toBe('p1');
+  });
+
+  it('rules version 2: never announces a hop that would give check', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const state = atPly(makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'a8'), makePiece('pigeon', 'white', 'c4', 'p1')]), PIGEON_HOP_PLIES - 3);
+      state.prngState = seed;
+      state.turn = 'white';
+      const announced = hatofulGambitDef.onPostMove!(state, move('h1', 'h2', 'white'));
+      for (const to of getPigeonHops(announced).keys()) expect(to).not.toBe('b6');
+    }
+  });
+
+  it('rules version 2: with the King already in check, a hop may not uncover a second checker', () => {
+    // The bishop on h1 checks a8; the Pigeon on a4 blocks the rook on a1. Every hop would add a checker.
+    const state = atPly(makeEmptyState([
+      makePiece('king', 'white', 'h2'), makePiece('king', 'black', 'a8'), makePiece('bishop', 'white', 'h1'),
+      makePiece('rook', 'white', 'a1'), makePiece('pigeon', 'white', 'a4', 'p1'),
+    ]), PIGEON_HOP_PLIES - 1);
+    expect(safeHops(state, state.pieces.get('a4')!, 'white')).toEqual([]);
   });
 
   it('a masked Pigeon shows its planned hop only to its owner (MOD-D020)', () => {
