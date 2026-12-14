@@ -40,5 +40,6 @@ export function fitWords(text: string | null | undefined, budget = 8, min = 0.7)
  * it under Shared effects, not under the opponent: the map marks it "(shared)".
  */
 export function npcCardNames(ids: readonly string[], cardName: (id: string) => string): string {
-  return ids.map(id => (isSharedDraftModifier(id) ? `${cardName(id)} (shared)` : cardName(id))).join(', ');
+  // A boss's own rules card (`BOSS-…`) is its fight, not a card to read on the map: never its raw id.
+  return ids.filter(id => !id.startsWith('BOSS-')).map(id => (isSharedDraftModifier(id) ? `${cardName(id)} (shared)` : cardName(id))).join(', ');
 }

@@ -8,6 +8,8 @@ import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
  *                                 knight free to take, so the lag is skipped ("LAG SKIPPED").
  *   ?devScenario=moneyball-limit  Moneyball: one drop made, one Token held. Buy back the rook:
  *                                 that is the 2nd and last drop, then no more Tokens this game.
+ *   ?devScenario=storm-warning    The Storm Closes In: warnings on the corner rooks, two knights
+ *                                 and two empty edge squares, to check how a warning reads.
  */
 export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
@@ -60,6 +62,35 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
       },
     ],
     done: 'Moneyball: both drops spent.',
+  },
+  'storm-warning': {
+    id: 'dev:storm-warning',
+    track: 'modifiers',
+    title: 'The Storm Closes In, warnings',
+    minutes: 1,
+    kind: 'board',
+    stages: [
+      {
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -',
+        cards: [{ id: MODIFIER_IDS.stormClosesIn, owner: 'white' }],
+        // Warnings on occupied squares (rooks, knights) and on empty edge squares, side by side.
+        cardState: {
+          [MODIFIER_IDS.stormClosesIn]: {
+            tiles: Object.fromEntries(['a1', 'h1', 'a8', 'h8', 'b1', 'g8', 'a4', 'h5'].map(sq => [sq, { storm: 'warning' }])),
+          },
+        },
+        lines: ['Dev scenario. Storm warnings on the corner rooks, two knights and two empty edge squares.'],
+        goalText: 'Look at the warned squares.',
+        goals: [{ type: 'play', moves: ['e2e4'] }],
+        solution: ['e2e4'],
+        hint: 'e2',
+        wrongLine: 'Play e4.',
+        praise: 'Done.',
+        strict: true,
+        replies: ['e7e5'],
+      },
+    ],
+    done: 'Storm warnings shown.',
   },
 };
 

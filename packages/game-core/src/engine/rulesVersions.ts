@@ -152,6 +152,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'A traitor never defects into a check on the King it served: such a piece is not picked, and a warned one that would give check stays loyal while the search starts again. Before, a defection could check or mate the owner at the start of their turn.',
   },
   {
+    card: MODIFIER_IDS.hatofulGambit,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A Pigeon hop never gives check. The Pigeon picks another square, or stays put if its announced square would give check. Before, a hop could check or even mate the side about to move.',
+  },
+  {
     card: MODIFIER_IDS.deathAndTaxes,
     version: 2,
     since: '2026-12-14T18:01:00Z',
