@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Draft: bots skip cards they ignore (2026-12-14)**
+- Manager ruling. The bot never drafts Recalculating… (D007), Commitment Issues (B015) or Speedrun (B009), in vs-bot drafts, practice random picks, 2v1 and the balance harness: the bot is never fooled by fake dots, never touches, and has no timer, so its draft would cost it nothing or hurt only the person. A person may still draft them. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before. Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
+
 **Text: Recalculating… fake dots (2026-12-14)**
 - Display only: fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now, and a piece with no such square shows none. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
 
@@ -645,6 +648,7 @@ You have 15 seconds for each move. If the timer runs out, a random legal move is
 - Modes: not in correspondence-style online games.
 - Ruling: the random move never leaves your King in check.
 - Pricing: a fast player loses almost nothing, a slow one a lot. Skill matters.
+- Bots never draft it: the bot has no timer, so the curse would cost it nothing. A person may still draft it in a bot game.
 - Built: a bar above the board counts 15 seconds on each of the owner's moves and starts again at 15 for the next move. It pauses while a popup is open (promotion or drop choice, bot dialogue, Settings, leave dialog, profile, survey, tutorial) and while the tab is hidden. On a timeout the move is picked with the game seed from every legal normal move (never an ability, never an extra turn, never one that leaves the King in check) and logged as "ran out of time". The engine only accepts a timed-out move that is exactly the seeded pick, so saved games replay it the same. Leaving, resuming or reloading keeps the time left on that move. A bot that drafts it is not timed.
 - Changed from design: online rooms are all correspondence-style (no clock, played over days), so the card is not offered in online drafts at all; the server's draft rules refuse it. When live timed rooms exist, the server should run this clock.
 - Ruling: Ctrl+Z can undo a timed-out move; you then choose the move yourself.
@@ -755,6 +759,7 @@ Touch-move rules apply to you. Once you select a piece that has a legal move, yo
 - Interaction: Lunch Break. At lunch a rook cannot be touched (in rules version 1, the Queen too).
 - Interaction: Recalculating… A piece whose dots are all fake cannot be touched, so no T appears on it. A careful player can use this to spot fakes. A touched piece's fake dot never costs the turn: you choose again.
 - Balance: bots never touch, so for a bot the curse costs nothing. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
+- Bots never draft it (it would give the bot points for nothing). A person may still draft it in a bot game.
 
 ### MOD-B016 · Lunch Break
 *Ref: Union rules* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -1203,6 +1208,7 @@ When a player selects a piece, up to 2 fake legal-move dots appear, on squares t
 
 - Note: banked en passant hints are never faked.
 - Built: fake dots sit on the piece's own move shape (the squares it reaches on an empty board, a pawn's diagonals included), within 3 squares, never on your own pieces. So a fake looks like a move that is blocked, pinned or not allowed right now, never like a jump the piece cannot make. A piece with no such square (a knight whose free jumps are all real) shows no fake dot. They stay the same while the piece is selected. Bots are not fooled.
+- Bots never draft it: in a bot game only the person could lose turns. A person may still draft it in a bot game; the card says bots are not fooled.
 - Ruling: the pass counts as the player's move for clocks and move counters (Lunch Break, You Died and the like), as a Gerald shoo does.
 - Ruling: in check, a fake dot does not cost the turn: the player chooses again, since a pass would leave the King in check (like Lunch Break's check ruling).
 - Ruling: the same when a card forbids passing (a touched piece under Commitment Issues, a Spoiler Alert mark, a "must move" demand): the player chooses again. Anything that stops a Gerald shoo stops this pass.

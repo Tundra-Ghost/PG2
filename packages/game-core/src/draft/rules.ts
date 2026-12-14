@@ -451,6 +451,15 @@ export const STREAK_ONLY: readonly string[] = [MODIFIER_IDS.whackAMole];
 /** Cards only a person can use: the bot never presses Ctrl+Z, so it does not draft it. */
 export const HUMAN_ONLY: readonly string[] = [MODIFIER_IDS.ctrlZ];
 
+/**
+ * Cards the bot ignores, so it never drafts them (manager ruling, 2026-12-14). Its draft would
+ * cost it nothing or hurt only the person: the bot is never fooled by Recalculating…'s fake dots,
+ * never touches a piece under Commitment Issues, and has no 15-second timer under Speedrun. A
+ * person may still draft them in a bot game. Story Reflections copy Viktor's cards through
+ * HUMAN_ONLY only, so old Story runs keep their opponents.
+ */
+export const BOT_IGNORES: readonly string[] = [MODIFIER_IDS.recalculating, MODIFIER_IDS.commitmentIssues, MODIFIER_IDS.speedrun];
+
 /** Cards that need a live clock: not offered in online rooms, which are played over days. */
 export const OFFLINE_ONLY: readonly string[] = [MODIFIER_IDS.speedrun];
 
@@ -483,7 +492,7 @@ export function getValidOptions(
     if (online && OFFLINE_ONLY.includes(card.id)) return false;
     if (options.ranked && RANKED_BANNED.includes(card.id)) return false;
     if (!options.streakOn && STREAK_ONLY.includes(card.id)) return false;
-    if (forBot && HUMAN_ONLY.includes(card.id)) return false;
+    if (forBot && (HUMAN_ONLY.includes(card.id) || BOT_IGNORES.includes(card.id))) return false;
     if (twoVsOneSeat && twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady)) return false;
     if (ownIds.includes(card.id)) return false;
     if (isSharedDraftModifier(card.id) && otherIds.includes(card.id)) return false;

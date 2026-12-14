@@ -90,3 +90,21 @@ describe('unlimited practice drafts', () => {
     );
   });
 });
+
+describe('cards the bot ignores (BOT_IGNORES)', () => {
+  const ignored = [MODIFIER_IDS.recalculating, MODIFIER_IDS.commitmentIssues, MODIFIER_IDS.speedrun];
+
+  it('the bot never drafts them, in vs-bot drafts or a random draft', () => {
+    const botOptions = getValidOptions([], [], implemented, { forBot: true }).map(card => card.id);
+    for (const id of ignored) expect(botOptions, id).not.toContain(id);
+    for (let seed = 1; seed <= 40; seed++) {
+      const { botIds } = runRandomDraft([], [], implemented, seeded(seed));
+      for (const id of ignored) expect(botIds, `seed ${seed}`).not.toContain(id);
+    }
+  });
+
+  it('a person may still draft them in a bot game', () => {
+    const playerOptions = getValidOptions([], [], implemented).map(card => card.id);
+    for (const id of ignored) expect(playerOptions, id).toContain(id);
+  });
+});
