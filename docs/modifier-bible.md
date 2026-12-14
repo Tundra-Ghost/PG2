@@ -659,7 +659,7 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 ### MOD-B006 · They Were The Traitor
 **Subtitle:** 1 Impostor Remains · *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
-From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of theirs (never the Queen, a rook or the Bodyguard). If none is left, a random pawn. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
+From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of theirs (never the Queen, a rook or the Bodyguard). If none is left, a random pawn. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match. A marked piece that would check its old King stays loyal; the search starts again once, and a second time the curse ends.
 
 *It does not say sorry.*
 

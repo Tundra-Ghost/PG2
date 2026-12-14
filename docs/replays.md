@@ -61,3 +61,11 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | MINE! (MOD-B017) | 2 | 14 Dec 2026 | The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step. |
 | What's In The Cloud, Bro (MOD-D003) | 2 | 14 Dec 2026 | Timed clouds take turns: the 1st, 3rd, 5th... is Black's, the 2nd, 4th... White's. Before, each timed cloud went to the side that had just moved, nearly always Black. |
 | Moneyball (MOD-E008) | 3 | 14 Dec 2026 | Each of your pieces an enemy takes earns a Token, however it is taken: a Berserker or Reject Queen extra capture, a Pigeon hop and a vent jump now count. A piece your own side takes (your own cannon shot) earns nothing. Before, only the move's own capture counted, whoever made it. |
+| Hatoful Gambit (MOD-E001) | 2 | 14 Dec 2026 | A Pigeon hop never gives check, and never adds a checker when the King is already in check. The Pigeon picks another square, or stays put. |
+| They Were The Traitor (MOD-B006) | 3 | 14 Dec 2026 | A traitor never defects into a check on the King it served: such a piece is not picked, and a marked one that would give check stays loyal while the search starts again. |
+| They Were The Traitor (MOD-B006) | 4 | 14 Dec 2026 | The search starts again only once: a second hesitation ends the curse. |
+| Conscientious Objector (MOD-B007) | 2 | 14 Dec 2026 | The pacifist attacks nothing: no check, no guarding. |
+| This Is My Swamp (MOD-A006) | 2 | 14 Dec 2026 | Abilities that leave the piece in place (FOR THE EMPEROR, Forgive Me, GET OVER HERE!) work from the Swamp at any range. |
+| I Hereby Declare (MOD-C001) | 2 | 14 Dec 2026 | An enemy ability is refused only when a piece it moves, pulls or drops lands on or crosses the line. |
+| Bandersnatch Protocol (MOD-A008) | 3 | 14 Dec 2026 | The echo must be legal under every other card, or there is none. Demands, a touched piece and a Spoiler mark do not bind it. It runs after every other card's post-move clean-up. |
+| Crop Circles (MOD-A019) | 2 | 14 Dec 2026 | A Vent jump never captures a piece inside an active circle. |

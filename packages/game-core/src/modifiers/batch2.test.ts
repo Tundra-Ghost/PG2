@@ -360,3 +360,23 @@ describe('MOD-B006 They Were The Traitor, rules version 4: the search starts aga
     expect(phase(chessEngine.beginTurn(old))).toBe('waiting');
   });
 });
+
+describe('MOD-B006 rules version 4: a hesitation is remembered for the whole game', () => {
+  it('survives a captured marked piece and a new warning', () => {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'c3', 'tb'), makePiece('king', 'black', 'h8')]),
+      [{ id: TRAITOR, sourceColor: 'white' }],
+    );
+    state.turnNumber = TRAITOR_EARLIEST_TURN;
+    state.pieces.set('c3', { ...state.pieces.get('c3')!, isTraitor: true });
+    state.modifierState[TRAITOR] = { white: { phase: 'warned', pieceId: 'tb' } };
+    const read = (s: GameState) => (s.modifierState[TRAITOR] as { white?: { phase: string; hesitated?: boolean } }).white;
+    // First hesitation: the search restarts, and the hesitation is noted.
+    let next = chessEngine.beginTurn(state);
+    expect(read(next)).toMatchObject({ phase: 'waiting', hesitated: true });
+    // A new piece is warned, then captured before it defects: the note stays.
+    next.modifierState[TRAITOR] = { white: { ...read(next), phase: 'warned', pieceId: 'gone' } };
+    next = chessEngine.beginTurn(next);
+    expect(read(next)).toMatchObject({ phase: 'waiting', hesitated: true });
+  });
+});

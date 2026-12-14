@@ -117,7 +117,7 @@ function defect(state: GameState, color: Color, pieceId: string): GameState {
 
   if (rulesVersion(state, ID) >= 3 && wouldCheck(state, traitor)) {
     // It would check the King it served: it stays loyal, the mark goes, and the search starts
-    // again (so parking the King on its line cannot dodge the curse for good).
+    // again (version 3: every time; version 4: once, then the curse ends).
     next.pieces.set(traitor.square, { ...traitor, isTraitor: false });
     // Rules version 4 (balance, 2026-12-14): the search starts again only once. A second
     // hesitation ends the curse.
