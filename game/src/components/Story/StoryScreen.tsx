@@ -461,6 +461,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const [abandonNote, setAbandonNote] = useState<string | null>(null);
   /** "Abandon run" asks first, in the panel; Keep playing is the safe default (Story audit). */
   const [askAbandon, setAskAbandon] = useState(false);
+  const abandonButton = useRef<HTMLButtonElement>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   // The credits: after the epilogue (first Flock win), or on request once seen.
   const [showCredits, setShowCredits] = useState(false);
@@ -637,10 +638,12 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
       setSave(latest);
       // The screen jumps to the run's current step, so the note goes at the top with it.
       setAbandonNote(null);
+      setAskAbandon(false);
       setNotice(RUN_CHANGED);
       return;
     }
     setAbandonNote(null);
+    setAskAbandon(false);
     const result = applyRunAction(save, action);
     if (result.error) {
       setError(result.error);
@@ -721,6 +724,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   // A different run loaded: its end card shows first, never the tower list left over from the last.
   const recordId = save.record?.id;
   useEffect(() => setShowHub(false), [recordId]);
+  // The abandon question belongs to the step it was asked on: a new step or run closes it.
+  useEffect(() => setAskAbandon(false), [pending?.t, recordId]);
   const header = run && showRunBar && (
     <RunStats
       composure={run.composure}
@@ -1589,6 +1594,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
         )}
         {run && pending && pending.t !== 'over' && !scene && (
           <button
+            ref={abandonButton}
             type="button"
             className={styles.abandon}
             onClick={async () => {
@@ -1623,6 +1629,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
                 onClick={() => {
                   playClick();
                   setAskAbandon(false);
+                  abandonButton.current?.focus();
                 }}
               >
                 Keep playing
@@ -1633,6 +1640,11 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
                 onClick={async () => {
                   playClick();
                   setAskAbandon(false);
+                  // A pick tapped while the question was open counts first.
+                  if (confirm.busy) {
+                    confirm.flush();
+                    return;
+                  }
                   // The other tab may have started the match while the question was open.
                   if (await storyMatchElsewhere()) {
                     setAbandonNote(ABANDON_ELSEWHERE);
