@@ -61,7 +61,14 @@ export default function AchievementList({ progress, pins = [], onTogglePin }: Ac
       {/* Over 100 cards make a very long page on a phone: a row of links jumps to each section. */}
       <nav className={styles.jump} aria-label="Achievement sections">
         {sections.map(section => (
-          <button key={section.id} type="button" className={styles.jumpLink} onClick={() => jumpTo(section.id)}>
+          <button
+            key={section.id}
+            type="button"
+            className={styles.jumpLink}
+            onClick={() => jumpTo(section.id)}
+            // On a phone the row scrolls: a chip reached by Tab scrolls clear of the edge fade.
+            onFocus={e => e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+          >
             {section.name} <span className={styles.jumpCount}>{section.done}/{section.total}</span>
           </button>
         ))}
