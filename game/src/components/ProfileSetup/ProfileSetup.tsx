@@ -601,7 +601,7 @@ export default function ProfileSetup({
                 <div className={styles.panelGrid}>
                   <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
                   <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Story matches finished yet." />
-                  <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play games finished yet." />
+                  <StatCard label="Quick play" stats={viewProfile.stats.modes.quick} placeholder="No quick play games finished yet." />
                   <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="No online games finished yet." />
                 </div>
               );
