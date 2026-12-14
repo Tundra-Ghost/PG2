@@ -28,7 +28,6 @@
   image-rendering: pixelated;
 }
 
-
 .body {
   display: flex;
   flex-direction: column;

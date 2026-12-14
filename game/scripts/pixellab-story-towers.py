@@ -7,8 +7,8 @@ beside them: PixelLab pixflux, 64x160 (the clocktower's frame), transparent back
 side view, black outline, detailed shading. The picks were the seeds below, kept as
 generated (no repaint), saved as lossless WebP in game/src/assets/story/.
 
-Run from the repo root: python3 game/scripts/pixellab-story-towers.py
-It needs the PixelLab key in the Authorization header (PIXELLAB_KEY).
+Run: python3 game/scripts/pixellab-story-towers.py
+The PixelLab key comes from PIXELLAB_API_KEY, as in the other PixelLab scripts.
 """
 import base64
 import io
@@ -19,7 +19,7 @@ import urllib.request
 from PIL import Image
 
 API = 'https://api.pixellab.ai/v1'
-OUT = os.path.join('game', 'src', 'assets', 'story')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'assets', 'story')
 
 TOWERS = [
     ('tower3-palmhouse', 42,
@@ -44,7 +44,7 @@ def generate(description: str, seed: int) -> Image.Image:
         'shading': 'detailed shading', 'detail': 'highly detailed', 'seed': seed,
     }
     req = urllib.request.Request(f'{API}/generate-image-pixflux', data=json.dumps(body).encode(), headers={
-        'Authorization': f"Bearer {os.environ.get('PIXELLAB_KEY', '')}", 'Content-Type': 'application/json'})
+        'Authorization': f"Bearer {os.environ.get('PIXELLAB_API_KEY', 'proxy-injects-this')}", 'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=180) as res:
         data = json.load(res)['image']['base64']
     return Image.open(io.BytesIO(base64.b64decode(data.split(',', 1)[-1]))).convert('RGBA')
