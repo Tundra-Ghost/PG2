@@ -178,7 +178,7 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
       <p className={styles.lede}>
         Cards level up as you use them well: captures, effects that fire and wins earn the most. A Style opens at Mastery 2, a
         Quirk at Mastery 4, and Trinket slots at 3 and 5. Styles are looks and show everywhere. Quirks and Trinkets work in
-        Story, in bot games with Upgraded Cards on, and in casual games when both players turn it on. Never in ranked.
+        Story, in bot games with Upgraded cards on, and in casual games when both players turn it on. Never in ranked.
       </p>
       <ul className={styles.cards}>
         {cards.map(card => (

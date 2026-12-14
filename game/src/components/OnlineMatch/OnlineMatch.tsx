@@ -95,8 +95,8 @@ interface OnlineMatchProps {
 export function upgradedNote(kind: string | null, upgraded: Record<'white' | 'black', boolean> | null): string | null {
   if (kind !== 'casual' || !upgraded || (!upgraded.white && !upgraded.black)) return null;
   return upgraded.white && upgraded.black
-    ? 'Trinkets on: you both turned on Upgraded Cards.'
-    : 'Trinkets come in only if you both turn on Upgraded Cards.';
+    ? 'Trinkets on: you both turned on Upgraded cards.'
+    : 'Trinkets come in only if you both turn on Upgraded cards.';
 }
 
 export default function OnlineMatch({
