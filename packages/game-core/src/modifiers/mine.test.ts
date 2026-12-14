@@ -58,6 +58,31 @@ describe('MOD-B017 MINE!', () => {
     expect(state.flags.enPassantSquare).toBeNull();
   });
 
+  it('keeps en passant when the carried pawn is not the one that double-stepped (rules v2)', () => {
+    const play = (rules?: Record<string, number>) => {
+      let state = withMine([
+        makePiece('king', 'white', 'a1'),
+        makePiece('pawn', 'white', 'f5'),
+        makePiece('pawn', 'white', 'e2'),
+        makePiece('pawn', 'black', 'd4'),
+        makePiece('king', 'black', 'h8'),
+      ]);
+      if (rules) state.rules = rules;
+      state = playWhiteMoves(state, SEAGULL_EVERY - 1);
+      state = chessEngine.applyMove({ ...state, positionHistory: {} }, move('h8', 'g8', 'black'));
+      return chessEngine.applyMove({ ...state, positionHistory: {} }, move('e2', 'e4', 'white'));
+    };
+    // The seagull carries the lead pawn (f5) back; e4 can still be taken en passant.
+    const state = play();
+    expect(state.pieces.get('f4')).toMatchObject({ type: 'pawn', color: 'white' });
+    expect(state.flags.enPassantSquare).toBe('e3');
+    expect(chessEngine.getLegalMoves(state, 'd4')).toContain('e3');
+    // Rules v1 (old replays) cleared en passant on any carry.
+    const old = play({ [MINE]: 1 });
+    expect(old.pieces.get('f4')).toMatchObject({ type: 'pawn', color: 'white' });
+    expect(old.flags.enPassantSquare).toBeNull();
+  });
+
   it('never gives a Sus disguise away', () => {
     const base = [
       makePiece('king', 'white', 'a1'),

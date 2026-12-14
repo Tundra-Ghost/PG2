@@ -721,6 +721,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Built: "pawn" means what your opponent sees. Under Sus, a disguised pawn is never taken, and a piece disguised as a pawn is taxed like one, so the tax never gives a disguise away.
 - Built: the warning is always posted on tax day while you have pawns, even when none can be taken yet (for example, you are in check).
 - Built: the tax is removal, not a capture, so it never feeds capture cards such as Moneyball.
+- Ruling (rules version 2): a taxed pawn that just stepped two squares can no longer be taken en passant. Taxing any other pawn leaves en passant open, so the opponent keeps an en passant capture on the pawn that did double-step. Before (rules version 1), any tax ended en passant. Games from before the change replay with the old rule.
 - Interaction: MINE!. Both may hit on your 40th move: the seagull moves first, then the tax is taken.
 - Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
@@ -794,6 +795,7 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 - Built: the seagull comes right after your 8th, 16th, ... move. On a tie for most advanced, it takes the pawn nearest the a-file. If that pawn cannot go back (blocked, Lava, a wall, flock, storm or statue, or it would expose your King), nothing happens that time.
 - Built: if the 8th move is a pass or skipped turn (shooing Gerald, no legal move), the seagull comes right after your next real move instead, so passing never dodges it.
 - Built: a pawn carried back to its start rank may double-step again.
+- Ruling (rules version 2): a pawn carried back right after its double step can no longer be taken en passant. Carrying any other pawn leaves en passant open. Before (rules version 1), any carry ended en passant. Games from before the change replay with the old rule.
 - Built: "pawn" means what your opponent sees. Under Sus, a pawn disguised as another piece is skipped, and if a piece disguised as a pawn is in the lead, the seagull does nothing that time. Either way the disguise is never given away.
 - Conflict: The Small Council (one side). Its 10 pawns would make the curse cheap.
 - Lore: the seagull is not a pigeon. The pigeons are embarrassed for it.
