@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   clearMadness,
@@ -28,17 +29,23 @@ describe('server-checked Story runs', () => {
   let server: GameServer;
   let accounts: Accounts;
   let url: string;
+  /** Seeds for the next new runs, in order; random once it is empty. A test that needs a set run fills it. */
+  let runSeeds: number[] = [];
 
   beforeEach(async () => {
+    runSeeds = [];
     accounts = await createAccounts({
       dbPath: ':memory:',
       secret: 'test-secret-that-is-at-least-32-characters-long',
       baseURL: 'http://127.0.0.1',
       trustedOrigins: [ORIGIN],
     });
-    server = createGameServer({ corsOrigin: [ORIGIN], accounts });
+    server = createGameServer({ corsOrigin: [ORIGIN], accounts, storyRunSeed: () => runSeeds.shift() ?? randomInt(0, 0x7fffffff) });
     server.app.addHook('onClose', async () => accounts.close());
     await server.app.listen({ port: 0, host: '127.0.0.1' });
+    // A run simulated in this process blocks the server for a while. Node's 5 s keep-alive timer would then
+    // close the socket fetch is about to reuse, and the next call fails with ECONNRESET.
+    server.app.server.keepAliveTimeout = 120_000;
     const address = server.app.server.address();
     if (!address || typeof address === 'string') throw new Error('no port');
     url = `http://127.0.0.1:${address.port}`;
@@ -232,13 +239,12 @@ describe('server-checked Story runs', () => {
     // Tower 5, where offers draw by Tier.
     accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 0, runsFinished: 4, runsPlayed: 4, cleared: [1, 2, 3, 4], bestMadness: {} }), Date.now());
     const start = async (tiers: boolean) => (await call('/api/story/runs', { token, body: { tower: 5, teachingMap: false, offerRules: 2, ...(tiers ? { tiers: true } : {}) } })).body.record as RunRecord;
-    // The server picks the seed, so start runs until one reaches a card reward (offers draw by Tier there).
-    let asked = await start(true);
-    let played = simulateStoryRun(asked, 14);
-    for (let tries = 0; tries < 20 && !played.record.actions.some(a => a.t === 'reward' && a.cardId); tries++) {
-      asked = await start(true);
-      played = simulateStoryRun(asked, 14);
-    }
+    // Set seeds, chosen so each run takes about a second and is the same every time: 18 reaches a
+    // card reward in 14 steps (offers draw by Tier there), 6 turns the other Tiers into a choice its
+    // own Tiers do not allow, and 22 plays through for the old client. Random seeds took 1 to 48 s.
+    runSeeds = [18, 6, 22];
+    const asked = await start(true);
+    const played = simulateStoryRun(asked, 14);
     expect(asked.tower).toBe(5);
     expect(asked.tiers).toEqual(snapshotTiers(asked.implemented));
     expect(asked.tiers!['MOD-E013']).toBe('B');
@@ -246,15 +252,9 @@ describe('server-checked Story runs', () => {
     expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
 
     // A client that played the same run with other Tiers saw other offers: the server turns it down.
-    // The server picks the seed, so try fresh runs until the other Tiers lead to a choice the run's own do not allow.
-    let other = asked;
-    let wrong: RunAction[] = [];
-    for (let tries = 0; tries < 20; tries++) {
-      other = await start(true);
-      const shuffled = Object.fromEntries(Object.entries(other.tiers!).map(([id, t]) => [id, t === 'B' ? 'A' : t === 'A' ? 'S' : 'B'])) as RunRecord['tiers'];
-      wrong = simulateStoryRun({ ...other, tiers: shuffled }, 14).record.actions;
-      if (replayRun({ ...other, actions: wrong }).error) break;
-    }
+    const other = await start(true);
+    const shuffled = Object.fromEntries(Object.entries(other.tiers!).map(([id, t]) => [id, t === 'B' ? 'A' : t === 'A' ? 'S' : 'B'])) as RunRecord['tiers'];
+    const wrong = simulateStoryRun({ ...other, tiers: shuffled }, 14).record.actions;
     expect(replayRun({ ...other, actions: wrong }).error).not.toBeNull();
     expect((await sync(token, other.id, wrong)).body.ok).toBe(false);
 
@@ -264,7 +264,7 @@ describe('server-checked Story runs', () => {
     expect(old.tiers!['MOD-E013']).toBe('A');
     const oldPlayed = simulateStoryRun(old, 14);
     expect((await sync(token, old.id, oldPlayed.record.actions)).body.ok).toBe(true);
-  }, 300_000);
+  }, 60_000);
 
   it('a client that knows the Phase 2 loadouts gets them (npcLoadouts 2); an unknown version is not granted', async () => {
     const token = await signUp('loadouttwoviktor');
