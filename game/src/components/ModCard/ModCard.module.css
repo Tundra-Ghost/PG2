@@ -35,7 +35,7 @@
 @media (hover: hover) {
   .card:hover {
     border-color: var(--card-edge-hover, rgb(31 85 144 / 0.5));
-    box-shadow: 0 2px 0 rgb(16 37 66 / 0.06), 0 8px 22px rgb(16 37 66 / 0.12);
+    box-shadow: var(--card-shadow-hover, 0 2px 0 rgb(16 37 66 / 0.06), 0 8px 22px rgb(16 37 66 / 0.12));
   }
 }
 
