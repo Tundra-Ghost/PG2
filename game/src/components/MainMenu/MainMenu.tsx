@@ -10,6 +10,11 @@ import { DISCORD_INVITE_URL } from '../../community';
 import styles from './MainMenu.module.css';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { ParkTopBar } from '../ParkUI/ParkUI';
+import playArt from '../../assets/menu/play-card.webp';
+import onlineArt from '../../assets/menu/online-card.webp';
+import puzzlesArt from '../../assets/menu/puzzles-card.webp';
+import belltower from '../../assets/park/belltower-idle.webp';
+import clocktower from '../../assets/park/clocktower-idle.webp';
 
 interface MainMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -103,7 +108,7 @@ export default function MainMenu({
     label: string,
     detail: string | null,
     action: () => void,
-    opts: { primary?: boolean; quiet?: boolean; dot?: boolean; badge?: number } = {},
+    opts: { primary?: boolean; quiet?: boolean; dot?: boolean; badge?: number; art?: string; tower?: string } = {},
   ) => (
     <li key={id}>
       <button
@@ -115,14 +120,22 @@ export default function MainMenu({
           action();
         }}
       >
-        <span className={styles.rowName}>
-          {label}
-          {opts.dot && <NewDot />}
-          {!!opts.badge && opts.badge > 0 && (
-            <span className={styles.badge} aria-label={`${opts.badge} new`}>{opts.badge}</span>
-          )}
+        {opts.art && <span className={styles.thumb} style={{ backgroundImage: `url(${opts.art})` }} aria-hidden="true" />}
+        {opts.tower && (
+          <span className={`${styles.thumb} ${styles.towerThumb}`} aria-hidden="true">
+            <span style={{ backgroundImage: `url(${opts.tower})` }} />
+          </span>
+        )}
+        <span className={styles.rowText}>
+          <span className={styles.rowName}>
+            {label}
+            {opts.dot && <NewDot />}
+            {!!opts.badge && opts.badge > 0 && (
+              <span className={styles.badge} aria-label={`${opts.badge} new`}>{opts.badge}</span>
+            )}
+          </span>
+          {detail && <span className={styles.rowDetail}>{detail}</span>}
         </span>
-        {detail && <span className={styles.rowDetail}>{detail}</span>}
       </button>
     </li>
   );
@@ -175,15 +188,16 @@ export default function MainMenu({
         <section aria-labelledby="menu-play">
           <h2 id="menu-play" className={styles.group}>Play</h2>
           <ul className={styles.planks}>
-            {row('play', 'Play', 'A bot, with a modifier draft or plain chess', () => onPlay('run'), { primary: true })}
-            {row('story', 'Story', 'Climb the Grandmaster Towers', onStory, { dot: newDots?.has('story') })}
-            {row('online', 'Online', 'Play a friend with a room code', onOnline)}
-            {row('puzzles', 'Puzzles', 'Build modifier puzzles and share them', onPuzzles)}
+            {row('play', 'Play', 'A bot, with a modifier draft or plain chess', () => onPlay('run'), { primary: true, art: playArt })}
+            {row('story', 'Story', 'Climb the Grandmaster Towers', onStory, { dot: newDots?.has('story'), tower: belltower })}
+            {row('online', 'Online', 'Play a friend with a room code', onOnline, { art: onlineArt })}
+            {row('puzzles', 'Puzzles', 'Build modifier puzzles and share them', onPuzzles, { art: puzzlesArt })}
             {row(
               'ongoing',
               'Ongoing games',
               ongoingCount === 0 ? 'Bot and online games' : `${ongoingCount} bot game${ongoingCount === 1 ? '' : 's'} in progress`,
               onOngoing,
+              { tower: clocktower },
             )}
           </ul>
         </section>
