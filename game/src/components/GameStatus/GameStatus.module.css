@@ -873,17 +873,3 @@
 
 :global(body.reduce-motion) .levelBadgeDrop,
 :global(body.reduce-motion) .levelBadgeDrop .levelSparkle { animation: none; }
-
-/* The info pill's live copy. Portrait phones read the ticker instead (MatchDrawer.module.css), so
-   the news is not read twice; landscape phones have no ticker and keep it. */
-@media (max-width: 720px) {
-  .liveStatus {
-    display: none;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-  .liveStatus {
-    display: block;
-  }
-}

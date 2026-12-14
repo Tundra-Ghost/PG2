@@ -52,6 +52,13 @@ describe('Ctrl+Z online (MOD-C015)', () => {
     // Back on the decline's own ply: it stays in the log, but as history.
     expect(fromWire(rooms.snapshot(id)!.state).moveHistory).toHaveLength(0);
     expect(rooms.snapshot(id)!.drawDeclines).toMatchObject([{ by: 'black', ply: 0, old: true }]);
+    // A new decline after the undo is news again.
+    expect(rooms.drawOffer(id, 'black', {})).toEqual({ ok: true });
+    expect(rooms.drawOffer(id, 'white', { accept: false })).toEqual({ ok: true });
+    const declines = rooms.snapshot(id)!.drawDeclines!;
+    expect(declines).toHaveLength(2);
+    expect(declines[1]).toMatchObject({ by: 'white', ply: 0 });
+    expect(declines[1]!.old).toBeUndefined();
   });
 });
 

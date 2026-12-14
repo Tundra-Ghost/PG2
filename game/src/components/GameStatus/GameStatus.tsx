@@ -161,9 +161,9 @@ export default function GameStatus({
       </div>
 
       {/* Read out when it changes (a declined draw, a disconnect): the pill itself is not a live region,
-          so the idle "Board live" text is not read every time a message clears (#1206). Portrait
-          phones leave it out: the ticker there reads the same news (MatchDrawer). */}
-      <span className={`${styles.srOnly} ${styles.liveStatus}`} role="status">{!isOver ? infoMessage ?? '' : ''}</span>
+          so the idle "Board live" text is not read every time a message clears (#1206). Kept on
+          phones too: the ticker's own live line is remounted per line, so it is not a sure read. */}
+      <span className={styles.srOnly} role="status">{!isOver ? infoMessage ?? '' : ''}</span>
       {!isOver && (
         <div className={styles.centerStatus}>
           {infoMessage ? (
