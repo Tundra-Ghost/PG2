@@ -46,6 +46,17 @@ export function useMatchDrawer(chatEntries: MatchChatEntry[]) {
 
 export type MatchDrawerState = ReturnType<typeof useMatchDrawer>;
 
+/** The most the board shrinks to keep a phone match on one screen; below its own minimum it never goes anyway. */
+export const MAX_BOARD_SQUEEZE_PX = 240;
+
+/**
+ * How much smaller the board should be (#1122): what it is shrunk by now, plus however far the page
+ * still runs past the screen (less, when there is room to spare). Never negative, never past the cap.
+ */
+export function boardSqueeze(current: number, overflow: number): number {
+  return Math.round(Math.min(MAX_BOARD_SQUEEZE_PX, Math.max(0, current + overflow)));
+}
+
 /** The open panel's smallest height: the chat box and a few moves. */
 export const DRAWER_MIN_PX = 200;
 
@@ -82,6 +93,39 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { open, tab, unread, select, setOpen } = drawer;
+
+  // Phones (#1122): the board's size leaves a fixed allowance for everything else, so a taller
+  // legend or status row pushed New Game under this bar. Shrink the board by however much the page
+  // overflows the screen (it never goes under its own minimum), and grow it back when the extra goes.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || getComputedStyle(bar).display === 'none') return;
+    const root = document.documentElement;
+    const hud = bar.closest<HTMLElement>('[data-drawer]');
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (hud?.dataset.drawer === 'open') return;
+        const current = parseFloat(root.style.getPropertyValue('--board-squeeze')) || 0;
+        const over = document.documentElement.scrollHeight - window.innerHeight;
+        const next = boardSqueeze(current, over);
+        if (Math.abs(next - current) >= 1) root.style.setProperty('--board-squeeze', `${next}px`);
+      });
+    };
+    fit();
+    // The match column grows when a legend line or status appears; the body keeps the screen's height.
+    const watch = new ResizeObserver(fit);
+    watch.observe(document.body);
+    if (hud) watch.observe(hud);
+    window.addEventListener('resize', fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      window.removeEventListener('resize', fit);
+      root.style.removeProperty('--board-squeeze');
+    };
+  }, []);
 
   // Fit the open panel under the board (#177). Phones only: the bar is hidden on wide screens.
   useEffect(() => {
