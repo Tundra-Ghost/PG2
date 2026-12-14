@@ -100,7 +100,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.moneyball,
     version: 2,
-    since: '2026-12-14T18:51:00Z',
+    since: '2026-12-08T08:35:00Z',
     what: 'At most 2 drops a game. After the second drop, no more Mercenary Tokens.',
   },
   {
