@@ -16,7 +16,7 @@
 ## Change log
 
 **Draft: bots skip cards they ignore (2026-12-14)**
-- Manager ruling. The bot never drafts Recalculating… (D007), Commitment Issues (B015) or Speedrun (B009), in vs-bot drafts, practice random picks, 2v1 and the balance harness: the bot is never fooled by fake dots, never touches, and has no timer, so its draft would cost it nothing or hurt only the person. A person may still draft them. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before. Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
+- Manager ruling. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009) or No, I Don't Think I Will (B003), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer and never sees a flip, so those drafts would cost it nothing or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before. Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
 
 **Text: Recalculating… fake dots (2026-12-14)**
 - Display only: fake dots now follow the piece's own move shape (manager ruling), so they look like moves that are blocked or not allowed right now, and a piece with no such square shows none. Picking one on purpose to pass is allowed. This changes only where the dots are drawn, not what a pick does, so it needs no new rules version.
@@ -580,6 +580,7 @@ For the owner's first 5 moves, every piece moves in the opposite direction to th
 - Synergy: Winter Is Coming. Inverted moves near frozen zones are risky.
 - Open question: what is the "opposite" of a knight jump or a castle? Define before building.
 - Built: clicks are flipped across the centre of the board (e4 ↔ d5), not through the piece. Flipping through the piece would send every opening move off the board, so the owner could not move at all. This works the same for knights and castling. Picking up a piece is not flipped, and the highlights show where to click. An event says when the 5 moves are over. Bots are not affected.
+- Bots never draft it: the flip is input only, so it would give the bot points for nothing. A person may still draft it in a bot game.
 
 ### MOD-B004 · Heavy Is The Crown
 **Subtitle:** Uneasy Lies · *Ref: "Heavy is the head"* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -754,12 +755,11 @@ Touch-move rules apply to you. Once you select a piece that has a legal move, yo
 - Ruling: selecting a piece with no legal moves does not count.
 - Ruling: never a softlock. Only a piece with a legal move can be touched, so you always have a move.
 - Phones: hold-to-read never counts as touching. Only a tap selects. This holds on every square, even one with nothing to read.
-- Bots do not touch. A bot that owns the card picks one piece and moves it, which already keeps the rule.
+- Bots do not touch. A bot that owns the card (given to it in Practice, or a Story Reflection) picks one piece and moves it, which already keeps the rule.
 - Interaction: Main Character Syndrome. While the Queen is owed and has a move, only a Queen can be touched.
 - Interaction: Lunch Break. At lunch a rook cannot be touched (in rules version 1, the Queen too).
 - Interaction: Recalculating… A piece whose dots are all fake cannot be touched, so no T appears on it. A careful player can use this to spot fakes. A touched piece's fake dot never costs the turn: you choose again.
-- Balance: bots never touch, so for a bot the curse costs nothing. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
-- Bots never draft it (it would give the bot points for nothing). A person may still draft it in a bot game.
+- Balance: bots never touch, so for a bot the curse costs nothing, and bots never draft it. A person may still draft it in a bot game. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
 
 ### MOD-B016 · Lunch Break
 *Ref: Union rules* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -1215,7 +1215,7 @@ When a player selects a piece, up to 2 fake legal-move dots appear, on squares t
 - Ruling: in 2v1 the player chooses again, as in version 1, for now: 2v1's team rooms have no fake-dot action yet.
 - Ruling: a player may pick a fake dot on purpose to pass. This is allowed (manager ruling, 2026-12-14; owner to confirm): fakes follow the piece's move shape, so spotting one takes reading the board, and the pass costs a tempo.
 - Built: online, the server accepts a fake dot only if it is one that seat was shown (worked out from the seat's own view of the board). A fake dot on a square where a hidden piece could really be taken still passes: the player picked what they were shown. Coach lessons keep "choose again".
-- Changed (2026-12-14): rules version 2 (owner request: a curse card should cost something). Before, a fake dot cost nothing and the player chose again. Older replays, saves and Story proofs play version 1 (`docs/replays.md`). Bots are still not fooled, so this widens the gap between a human and a bot under this card: the balance analyst should recheck its cost.
+- Changed (2026-12-14): rules version 2 (owner request: a curse card should cost something). Before, a fake dot cost nothing and the player chose again. Older replays, saves and Story proofs play version 1 (`docs/replays.md`). Bots are still not fooled, so this widens the gap between a human and a bot under this card. Rechecked 2026-12-14 with plausible fakes in: keep cost 3 and Curse 1 (manager ruling).
 
 ### MOD-D008 · Big Beak Is Watching
 *Ref: Big Brother* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -1263,6 +1263,7 @@ When an enemy piece moves out of your sight, it leaves footprints on the square 
 - Draft: gated like Cat Mode, so it is never a dead pick.
 - Built: the fog cards are It's Dark And I'm Scared, Known Unknowns, What's In The Cloud, Bro and Night Shift (at night). Footprints mark the square the piece left when it lands on a square you cannot see. They show even in the fog, and both rounds count from that move.
 - Ruling: only a piece that leaves its square leaves prints. Drops, shoves and pulls leave none. Your own moves never leave prints for you.
+- Bots never draft it: the prints are only drawn on the board, and the bot never reads them.
 
 ### MOD-D012 · Flashlight
 *Ref: Five Nights at Freddy's* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1274,6 +1275,7 @@ Once every 4 of your moves, shine a light on any 3×3 area. You see through fog,
 - Draft: gated like Cat Mode.
 - Built: select your King and press Flashlight, then tap the middle of the area (never an edge square, so the area is always 3×3). You see through every fog card there through your move and the opponent's reply. The feed tells both players where you shone it. Then it waits 4 of your moves.
 - Ruling: it does not use your move. It is not a move for stalemate, for Commitment Issues, for Roll For Initiative or other must-move cards, or for the move list, and no every-N-moves card counts it. It may be used in check. Bots do not use it.
+- Bots never draft it: the bot never uses free abilities.
 
 ### MOD-D013 · Poker Face
 *Ref: Lady Gaga* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
@@ -1345,6 +1347,7 @@ You see every timed event two rounds earlier than normal: lava moves, storm wave
 - Built: squares where a timed event lands within the next 2 rounds wear a small violet ball, for you only. Hold the square to see which event and when. Timed cards: The Floor Is Lava, Storm Closes In, Gravitational Anomaly, Hatoful Gambit, The Birds, Tide Goes In and Crop Circles.
 - Ruling: The Cordyceptic Spread and What's In The Cloud, Bro are left out, since infection and clouds follow the moves players make. Known Unknowns is left out too: its blind spots are not a board event.
 - Changed from design: instead of moving each card's own warning earlier, the ball plays the next 2 rounds ahead on a copy of the game with stand-in moves and the same seed. It shows what happens if nothing changes, so a real move can change it. It never marks a square you cannot see.
+- Bots never draft it: the forecast is only shown on screen, and the bot never reads it.
 
 ### MOD-D018 · Tells
 *Ref: Poker* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**

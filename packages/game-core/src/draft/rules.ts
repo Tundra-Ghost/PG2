@@ -454,11 +454,21 @@ export const HUMAN_ONLY: readonly string[] = [MODIFIER_IDS.ctrlZ];
 /**
  * Cards the bot ignores, so it never drafts them (manager ruling, 2026-12-14). Its draft would
  * cost it nothing or hurt only the person: the bot is never fooled by Recalculating…'s fake dots,
- * never touches a piece under Commitment Issues, and has no 15-second timer under Speedrun. A
+ * never touches a piece under Commitment Issues, has no 15-second timer under Speedrun and never
+ * sees No, I Don't Think I Will's flip. It also skips the boons it never uses. A
  * person may still draft them in a bot game. Story Reflections copy Viktor's cards through
  * HUMAN_ONLY only, so old Story runs keep their opponents.
  */
-export const BOT_IGNORES: readonly string[] = [MODIFIER_IDS.recalculating, MODIFIER_IDS.commitmentIssues, MODIFIER_IDS.speedrun];
+export const BOT_IGNORES: readonly string[] = [
+  MODIFIER_IDS.recalculating,
+  MODIFIER_IDS.commitmentIssues,
+  MODIFIER_IDS.speedrun,
+  MODIFIER_IDS.noIDontThinkIWill, // the flip is input only: the bot never feels it
+  // Boons the bot never uses, so they would only waste its points:
+  MODIFIER_IDS.footprints, // drawn on the board, never read by the bot
+  MODIFIER_IDS.flashlight, // a free ability, and the bot never uses free abilities
+  MODIFIER_IDS.crystalBall, // the forecast is only shown, never read by the bot
+];
 
 /** Cards that need a live clock: not offered in online rooms, which are played over days. */
 export const OFFLINE_ONLY: readonly string[] = [MODIFIER_IDS.speedrun];
