@@ -207,12 +207,22 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           <p className={styles.goalLine}>{describeGoal(puzzle)}</p>
         </div>
         <div className={styles.headerActions}>
+          {/* Test is the next step, so it is the main button; Saved is a status, not a button (Editor audit). */}
+          {dirty ? (
+            <button type="button" className={styles.secondaryButton} onClick={save}>
+              Save
+            </button>
+          ) : (
+            <span className={styles.savedNote} role="status">
+              Saved
+            </span>
+          )}
           <button type="button" className={styles.secondaryButton} onClick={copyCode}>
             Copy code
           </button>
           <button
             type="button"
-            className={styles.secondaryButton}
+            className={styles.primaryButton}
             disabled={problems.length > 0}
             title={problems.length ? 'Fix the problems listed below first' : 'Play it against the bot'}
             onClick={() => {
@@ -221,9 +231,6 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             }}
           >
             Test
-          </button>
-          <button type="button" className={styles.primaryButton} onClick={save}>
-            {dirty ? 'Save' : 'Saved'}
           </button>
         </div>
       </header>
@@ -242,6 +249,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
                     type="button"
                     className={`${styles.paletteButton} ${active ? styles.active : ''}`}
                     aria-pressed={active}
+                    aria-label={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]?.toLowerCase()}`}
                     title={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]}`}
                     onClick={() => setTool({ kind: 'piece', type, color })}
                   >

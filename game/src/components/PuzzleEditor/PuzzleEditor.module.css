@@ -320,8 +320,9 @@
   color: var(--ui-parchment);
   font-family: var(--font-body);
   font-size: 0.95rem;
-  background: rgba(16, 37, 66, 0.09);
-  border: 1px solid rgb(var(--gold-rgb) / 0.22);
+  /* A white field with a clear edge, so it reads as a box to type in, not a disabled one (Editor audit). */
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
 }
 
 .goalRow {
@@ -510,6 +511,23 @@
   padding: 0 1.1rem;
 }
 
+.primaryButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* "Saved": a quiet status beside the buttons, in their row. */
+.savedNote {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
 .toolButton {
   composes: park-quiet from global;
 }
@@ -528,4 +546,21 @@
 /* The :root lift on the shared quiet style sets its size, so match it to override at 360. */
 :root .shapeRow > button {
   font-size: 0.82rem;
+}
+
+/* The narrowest phones: four shape buttons don't fit one row ("Diamond" touched its edges), so
+   two rows. */
+@media (max-width: 380px) {
+  .shapeRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Six pieces a row at 44 px each: a slimmer panel edge and gap (Editor audit). */
+  .palette {
+    padding-inline: 0.45rem;
+  }
+
+  .paletteRow {
+    gap: 0.15rem;
+  }
 }
