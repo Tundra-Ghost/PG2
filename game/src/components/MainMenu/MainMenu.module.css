@@ -141,6 +141,11 @@
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
 }
 
+/* Planks side by side are the same height. */
+.planks > li {
+  display: flex;
+}
+
 /* Quiet buttons are short words: always at least two to a row, four on wide screens. */
 .quiets {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -192,10 +197,20 @@
 
 .towerThumb > span {
   flex: none;
-  width: 30px;
-  height: 80px;
   margin-top: 4px;
   background: no-repeat 0 0 / 500% 100%;
+}
+
+/* Whole-number scales keep the pixels even: the belltower frame (48x128) at half size, the
+   clocktower frame (64x160) at half size. */
+.bell {
+  width: 24px;
+  height: 64px;
+}
+
+.clock {
+  width: 32px;
+  height: 80px;
 }
 
 .quiet {

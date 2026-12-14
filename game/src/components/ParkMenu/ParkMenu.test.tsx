@@ -52,6 +52,11 @@ describe('Park menu on phones in portrait', () => {
     expect(items[0]).toBe('Close');
     expect(items.slice(1, 4)).toEqual(['Achievements', 'Scrapbook', 'Replays']);
     expect(items[items.length - 1]).toBe('List menu');
+    // Two labelled groups of tiles.
+    expect(sheet).toMatch(/role="group" aria-labelledby="park-more-yours"/);
+    expect(sheet).toMatch(/role="group" aria-labelledby="park-more-help"/);
+    expect(sheet).toContain('>Your things</h3>');
+    expect(sheet).toContain('>Help and account</h3>');
     // The lawn objects carry the phone-only class that hides them in portrait.
     const lawn = html.slice(html.indexOf('aria-label="Park"'));
     for (const id of ['o_notice', 'o_stump', 'o_lost']) {

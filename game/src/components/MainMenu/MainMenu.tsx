@@ -21,7 +21,7 @@ interface MainMenuProps {
   onSettings: () => void;
   onProfile: () => void;
   onRoost: () => void;
-  /** Opens the Achievements screen (#275). Without it the quick button is hidden. */
+  /** Opens the Achievements screen (#275). Without it the Achievements button is hidden. */
   onAchievements?: () => void;
   onCollection: () => void;
   onScrapbook?: () => void;
@@ -123,7 +123,7 @@ export default function MainMenu({
         {opts.art && <span className={styles.thumb} style={{ backgroundImage: `url(${opts.art})` }} aria-hidden="true" />}
         {opts.tower && (
           <span className={`${styles.thumb} ${styles.towerThumb}`} aria-hidden="true">
-            <span style={{ backgroundImage: `url(${opts.tower})` }} />
+            <span className={opts.tower === clocktower ? styles.clock : styles.bell} style={{ backgroundImage: `url(${opts.tower})` }} />
           </span>
         )}
         <span className={styles.rowText}>
@@ -150,7 +150,7 @@ export default function MainMenu({
         <button
           type="button"
           className={`park-card ${styles.profile}`}
-          aria-label={`Profile: ${profileName}${linked ? '' : ', guest'}${newDots?.has('profile') ? ', something new' : ''}`}
+          aria-label={`Profile: ${profileName}${linked ? '' : ', guest'}, Level ${profileLevel}, Elo ${profile.elo}, ${selectedTitle}${newDots?.has('profile') ? ', something new' : ''}`}
           onClick={() => {
             playClick();
             onProfile();

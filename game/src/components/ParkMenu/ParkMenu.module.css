@@ -493,7 +493,7 @@ a.plank { text-decoration: none; }
     .root .o_stall { --b: 36.5%; }
   }
   /* Short phones (under 700 tall): a smaller table and a higher top row keep the gap. */
-  @media (max-height: 700px) {
+  @media (max-height: 720px) {
     .o_chess { --k: 0.56; }
     .o_coop, .o_stall { --b: 35%; }
   }
@@ -696,7 +696,7 @@ a.plank { text-decoration: none; }
   margin: 14px 0 8px; font: 500 12px/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;
   color: #6e4220;
 }
-.sheetHead + .sheetGroup { margin-top: 4px; }
+.sheetBody > .sheetGroup:first-child { margin-top: 4px; }
 /* List menu: the way out of the park, quieter than the tiles. */
 .listLink {
   display: flex; align-items: center; gap: 10px;
@@ -718,7 +718,7 @@ a.plank { text-decoration: none; }
 }
 /* Short screens (a phone on its side, or with the keyboard bar): every tile must show without
    scrolling, so the two groups run together in one grid. The labels stay for screen readers. */
-@media (max-height: 700px) {
+@media (max-height: 720px) {
   .sheetBody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .sheetBody > .tiles { display: contents; }
   .sheetGroup {
