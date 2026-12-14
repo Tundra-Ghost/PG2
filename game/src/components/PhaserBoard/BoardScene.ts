@@ -13,6 +13,7 @@ import { LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_L
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { IdleSleep } from './idleSleep';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
+import { stripeSegments } from './stripes';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -143,20 +144,13 @@ function goldStar(g: Phaser.GameObjects.Graphics, x: number, y: number, r: numbe
   }
 }
 
-/** Diagonal stripes clipped to one square. `slope` 1 runs like "/", -1 like "\". */
-function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: number, slope: 1 | -1) {
-  for (let c = -CELL; c < CELL * 2; c += spacing) {
-    // Line through the square: points (t, c - slope * t) for t in [0, CELL], clipped to [0, CELL].
-    const pts: [number, number][] = [];
-    for (const t of [0, CELL]) {
-      const v = slope === 1 ? c - t : c + t - CELL;
-      if (v >= 0 && v <= CELL) pts.push([t, v]);
-    }
-    for (const v of [0, CELL]) {
-      const t = slope === 1 ? c - v : v - c + CELL;
-      if (t > 0 && t < CELL) pts.push([t, v]);
-    }
-    if (pts.length >= 2) g.lineBetween(x + pts[0][0], y + pts[0][1], x + pts[1][0], y + pts[1][1]);
+/**
+ * Diagonal stripes in one square, kept inside it by half the line width (stripes.ts).
+ * `width` is the width just set with lineStyle (Phaser keeps no public copy of it).
+ */
+function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: number, slope: 1 | -1, width: number) {
+  for (const [x0, y0, x1, y1] of stripeSegments(CELL, spacing, slope, width / 2)) {
+    g.lineBetween(x + x0, y + y0, x + x1, y + y1);
   }
 }
 
@@ -986,7 +980,7 @@ export class BoardScene extends Phaser.Scene {
         // never reads as a dark square.
         g.fillStyle(0x070503, 1).fillRect(x, y, CELL, CELL);
         g.lineStyle(1, 0xc8973a, 0.12);
-        stripes(g, x, y, 10, 1);
+        stripes(g, x, y, 10, 1, 1);
         return;
       }
       if (overlay) {
@@ -1414,7 +1408,7 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, x + CELL * 0.7, y + CELL * 0.6, CELL * 0.36, 0x7882a5, 0.5);
     } else if (view.storm === 'warning') {
       pulse.lineStyle(5 * this.tilt.stroke, 0x788cbe, 0.5);
-      stripes(pulse, x, y, 11 * this.tilt.stripe, -1);
+      stripes(pulse, x, y, 11 * this.tilt.stripe, -1, 5 * this.tilt.stroke);
       // A piece covers most of the stripes, so the corners carry the warning too: still,
       // solid brackets over the stripes, navy or light, whichever stands out on this square.
       this.drawStormCorners(x, y, squareColor);
@@ -1465,7 +1459,7 @@ export class BoardScene extends Phaser.Scene {
     }
     if (view.noFlyZone) {
       tiles.lineStyle(6, 0xd64034, 0.22);
-      stripes(tiles, x, y, 12, 1);
+      stripes(tiles, x, y, 12, 1, 6);
     }
     if (view.quietZone) {
       const inset = CELL * 0.04;
@@ -2651,7 +2645,7 @@ export class BoardScene extends Phaser.Scene {
     if (kind === 'warning') {
       // Solid dark stripes and a frame, so it never reads as the faint storm warning.
       g.lineStyle(4 * this.tilt.stroke, 0x1f2633, 0.8);
-      stripes(g, x, y, 12 * this.tilt.stripe, 1);
+      stripes(g, x, y, 12 * this.tilt.stripe, 1, 4 * this.tilt.stroke);
       g.lineStyle(3 * this.tilt.stroke, 0x1f2633, 0.9).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
       return;
     }
