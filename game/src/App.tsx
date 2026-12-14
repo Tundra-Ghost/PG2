@@ -2717,10 +2717,10 @@ export default function App() {
   // The draft, the match and the Ongoing list (it reads the modifier rules) wait for the game code.
   if (!rt && NEEDS_GAME_RUNTIME.has(baseScreen)) {
     // Never an empty page while the game code loads (#1127): the menu screens show their
-    // panel frame; the draft and the board show the branded wait at once.
+    // panel frame; the draft, the board and a replay show the branded wait at once.
     return (
       <div onClick={handleUnlock}>
-        {baseScreen === 'draft' || baseScreen === 'game' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton />}
+        {baseScreen === 'draft' || baseScreen === 'game' || baseScreen === 'replay' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton />}
         {settingsOverlay}
       </div>
     );
@@ -3194,7 +3194,8 @@ export default function App() {
   }
 
   if (baseScreen === 'replay') {
-    if (!replayOpen) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
+    // The replay is still opening: the branded wait, never an empty page (#1127).
+    if (!replayOpen) return <div onClick={handleUnlock}><LoadingScreen title="Replay" line="Opening the replay…" delay={0} />{settingsOverlay}</div>;
     const { ReplayViewer } = rt;
     return (
       <div onClick={handleUnlock}>
