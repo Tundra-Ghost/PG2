@@ -759,7 +759,11 @@
 
 /* The review and a closing line are left out here: they keep their own slide-in (below). With
    revealIn from here they would replay their slide-in when the entrance ends. */
+<<<<<<< HEAD
 .overlayCard[data-reveal='on'] > :not(.revealTitle):not(.revealElo):not([data-level-ups]):not([data-level-badge]):not(.review):not(.closing),
+=======
+.overlayCard[data-reveal='on'] > :not(.revealTitle):not(.revealElo):not([data-level-ups]):not(.review):not(.closing),
+>>>>>>> origin/main
 .overlayCard[data-reveal='on'] [data-level-ups] > :not(h3):not(ul) {
   animation: revealIn calc(200ms * var(--motion-scale, 1)) ease-out calc(900ms * var(--motion-scale, 1)) both;
 }
