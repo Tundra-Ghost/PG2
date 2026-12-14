@@ -332,3 +332,31 @@ describe('MOD-B006 They Were The Traitor, rules version 3: never defects into ch
     expect(oldNext.pieces.get('c3')?.color).toBe('black');
   });
 });
+
+describe('MOD-B006 They Were The Traitor, rules version 4: the search starts again only once', () => {
+  function warned(hesitated?: boolean): GameState {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'c3', 'tb'), makePiece('pawn', 'white', 'h2'), makePiece('king', 'black', 'h8')]),
+      [{ id: TRAITOR, sourceColor: 'white' }],
+    );
+    state.turnNumber = TRAITOR_EARLIEST_TURN;
+    state.pieces.set('c3', { ...state.pieces.get('c3')!, isTraitor: true });
+    state.modifierState[TRAITOR] = { white: { phase: 'warned', pieceId: 'tb', ...(hesitated ? { hesitated } : {}) } };
+    return state;
+  }
+  const phase = (s: GameState) => (s.modifierState[TRAITOR] as { white?: { phase: string } }).white?.phase;
+
+  it('the first hesitation restarts the search; the second ends the curse', () => {
+    const first = chessEngine.beginTurn(warned());
+    expect(phase(first)).toBe('waiting');
+    const second = chessEngine.beginTurn(warned(true));
+    expect(phase(second)).toBe('done');
+    expect(second.pieces.get('c3')?.color).toBe('white');
+    expect(second.eventHistory[second.eventHistory.length - 1]?.message).toMatch(/The curse ends/);
+  });
+
+  it('rules version 3 (older replays) restarts the search every time', () => {
+    const old = { ...warned(true), rules: { [TRAITOR]: 3 } };
+    expect(phase(chessEngine.beginTurn(old))).toBe('waiting');
+  });
+});

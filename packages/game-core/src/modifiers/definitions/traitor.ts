@@ -16,14 +16,17 @@ export const TRAITOR_EARLIEST_TURN = 21;
 export const TRAITOR_CHANCE = 0.25;
 
 type TraitorPhase = 'waiting' | 'warned' | 'done';
-type TraitorState = Partial<Record<Color, { phase: TraitorPhase; pieceId?: string }>>;
+/** `hesitated`: rules version 4, a piece already stayed loyal once this game. */
+type TraitorState = Partial<Record<Color, { phase: TraitorPhase; pieceId?: string; hesitated?: boolean }>>;
 
 function readState(state: GameState): TraitorState {
   return (state.modifierState[ID] as TraitorState | undefined) ?? {};
 }
 
 function writeState(state: GameState, color: Color, value: TraitorState[Color]): void {
-  state.modifierState[ID] = { ...readState(state), [color]: value };
+  // A hesitation is remembered for the whole game (rules version 4).
+  const hesitated = readState(state)[color]?.hesitated;
+  state.modifierState[ID] = { ...readState(state), [color]: hesitated && value ? { ...value, hesitated } : value };
 }
 
 function label(color: Color): string {
@@ -116,13 +119,19 @@ function defect(state: GameState, color: Color, pieceId: string): GameState {
     // It would check the King it served: it stays loyal, the mark goes, and the search starts
     // again (so parking the King on its line cannot dodge the curse for good).
     next.pieces.set(traitor.square, { ...traitor, isTraitor: false });
-    writeState(next, color, { phase: 'waiting' });
+    // Rules version 4 (balance, 2026-12-14): the search starts again only once. A second
+    // hesitation ends the curse.
+    const ends = rulesVersion(state, ID) >= 4 && readState(state)[color]?.hesitated === true;
+    writeState(next, color, ends ? { phase: 'done' } : { phase: 'waiting', hesitated: true });
+    const shown = getShownType(state, traitor, color === 'white' ? 'black' : 'white');
     return appendGameEvent(next, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
       title: 'Traitor',
-      message: `${label(color)}'s ${getShownType(state, traitor, color === 'white' ? 'black' : 'white')} on ${traitor.square} hesitates and stays loyal. The search for a traitor starts again.`,
+      message: ends
+        ? `${label(color)}'s ${shown} on ${traitor.square} hesitates again and stays loyal. The curse ends.`
+        : `${label(color)}'s ${shown} on ${traitor.square} hesitates and stays loyal. The search for a traitor starts again.`,
     });
   }
   const opponent: Color = color === 'white' ? 'black' : 'white';
