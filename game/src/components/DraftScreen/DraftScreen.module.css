@@ -1137,6 +1137,9 @@
   }
 
   .topRow { flex: none; gap: 0.5rem; }
+  /* No room for the word in the one-row landscape bar: the arrow alone, the word kept for
+     screen readers (its aria-label says it in full). */
+  .backBtn :global(.park-back-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .titleBlock { flex-direction: column; gap: 0; }
   .heading { font-size: 1.05rem; }
   .turn { font-size: 0.58rem; }
