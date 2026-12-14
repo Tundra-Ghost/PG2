@@ -728,7 +728,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The King declares a No-Fly Zone on his own row or column. For 3 turns, no enemy piece may land on that line or cross it. Pigeons are exempt — they cannot read executive orders.',
     flavor: '"The King has issued an executive order banning rooks from the d-file. Enforcement is ongoing."',
     prototypeRules:
-      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. Pigeons ignore it. Then the king waits 8 of your turns.',
+      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. An enemy ability is blocked only if a piece it moves, or a piece it pulls, lands on or crosses the line; a shot across it or a Sacrifice still works. Pigeons ignore it. Then the king waits 8 of your turns.',
   },
   {
     id: 'MOD-C002',
