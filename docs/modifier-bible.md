@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: This Is My Swamp (2026-12-14)**
+- This Is My Swamp (A006), rules version 2: abilities that leave the piece in place work from the Swamp at any range. From the card audit, manager ruling. Older replays keep version 1.
+
 **Text: card audit (2026-12-14)**
 - The card text was matched to the code for A001, A003-A008, A015, A018, B001, B003-B007, B013, B018, C001-C003, C005, C006, C018, C019, D002-D006, D008, D009, D013, D016, D017, E001-E006, E009-E013, E019 and E020. No rules changed.
 
@@ -323,6 +326,7 @@ The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its 
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
 - Conflict: The Magic Roundabout. Both use the centre; only one may be in a match, whoever drafts it.
 - Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
+- Changed (2026-12-14): rules version 2 (manager ruling). Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!, and any that act from a distance) are not limited by the 1-square rule. A piece stuck in the mud still cannot act. Older replays keep version 1.
 
 ### MOD-A007 · Gravitational Anomaly
 **Subtitle:** Don't Think About It · *Ref: Interstellar / Gravity Falls* · **Tier S** · Cost 5 · Curse 2 · Scope: Shared · Modes: All except Ranked S1 · **Built**
