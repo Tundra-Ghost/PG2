@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
-import { CAPTURE_POP_MS, FEATHER_PUFF_MS, isCaptureRemoval, HIT_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS } from './moveFeel';
+import { CAPTURE_POP_MS, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS } from './moveFeel';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -1948,6 +1948,50 @@ export class BoardScene extends Phaser.Scene {
     const edge = this.add.graphics().setDepth(DEPTH.bursts);
     edge.lineStyle(4, readTheme(this.skins.board).check[0], 1).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
     this.tweens.add({ targets: edge, alpha: 0, delay: REFUSE_EDGE_WAIT_MS, duration: REFUSE_EDGE_FADE_MS, ease: 'Quad.easeIn', onComplete: () => edge.destroy() });
+  }
+
+  /**
+   * Recalculating…: a fake dot was picked. The dot on `to` swells, pops into four sparks and is
+   * gone, and the piece on `from` shakes its head. Done by about 380 ms (moveFeel.ts); the board
+   * passes the turn just after. Reduce Motion: nothing plays.
+   */
+  fizzle(from: string, to: string) {
+    if (!this.ready || this.calm) return;
+    const target = this.views.findIndex(view => view.square === to);
+    if (target >= 0) {
+      const cx = (target % this.columns) * CELL + CELL / 2;
+      const cy = Math.floor(target / this.columns) * CELL + CELL / 2;
+      const legal = readTheme(this.skins.board).legal;
+      const dot = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+      dot.fillStyle(legal[0], legal[1]).fillCircle(0, 0, CELL * 0.15);
+      this.tweens.chain({
+        targets: dot,
+        tweens: [
+          { scale: 1.3, duration: FIZZLE_SWELL_MS, ease: 'Quad.easeOut' },
+          { scale: 0.2, alpha: 0, duration: FIZZLE_POP_MS, ease: 'Quad.easeIn' },
+        ],
+        onComplete: () => dot.destroy(),
+      });
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + (i * Math.PI) / 2;
+        const spark = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy).setAlpha(0);
+        spark.fillStyle(legal[0], 1).fillRect(-3, -3, 6, 6);
+        this.tweens.add({
+          targets: spark,
+          x: cx + Math.cos(a) * CELL * 0.3,
+          y: cy + Math.sin(a) * CELL * 0.3,
+          alpha: { from: 1, to: 0 },
+          scale: { from: 1, to: 0.4 },
+          delay: FIZZLE_SWELL_MS,
+          duration: FIZZLE_POP_MS,
+          ease: 'Quad.easeOut',
+          onComplete: () => spark.destroy(),
+        });
+      }
+    }
+    const id = this.views.find(view => view.square === from)?.piece?.id;
+    const sprite = id ? this.pieceSprites.get(id) : undefined;
+    if (sprite) this.turnSprite(sprite, 'shake', NOPE_MS, t => Math.sin(t * Math.PI * 4) * 10 * (1 - t), NOPE_AT_MS);
   }
 
   /** Turns a piece over time (a shake, or a mated King tipping over). Counted, not tweened on the sprite, so a glide never cancels it. */

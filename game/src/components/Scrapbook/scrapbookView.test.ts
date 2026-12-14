@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECTION, DEFAULT_ITEM_IDS, MASTERY_LEVELS, emptyProgression } from '../../gameCoreLite';
-import { SCRAPBOOK_PAGES, cardMastery, foundCount, pageCount, pageItems, pick, socket, tabItems } from './scrapbookView';
+import { SCRAPBOOK_PAGES, cardMastery, firstNewPage, foundCount, newFindsPage, pageCount, pageItems, pick, socket, tabItems } from './scrapbookView';
 
 const starter = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 const YEET = 'MOD-C009';
@@ -77,5 +77,37 @@ describe('Scrapbook pages', () => {
     expect(pageItems(SCRAPBOOK_PAGES.find(page => page.id === 'mythics')!, starter).every(v => v.item.rarity === 'mythic')).toBe(true);
     expect(pageItems(SCRAPBOOK_PAGES.find(page => page.id === 'story')!, starter).every(v => v.item.source.type === 'story')).toBe(true);
     expect(pageCount(SCRAPBOOK_PAGES.find(page => page.id === 'cards')!, starter)).toBeNull();
+  });
+});
+
+describe('Scrapbook page for new finds (#1161)', () => {
+  const at = (id: string) => SCRAPBOOK_PAGES.findIndex(p => p.id === id);
+  const trinket = COLLECTION.find(item => item.kind === 'trinket')!;
+  const mythic = COLLECTION.find(item => item.rarity === 'mythic' && item.kind === 'board');
+
+  it("finds an item's own page before Mythics or Story finds", () => {
+    expect(firstNewPage(SCRAPBOOK_PAGES, [`item:${trinket.id}`])).toBe(at('trinkets'));
+    expect(mythic).toBeDefined();
+    expect(firstNewPage(SCRAPBOOK_PAGES, [`item:${mythic!.id}`])).toBe(at('boards'));
+    expect(firstNewPage(SCRAPBOOK_PAGES, ['quirk:MOD-A003'])).toBe(at('cards'));
+    expect(firstNewPage(SCRAPBOOK_PAGES, ['napkin:x', 'item:nope'])).toBeNull();
+  });
+
+  it('waits for the finds App sends after mount, then decides once', () => {
+    const keys = [`item:${trinket.id}`];
+    // First render: App has not filled newHere yet.
+    let step = newFindsPage(SCRAPBOOK_PAGES, [], false, false);
+    expect(step).toEqual({ decided: false, page: null });
+    // Next render: the finds arrive.
+    step = newFindsPage(SCRAPBOOK_PAGES, keys, step.decided, false);
+    expect(step).toEqual({ decided: true, page: at('trinkets') });
+    // Later renders never move the page again.
+    expect(newFindsPage(SCRAPBOOK_PAGES, keys, step.decided, false).page).toBeNull();
+  });
+
+  it('leaves the page alone after a page turn or a level-up card', () => {
+    const keys = [`item:${trinket.id}`];
+    expect(newFindsPage(SCRAPBOOK_PAGES, keys, true, false).page).toBeNull();
+    expect(newFindsPage(SCRAPBOOK_PAGES, keys, false, true)).toEqual({ decided: true, page: null });
   });
 });

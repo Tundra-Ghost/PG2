@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DEFAULT_ITEM_IDS, emptyProgression } from '../../gameCoreLite';
+import { COLLECTION, DEFAULT_ITEM_IDS, emptyProgression } from '../../gameCoreLite';
+import type { UnlockNotice } from '../../unlocks';
 import Scrapbook from './Scrapbook';
 import { SCRAPBOOK_PAGES, pageItems } from './scrapbookView';
 
@@ -49,5 +50,37 @@ describe('Scrapbook log', () => {
     const html = render(SCRAPBOOK_PAGES.length - 1);
     expect(html).toMatch(/>Card Mastery<\/h2>/);
     expect(html).not.toContain('Next page:');
+  });
+});
+
+describe('Scrapbook with new finds (#1161)', () => {
+  const trinket = COLLECTION.find(item => item.kind === 'trinket')!;
+  const board = COLLECTION.find(item => item.kind === 'board' && !(item.id in owned))!;
+  const notice = (key: string, kind: UnlockNotice['kind']): UnlockNotice =>
+    ({ key, kind, label: 'New', name: key, place: 'scrapbook' }) as UnlockNotice;
+  const open = (newHere: UnlockNotice[], page = 0) =>
+    renderToStaticMarkup(
+      createElement(Scrapbook, {
+        save: emptyProgression(),
+        owned: { ...owned, [trinket.id]: '2026-12-14', [board.id]: '2026-12-14' },
+        signedIn: false, onChange: noop, onBack: noop, page, newHere,
+      }),
+    );
+
+  it('opens on the page of a new find, not the page it was left on', () => {
+    expect(open([notice(`item:${trinket.id}`, 'item')])).toMatch(/>Trinkets<\/h2>/);
+  });
+
+  it('picks the first page that has one', () => {
+    expect(open([notice(`item:${trinket.id}`, 'item'), notice(`item:${board.id}`, 'item')], at('keepsakes'))).toMatch(/>Boards<\/h2>/);
+  });
+
+  it('opens on Card Mastery for a new Style', () => {
+    expect(open([notice('style:MOD-A003', 'style')])).toMatch(/>Card Mastery<\/h2>/);
+  });
+
+  it('keeps the page it was given when nothing new is on a page', () => {
+    expect(open([], at('boards'))).toMatch(/>Boards<\/h2>/);
+    expect(open([notice('item:no-such-item', 'item')], at('boards'))).toMatch(/>Boards<\/h2>/);
   });
 });
