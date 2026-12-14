@@ -117,7 +117,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .park-plank.is-primary { --park-wood: #1f5590; }
-.park-plank:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .park-plank:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; } } /* not on touch: a tap leaves no underline (#1107) */
 .park-plank:focus-visible { outline-offset: 2px; }
 .park-plank:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .park-plank:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -158,7 +158,7 @@
   text-transform: none;
 }
 :root .park-plank.park-back:active:not(:disabled) { box-shadow: none; }
-:root .park-plank.park-back:hover:not(:disabled) { color: var(--park-cream); border-color: var(--park-wood-dark); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { :root .park-plank.park-back:hover:not(:disabled) { color: var(--park-cream); border-color: var(--park-wood-dark); text-decoration: underline; text-underline-offset: 3px; } } /* not on touch: a tap leaves no underline (#1107) */
 /* In a tight header (the draft) the plank is just the arrow, 44px square. */
 :root .park-plank.park-back[aria-label] { padding: 0 10px; }
 

@@ -207,7 +207,7 @@ export default function MainMenu({
           <ul className={styles.quiets}>
             {row('stats', 'Stats', null, onRoost, { quiet: true })}
             {onAchievements && row('achievements', 'Achievements', null, onAchievements, { quiet: true })}
-            {row('collection', 'Collection', null, onCollection, { quiet: true })}
+            {row('collection', 'Modifier vault', null, onCollection, { quiet: true })}
             {onSkins && row('skins', 'Skins', null, onSkins, { quiet: true, dot: newDots?.has('skins') })}
             {onScrapbook && row('scrapbook', 'Scrapbook', null, onScrapbook, { quiet: true, dot: newDots?.has('scrapbook') })}
             {row('replays', 'Replays', null, onReplays, { quiet: true })}
