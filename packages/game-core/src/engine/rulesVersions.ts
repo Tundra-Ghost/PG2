@@ -146,6 +146,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
   {
+    card: MODIFIER_IDS.cropCircles,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'A Vent or portal jump never captures a piece inside an active circle: the jump jams instead. Before, a jump could take a piece in a circle.',
+  },
+  {
     card: MODIFIER_IDS.bandersnatch,
     version: 3,
     since: '2026-12-14T20:50:00Z',
