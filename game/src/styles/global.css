@@ -1,3 +1,63 @@
+/* Size-matched fallbacks: until the web fonts arrive, text shows in a common system font scaled
+   and spaced to the same size, so titles do not rewrap when the swap happens. Widths are
+   the average over the game's own text at 360px, measured in Chromium: the web font against Times New Roman, Arial or Courier New (Liberation
+   Serif, Sans and Mono on Linux have the same metrics). Phones without these fonts skip to the
+   next font in the stack, as before. */
+@font-face {
+  font-family: 'Playfair Display Fallback';
+  font-weight: 700;
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('LiberationSerif-Bold');
+  size-adjust: 105.98%;
+  ascent-override: 102.09%;
+  descent-override: 23.68%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Playfair Display Fallback';
+  font-weight: 800 900;
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('LiberationSerif-Bold');
+  size-adjust: 109.53%;
+  ascent-override: 98.79%;
+  descent-override: 22.92%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 300 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 103.17%;
+  ascent-override: 96.15%;
+  descent-override: 30.05%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  size-adjust: 100.18%;
+  ascent-override: 99.02%;
+  descent-override: 30.94%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 700 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  size-adjust: 101.92%;
+  ascent-override: 97.33%;
+  descent-override: 30.42%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Mono Fallback';
+  font-weight: 400 500;
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono');
+  size-adjust: 99.99%;
+  ascent-override: 99.21%;
+  descent-override: 31.00%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* Desktop menu panels (#977): one width for single-column lists, one for screens with
      columns, and the same top gutter, so moving between screens does not jump around.
@@ -61,9 +121,9 @@
   --pigeon-wing:  #5a5068;
 
   /* Typography — Art Direction: Playfair Display / DM Sans / DM Mono */
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-body:    'DM Sans', system-ui, sans-serif;
-  --font-mono:    'DM Mono', 'Courier New', monospace;
+  --font-display: 'Playfair Display', 'Playfair Display Fallback', Georgia, serif;
+  --font-body:    'DM Sans', 'DM Sans Fallback', system-ui, sans-serif;
+  --font-mono:    'DM Mono', 'DM Mono Fallback', 'Courier New', monospace;
   --font-hand:    'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
 }
 
