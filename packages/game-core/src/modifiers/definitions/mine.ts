@@ -2,7 +2,8 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
-import { canMovePieceTo, offset, shiftPiece } from '../../engine/push';
+import { canMovePieceTo, enPassantPawnSquare, offset, shiftPiece } from '../../engine/push';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor, ownMoveNumber } from '../owner';
 import { getShownType } from './sus';
@@ -72,10 +73,12 @@ export const mineDef: ModifierDefinition = {
         message: 'The seagull circles, finds nothing it can carry, and leaves.',
       });
     }
+    // A pawn carried back after a double step can no longer be taken en passant. Rules v1
+    // cleared en passant on any carry, even when another pawn had made the double step.
+    const clearsEnPassant = rulesVersion(state, ID) < 2 ? !!state.flags.enPassantSquare : enPassantPawnSquare(state, color) === target.from;
     const next = cloneState(state);
     shiftPiece(next, target.from, target.to);
-    // A pawn carried back after a double step can no longer be taken en passant.
-    if (next.flags.enPassantSquare) next.flags = { ...next.flags, enPassantSquare: null };
+    if (clearsEnPassant) next.flags = { ...next.flags, enPassantSquare: null };
     return appendGameEvent(next, {
       ply, type: 'modifier', modifierId: ID, title: 'MINE!',
       message: `A seagull carries the ${color} pawn from ${target.from} back to ${target.to}.`,

@@ -1,7 +1,7 @@
 import type { Color } from '@pigeon-chess/game-core';
 
 /**
- * Which side of the Moves & Chat feed a move sits on (#315). Your moves go
+ * Which side of the Moves and chat feed a move sits on (#315). Your moves go
  * on your side, like your chat, whichever colour you play. A local game with
  * no viewer keeps White on the player side.
  */

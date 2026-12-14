@@ -120,6 +120,7 @@ describe('MOD-B005 50 First Moves', () => {
     state = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
     state = chessEngine.applyMove(state, move('h8', 'h7', 'black'));
     expect(state.eventHistory[state.eventHistory.length - 1]?.title).toBe('50 FIRST MOVES');
+    expect(state.eventHistory[state.eventHistory.length - 1]?.message).toMatch(/^White forgets the move history/);
   });
 });
 

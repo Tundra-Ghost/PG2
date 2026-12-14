@@ -2192,6 +2192,7 @@
     },
     {
       "card": "MOD-B017",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
@@ -2278,6 +2279,7 @@
     },
     {
       "card": "MOD-B013",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {

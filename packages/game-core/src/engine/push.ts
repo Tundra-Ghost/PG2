@@ -1,4 +1,5 @@
-import type { GameState, Piece, PieceType, Square } from './types';
+import type { Color, GameState, Piece, PieceType, Square } from './types';
+import { boardShape } from './board';
 import { isStuck } from './boons';
 
 /**
@@ -23,6 +24,18 @@ export function offset(sq: Square, df: number, dr: number, shape: { files: numbe
   const r = Number(sq[1]) - 1 + dr;
   if (f < 0 || f >= shape.files || r < 0 || r >= shape.ranks) return null;
   return `${String.fromCharCode(97 + f)}${r + 1}` as Square;
+}
+
+/**
+ * The square of the pawn that can be taken en passant now: the `color` pawn that just
+ * stepped two squares, one square past the en passant square. Null when there is none.
+ */
+export function enPassantPawnSquare(state: GameState, color: Color): Square | null {
+  const ep = state.flags.enPassantSquare;
+  if (!ep) return null;
+  const at = offset(ep, 0, color === 'white' ? 1 : -1, boardShape(state));
+  const pawn = at ? state.pieces.get(at) : undefined;
+  return pawn && pawn.type === 'pawn' && pawn.color === color ? at : null;
 }
 
 export function isLavaSquare(state: GameState, sq: Square): boolean {
