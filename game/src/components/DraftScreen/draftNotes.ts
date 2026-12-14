@@ -9,14 +9,14 @@ export function pickNote(reason: string | null, cost: number, remaining: number)
 }
 
 /**
- * A few words for a blocked Draft button, so the button itself says why ("Needs 1 more pt", "Clashes
- * with Portals"). The full reason still shows under it. Unknown reasons fall back to "Can't draft".
+ * A few words for a blocked Draft button, so the button itself says why ("Needs 1 more pt",
+ * "Clashes"). The full reason, with the card it clashes with, still shows under it. Unknown reasons fall back to "Can't draft".
  */
 export function shortNote(note: string): string {
   const needs = note.match(/^Needs (\d+) more (pts?)/);
   if (needs) return `Needs ${needs[1]} more ${needs[2]}`;
   const clash = note.match(/^(?:Shares squares with|Does not work with) (.+?)(?:, already in this match)?\.$/);
-  if (clash) return `Clashes with ${clash[1]}`;
+  if (clash) return 'Clashes';
   const taken = note.match(/^(.+) already claimed this shared modifier\.$/) ?? note.match(/^(.+) has it\.$/);
   if (taken) return `Taken by ${taken[1] === 'You' || taken[1] === 'Another player' ? taken[1].toLowerCase() : taken[1]}`;
   if (note.startsWith('Your draft is full')) return 'Draft full';

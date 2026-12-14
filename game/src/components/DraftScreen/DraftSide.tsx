@@ -76,7 +76,8 @@ export function DraftSide({
       {budget !== undefined && left !== undefined && (
         <div className={styles.points}>
           <div className={styles.pointsLabel}>
-            <span>{used} used</span>
+            {/* A cursed card gives points back: say so, never "-1 used" (Draft audit). */}
+            <span>{used < 0 ? `+${-used} back` : `${used} used`}</span>
             <span className={left < 0 ? styles.over : styles.left}>{left < 0 ? `${-left} over` : `${left} left`}</span>
           </div>
           <PointsMeter cards={cards} budget={budget} label={`${owner} points`} />

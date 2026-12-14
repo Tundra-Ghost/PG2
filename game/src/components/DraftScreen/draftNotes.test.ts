@@ -24,9 +24,9 @@ describe('draft pick notes', () => {
   it('gives a blocked Draft button a few words for why', () => {
     expect(shortNote('Needs 1 more pt: 1 left.')).toBe('Needs 1 more pt');
     expect(shortNote('Needs 3 more pts: 1 left.')).toBe('Needs 3 more pts');
-    expect(shortNote('Shares squares with Thinking With Portals, already in this match.')).toBe('Clashes with Thinking With Portals');
-    expect(shortNote('Does not work with Respawn, already in this match.')).toBe('Clashes with Respawn');
-    expect(shortNote('Does not work with The Floor Is Lava.')).toBe('Clashes with The Floor Is Lava');
+    expect(shortNote('Shares squares with Thinking With Portals, already in this match.')).toBe('Clashes');
+    expect(shortNote('Does not work with Respawn, already in this match.')).toBe('Clashes');
+    expect(shortNote('Does not work with The Floor Is Lava.')).toBe('Clashes');
     expect(shortNote('Egg already claimed this shared modifier.')).toBe('Taken by Egg');
     expect(shortNote('Your draft is full (5 modifiers).')).toBe('Draft full');
     expect(shortNote('You already have 2 from this category.')).toBe('Category full');
