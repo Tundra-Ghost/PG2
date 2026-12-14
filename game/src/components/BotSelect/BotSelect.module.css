@@ -129,7 +129,11 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.6rem;
+}
+
+.list > li {
+  display: grid;
 }
 
 /* ── Bot card ────────────────────────────────────── */
@@ -138,35 +142,26 @@
   align-items: center;
   gap: 1rem;
   width: 100%;
-  padding: 1rem 1.1rem;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.08);
-  border-left: 3px solid transparent;
+  height: 100%;
+  padding: 0.85rem 1rem;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 0.18s ease,
-    border-left-color 0.18s ease,
-    transform 0.12s ease;
   font-family: inherit;
-  outline: none;
+  /* A parchment card, as the Friends rows (#1015). */
+  background: var(--ui-surface);
+  border: 2px solid rgb(var(--gold-rgb) / 0.45);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.card:hover:not(:disabled) {
-  background: rgb(var(--gold-rgb) / 0.07);
-  border-left-color: var(--ui-gold);
-  transform: translateX(2px);
-}
-
-.card:focus-visible {
-  border-left-color: var(--ui-gold);
-  background: rgb(var(--gold-rgb) / 0.06);
-}
-
+/* The bot you are on (pointer, keyboard or finger) gets the Friends "active row" look: a dark
+   wood edge and a wood bar down the left, so the one you are about to play is obvious. */
+.card:hover:not(:disabled),
+.card:focus-visible,
 .card:active:not(:disabled) {
-  transform: translateX(2px) scale(0.997);
-  background: rgb(var(--gold-rgb) / 0.12);
+  border-color: var(--park-wood-dark);
+  box-shadow: inset 5px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 .cardLocked {
@@ -212,9 +207,6 @@
   line-height: 1;
 }
 
-.card:hover:not(:disabled) .cardName {
-  color: var(--ui-cream);
-}
 
 .cardTagline {
   font-family: var(--font-mono);
@@ -232,25 +224,37 @@
   margin-top: 0.1rem;
 }
 
-/* ── Difficulty pips ─────────────────────────────── */
-.pips {
-  display: flex;
-  gap: 0.25rem;
+/* ── Difficulty meter ────────────────────────────── */
+.meter {
+  display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
 }
 
-.pip {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgb(var(--gold-rgb) / 0.20);
-  border: 1px solid rgb(var(--gold-rgb) / 0.25);
-  display: inline-block;
+.meterBars {
+  display: inline-flex;
+  gap: 3px;
 }
 
-.pipFilled {
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+.meterBar {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  /* Empty bars keep a full wood edge, 9:1 on the card, so the meter reads at a glance. */
+  border: 1px solid var(--park-wood);
+  background: transparent;
+}
+
+.meterBarOn {
+  background: var(--park-wood);
+  border-color: var(--park-wood-dark);
+}
+
+.meterWord {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ui-gold-deep);
 }
 
 /* ── Play arrow / badge ──────────────────────────── */
@@ -261,16 +265,16 @@
   transition: color 0.18s, transform 0.18s;
 }
 
-.card:hover:not(:disabled) .cardPlay {
+.card:hover:not(:disabled) .cardPlay,
+.card:focus-visible .cardPlay {
   color: var(--ui-gold);
   transform: translateX(3px);
 }
 
 .badge {
-  font-family: var(--font-mono);
-  font-size: 0.48rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
   color: rgb(var(--gold-rgb));
   border: 1px solid rgb(var(--gold-rgb) / 0.30);
   padding: 0.2rem 0.45rem;
@@ -344,7 +348,7 @@
    not look like a phone screen in a big window (#976). */
 @media (min-width: 1024px) {
   .content { max-width: var(--menu-panel-wide); }
-  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
   .modeBtn { font-size: 0.8rem; }
   .clockShort { font-size: 0.8rem; }
   .cardName { font-size: 1.2rem; }
