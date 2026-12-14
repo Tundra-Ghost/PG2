@@ -11,9 +11,9 @@ describe('parkScreenShowing', () => {
 });
 
 describe('topRowClearance', () => {
-  const doc = (rects: { top: number; bottom: number; left?: number }[]) => ({
+  const doc = (rects: { top: number; bottom: number; left?: number; h?: number }[]) => ({
     querySelectorAll: () => rects.map(r => ({
-      closest: () => null,
+      closest: (sel: string) => (r.h === -1 && sel.includes('data-park-object') ? ({}) : null),
       getBoundingClientRect: () => ({ ...r, left: r.left ?? 10, right: (r.left ?? 10) + 44, width: 44, height: r.bottom - r.top }),
     })),
   }) as unknown as Document;
@@ -29,6 +29,10 @@ describe('topRowClearance', () => {
     expect(topRowClearance(doc([{ top: 10, bottom: 120, left: 600 }]), 1440)).toBeNull();
     expect(topRowClearance(doc([{ top: 12, bottom: 56, left: 1380 }]), 1440)).toBe(64);
   });
+  it('on desktop ignores the Park\'s scenery reaching into the top (the clock tower on a short wide screen)', () => {
+    expect(topRowClearance(doc([{ top: 97, bottom: 300, left: 700 }]), 844)).toBeNull();
+    expect(topRowClearance(doc([{ top: 60, bottom: 160, left: 700, h: -1 }]), 844)).toBeNull();
+  });
 });
 
 describe('screenLoading', () => {
@@ -40,5 +44,8 @@ describe('screenLoading', () => {
   it('is true before any screen is up, false once one is', () => {
     expect(screenLoading(page([]))).toBe(true);
     expect(screenLoading(page(['main']))).toBe(false);
+    // Most park menu screens are a div.park-screen, with no <main>.
+    expect(screenLoading(page(['.park-screen']))).toBe(false);
+    expect(screenLoading(page(['.park-screen', '#app-loading']))).toBe(true);
   });
 });

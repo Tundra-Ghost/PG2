@@ -28,7 +28,7 @@ interface Rectish {
  * bottom edge of the buttons and signs near the top that it would cover, plus a small gap. On a
  * phone the popup spans the width, so that is the whole top row (Back and the gear, or the Park's
  * top buttons). Wider, the popup sits in the top-right corner, so only what is in that corner
- * counts (the Discord button, the gear). Null when nothing is in the way.
+ * counts (the Discord button, the gear), never the Park's scenery. Null when nothing is in the way.
  */
 export function topRowClearance(doc: Document = document, width = window.innerWidth): number | null {
   const corner = width >= NARROW;
@@ -38,22 +38,29 @@ export function topRowClearance(doc: Document = document, width = window.innerWi
     : '.park-topbar, .park-back, [data-settings-gear], [data-park-top] button';
   let bottom = 0;
   doc.querySelectorAll(selector).forEach(el => {
-    if (el.closest?.('[role="status"]')) return;
+    // Not the popup itself, nor a dialog floating over the screen (it is not the top row).
+    if (el.closest?.('[role="status"], [role="dialog"], [role="alertdialog"], [aria-modal="true"]')) return;
+    if (corner && el.closest?.('[data-park-object]')) return;
     const r = el.getBoundingClientRect() as Rectish;
     if (r.width <= 0 || r.height <= 0 || r.top >= 160) return;
-    if (corner && r.right <= from) return;
+    // In the corner, only small things in the top band count: never the Park's scenery (the clock
+    // tower is a tall button that reaches up into the top on short wide screens).
+    if (corner && (r.right <= from || r.bottom > 200 || r.height > 120)) return;
     bottom = Math.max(bottom, r.bottom);
   });
   return bottom > 0 ? Math.round(bottom + 8) : null;
 }
 
 /**
- * True while a screen is still loading: a loading screen or the Park's placeholder shows, or no
- * screen is up yet at all (a screen's code still loading behind an empty placeholder; every
- * screen has a <main>).
+ * True while a screen is still loading: the first-paint placeholder, a loading screen or the Park's
+ * placeholder shows, or no screen is up yet at all (a screen's code still loading behind an empty
+ * placeholder). A screen is a <main> or a park screen.
  */
 export function screenLoading(doc: Pick<Document, 'querySelector'> = document): boolean {
-  return doc.querySelector('[data-loading-screen], [aria-busy="true"]') !== null || doc.querySelector('main') === null;
+  return (
+    doc.querySelector('#app-loading, [data-loading-screen], [aria-busy="true"]') !== null ||
+    doc.querySelector('main, .park-screen, [data-park-time]') === null
+  );
 }
 
 export interface ParkPlacement {
