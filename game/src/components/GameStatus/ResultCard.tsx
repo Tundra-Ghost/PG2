@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { playClick } from '../../sound';
 import styles from './GameStatus.module.css';
-import { RevealProvider, useReveal } from './reveal';
+import { RevealProvider, swallowNextClick, useReveal } from './reveal';
 
 interface ResultCardProps {
   emoji: string;
@@ -27,11 +27,16 @@ interface ResultCardProps {
 /** The end-of-game result card, the same in a 1v1 and a 2v1 match. */
 export default function ResultCard({ emoji, headline, sub, children, actionLabel, onAction, onSeeBoard, links, footer, fixed = false, revealKey }: ResultCardProps) {
   // The entrance (reveal.tsx): title, ELO, Card Mastery rows, then the rest. A tap anywhere on the
-  // card or around it skips to the end. Nothing still hidden takes the tap (GameStatus.module.css).
+  // card or around it skips to the end, and that tap presses nothing. Nothing still hidden takes the tap (GameStatus.module.css).
   const reveal = useReveal(revealKey);
   const playing = reveal.on && !reveal.skipped;
+  // The skipping tap never presses anything: its click is eaten (swallowNextClick).
+  const skipTap = () => {
+    swallowNextClick();
+    reveal.skip();
+  };
   return (
-    <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? reveal.skip : undefined}>
+    <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? skipTap : undefined}>
       <div
         className={styles.overlayCard}
         role="dialog"
