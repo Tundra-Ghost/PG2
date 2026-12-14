@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { canGo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-chess/game-core';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import ClockMap from './ClockMap';
@@ -10,6 +10,8 @@ import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import { captionName, maskCaption, overgrownCaption, npcCardNames } from './mapCaption';
 import styles from './TowerMap.module.css';
 import { useScrollToNext } from './scrollToNext';
+import { useMapMotion, type MapMotion } from './mapMotion';
+import motionStyles from './mapMotion.module.css';
 
 export const NODE_LABEL: Record<MapNode['type'], string> = {
   match: 'Match',
@@ -198,6 +200,22 @@ interface Segment {
 
 export const START = 'start';
 
+/** Names a run for the map motion's memory: its Tower and seed. */
+export function runKey(session: RunSession): string {
+  return `${session.run.tower}:${session.run.seed}`;
+}
+
+/**
+ * The "You are here" marker's hop, as CSS variables for mapMotion.module.css's .hop: from the node
+ * Viktor left to where he stands, by where their paths leave them. Null when nothing hops.
+ */
+export function hopStyle(motion: MapMotion, geo: { out: Record<string, Point> } | null, at: string | null): CSSProperties | null {
+  if (!motion.from || !geo || !at) return null;
+  const a = geo.out[motion.from];
+  const b = geo.out[at];
+  return a && b ? motion.hop(a.x - b.x, a.y - b.y) : null;
+}
+
 /** Every link on the map, with how it should be drawn. */
 export function segmentsOf(session: RunSession, visited: readonly string[]): Segment[] {
   const taken = new Set<string>();
@@ -232,7 +250,6 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
   const [geo, setGeo] = useState<Geometry | null>(null);
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
-  useScrollToNext(paperRef, session.at);
 
   const keep = (store: Map<string, HTMLElement>, id: string) => (el: HTMLElement | null) => {
     if (el) store.set(id, el);
@@ -275,6 +292,9 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
   }, [measure]);
 
   const segments = segmentsOf(session, visited);
+  const motion = useMapMotion(paperRef, runKey(session), session.at, segments.filter(seg => seg.kind === 'next').length);
+  const hop = hopStyle(motion, geo, session.at);
+  useScrollToNext(paperRef, session.at, motion.from !== null);
   let drawIndex = 0;
 
   return (
@@ -290,8 +310,8 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
               const d = wobblyPath(a, b, seg.key, 2);
               const d2 = wobblyPath({ x: a.x + 1.2, y: a.y }, { x: b.x + 1.2, y: b.y }, `${seg.key}#`, 3);
               const { color, width } = PATH_STYLE[seg.kind];
-              const draw = seg.kind === 'next';
-              const delay = draw ? { animationDelay: `${drawIndex++ * 90}ms` } : undefined;
+              const draw = seg.kind === 'next' && motion.live;
+              const delay = draw ? motion.ink(drawIndex++) : undefined;
               return (
                 <g key={`${seg.key}:${session.at ?? START}`} className={draw ? styles.draw : undefined} style={delay}>
                   <path d={d} pathLength={1} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" />
@@ -356,12 +376,12 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
                       <span className={styles.badge} ref={keep(outs.current, node.id)}>
                         <CrayonNodeIcon type={node.type} filter={filter} ring={state === 'locked' ? CRAYON.grey : CRAYON.blue} />
                         {state === 'here' && (
-                          <span className={styles.scribble}>
+                          <span className={`${styles.scribble} ${hop ? motionStyles.hop : ''}`} style={hop ?? undefined}>
                             <HereScribble filter={filter} />
                           </span>
                         )}
                         {(state === 'done' || state === 'here') && (
-                          <span className={styles.tick}>
+                          <span className={`${styles.tick} ${state === 'here' && motion.from ? motionStyles.stamp : ''}`} style={state === 'here' && motion.from ? motion.play : undefined}>
                             <DoneTick filter={filter} />
                           </span>
                         )}
@@ -369,7 +389,7 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
                       <span className={styles.handName}>{name}</span>
                       {npc && who && <span className={styles.handSub}>{captionName(npc)}</span>}
                       {cards && <span className={styles.handCards}>{cards}</span>}
-                      {state === 'here' && <span className={styles.youTag}>You are here</span>}
+                      {state === 'here' && <span className={`${styles.youTag} ${hop ? motionStyles.hop : ''}`} style={hop ?? undefined}>You are here</span>}
                     </button>
                   );
                 })}
