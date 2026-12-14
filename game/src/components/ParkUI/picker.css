@@ -203,6 +203,8 @@
   .park-picker.is-blue .park-picker-button:hover:not(:disabled) { border-color: #163f6b; }
 }
 .park-picker.is-blue .park-picker-button[aria-expanded='true'] { border-color: #163f6b; }
+/* Keep the dark halo round the yellow ring: on the pale blue page the yellow alone barely shows. */
+.park-picker.is-blue .park-picker-button:focus-visible { box-shadow: 0 2px 0 #163f6b, 0 0 0 6px #1b2433; }
 .park-picker.is-blue .park-picker-value.is-placeholder { color: #3d5470; }
 .park-picker.is-blue .park-picker-caret { border-top-color: #1f5590; }
 

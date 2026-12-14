@@ -220,9 +220,11 @@
   .coordRow, .coordCol { font-size: 0.54rem; }
 }
 
+/* Phones: the frame runs to the screen edges and its strips slim down, so the squares stay
+   about 40 px for a finger (they were 37 px at 360 with the frame inside the page padding). */
 @media (max-width: 480px) {
-  .boardFrame { --coord: 15px; }
-  .coordRow, .coordCol { font-size: 0.48rem; }
+  .boardFrame { --coord: 13px; margin-inline: calc(-1 * clamp(0.8rem, 2vw, 1.4rem)); }
+  .coordRow, .coordCol { font-size: 0.54rem; }
 }
 
 .board {
