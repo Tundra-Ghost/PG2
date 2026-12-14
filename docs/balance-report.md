@@ -1,5 +1,17 @@
 # Balance report
 
+## Watch list: real-player data
+
+Cards that ship where the harness cannot settle them. Recheck each one when real-player win rates are in.
+
+| Card | Why it is watched | Harness reading | Since |
+|---|---|---|---|
+| They Were The Traitor (B006) | Rules v4 sits on the band's floor; cost is already the curse floor (-3) | 40% ±8 | 2026-12-14 |
+| Peer Pressure (B019) | Below the band at the curse floor | 39% ±8 | 2026-12-08 |
+| Roll For Initiative (B020) | Held below the band | 37% ±8 | 2026-12-08 |
+| Camouflage (D015) | Above the band; the bot never hunts hidden pieces | 78% | 2026-12-08 |
+| Shell Game (D014) | Above the band; the bot reads every cup as a pawn | 72% ±8 | 2026-12-08 |
+
 ## Wren's boss fight (Tower 1, README PR 12)
 
 Run on 2026-12-02 with `pnpm --filter @pigeon-chess/game-core balance:boss` (settings in `packages/game-core/scripts/boss-balance.run.ts`). Every row is 100 games, seeds 1000 to 1099, cap 200 moves. Raw summaries: [balance/wren-boss-runs.txt](balance/wren-boss-runs.txt). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.
