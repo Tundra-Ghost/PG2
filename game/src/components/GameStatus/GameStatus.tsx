@@ -3,6 +3,7 @@ import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState,
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
+import LevelBadge from './LevelBadge';
 import ResultCard from './ResultCard';
 import { EloLine } from './reveal';
 import { getStatusMessage, resultWinner, turnText, type ResultSides } from './resultText';
@@ -39,6 +40,8 @@ interface GameStatusProps {
   cardFooter?: ReactNode;
   /** The level-up list (LevelUpList): cards that gained Mastery this match. */
   levelUps?: ReactNode;
+  /** Names this match for the player level-up badge (levelMoment.ts): the key it was recorded with. */
+  levelKey?: string;
   /** Story: the opponent's closing lines, shown on the result card one at a time. */
   closing?: readonly StoryLine[];
   /** No Reginald review: a Story stalemate that is played again is not a finished result to review. */
@@ -63,6 +66,7 @@ export default function GameStatus({
   bossMatch,
   cardFooter,
   levelUps,
+  levelKey,
   closing,
   hideReview = false,
   onClosingRead,
@@ -94,8 +98,10 @@ export default function GameStatus({
   // The win, lose or draw splash plays once when a game ends while this screen is open.
   // A game that was already over when the screen opened goes straight to the result card.
   const wasOver = useRef(isOver);
-  const [splash, setSplash] = useState(false);
-  // Before paint: the result card must never show for a frame ahead of the splash (or a checkmate's hold).
+  const [splashState, setSplash] = useState(false);
+  // The render that ends the game already counts as splashing: the result card must never mount
+  // ahead of the splash (or a checkmate's hold), or its entrance would count as already shown (reveal.tsx).
+  const splash = splashState || splashStarts(wasOver.current, isOver);
   useLayoutEffect(() => {
     if (splashStarts(wasOver.current, isOver)) setSplash(true);
     if (!isOver) setSplash(false);
@@ -251,6 +257,7 @@ export default function GameStatus({
               </figure>
             )}
             {levelUps}
+            <LevelBadge matchKey={levelKey} />
             {tracker}
         </ResultCard>
       )}

@@ -28,6 +28,8 @@ import type { AchievementProgress } from '../../gameCoreLite';
 import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
+import { prefersCalm } from '../../settings';
+import { takeRoostPulse } from '../../levelMoment';
 import styles from './ProfileSetup.module.css';
 import type { SessionState } from '../../online/useAccount';
 import { Picker } from '../ParkUI/Picker';
@@ -281,6 +283,14 @@ export default function ProfileSetup({
   ]);
 
   const level = getProfileLevel(viewProfile);
+  // After a level-up, the player's own Level chip pulses once, the next time it shows (levelMoment.ts).
+  const [levelPulse, setLevelPulse] = useState(false);
+  useEffect(() => {
+    // Seen either way: with Reduce Motion it is used up without a pulse.
+    if (!notMine && takeRoostPulse() && !prefersCalm()) setLevelPulse(true);
+    // Once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const daysOn = getDaysOnPigeonChess(viewProfile);
   const selectedTitle = getSelectedTitle(viewProfile);
   const totalStats = getTotalModeStats(viewProfile);
@@ -474,7 +484,7 @@ export default function ProfileSetup({
                 <span className={styles.heroTitle}>{selectedTitle.name}</span>
               </div>
               <div className={styles.heroMeta}>
-                <span className={styles.chip}>Level {level}</span>
+                <span className={`${styles.chip} ${levelPulse ? styles.chipPulse : ''}`} data-level-chip="">Level {level}</span>
                 <span className={styles.chip}>Elo {viewProfile.elo}</span>
                 <span className={styles.chip}>Days {daysOn}</span>
                 <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
