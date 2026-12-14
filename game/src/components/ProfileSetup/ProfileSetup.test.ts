@@ -73,6 +73,6 @@ describe('The Roost stat cards (#1059)', () => {
     expect(html).toContain('No Story matches finished yet.');
     const story = { ...profile, stats: { modes: { ...profile.stats.modes, story: { gamesPlayed: 4, wins: 2, losses: 1, draws: 0 } } } };
     // 3 finished Story games, 2 of them won: 67%, out of finished games only.
-    expect(stats(story)).toContain('Win Rate 67%');
+    expect(stats(story)).toContain('Win rate 67%');
   });
 });
