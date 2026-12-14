@@ -66,13 +66,13 @@
   color: var(--ui-gold-deep);
 }
 
-/* Each section steps down: solid wood for new, lighter wood for next, a faint dashed edge for later. */
+/* Each section steps down: solid wood for new, lighter wood for next, fainter for later. */
 .next {
   border-left-color: rgb(var(--gold-rgb) / 0.6);
 }
 
 .later {
-  border-left: 4px dashed rgb(var(--gold-rgb) / 0.4);
+  border-left-color: rgb(var(--gold-rgb) / 0.35);
 }
 
 .list {
@@ -175,11 +175,6 @@
   composes: park-main from global;
   min-height: 44px;
   padding: 0 1.1rem;
-}
-
-.suggestSend:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .suggestThanks,

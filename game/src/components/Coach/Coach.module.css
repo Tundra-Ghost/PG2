@@ -452,11 +452,13 @@
 /* A locked later lesson shows its opening line under the name, left aligned. */
 .laterRow .rowMin {
   text-align: left;
+  white-space: normal;
 }
 
 /* Phones: a little less space between the columns, so lesson names get the room. */
 @media (max-width: 400px) {
-  .lessonRow {
+  .lessonRow,
+  .laterRow {
     gap: 0.4rem;
     padding-inline: 0.6rem;
   }
