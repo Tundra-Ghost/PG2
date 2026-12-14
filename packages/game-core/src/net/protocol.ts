@@ -38,12 +38,24 @@ export interface MasteryGainView {
   xp: Record<string, number>;
 }
 
+/** A declined draw offer: who declined it, after which ply, and when (to place it among that ply's chat). */
+export interface DrawDecline {
+  id: string;
+  by: Color;
+  ply: number;
+  at: number;
+  /** Made before a Ctrl+Z: it stays in Moves and chat but is never shown as news again. */
+  old?: true;
+}
+
 export interface RoomSnapshot {
   roomId: string;
   seats: Record<Color, SeatStatus>;
   state: WireGameState;
   /** The side with an open draw offer, if any. Any move clears it. */
   drawOffer: Color | null;
+  /** Draw offers declined so far, oldest first. Missing from older servers. */
+  drawDeclines?: DrawDecline[];
   /** Account usernames per seat. Null for an empty seat or a guest. */
   names: Record<Color, string | null>;
   /**

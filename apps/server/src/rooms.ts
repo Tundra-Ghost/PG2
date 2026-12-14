@@ -50,6 +50,7 @@ import {
   type ActionAck,
   type ChatMessage,
   type Color,
+  type DrawDecline,
   type DrawOfferRequest,
   type GameSummary,
   type SeatRef,
@@ -126,6 +127,8 @@ export interface Room {
   seats: Partial<Record<Color, Seat>>;
   /** The side with an open draw offer. Cleared by any move. */
   drawOffer: Color | null;
+  /** Draw offers declined so far, oldest first (the last DRAW_DECLINES_KEPT). */
+  drawDeclines?: DrawDecline[];
   /** Last time anything happened in the room (ms since epoch). */
   updatedAt: number;
   /** Most recent chat, oldest first. */
@@ -204,6 +207,8 @@ export interface ReplayBook {
 
 /** Chat kept per room. Older lines drop off. */
 export const CHAT_HISTORY = 100;
+/** Declined draw offers kept per room (#1206). */
+export const DRAW_DECLINES_KEPT = 20;
 /** Key for enemy piece id aliases. A new key after a restart only changes those ids. */
 const ALIAS_KEY = randomBytes(32);
 
@@ -667,6 +672,7 @@ export class RoomManager {
     }
     room.state = devRoomScenarioState(scenario);
     room.drawOffer = null;
+    delete room.drawDeclines;
     // Events from the old board say nothing about this one.
     delete room.eventShown;
     // The old game's moves and timings are not this game's: no replay (it could not be played
@@ -1271,6 +1277,12 @@ export class RoomManager {
     const prev = room.state;
     room.state = ctrlZ(room.state);
     room.drawOffer = null;
+    // A decline from the undone moves did not happen in this game any more, and one from the
+    // position the board went back to is history, not news (#1206).
+    const plies = room.state.moveHistory.length;
+    if (room.drawDeclines?.length) {
+      room.drawDeclines = room.drawDeclines.filter(decline => decline.ply <= plies).map(decline => ({ ...decline, old: true as const }));
+    }
     this.touch(room, prev, { t: 'undo' });
     return { ok: true };
   }
@@ -1309,6 +1321,9 @@ export class RoomManager {
     if (req.accept === false) {
       if (!opponentOffered) return { ok: false, reason: 'There is no draw offer to decline.' };
       room.drawOffer = null;
+      // Kept so the side that offered is told, in the status bar and Moves and chat (#1206).
+      const decline = { id: randomUUID(), by: color, ply: room.state.moveHistory.length, at: this.now() };
+      room.drawDeclines = [...(room.drawDeclines ?? []), decline].slice(-DRAW_DECLINES_KEPT);
       this.touch(room);
       return { ok: true };
     }
@@ -1618,6 +1633,7 @@ export class RoomManager {
       seats: { white: seatStatus(room.seats.white), black: seatStatus(room.seats.black) },
       state: toWire(state),
       drawOffer: room.drawOffer,
+      drawDeclines: room.drawDeclines ?? [],
       names: {
         white: room.seats.white?.player?.username ?? null,
         black: room.seats.black?.player?.username ?? null,
