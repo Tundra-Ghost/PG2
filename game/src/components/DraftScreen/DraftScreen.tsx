@@ -722,7 +722,7 @@ export default function DraftScreen({
         <div className={styles.topRow}>
           <BackButton
             className={styles.backBtn}
-            label={null}
+            label={online ? 'Leave' : 'Back'}
             onClick={() => {
               playClick();
               onBack();
@@ -794,7 +794,7 @@ export default function DraftScreen({
           <input
             className={styles.search}
             type="search"
-            placeholder="Search modifiers"
+            placeholder="Search"
             value={query}
             onChange={e => setQuery(e.target.value)}
             aria-label="Search modifiers"
