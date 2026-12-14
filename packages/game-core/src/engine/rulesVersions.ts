@@ -148,7 +148,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.thisIsMySwamp,
     version: 2,
-    since: '2026-12-14T18:45:00Z',
+    since: '2026-12-14T18:25:00Z',
     what: 'Abilities that leave the piece where it is (FOR THE EMPEROR, Forgive Me, GET OVER HERE!) work from the Swamp at any range. Before, the 1-square rule counted the distance to the target.',
   },
 ];
