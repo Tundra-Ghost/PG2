@@ -479,10 +479,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 1,
     tier: 'B',
     description:
-      'One randomly selected pawn holds deeply personal convictions and will not capture. It moves, blocks, and promotes — but will not take a piece. If promoted, the new piece is also a pacifist.',
+      'One randomly selected pawn holds deeply personal convictions and will not capture. It moves, blocks, and promotes — but will not take a piece. If promoted, the new piece is also a pacifist. It attacks nothing, so it never gives check.',
     flavor: '"The pawn has values. Viktor respects this. Viktor is also trying to win a chess match."',
     prototypeRules:
-      'Plays as written.',
+      'One random pawn of yours will not capture. It still moves, blocks and promotes. It attacks nothing: it never gives check and guards no square. If promoted, the new piece is also a pacifist.',
   },
   {
     id: 'MOD-B008',

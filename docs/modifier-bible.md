@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: Conscientious Objector (2026-12-14)**
+- Conscientious Objector (B007), rules version 2: the pacifist attacks nothing (no check, no guarding). From the card audit, manager ruling. Older replays keep version 1.
+
 **Text: card audit (2026-12-14)**
 - The card text was matched to the code for A001, A003-A008, A015, A018, B001, B003-B007, B013, B018, C001-C003, C005, C006, C018, C019, D002-D006, D008, D009, D013, D016, D017, E001-E006, E009-E013, E019 and E020. No rules changed.
 
@@ -637,6 +640,7 @@ One random pawn will not capture. It moves, blocks and promotes normally. If it 
 *This is not a glitch. This is its truth.*
 
 - Conflict: Retaliatory Swipe. The Objector cannot use it.
+- Changed (2026-12-14): rules version 2 (manager ruling). The pacifist attacks nothing: it never gives check, cannot mate, and guards no square from the enemy King. Before, only its captures were blocked. Older replays keep version 1.
 
 ### MOD-B008 · 7/10 — Too Many Pieces
 *Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
