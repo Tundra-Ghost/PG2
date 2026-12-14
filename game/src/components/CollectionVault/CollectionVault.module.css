@@ -252,6 +252,20 @@
   width: 100%;
 }
 
+/* The vault's cards in the parchment palette (audit 6): a cream card with a wood edge, ink text
+   and a wood cost pill, instead of the draft's navy on white. ModCard reads these colours. */
+.grid .card {
+  --card-base: var(--ui-surface);
+  --card-edge: rgb(var(--gold-rgb) / 0.4);
+  --card-ink: var(--ui-parchment);
+  --card-soft: var(--ui-muted);
+  --card-cost: var(--park-wood);
+  --card-tag: rgb(var(--gold-rgb) / 0.1);
+  --card-edge-hover: var(--ui-gold);
+  --card-shadow-hover: 0 2px 0 rgb(42 22 8 / 0.18), 0 6px 16px rgb(42 22 8 / 0.16);
+  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
+}
+
 /* Design-only cards: a little quieter. */
 .cardDesign {
   filter: saturate(0.68);

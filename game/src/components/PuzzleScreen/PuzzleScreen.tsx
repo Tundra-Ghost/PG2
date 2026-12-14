@@ -132,7 +132,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
         <div className={styles.cardActions}>
           <button
             type="button"
-            className={`park-plank is-primary ${styles.primaryButton}`}
+            className={`park-plank ${styles.button}`}
             disabled={!ready}
             title={ready ? undefined : 'Open the editor to fix this puzzle'}
             onClick={() => {
@@ -145,7 +145,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           {starter ? (
             <button
               type="button"
-              className={`park-plank ${styles.button}`}
+              className={`park-quiet ${styles.quietButton}`}
               title="Make your own copy to change"
               onClick={() => setEditing({ ...puzzle, id: newPuzzleId(), title: `${puzzle.title} (copy)`, author: '' })}
             >
@@ -153,13 +153,13 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
             </button>
           ) : (
             <>
-              <button type="button" className={`park-plank ${styles.button}`} onClick={() => setEditing(puzzle)}>
+              <button type="button" className={`park-quiet ${styles.quietButton}`} onClick={() => setEditing(puzzle)}>
                 Edit
               </button>
-              <button type="button" className={`park-plank ${styles.button}`} onClick={() => copy(puzzle)}>
+              <button type="button" className={`park-quiet ${styles.quietButton}`} onClick={() => copy(puzzle)}>
                 Copy code
               </button>
-              <button type="button" className={`park-plank ${styles.button}`} onClick={() => remove(puzzle)}>
+              <button type="button" className={`park-quiet ${styles.quietButton}`} onClick={() => remove(puzzle)}>
                 Delete
               </button>
             </>

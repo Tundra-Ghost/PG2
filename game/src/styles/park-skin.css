@@ -311,11 +311,22 @@
   font-weight: 600;
   color: var(--ui-gold-deep);
   background: var(--ui-surface);
-  border: 2px solid rgb(var(--gold-rgb) / 0.55);
+  /* 0.75 keeps the edge at 3:1 or more on the cream card and the parchment page (WCAG non-text). */
+  border: 2px solid rgb(var(--gold-rgb) / 0.75);
   box-shadow: none;
   text-shadow: none;
 }
 :root .park-quiet:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Hover: the edge turns solid with an inner ring, so the button under the pointer is clear.
+   It uses the theme colour (wood in the park, blue elsewhere). An "on" state that has its own
+   edge or ring sets --quiet-hover-edge / --quiet-hover-ring so hover keeps that look. */
+@media (hover: hover) {
+  :root .park-quiet:hover:not(:disabled) {
+    border-color: var(--quiet-hover-edge, rgb(var(--gold-rgb)));
+    box-shadow: inset 0 0 0 1px var(--quiet-hover-edge, rgb(var(--gold-rgb))),
+      var(--quiet-hover-ring, 0 0 0 0 transparent);
+  }
+}
 
 /* ── The game server line (#1025) ─────────────────────
    <ConnectionStatus>: a dot and a short word, the same on Play Online and 2v1. */
