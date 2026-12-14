@@ -20,6 +20,22 @@ export const REFUSE_EDGE_FADE_MS = 160;
 export const PROMOTE_MS = 220;
 export const PROMOTE_FLASH_MS = 240;
 
+/**
+ * Recalculating… (rules v2): a picked fake dot fizzles, the piece shakes "nope", then the turn
+ * passes. This one beat does hold input (the turn is lost either way), so it stays short: the
+ * whole thing is FAKE_DOT_BEAT_MS, under 500 ms at Normal.
+ */
+/** The fake dot swells a touch... */
+export const FIZZLE_SWELL_MS = 70;
+/** ...then pops into sparks and is gone. */
+export const FIZZLE_POP_MS = 170;
+/** The piece's "nope" shake starts as the dot pops... */
+export const NOPE_AT_MS = 130;
+/** ...and lasts this long. */
+export const NOPE_MS = 250;
+/** When the turn passes: just after the shake settles. */
+export const FAKE_DOT_BEAT_MS = 420;
+
 /** Every beat's full length, for the under-250 ms rule. */
 export const MOVE_BEATS_MS: Record<string, number> = {
   capture: CAPTURE_POP_MS + REMOVE_MS,

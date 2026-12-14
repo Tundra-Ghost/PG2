@@ -27,7 +27,8 @@ import { playCapture, playCastle, playMove } from '../../sound';
 import { createMoveSoundTracker, moveSoundsForUpdate, type OwnMove } from '../../moveSounds';
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
-import { prefersCalm } from '../../settings';
+import { motionScale, prefersCalm } from '../../settings';
+import { FAKE_DOT_BEAT_MS } from '../PhaserBoard/moveFeel';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds, type MarkerLegendEntry } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -313,6 +314,12 @@ export default function Board({
     const timer = window.setTimeout(() => setRecalcKey(0), 1100);
     return () => window.clearTimeout(timer);
   }, [recalcKey]);
+  /** A picked fake dot's beat (fizzle, "nope" shake) is playing: the board takes no input until the turn passes. */
+  const fakeBeat = useRef(0);
+  useEffect(() => () => window.clearTimeout(fakeBeat.current), []);
+  /** The newest position, for the pass that lands after the beat. */
+  const latestState = useRef(state);
+  latestState.current = state;
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   /** MOD-E008: an armed drop waiting for the player to pick which piece. */
   const [pendingDrop, setPendingDrop] = useState<{ move: Move; choices: PieceType[] } | null>(null);
@@ -720,7 +727,7 @@ export default function Board({
 
   const handleSquareClick = useCallback(
     (square: Square) => {
-      if (readOnly || state.status !== 'active') return;
+      if (readOnly || state.status !== 'active' || fakeBeat.current) return;
       if (controlColor && state.turn !== controlColor) return; // opponent's turn
       // A Napkin target pick: only its highlighted squares answer.
       if (pick) {
@@ -854,15 +861,30 @@ export default function Board({
       // or under the old rules the player picks again, no move lost. The pass's own event line
       // says "Turn lost" once it is accepted (online the server can still refuse).
       if (fakeMoves.includes(square)) {
-        setRecalcKey(key => key + 1);
         if (canPickFakeHint(state, selected, to) && (onFakeDot || onStateChange)) {
+          const from = selected;
           setSelected(null);
           setFakeMoves([]);
           setLegalMoves([]);
-          if (onFakeDot) onFakeDot(selected, to);
-          else onStateChange?.(pickFakeHint(state, selected, to));
+          const pass = () => {
+            if (onFakeDot) onFakeDot(from, to);
+            else onStateChange?.(pickFakeHint(latestState.current, from, to));
+          };
+          // Reduce Motion: no beat and no banner; the turn passes now and the "Turn lost" line says it.
+          if (prefersCalm()) {
+            pass();
+            return;
+          }
+          // A short, readable beat: the dot fizzles, the piece shakes "nope", then the turn passes.
+          setRecalcKey(key => key + 1);
+          sceneRef.current?.fizzle(from, to);
+          fakeBeat.current = window.setTimeout(() => {
+            fakeBeat.current = 0;
+            if (canPickFakeHint(latestState.current, from, to)) pass();
+          }, FAKE_DOT_BEAT_MS * motionScale());
           return;
         }
+        setRecalcKey(key => key + 1);
         setFakeMoves(fakes => fakes.filter(sq => sq !== square));
         setLegalMoves(moves => moves.filter(sq => sq !== square));
         if (recalculatingCostsTurn(state) && getShooBlocker(state)) {
@@ -1068,7 +1090,7 @@ export default function Board({
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
   const canDragFrom = (square: Square): boolean => {
-    if (readOnly || state.status !== 'active' || pick) return false;
+    if (readOnly || state.status !== 'active' || pick || fakeBeat.current) return false;
     if (controlColor && state.turn !== controlColor) return false;
     // A Quirk choice waits for a tap on a target, then Confirm: a drag would cancel it without a word.
     if (pendingSpoiler || pendingPromotion || pendingDrop || pendingQuirk || boardWideMode) return false;
