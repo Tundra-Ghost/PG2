@@ -50,7 +50,7 @@
 }
 
 @media (hover: hover) {
-  .primaryButton:hover {
+  .primaryButton:hover:not(:disabled) {
     background: var(--ui-gold-light);
   }
 }
