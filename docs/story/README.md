@@ -75,6 +75,7 @@ The map is a short climb: one column of floors, two or three nodes per floor, pa
 - **Longer maps (Dec 2026).** Runs started since then add floors in the top half: Tower 1 adds floors 5 and 6, Towers 2 to 5 add three floors after the gatekeeper. The middle added floor is a second Landing Perch (Tower 1: floor 5 open, floor 6 a Perch); every fixed floor above moves up. Older runs (`RunRecord` without `mapRules: 2`) and Tower 1's teaching map keep the old counts: 8, 12, 13, 14 and 15. Details: [docs/design/story-longer-towers-and-upgrades.md](../design/story-longer-towers-and-upgrades.md).
 - The first floor is always a Match. The floor before the boss is always a Perch. The top floor is the boss.
 - Each floor has 2 or 3 nodes, except Perch floors (the Landing and the floor before the boss) and the boss floor. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
+- Paths never cross: nodes are drawn left to right in order, and a link from a node further left never goes further right than a link from a node to its right. The one exception is Tower 1's teaching map on runs from before `RunRecord.teachingLinks` 2, kept so they replay as played.
 - At most one Roost per map, except where a Tower fixes a second one. No Roost or Perch on two floors in a row.
 - Tough Matches start on the middle floor or later, unless the Tower's spec sets its own floors (all five do).
 - Weights for the open floors: Match 50, Flock Event 25, Tough Match 15, Roost 10.
