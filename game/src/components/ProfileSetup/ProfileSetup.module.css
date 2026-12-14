@@ -282,6 +282,13 @@
   }
 }
 
+/* 320px with six tabs (Your Profile): "Achievements" in a third of the row needs one more step. */
+@media (max-width: 340px) {
+  :root .tab {
+    font-size: 0.68rem;
+  }
+}
+
 .tab {
   /* The shared chip text (#1049). */
   composes: park-chip from global;
