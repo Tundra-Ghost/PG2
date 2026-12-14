@@ -51,7 +51,7 @@ export default function GameStatus({
   state,
   onNewGame,
   infoMessage,
-  actionLabel = 'New Game',
+  actionLabel = 'New game',
   controls,
   sides,
   turnNames,

@@ -382,3 +382,13 @@
 :global(body.reduce-motion) .featherBurst {
   display: none;
 }
+
+/* Game-screen buttons use the menu's shared styles at every width (#1060): Restart and Play again
+   are quiet buttons, Next puzzle (or Play again alone) is the main one. */
+.button {
+  composes: park-quiet from global;
+}
+
+.primaryButton {
+  composes: park-main from global;
+}
