@@ -146,10 +146,17 @@ export default function GameStatus({
               // Only the side to move can be marking now; a side that passed may still owe one.
               const due = spoiler[state.turn].due ? state.turn : undefined;
               return (
+                // Short on screen so it fits one line on a 360 phone (#1216): the side that must mark
+                // is the side to move, shown just above. Screen readers get the full sentence.
                 <span className={`${styles.sky} ${due ? styles.pingDue : styles.ping}`}>
-                  {due
-                    ? `Spoiler: ${due === 'white' ? 'White' : 'Black'} must mark a piece`
-                    : `Spoiler: White ${spoiler.white.chance}%, Black ${spoiler.black.chance}%`}
+                  <span aria-hidden="true">
+                    {due ? 'Spoiler: mark a piece' : `Spoiler W ${spoiler.white.chance}% · B ${spoiler.black.chance}%`}
+                  </span>
+                  <span className={styles.srOnly}>
+                    {due
+                      ? `Spoiler: ${due === 'white' ? 'White' : 'Black'} must mark a piece`
+                      : `Spoiler: White ${spoiler.white.chance}%, Black ${spoiler.black.chance}%`}
+                  </span>
                 </span>
               );
             })()}
