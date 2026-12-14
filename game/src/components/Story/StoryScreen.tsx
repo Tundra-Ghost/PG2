@@ -561,8 +561,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
     // loadAccountTree reads only signedIn, which is a dependency.
   }, [signedIn, hubShowing]);
   const pending = session?.pending ?? null;
-  // The reward and relic picks confirm before they count (floorMotion.tsx); each offer starts clean.
-  const offerKey = pending && (pending.t === 'reward' || pending.t === 'relic') ? `${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none';
+  // The starting, reward and relic picks confirm before they count (floorMotion.tsx); each offer starts clean.
+  const offerKey = pending && (pending.t === 'reward' || pending.t === 'relic' || pending.t === 'startPick') ? `${save.record?.id ?? ''}:${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none';
   const confirm = usePickConfirm(offerKey);
   /** The newest act, so a pick that counts after its confirm acts on the newest save (a Satchel use may come first). */
   const actLatest = useRef<(action: RunAction, after?: StoryLine[]) => void>(() => undefined);
@@ -870,16 +870,18 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
             <h2 className={styles.h2}>Pick a starting card</h2>
             <Tip show={tutorial} id="startPick" />
             {firstT4 && <p className={styles.tip}>{TOWER_4_TIPS.fogCard}</p>}
-            <ul className={styles.list}>
-              {pending.offer.map(id => (
-                <li key={id}>
-                  <button type="button" {...cardHost(id)} onClick={() => act({ t: 'start', cardId: id })}>
-                    <CardLine id={id} />
-                  </button>
-                  <CardDetails id={id} />
-                </li>
-              ))}
-            </ul>
+            <DealIn key={offerKey}>
+              <ul className={styles.list}>
+                {pending.offer.map((id, i) => (
+                  <li key={id} className={`${dealClass} ${confirm.classFor(id)}`} style={dealStyle(i)}>
+                    <button type="button" {...cardHost(id, confirm.picked === id)} onClick={() => confirm.pick(id, () => actLatest.current({ t: 'start', cardId: id }))}>
+                      <CardLine id={id} />
+                    </button>
+                    <CardDetails id={id} />
+                  </li>
+                ))}
+              </ul>
+            </DealIn>
           </div>
         );
 
@@ -1586,6 +1588,11 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
             type="button"
             className={styles.abandon}
             onClick={async () => {
+              // A pick still confirming (floorMotion.tsx) counts first; abandoning is a tap after that.
+              if (confirm.busy) {
+                confirm.flush();
+                return;
+              }
               // Another tab playing this run's match would lose it: say so here, by the button (BUGS.md, known limits).
               setAbandonNote(null);
               if (await storyMatchElsewhere()) {
