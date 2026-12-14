@@ -80,6 +80,11 @@ export type TeamView = 'left' | 'whole' | 'right';
  * A short landscape phone (#837) opens on the whole board: a half view is sized to the
  * screen width, so it would be taller than the screen and hide your own pieces.
  */
+/** Which side of the zoomed phone board is cut off, so the fade goes there. */
+export function cutSide(shownView: TeamView): 'left' | 'right' {
+  return shownView === 'right' ? 'left' : 'right';
+}
+
 /**
  * How the board shows a view on a phone. The flat board zooms and pans the page
  * to a half; the 3D board instead aims its camera at the half's files (focus3d,
@@ -88,11 +93,6 @@ export type TeamView = 'left' | 'whole' | 'right';
  * `active3d` is whether the 3D board really runs (not just the setting): with no
  * WebGL the board falls back to flat, and so does the zoom.
  */
-/** Which side of the zoomed phone board is cut off, so the fade goes there. */
-export function cutSide(shownView: TeamView): 'left' | 'right' {
-  return shownView === 'right' ? 'left' : 'right';
-}
-
 export function teamBoardView(
   phone: boolean,
   shownView: TeamView,
