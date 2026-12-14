@@ -3557,7 +3557,7 @@
         },
         {
           "scene": {
-            "title": "Moves & Chat",
+            "title": "Moves and chat",
             "groups": [
               {
                 "items": [
@@ -3586,7 +3586,7 @@
             ]
           },
           "lines": [
-            "Chat sits beside the board. On a phone it is in the Moves & Chat drawer.",
+            "Chat sits beside the board. On a phone it is in the Moves and chat drawer.",
             "Keep it kind. Moderators can mute chat."
           ],
           "points": [
