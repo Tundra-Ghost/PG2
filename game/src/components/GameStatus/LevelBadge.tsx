@@ -11,7 +11,7 @@ export const LEVEL_BADGE_MS = 320;
 export const LEVEL_SPARKLE_MS = 420;
 
 /**
- * "Level 5!" on the result card when this match raised the player's level (levelMoment.ts): a wood
+ * "Level 5!" on the result card when this match raised the player's level (levelMoment.ts): a navy
  * badge drops in after the Card Mastery bars, with one soft sparkle. It plays with the card's
  * entrance: a tap during the entrance shows it at once, Animation Speed scales it, and with Reduce
  * Motion (no entrance) it is simply there. Its own timing runs past the entrance's end, so the
