@@ -137,24 +137,48 @@
 
 .mythic {
   border-color: #a8780f;
-  background: linear-gradient(110deg, #fbf6e8 40%, #fff3cf 50%, #fbf6e8 60%) 0 0 / 300% 100%;
-  animation: shimmer 4s linear infinite;
+  background: #fbf6e8;
+  /* The shimmer layer sits over the card's background and under its content. */
+  isolation: isolate;
+}
+
+/* A found mythic's shimmer: a light band crosses the card every 2 s. It is a strip that slides (a
+   transform, so it never repaints), inside a clipped layer. The strip is two 300%-wide tiles of the
+   old background (band at the middle of each); sliding it one tile (50% of itself) in 2 s matches the
+   old background-position, which moved two tiles in 4 s, frame for frame. */
+.mythicShine {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mythicShine::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -300%;
+  width: 600%;
+  background: linear-gradient(110deg, rgb(255 243 207 / 0) 40%, #fff3cf 50%, rgb(255 243 207 / 0) 60%) 0 0 / 50% 100% repeat-x;
+  animation: shimmer 2s linear infinite;
 }
 
 @keyframes shimmer {
   to {
-    background-position: -300% 0;
+    transform: translateX(50%);
   }
 }
 
+/* Reduce Motion: the plain card, as the old still background showed it (its band sat off the card). */
 @media (prefers-reduced-motion: reduce) {
-  .mythic {
-    animation: none;
+  .mythicShine {
+    display: none;
   }
 }
 
-:global(body.reduce-motion) .mythic {
-  animation: none;
+:global(body.reduce-motion) .mythicShine {
+  display: none;
 }
 
 .locked {
@@ -166,7 +190,6 @@
 
 .locked.mythic {
   background: transparent;
-  animation: none;
 }
 
 .itemHead,
@@ -766,7 +789,8 @@
 
   /* A new find's shine (NewShine) crosses the whole card, picture and all: auto places an
      absolute child against the card's padding edge, not one grid column. */
-  .grid > .item > [data-new-shine] {
+  .grid > .item > [data-new-shine],
+  .grid > .item > .mythicShine {
     grid-column: auto;
     grid-row: auto;
   }

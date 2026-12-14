@@ -32,8 +32,10 @@
   cursor: pointer;
 }
 
-.button:hover {
-  border-color: rgb(var(--gold-rgb) / 0.55);
+@media (hover: hover) {
+  .button:hover {
+    border-color: rgb(var(--gold-rgb) / 0.55);
+  }
 }
 
 .primaryButton {

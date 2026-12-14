@@ -40,8 +40,10 @@
   color: var(--ui-parchment);
 }
 
-.option:hover {
-  background: rgb(var(--gold-rgb) / 0.08);
+@media (hover: hover) {
+  .option:hover {
+    background: rgb(var(--gold-rgb) / 0.08);
+  }
 }
 
 .option:focus-visible {
