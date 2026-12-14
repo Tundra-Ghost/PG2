@@ -1196,12 +1196,14 @@ export default function Board({
     touchScreen: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
     viewerModifierIds: viewerModifierIds(state, controlColor ?? state.turn),
     oldRules: oldRuleCards(state, activeIds),
+    // Counted for the room too: the curse's opponent never sees that row, and its text
+    // ("5 flipped moves left") is the one that has to fit.
+    flippedMovesLeft: flippedMovesLeft(state, controlColor ?? state.turn),
   };
   const markerLegend = getMarkerLegend(activeIds, {
     ...legendViewer,
     eggOnBoard: squareViews.some(view => view.piece?.type === 'egg'),
     ventOpen: squareViews.some(view => view.ventOpen === true),
-    flippedMovesLeft: flippedMovesLeft(state, controlColor ?? state.turn),
   });
   // Every row that can show in this match, whatever is on the board now (the legend's room).
   const legendRoom = getMarkerLegend(activeIds, legendViewer);
