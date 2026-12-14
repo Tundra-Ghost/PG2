@@ -1,14 +1,15 @@
 /* Skins page: reuses the Scrapbook page look, plus these. */
 .link {
+  /* A quiet button, like Use whole set, sized to its words (#1063). It read as a text field before. */
+  composes: park-quiet from global;
   align-self: flex-start;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--ui-gold);
-  background: var(--ui-surface);
-  color: var(--ui-gold);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  text-align: left;
 }
 
 .link:focus-visible {
