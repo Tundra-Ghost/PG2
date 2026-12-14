@@ -150,7 +150,7 @@ import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/Replay
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
 import { devToastId, friendListUpdate } from './friendAchievements';
-import { popupWhenFree, useResultMomentHeld } from './components/GameStatus/resultHold';
+import { usePopupWhenFree, useResultMomentHeld } from './components/GameStatus/resultHold';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -2430,13 +2430,15 @@ export default function App() {
   // Puzzle screens keep Back and Restart in the header, so popups go to the bottom (#970).
   const toastsAtBottom = baseScreenNow === 'puzzles';
   const resultHeld = useResultMomentHeld();
+  const achievementNow = usePopupWhenFree(achievements.announce[0], resultHeld);
+  const unlockNow = usePopupWhenFree(unlockNotices.toast, resultHeld);
   const achievementToast = (
     <AchievementToast
       bottom={toastsAtBottom}
       key={toastKey('achievement', achievements.announce[0])}
       // Waits while a bot line is on screen, so it never sits over the dialogue's buttons.
       // Also waits for the end-of-match splash and the result card's entrance (resultHold.ts).
-      id={pendingDialogue ? null : popupWhenFree(achievements.announce[0], resultHeld)}
+      id={pendingDialogue ? null : achievementNow}
       onDone={achievements.dismiss}
       onOpen={() => {
         achievements.dismiss();
@@ -2449,7 +2451,7 @@ export default function App() {
       bottom={toastsAtBottom}
       // A fresh popup per unlock, so the next one never starts half faded.
       key={toastKey('unlock', unlockNotices.toast?.key)}
-      notice={popupWhenFree(unlockNotices.toast, resultHeld)}
+      notice={unlockNow}
       onDone={unlockNotices.dismiss}
       onOpen={() => {
         const notice = unlockNotices.toast;

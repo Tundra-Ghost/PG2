@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 /**
  * The end-of-match moment: the win/lose splash and the result card's entrance. While either is on
@@ -48,7 +48,19 @@ export function useResultMomentHeld(): boolean {
   return useSyncExternalStore(subscribeResultMoment, resultMomentHeld, resultMomentHeld);
 }
 
-/** The popup to show now: none while the result moment is held, so it waits its turn. */
-export function popupWhenFree<T>(next: T | null | undefined, held: boolean): T | null {
-  return held ? null : next ?? null;
+/**
+ * The popup to show now: none while the result moment is held, so it waits its turn. A popup that
+ * was already on screen when the hold began (`shown`) stays, so it doesn't vanish and replay.
+ */
+export function popupWhenFree<T>(next: T | null | undefined, held: boolean, shown: T | null = null): T | null {
+  if (next == null) return null;
+  return held && next !== shown ? null : next;
+}
+
+/** `popupWhenFree` that remembers what it showed last render. */
+export function usePopupWhenFree<T>(next: T | null | undefined, held: boolean): T | null {
+  const shown = useRef<T | null>(null);
+  const out = popupWhenFree(next, held, shown.current);
+  shown.current = out;
+  return out;
 }

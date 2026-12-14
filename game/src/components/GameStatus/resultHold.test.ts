@@ -36,6 +36,9 @@ describe('the end-of-match hold on popups', () => {
     expect(popupWhenFree('ach_first_flight', true)).toBeNull();
     expect(popupWhenFree('ach_first_flight', false)).toBe('ach_first_flight');
     expect(popupWhenFree(undefined, false)).toBeNull();
+    // A popup already on screen when the hold starts stays, so it doesn't vanish and replay.
+    expect(popupWhenFree('ach_first_flight', true, 'ach_first_flight')).toBe('ach_first_flight');
+    expect(popupWhenFree('ach_next', true, 'ach_first_flight')).toBeNull();
   });
 });
 
