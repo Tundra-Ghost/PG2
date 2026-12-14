@@ -358,7 +358,7 @@
   color: #ffffff;
 }
 
-/* Phones: a long chip (Spoiler, Recalculating, a sky or mask line) wraps inside the row, never
+/* Phones: a long chip (Spoiler, a ping, a sky or mask line) wraps inside the row, never
    under New game (#1216). After the base rule, so it wins over its nowrap. A wrapped chip gets a
    softer corner than the one-line pill. */
 @media (max-width: 720px) {
