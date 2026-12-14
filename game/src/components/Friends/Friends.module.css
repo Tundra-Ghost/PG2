@@ -27,15 +27,6 @@
 }
 
 /* The top row (Back, title, gear) is ParkTopBar (park-skin.css); the title sits between. */
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 5vw, 2rem);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ui-gold);
-}
-
 .lede,
 .hint,
 .ok,
@@ -318,11 +309,6 @@
 @media (max-width: 700px) {
   .card {
     padding: 1.25rem 1rem;
-  }
-
-  /* One line for the title at 360px. */
-  .title {
-    font-size: 1.35rem;
   }
 
   .layout.chatOpen {
