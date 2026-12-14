@@ -21,3 +21,13 @@
 .looks > div {
   padding: 0;
 }
+
+/* Phones: the page runs edge to edge (#637), so the park panel's frame, round corners and wood
+   ring come off. :root lifts this over the shared .park-panel rule. */
+@media (max-width: 480px) {
+  :root .page:global(.park-panel) {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
