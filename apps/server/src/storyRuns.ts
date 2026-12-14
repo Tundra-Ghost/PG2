@@ -237,6 +237,8 @@ export function createStoryRunStore(
   progression: ProgressionStore,
   skins: (userId: string) => SkinChoice | null = () => null,
   stats: PlayerStats | null = null,
+  /** Where a new run's seed comes from. Random; tests pass fixed seeds so a run plays the same every time. */
+  runSeed: () => number = () => randomInt(0, 0x7fffffff),
 ): StoryRunStore {
   db.exec(`CREATE TABLE IF NOT EXISTS story_run (
     id TEXT PRIMARY KEY,
@@ -407,7 +409,7 @@ export function createStoryRunStore(
       replaceOpen.run(now, userId, tower);
       const row = {
         id: `srv-${randomUUID()}`,
-        seed: randomInt(0, 0x7fffffff),
+        seed: runSeed(),
         // A Tower's first-run content: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day, Tower 4's Cloakroom Ticket, Tower 5's Bread at the Door.
         teachingMap: tower >= 1 && tower <= 5 && teachingMap,
         implemented: modifierRegistry.getAll().map(def => def.id),

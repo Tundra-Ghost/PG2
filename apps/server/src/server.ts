@@ -57,6 +57,8 @@ const DISCORD_ROLE_EVERY_MS = 5 * 60 * 1000;
 export const ABORT_WINDOW_MS = 10_000;
 
 export interface ServerOptions {
+  /** Tests only: the seed source for new Story runs, so a run plays the same every time. Random when left out. */
+  storyRunSeed?: () => number;
   /** Origins allowed to open a socket. The Vite dev server by default. */
   corsOrigin?: string | string[];
   logger?: boolean;
@@ -424,7 +426,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAchievementFeedRoutes(app, options.accounts, feed!, Boolean(options.achievementFeedWebhook));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
-    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id), playerStats);
+    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id), playerStats, options.storyRunSeed);
     storyProgressFor = id => storyRuns.progress(id);
     // Sign-in and profile load top up Story clear items added after the Tower was cleared (Coo-rporate Gerald).
     registerProgressionRoutes(app, options.accounts, progression!, id => storyRuns.backfill(id));
