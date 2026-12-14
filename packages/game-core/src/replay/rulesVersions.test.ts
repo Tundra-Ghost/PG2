@@ -185,7 +185,7 @@ describe('Bandersnatch Protocol rules version 2 (50-move clock)', () => {
 
   it('a game recorded on today\'s rules ticks once for a move and its echo', () => {
     const state = startReplayState('g', 77, [BANDER], [], {}, undefined, currentRules([BANDER]));
-    expect(rulesVersion(state, BANDER)).toBe(2);
+    expect(rulesVersion(state, BANDER)).toBe(latestRulesVersion(BANDER));
     expect(applyReplayAction(state, knightOut)!.flags.halfMoveClock).toBe(1);
   });
 });
