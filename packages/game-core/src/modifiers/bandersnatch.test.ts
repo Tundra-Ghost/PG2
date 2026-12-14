@@ -5,6 +5,7 @@ import { MODIFIER_IDS } from './ids';
 import { mirrorSquare } from './definitions/bandersnatch';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 import { touchPiece } from './definitions/commitment-issues';
+import { getSpoilerMarks } from './definitions/spoiler-alert';
 import { applyReplayAction } from '../replay/replay';
 
 const card = { id: MODIFIER_IDS.bandersnatch, name: 'Bandersnatch Protocol', activeFor: 'both' as const, sourceColor: null };
@@ -144,6 +145,19 @@ describe('Bandersnatch Protocol rules version 3 with "your move must be X" cards
     state = touchPiece(state, 'b1');
     state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
     expect(state.pieces.get('f3')?.type).toBe('knight');
+  });
+
+  it('a Spoiler Alert v2 mark does not block the echo', () => {
+    const spoiler = MODIFIER_IDS.spoilerAlert;
+    let state = chessEngine.getInitialState();
+    state.rules = { [spoiler]: 2 };
+    state.activeModifiers = [card, { id: spoiler, name: 'Spoiler Alert', activeFor: 'both', sourceColor: null }];
+    // White's Spoiler always fires: this move marks the a2 pawn, which then binds White's next move.
+    state.modifierState[spoiler] = { roll: { chance: { white: 100, black: 0 } } };
+    state = chessEngine.beginTurn(state);
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white', { spoiler: 'a2' }));
+    expect(state.pieces.get('f3')?.type).toBe('knight');
+    expect(getSpoilerMarks(state, 'black')).toEqual([{ square: 'a2', color: 'white' }]);
   });
 
   it('a recorded move can never claim to be an echo', () => {
