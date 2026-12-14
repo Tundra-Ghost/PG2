@@ -11,7 +11,8 @@
 
 .page {
   width: 100%;
-  max-width: 820px;
+  /* The shared wide width (#977, #1093): a grid of cards. */
+  max-width: var(--menu-panel-wide);
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
