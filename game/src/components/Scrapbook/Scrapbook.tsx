@@ -7,7 +7,7 @@ import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../g
 import { playClick, playPageTurn } from '../../sound';
 import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
 import { readNapkinAlbum, type NapkinAlbum } from '../../story/napkinAlbum';
-import { albumCount, albumNapkins, scrapbookPages, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
+import { albumCount, albumNapkins, firstNewPage, scrapbookPages, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
@@ -329,12 +329,16 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
   // The Napkin Album page joins once a Story Napkin has been played.
   const [album] = useState<NapkinAlbum>(() => readNapkinAlbum());
   const pages = scrapbookPages(album);
-  const [index, setIndex] = useState(focusCard ? pages.findIndex(page => page.id === 'cards') : Math.max(0, Math.min(pages.length - 1, startPage)));
+  // New finds open on the first page that has one (#1161), so the "New:" line is about this page.
+  const [newPage] = useState(() => firstNewPage(pages, newHere.map(n => n.key)));
+  const [index, setIndex] = useState(
+    focusCard ? pages.findIndex(page => page.id === 'cards') : newPage ?? Math.max(0, Math.min(pages.length - 1, startPage)),
+  );
   const sheet = useRef<HTMLElement>(null);
-  // App keeps the open page, so Back from Skins returns to Card Mastery too.
+  // App keeps the open page, so Back from Skins returns to the same page.
   useEffect(() => {
-    if (focusCard) onPage?.(index);
-    // Only when a card is opened from the level-up list.
+    if (focusCard || newPage !== null) onPage?.(index);
+    // Only when a card is opened from the level-up list, or new finds chose the page.
   }, [focusCard]);
   const [held, setHeld] = useState<Record<string, number>>({});
   // New finds since the last visit (unlocks.ts): items shine on their page, new Styles and Quirks on Card Mastery (newMoment.ts).
