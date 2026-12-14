@@ -62,26 +62,35 @@ export function useReveal(key?: string): RevealState & { skip: () => void } {
 /**
  * The tap that skips the entrance must not also press what it reveals (Graphic artist 2,
  * 2026-12-14): pointerdown skips and shows the buttons, then the same tap's click would land on
- * "New game". This eats that one click before anything sees it. The guard ends at the next
- * pointerdown or after `maxMs`, so a tap whose click never comes (dragged off, cancelled) cannot
- * eat a later, real one. Returns a function that removes it early.
+ * "New game". This eats that one click before anything sees it. Call it from that pointerdown.
+ * A held press keeps the guard until it lifts; then the click gets `maxMs` to arrive. A cancelled
+ * press (a scroll) sends no click, so the guard ends there, as it does at the next pointerdown, and
+ * a later, real click is never eaten. Returns a function that removes it early.
  */
-export function swallowNextClick(target: EventTarget = window, maxMs = 1000): () => void {
+export function swallowNextClick(target: EventTarget = window, maxMs = 500): () => void {
+  // Capture on window: runs before React and every element's own handler.
+  const capture = { capture: true };
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const eat = (event: Event) => {
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
     end();
   };
-  // Capture on window: runs before React and every element's own handler.
-  const capture = { capture: true };
-  const timer = setTimeout(() => end(), maxMs);
+  const lifted = () => {
+    clearTimeout(timer);
+    timer = setTimeout(end, maxMs);
+  };
   function end() {
     clearTimeout(timer);
     target.removeEventListener('click', eat, capture);
+    target.removeEventListener('pointerup', lifted, capture);
+    target.removeEventListener('pointercancel', end, capture);
     target.removeEventListener('pointerdown', end, capture);
   }
   target.addEventListener('click', eat, capture);
+  target.addEventListener('pointerup', lifted, capture);
+  target.addEventListener('pointercancel', end, capture);
   // Called from React's handler, so this pointerdown has already passed window: only the next tap's ends it.
   target.addEventListener('pointerdown', end, capture);
   return end;

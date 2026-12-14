@@ -42,10 +42,24 @@ describe('the tap that skips the result card entrance', () => {
     expect(pressed).toHaveBeenCalledTimes(1);
   });
 
-  it('ends on its own after a moment', () => {
+  it('waits out a long press, then ends a moment after the finger lifts', () => {
     vi.useFakeTimers();
-    const { target, pressed } = pressable(1000);
-    vi.advanceTimersByTime(1000);
+    const { target, pressed } = pressable(500);
+    vi.advanceTimersByTime(3000);
+    target.dispatchEvent(new Event('pointerup'));
+    expect(click(target)).toBe(true);
+    expect(pressed).not.toHaveBeenCalled();
+
+    const late = pressable(500);
+    late.target.dispatchEvent(new Event('pointerup'));
+    vi.advanceTimersByTime(500);
+    click(late.target);
+    expect(late.pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends when the press is cancelled (a scroll sends no click)', () => {
+    const { target, pressed } = pressable();
+    target.dispatchEvent(new Event('pointercancel'));
     click(target);
     expect(pressed).toHaveBeenCalledTimes(1);
   });
