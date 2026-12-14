@@ -17,6 +17,7 @@
 
 **Rules: They Were The Traitor (2026-12-14)**
 - They Were The Traitor (B006), rules version 3: never defects into a check on its old King. From the card audit, manager ruling. Older replays keep version 2.
+
 **Rules: Known Unknowns (2026-12-14)**
 - From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 1.
 - Known Unknowns (D004), rules version 2: at a shift both Blind Spots move. Before, only Black's had to; White's could stay put.
