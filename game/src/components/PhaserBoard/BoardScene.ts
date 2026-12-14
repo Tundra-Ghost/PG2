@@ -980,7 +980,8 @@ export class BoardScene extends Phaser.Scene {
         // never reads as a dark square.
         g.fillStyle(0x070503, 1).fillRect(x, y, CELL, CELL);
         g.lineStyle(1, 0xc8973a, 0.12);
-        stripes(g, x, y, 10, 1, 1);
+        // Width 0: a faint 1px hatch can't spill, and unclipped it runs on across closed squares.
+        stripes(g, x, y, 10, 1, 0);
         return;
       }
       if (overlay) {

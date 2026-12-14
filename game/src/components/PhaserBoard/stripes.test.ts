@@ -17,6 +17,16 @@ describe('stripeSegments', () => {
     });
   }
 
+  it('padding only shortens stripes: each stays on its unpadded line', () => {
+    for (const slope of [1, -1] as const) {
+      const line = ([x0, y0]: number[]) => y0 + slope * x0;
+      const plain = stripeSegments(80, 11, slope).map(line);
+      for (const seg of stripeSegments(80, 11, slope, 2.5)) {
+        expect(plain.some(c => Math.abs(c - line(seg)) < 1e-9)).toBe(true);
+      }
+    }
+  });
+
   it('with no pad, reaches the square edge as before', () => {
     const segments = stripeSegments(80, 10, 1);
     const ends = segments.flat();
