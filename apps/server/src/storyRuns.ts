@@ -239,6 +239,8 @@ export function createStoryRunStore(
   stats: PlayerStats | null = null,
   /** Where a new run's seed comes from. Random; tests pass fixed seeds so a run plays the same every time. */
   runSeed: () => number = () => randomInt(0, 0x7fffffff),
+  /** Where a new run's secret Trinket drop seed comes from. Random; tests pass fixed ones so drops are the same every time. */
+  dropSeed: () => number = () => randomInt(1, 0x7fffffff),
 ): StoryRunStore {
   db.exec(`CREATE TABLE IF NOT EXISTS story_run (
     id TEXT PRIMARY KEY,
@@ -434,7 +436,7 @@ export function createStoryRunStore(
       // The Redemption Tree nodes this account owns now, frozen into the run (only a client that knows them gets them).
       const bonuses = treeBonusesOk ? treeBonuses(tower, progress(userId).tree ?? []) : {};
       const kept = Object.keys(bonuses).length ? { bonuses } : {};
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify({ ...pools, ...rules, ...kept }), now, now);
+      insertRun.run(row.id, userId, tower, row.seed, dropSeed(), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify({ ...pools, ...rules, ...kept }), now, now);
       return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses, implemented: row.implemented, costs, ...pools, ...rules, actions: [] };
     },
     sync(userId, runId, raw) {

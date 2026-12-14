@@ -35,19 +35,24 @@ describe('server-checked Story runs', () => {
    */
   let runSeeds: number[] = [];
   let fallback = 0;
+  /** Trinket drop seeds, the same way: set ones first, then 1, 2, 3... so every run's drops are the same each time. */
+  let dropSeeds: number[] = [];
+  let nextDrop = 1;
   // Timed on Tower 1, with and without the teaching map: about 1.2 to 2.5 s each for a whole run.
   const FAST_SEEDS = [27, 20, 12, 37, 23, 8, 17, 1, 24, 2, 32, 19, 34, 6, 22, 31, 7, 4, 36, 16];
 
   beforeEach(async () => {
     runSeeds = [];
     fallback = 0;
+    dropSeeds = [];
+    nextDrop = 1;
     accounts = await createAccounts({
       dbPath: ':memory:',
       secret: 'test-secret-that-is-at-least-32-characters-long',
       baseURL: 'http://127.0.0.1',
       trustedOrigins: [ORIGIN],
     });
-    server = createGameServer({ corsOrigin: [ORIGIN], accounts, storyRunSeed: () => runSeeds.shift() ?? FAST_SEEDS[fallback++ % FAST_SEEDS.length] });
+    server = createGameServer({ corsOrigin: [ORIGIN], accounts, storyRunSeed: () => runSeeds.shift() ?? FAST_SEEDS[fallback++ % FAST_SEEDS.length], storyDropSeed: () => dropSeeds.shift() ?? nextDrop++ });
     server.app.addHook('onClose', async () => accounts.close());
     await server.app.listen({ port: 0, host: '127.0.0.1' });
     // A run simulated in this process blocks the server for a while. Node's 5 s keep-alive timer would then
@@ -593,7 +598,7 @@ describe('server-checked Story runs', () => {
     // A second handle on the same tables: give the player every drop Trinket first.
     const store = createProgressionStore(accounts.db, createAchievementStore(accounts.db, { elo: () => 1200 }));
     store.save(userId, grantItems(store.get(userId), DROP_POOL).save);
-    // Drops roll on a seed only the server knows, so play runs until one pays a duplicate.
+    // Drops roll on a seed only the server knows (set ones here: 1, 2, 3...), so play runs until one pays a duplicate.
     for (let tries = 0; tries < 15; tries++) {
       const issued = await startRun(token, false);
       const run = simulateStoryRun(issued);
