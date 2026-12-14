@@ -170,7 +170,7 @@ describe('card lessons (the Modifiers section)', () => {
     expect((verdict.run.state.modifierState['MOD-D014'] as { black: { square: string }[] }).black.map(cup => cup.square)).toEqual(['d6', 'f6']);
   });
 
-  it('Spoiler Alert can be finished the way the board sends moves: every move carries a mark', () => {
+  it('Spoiler Alert can be finished the way the board sends moves: each move may carry a mark', () => {
     const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D019')!.stages[0];
     let run = startStage(spec);
     for (const text of ['e2e4>g1', 'g1f3>e4']) {

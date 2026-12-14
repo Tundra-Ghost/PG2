@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: Spoiler Alert (2026-12-14)**
+- Owner request ("it's just not fun and it feels tedious"). Spoiler Alert (D019), rules version 2: a mark is owed only when your Spoiler fires. Each side's chance starts at 10%, grows by 5 points after each turn it misses and resets to 10% when it fires; the roll is seeded, and the server rolls online. Both chances show under the board, and the feed announces a Spoiler. Older replays keep version 1 (every move marks). The card binds far less often now, so the balance analyst should recheck its cost (3).
+
 **Rules: Crop Circles (2026-12-14)**
 - Crop Circles (A019), rules version 2: a Vent or portal jump never captures inside a circle. From the card audit, manager ruling. Older replays keep version 1.
 
@@ -1419,12 +1422,13 @@ You see a glow on every enemy piece whose ability is ready to use, and the numbe
 ### MOD-D019 · Spoiler Alert
 *Ref: Spoilers, everywhere* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
-After each move, the player must mark which piece they will move next. Both players see the mark. In check, the mark is cancelled.
+Each turn a side may get a Spoiler. The chance starts at 10% and grows by 5 points each turn it misses; when it fires it goes back to 10%, and that move must mark the piece the player will move next. Both players see the mark. In check, the mark is cancelled.
 
 *Viktor has been told the ending. He is disappointed. He will still play the move.*
 
 - Ruling: if the marked piece has no legal move, any move is allowed.
-- Not Forgive Me: that card targets one enemy piece; this binds both players every move. They interact as below.
+- Ruling (rules version 2, owner request, 2026-12-14): a mark is owed only when your Spoiler fires. Each side has its own chance. At the start of each of its turns it rolls with the match's seeded randomness (the server rolls online, so replays and both players agree): 10% at first, 5 points more after each roll that misses, back to 10% when one fires. A fired Spoiler is announced in the feed, and that move must mark a piece; the mark binds the side's next move only, then it is used up. A side that owes a mark keeps owing it when its turn is skipped or when it passes (shooing Gerald, the streak payoff, a Recalculating… fake dot), and it does not roll again until it has marked. Both chances show under the board. Everything else is as before: check cancels the mark, a marked piece with no legal move gives way, demand cards are judged first, bots mark their busiest piece, and fog hides an enemy mark out of sight. Before (rules version 1), every move marked the next piece; old replays, saves and Story proofs keep it.
+- Not Forgive Me: that card targets one enemy piece; this binds both players when their Spoiler fires. They interact as below.
 - Ruling: a non-free ability is a move, so the mark sent with it is kept. A Forgive Me declaration also counts as a move: its mark is kept, and the confessing piece can be marked (#238).
 - Built: the mark is part of the move (Move.spoiler, the marked piece's square before the move; the card then tracks that piece), so saved games replay it (#233) and online it travels with the move. After you pick a move the board shows your piece on its new square (nothing else changes in the preview, so it gives no hidden or random result away) and you tap one of your pieces; Cancel takes the move back. Only a piece already on the board can be marked, not one the move places (a Moneyball drop). The step does not pause the Speedrun clock. Both players see an amber ring on each marked piece. The next move by that side must start from the marked piece (a normal move or one of its abilities). The mark is cancelled while that side is in check, and gives way when the marked piece has no legal move or is gone. Free abilities (Flashlight) need no mark. Bots mark the piece with the most moves after their move. Takeovers (YOU DIED) and Speedrun timeouts mark the piece that moved. Castling counts as a King move, so a marked rook does not allow castling. Under fog or hidden pieces, an enemy mark you could not see is not shown, and online it is not sent (enemy moves are sent without their mark).
 - Interaction: cards that demand a piece (Peer Pressure, Main Character Syndrome, Roll For Initiative, Commitment Issues, Heavy Is The Crown) are judged first. If the marked piece has no move they allow, the mark gives way, so the two never leave a side with no move. No conflicts.
