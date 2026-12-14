@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
@@ -186,14 +186,16 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
     onBack();
   }
 
+  // "Click" with a mouse or trackpad, "Tap" on a touch screen (the same rule as the bot line, #1041).
+  const verb = usePointerVerb();
   const toolLabel =
     tool.kind === 'shape'
-      ? 'Click squares to close or open them. Closed squares are off the board.'
+      ? `${verb} squares to close or open them. Closed squares are off the board.`
       : tool.kind === 'target'
-      ? 'Click the enemy piece to capture.'
+      ? `${verb} the enemy piece to capture.`
       : tool.kind === 'erase'
-        ? 'Click a piece to remove it.'
-        : `Click a square to place a ${tool.color} ${PIECE_NAMES[tool.type]?.toLowerCase()}. Click it again to remove it.`;
+        ? `${verb} a piece to remove it.`
+        : `${verb} a square to place a ${tool.color} ${PIECE_NAMES[tool.type]?.toLowerCase()}. ${verb} it again to remove it.`;
 
   return (
     <div className={`${styles.root} menu-theme`}>
@@ -408,7 +410,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
               className={`${styles.toolButton} ${tool.kind === 'target' ? styles.active : ''}`}
               onClick={() => setTool({ kind: 'target' })}
             >
-              {tool.kind === 'target' ? 'Click the target on the board' : `Target: ${puzzle.goal.target} (change)`}
+              {tool.kind === 'target' ? `${verb} the target on the board` : `Target: ${puzzle.goal.target} (change)`}
             </button>
           )}
 
@@ -514,4 +516,20 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
       </main>
     </div>
   );
+}
+
+const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
+
+/** "Click" when the main pointer is a mouse or trackpad, "Tap" on a touch screen. Follows changes. */
+function usePointerVerb(): 'Click' | 'Tap' {
+  const query = () => (typeof window !== 'undefined' && window.matchMedia?.(POINTER_QUERY).matches) ?? false;
+  const [mouse, setMouse] = useState(query);
+  useEffect(() => {
+    const list = window.matchMedia?.(POINTER_QUERY);
+    if (!list) return;
+    const update = () => setMouse(list.matches);
+    list.addEventListener?.('change', update);
+    return () => list.removeEventListener?.('change', update);
+  }, []);
+  return mouse ? 'Click' : 'Tap';
 }
