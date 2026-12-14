@@ -11,6 +11,7 @@ import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pic
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { LAVA_LOOKS, MINES_LOOKS, MINE_COLORS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, GOLD_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
+import { IdleSleep } from './idleSleep';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
@@ -43,8 +44,6 @@ const ASCII_TICK_MS = 100;
 const SCATTER_MS = 300;
 /** Pigeon Set: how often its sprites pick their frame (25 fps covers every row's rate). */
 const SPRITE_TICK_MS = 40;
-/** Idle sleep: frames with nothing moving before the board's loop stops. */
-const QUIET_FRAMES = 10;
 /** Check: the King's square flashes red once and the King flinches. */
 const CHECK_MS = 320;
 /** Check and mate: the one red pulse on the King's square, fading to its still red. */
@@ -597,7 +596,7 @@ export class BoardScene extends Phaser.Scene {
    * them changed. Off by default: the 3D board drives its own copy every frame.
    */
   private idleSleep = false;
-  private quietFrames = 0;
+  private readonly sleeper = new IdleSleep(() => (this.idleSleep ? this.game?.loop : undefined));
   private tickEvents: Phaser.Time.TimerEvent[] = [];
   private sleepTimer: ReturnType<typeof setTimeout> | null = null;
   private lastAsciiStep = 0;
@@ -613,22 +612,19 @@ export class BoardScene extends Phaser.Scene {
 
   /** Something may change the picture: run frames again until it settles. */
   wake() {
-    this.quietFrames = 0;
     this.stopSleepTicks();
-    const loop = this.game?.loop;
-    if (loop && !loop.running && !(this.game as unknown as { pendingDestroy?: boolean }).pendingDestroy) loop.wake();
+    this.sleeper.wake((this.game as unknown as { pendingDestroy?: boolean } | undefined)?.pendingDestroy === true);
   }
 
   update() {
     if (!this.idleSleep || !this.game.loop.running) return;
-    if (this.needsFrames()) {
-      this.quietFrames = 0;
-      return;
+    const busy = this.needsFrames();
+    // With Reduce Motion the idle loops get no sleep ticks: set them still now, in a frame that still renders.
+    if (!busy && this.calm) {
+      this.stepAscii();
+      this.stepSprites();
     }
-    if (++this.quietFrames < QUIET_FRAMES) return;
-    // This frame still renders after update; the next one is not asked for.
-    this.game.loop.sleep();
-    this.startSleepTicks();
+    if (this.sleeper.frame(busy)) this.startSleepTicks();
   }
 
   /** Tweens (the warning pulse only when something pulses), timers other than the idle loops, or loads. */
