@@ -46,6 +46,29 @@ export function useMatchDrawer(chatEntries: MatchChatEntry[]) {
 
 export type MatchDrawerState = ReturnType<typeof useMatchDrawer>;
 
+/**
+ * Whether a resize fits the phone board again (#1122): only a new width, such as turning the phone.
+ * The address bar showing or hiding as you scroll changes the height alone, and the board must
+ * never change size mid-game for that.
+ */
+export function refitsOnResize(oldWidth: number, newWidth: number): boolean {
+  return Math.round(oldWidth) !== Math.round(newWidth);
+}
+
+/** How long after a phone match opens the board may still fit itself; after that its size stays put. */
+export const FIT_SETTLE_MS = 1500;
+
+/** The most the board shrinks to keep a phone match on one screen; below its own minimum it never goes anyway. */
+export const MAX_BOARD_SQUEEZE_PX = 240;
+
+/**
+ * How much smaller the board should be (#1122): what it is shrunk by now, plus however far the page
+ * still runs past the screen (less, when there is room to spare). Never negative, never past the cap.
+ */
+export function boardSqueeze(current: number, overflow: number): number {
+  return Math.round(Math.min(MAX_BOARD_SQUEEZE_PX, Math.max(0, current + overflow)));
+}
+
 /** The open panel's smallest height: the chat box and a few moves. */
 export const DRAWER_MIN_PX = 200;
 
@@ -82,6 +105,54 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { open, tab, unread, select, setOpen } = drawer;
+
+  // Phones (#1122): the board's size leaves a fixed allowance for everything else, so a taller
+  // legend or status row pushed New Game under this bar. When the match opens, shrink the board by
+  // however much the page overflows (never under its own minimum), then keep that size: the board
+  // never changes size while you play. Anything that grows later scrolls clear of the bar instead,
+  // with the page's bottom padding. Only a new width (turning the phone) fits it again: the phone's
+  // address bar showing or hiding changes the height alone, and must not resize the board.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const hud = bar.closest<HTMLElement>('[data-drawer]');
+    let frame = 0;
+    // The layout width (not innerWidth, which pinch-zoom can change), as of the last fit that ran.
+    let width = root.clientWidth;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        // Wide screens and landscape phones hide the bar; the open drawer pads the page.
+        if (getComputedStyle(bar).display === 'none' || hud?.dataset.drawer === 'open') return;
+        // Measure fresh with no squeeze, then set it, in one frame (nothing paints in between),
+        // so a fit never builds on an old value.
+        width = root.clientWidth;
+        root.style.removeProperty('--board-squeeze');
+        const next = boardSqueeze(0, root.scrollHeight - window.innerHeight);
+        if (next > 0) root.style.setProperty('--board-squeeze', `${next}px`);
+      });
+    };
+    fit();
+    // Only while the screen settles (fonts, the board, the first legend): the match column changes
+    // size then, and the body keeps the screen's height, so watch the column.
+    const watch = new ResizeObserver(fit);
+    watch.observe(document.body);
+    if (hud) watch.observe(hud);
+    const settled = window.setTimeout(() => watch.disconnect(), FIT_SETTLE_MS);
+    // The width is saved by the fit itself, so one skipped while the drawer is open still runs on the next resize.
+    const onResize = () => {
+      if (refitsOnResize(width, root.clientWidth)) fit();
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settled);
+      watch.disconnect();
+      window.removeEventListener('resize', onResize);
+      root.style.removeProperty('--board-squeeze');
+    };
+  }, []);
 
   // Fit the open panel under the board (#177). Phones only: the bar is hidden on wide screens.
   useEffect(() => {
