@@ -542,7 +542,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const run = session?.run ?? null;
   const pending = session?.pending ?? null;
   // The starting, reward and relic picks confirm before they count (floorMotion.tsx); each offer starts clean.
-  const offerKey = pending && (pending.t === 'reward' || pending.t === 'relic' || pending.t === 'startPick') ? `${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none';
+  const offerKey = pending && (pending.t === 'reward' || pending.t === 'relic' || pending.t === 'startPick') ? `${save.record?.id ?? ''}:${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none';
   const confirm = usePickConfirm(offerKey);
   /** The newest act, so a pick that counts after its confirm acts on the newest save (a Satchel use may come first). */
   const actLatest = useRef<(action: RunAction, after?: StoryLine[]) => void>(() => undefined);
@@ -1566,6 +1566,11 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
             type="button"
             className={styles.abandon}
             onClick={async () => {
+              // A pick still confirming (floorMotion.tsx) counts first; abandoning is a tap after that.
+              if (confirm.busy) {
+                confirm.flush();
+                return;
+              }
               // Another tab playing this run's match would lose it: say so here, by the button (BUGS.md, known limits).
               setAbandonNote(null);
               if (await storyMatchElsewhere()) {
