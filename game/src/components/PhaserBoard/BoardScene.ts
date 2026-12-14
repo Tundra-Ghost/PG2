@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
+import { CAPTURE_POP_MS, FEATHER_PUFF_MS, HIT_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS } from './moveFeel';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -30,7 +31,8 @@ const MOVE_MS = 140;
 /** A Pigeon hops instead of sliding (Margaret, Hatoful hops): a short arc, then a little landing squash. */
 const HOP_MS = 240;
 const HOP_SQUASH_MS = 90;
-const REMOVE_MS = 180;
+/** A taken piece's side, kept on its sprite so its feather puff takes that side's colours. */
+const SIDE_KEY = 'side';
 /** 2v1 seat tag size, in board pixels. */
 const SEAT_TAG_PX = 20;
 const BURST_MS = 500;
@@ -41,10 +43,6 @@ const ASCII_TICK_MS = 100;
 const SCATTER_MS = 300;
 /** Pigeon Set: how often its sprites pick their frame (25 fps covers every row's rate). */
 const SPRITE_TICK_MS = 40;
-/** Pigeon Set: a taken pigeon flinches, then fades out over this long. */
-const HIT_MS = 260;
-/** A refused move: the piece shakes its head. */
-const REFUSE_MS = 260;
 /** Check: the King's square flashes red once and the King flinches. */
 const CHECK_MS = 320;
 /** Check and mate: the one red pulse on the King's square, fading to its still red. */
@@ -52,8 +50,6 @@ const CHECK_PULSE_MS = 360;
 /** Mate: the King tips over onto its side, starting as the mating piece lands. Done by about 560 ms. */
 const MATE_MS = 420;
 const MATE_ANGLE = -90;
-/** Promotion: the new piece pops up in a gold flash. */
-const PROMOTE_MS = 300;
 /**
  * 3D board: how high a piece is off its square, in squares (sprite data). The
  * flat board draws a hop by moving y up the screen; on the 3D board (threeD)
@@ -962,6 +958,7 @@ export class BoardScene extends Phaser.Scene {
           this.pieceSprites.set(piece.id, sprite);
         }
         mount = sprite;
+        sprite.setData(SIDE_KEY, { color: piece.color, pieces: side.pieces });
         const held = this.held;
         const holding = held && held.pieceId === piece.id && held.square === view.square
           && (held.until === undefined || Date.now() < held.until);
@@ -1760,7 +1757,7 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.add({ targets: g, scale: 1.3, alpha: 0, duration: 220, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
   }
 
-  /** A taken or removed piece shrinks and fades on its square, under the piece that moves in. */
+  /** A taken or removed piece pops, shrinks and fades on its square (about 210 ms), under the piece that moves in. */
   private removeSprite(sprite: Phaser.GameObjects.Image) {
     // A Pigeon taken mid-hop is put down on its square first, at its normal size.
     const flying = this.hops.get(sprite);
@@ -1771,10 +1768,12 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     this.lastRemoved = { x: sprite.x, y: sprite.y, at: this.time.now };
+    const taken = sprite.getData(SIDE_KEY) as { color: Color; pieces: string } | undefined;
     if (this.spriteSheets.has(sprite.texture.key)) {
-      // Pigeon Set: the taken pigeon flinches, dust puffs up, and it fades.
+      // Pigeon Set: the taken pigeon flinches, a few feathers puff up, and it fades.
       this.playSprite(sprite, 'hit');
-      this.playDust(sprite.x, sprite.y);
+      if (taken) this.playFeatherPuff(sprite.x, sprite.y, taken.color, taken.pieces);
+      else this.playDust(sprite.x, sprite.y);
       sprite.setDepth(DEPTH.pieces - 0.1);
       this.tweens.add({ targets: sprite, alpha: 0, delay: HIT_MS * 0.45, duration: HIT_MS * 0.55, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
       return;
@@ -1787,16 +1786,49 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: sprite, alpha: 0, duration: 90, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
       return;
     }
+    // Every other set: a quick pop, then it shrinks and fades, with a tiny feather puff.
     sprite.setDepth(DEPTH.pieces - 0.1);
-    this.tweens.add({
+    if (taken) this.playFeatherPuff(sprite.x, sprite.y, taken.color, taken.pieces);
+    const sx = sprite.scaleX;
+    const sy = sprite.scaleY;
+    this.tweens.chain({
       targets: sprite,
-      alpha: 0,
-      scaleX: sprite.scaleX * 0.6,
-      scaleY: sprite.scaleY * 0.6,
-      duration: REMOVE_MS,
-      ease: 'Quad.easeIn',
+      tweens: [
+        { scaleX: sx * 1.12, scaleY: sy * 1.12, duration: CAPTURE_POP_MS, ease: 'Quad.easeOut' },
+        { alpha: 0, scaleX: sx * 0.6, scaleY: sy * 0.6, duration: REMOVE_MS, ease: 'Quad.easeIn' },
+      ],
       onComplete: () => sprite.destroy(),
     });
+  }
+
+  /**
+   * A taken piece's feather puff: three small feathers in its side's colours fly out and fade.
+   * Over the taken piece and under the one that takes it, 220 ms, scaled by Animation Speed (the scene's time scale). Never with
+   * Reduce Motion (removeSprite returns first).
+   */
+  private playFeatherPuff(x: number, y: number, color: Color, pieceSet: string) {
+    const palette = piecePaletteFor(pieceSet, color);
+    const fill = Phaser.Display.Color.HexStringToColor(palette.fill).color;
+    const edge = Phaser.Display.Color.HexStringToColor(palette.stroke).color;
+    const puff: [number, number, number][] = [[-0.42, -0.2, -50], [0.42, -0.24, 45], [0.04, -0.46, 10]];
+    for (const [dx, dy, angle] of puff) {
+      // Over the taken piece, under the piece that takes it.
+      const g = this.add.graphics().setDepth(DEPTH.pieces - 0.05).setPosition(x, y).setAngle(angle).setScale(0.8);
+      g.fillStyle(fill, 1).fillEllipse(0, 0, CELL * 0.13, CELL * 0.28);
+      g.lineStyle(2, edge, 0.95).strokeEllipse(0, 0, CELL * 0.13, CELL * 0.28);
+      g.lineBetween(0, -CELL * 0.13, 0, CELL * 0.14);
+      this.tweens.add({
+        targets: g,
+        x: x + dx * CELL,
+        y: y + dy * CELL,
+        angle: angle + 35,
+        scale: 1,
+        alpha: { from: 1, to: 0, ease: 'Quad.easeIn' },
+        duration: FEATHER_PUFF_MS,
+        ease: 'Quad.easeOut',
+        onComplete: () => g.destroy(),
+      });
+    }
   }
 
   /**
@@ -1897,7 +1929,7 @@ export class BoardScene extends Phaser.Scene {
 
   /**
    * A refused move, or a tap on a frozen piece: the piece shakes its head and
-   * the square it could not reach gets a red edge that fades. About 260 ms.
+   * the square it could not reach gets a red edge that fades. About 220 ms.
    * The shake is a turn, so the trip home after a drag never fights it.
    * Reduce Motion: nothing moves; the piece still goes home, and a refused rule shows its notice.
    */
@@ -1912,7 +1944,7 @@ export class BoardScene extends Phaser.Scene {
     const y = Math.floor(target / this.columns) * CELL;
     const edge = this.add.graphics().setDepth(DEPTH.bursts);
     edge.lineStyle(4, readTheme(this.skins.board).check[0], 1).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
-    this.tweens.add({ targets: edge, alpha: 0, delay: 90, duration: 240, ease: 'Quad.easeIn', onComplete: () => edge.destroy() });
+    this.tweens.add({ targets: edge, alpha: 0, delay: REFUSE_EDGE_WAIT_MS, duration: REFUSE_EDGE_FADE_MS, ease: 'Quad.easeIn', onComplete: () => edge.destroy() });
   }
 
   /** Turns a piece over time (a shake, or a mated King tipping over). Counted, not tweened on the sprite, so a glide never cancels it. */
@@ -1953,7 +1985,7 @@ export class BoardScene extends Phaser.Scene {
    * A chess moment on this square, played once:
    * - check: the King's square flashes red once, then keeps its still red; the King flinches (360 ms, no loop);
    * - mate: the same one flash, and the King tips over and stays down (done by about 560 ms);
-   * - promotion: once the pawn lands, a gold flash and the new piece pops (300 ms);
+   * - promotion: once the pawn lands, a gold flash and the new piece grows a little and settles (240 ms);
    * - castling: the rook hops over the King instead of sliding through it;
    * - en passant: a red ring where the taken pawn stood, linked to the pawn that took it.
    * Reduce Motion: nothing plays; the still red square shows check, and a mated King is simply shown on its side.
@@ -2059,7 +2091,7 @@ export class BoardScene extends Phaser.Scene {
     glow(flash, 0, 0, CELL * 0.55, 0xc8973a, 0.55);
     glow(flash, 0, 0, CELL * 0.32, 0xf0c040, 0.8);
     flash.setScale(0.5);
-    this.tweens.add({ targets: flash, scale: 1.2, alpha: 0, duration: PROMOTE_MS + 100, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    this.tweens.add({ targets: flash, scale: 1.2, alpha: 0, duration: PROMOTE_FLASH_MS, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
       const spark = this.add.rectangle(cx, cy, 6, 6, 0xf0c040).setAngle(45).setDepth(DEPTH.bursts);
