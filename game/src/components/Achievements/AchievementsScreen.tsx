@@ -23,15 +23,15 @@ export default function AchievementsScreen({ progress, signedIn, pins, onToggleP
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.page}`}>
+        {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
         <ParkTopBar
           onBack={() => {
             playClick();
             onBack();
           }}
-        />
-        <h1 className={styles.title}>
-          Achievements
-        </h1>
+        >
+          <h1 className={styles.title}>Achievements</h1>
+        </ParkTopBar>
         <p className={styles.lede}>
           {done} of {visible.length} unlocked.{' '}
           {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep them on every device.'}
