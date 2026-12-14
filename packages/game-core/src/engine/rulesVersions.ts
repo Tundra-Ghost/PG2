@@ -146,6 +146,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
   {
+    card: MODIFIER_IDS.noFlyZone,
+    version: 2,
+    since: '2026-12-14T20:50:00Z',
+    what: 'An enemy ability is refused only when a piece it moves (its own, or one it pulls) lands on or crosses the line. Ranged shots, Sacrifice and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused.',
+  },
+  {
     card: MODIFIER_IDS.thisIsMySwamp,
     version: 2,
     since: '2026-12-14T20:50:00Z',

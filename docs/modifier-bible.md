@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Rules: I Hereby Declare (2026-12-14)**
+- I Hereby Declare (C001), rules version 2: enemy abilities are blocked only when a piece they move lands on or crosses the line. From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: This Is My Swamp (2026-12-14)**
 - This Is My Swamp (A006), rules version 2: abilities that leave the piece in place work from the Swamp at any range. From the card audit, manager ruling. Older replays keep version 1.
 
@@ -920,6 +923,7 @@ Select the King and press the ability button, then click a square on the King's 
 - Synergy: This Is My Swamp. Decree a line through the Swamp.
 - Conflict: Heavy Is The Crown. A slow King delays the decree.
 - Changed from v0.2: the line must pass through the King's square. Attacks still cross it.
+- Changed (2026-12-14): rules version 2 (manager ruling). An enemy ability is judged by where pieces end up: it is blocked only if a piece it moves (its own, or one it pulls, such as GET OVER HERE!) lands on or crosses the line. A FOR THE EMPEROR shot across the line, a Sacrifice, a bribe and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused. Older replays keep version 1.
 
 ### MOD-C002 · Forgive Me, For I Have Moved
 *Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**

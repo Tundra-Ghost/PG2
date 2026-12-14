@@ -685,6 +685,7 @@
     },
     {
       "card": "MOD-C001",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
