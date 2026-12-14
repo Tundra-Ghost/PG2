@@ -161,7 +161,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     card: MODIFIER_IDS.knownUnknowns,
     version: 2,
     since: '2026-12-14T18:38:00Z',
-    what: 'At a shift both Blind Spots move to a new square. Before, only Black\'s had to move; White\'s could land where it already was.',
+    what: 'At a shift both Blind Spots move to a new place (a spot may still overlap where it was). Before, only Black\'s had to move; White\'s could land where it already was.',
   },
 ];
 
