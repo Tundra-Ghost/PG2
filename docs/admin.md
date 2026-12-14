@@ -204,7 +204,7 @@ It prints a public key and a private key. Then, from the repo root, with your ow
 fly secrets set -a pigeon-chess-server VAPID_PUBLIC_KEY='public key' VAPID_PRIVATE_KEY='private key' VAPID_SUBJECT='mailto:you@yourdomain.com'
 ```
 
-Fly restarts the server. Players can now turn on **Turn Alerts** in **Settings > Gameplay**.
+Fly restarts the server. Players can now turn on **Turn alerts** in **Settings > Gameplay**.
 
 - Keep the private key secret. Never put it in the repo. If it leaks, make a new pair and set both again; every
   player then turns the switch off and on once.

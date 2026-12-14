@@ -128,7 +128,7 @@ function TurnAlertsRow({ value, signedIn, sessionUnknown = false, onChange }: { 
   const sub = note ?? blocker ?? 'A notice on this device when it is your turn in an online game and you are not in it';
   return (
     <Toggle
-      label="Turn Alerts"
+      label="Turn alerts"
       sub={busy ? 'Turning on…' : sub}
       value={value}
       onChange={on => {
@@ -160,8 +160,8 @@ function SpeedRow({ value, calm, onChange }: { value: AnimationSpeed; calm: bool
   return (
     <div className={`${styles.row} ${styles.rowStack}`}>
       <div className={styles.rowBody}>
-        <span className={styles.rowLabel} id="animation-speed-label">Animation Speed</span>
-        <span className={styles.rowSub} id="animation-speed-sub">{calm ? 'Reduce Motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
+        <span className={styles.rowLabel} id="animation-speed-label">Animation speed</span>
+        <span className={styles.rowSub} id="animation-speed-sub">{calm ? 'Reduce motion is on, so pieces move at once.' : 'How fast pieces move and card events play'}</span>
       </div>
       <RadioGroup className={styles.segments} aria-labelledby="animation-speed-label" aria-describedby="animation-speed-sub">
         {ANIMATION_SPEEDS.map(step => (
@@ -335,19 +335,19 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ bgmEnabled: v })}
               />
               <VolumeSlider
-                label="Music Volume"
+                label="Music volume"
                 value={s.bgmVolume}
                 disabled={!s.bgmEnabled}
                 onChange={v => update({ bgmVolume: v })}
               />
               <Toggle
-                label="Sound Effects"
+                label="Sound effects"
                 sub="Move, capture, and castle sounds"
                 value={s.sfxEnabled}
                 onChange={v => update({ sfxEnabled: v })}
               />
               <VolumeSlider
-                label="Sound Volume"
+                label="Sound volume"
                 value={s.sfxVolume}
                 disabled={!s.sfxEnabled}
                 onChange={v => update({ sfxVolume: v })}
@@ -358,13 +358,13 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
           {activeTab === 'display' && (
             <>
               <Toggle
-                label="Show Coordinates"
+                label="Show coordinates"
                 sub="Rank and file labels on the board frame"
                 value={s.showCoordinates}
                 onChange={v => update({ showCoordinates: v })}
               />
               <Toggle
-                label="3D Board (beta)"
+                label="3D board (beta)"
                 sub={has3d ? 'Tilt the board and drag around it to turn it' : "3D isn't available on this device"}
                 value={has3d && s.board3d}
                 disabled={!has3d}
@@ -373,7 +373,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               <SpeedRow value={s.animationSpeed} calm={s.reduceMotion || deviceCalm} onChange={v => update({ animationSpeed: v })} />
               <SkinsPanel onOpenSkins={onSkins} />
               <Toggle
-                label="Show Opponents' Skins"
+                label="Show opponents' skins"
                 sub="Online games and replays: the other player's pieces and move effect"
                 value={s.showOpponentSkins}
                 onChange={v => update({ showOpponentSkins: v })}
@@ -390,19 +390,19 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
           {activeTab === 'gameplay' && (
             <>
               <Toggle
-                label="Show Legal Move Hints"
+                label="Show legal move hints"
                 sub="Dots and rings on valid destination squares"
                 value={s.showLegalMoves}
                 onChange={v => update({ showLegalMoves: v })}
               />
               <Toggle
-                label="Auto-Queen on Promotion"
+                label="Auto-queen on promotion"
                 sub="Skip the choice and always promote to a queen"
                 value={s.autoQueen}
                 onChange={v => update({ autoQueen: v })}
               />
               <Toggle
-                label="Upgraded Cards"
+                label="Upgraded cards"
                 sub="Bring the Trinkets on your cards to bot games, and to casual online games when you are signed in and your opponent has this on too. Story always does; ranked never does."
                 value={s.upgradedCards}
                 onChange={v => update({ upgradedCards: v })}
@@ -415,7 +415,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={on => updateLater({ turnAlerts: on, turnAlertsAsked: true })}
               />
               <Toggle
-                label="Coach Nudges"
+                label="Coach nudges"
                 sub="In bot games, the Pigeon may offer a short lesson once, at the right moment"
                 value={s.coachNudges}
                 onChange={v => update({ coachNudges: v })}
@@ -423,20 +423,20 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               {canVibrate && (
                 <Toggle
                   label="Vibration"
-                  sub={deviceCalm || s.reduceMotion ? 'Off while Reduce Motion is on' : 'A short buzz for your moves, captures, check and the result'}
+                  sub={deviceCalm || s.reduceMotion ? 'Off while Reduce motion is on' : 'A short buzz for your moves, captures, check and the result'}
                   value={s.vibration && !(deviceCalm || s.reduceMotion)}
                   disabled={deviceCalm || s.reduceMotion}
                   onChange={v => update({ vibration: v })}
                 />
               )}
               <Toggle
-                label="Confirm Before Resign"
+                label="Confirm before resign"
                 sub="Show a prompt before forfeiting"
                 value={s.confirmResign}
                 onChange={v => update({ confirmResign: v })}
               />
               <Toggle
-                label="Post-game Surveys"
+                label="Post-game surveys"
                 sub="A short optional debrief after each finished game"
                 value={s.postGameSurveys}
                 onChange={v => update({ postGameSurveys: v })}
@@ -447,13 +447,13 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
           {activeTab === 'accessibility' && (
             <>
               <Toggle
-                label="High Contrast Pieces"
+                label="High contrast pieces"
                 sub="Stronger outlines for better readability"
                 value={s.highContrast}
                 onChange={v => update({ highContrast: v })}
               />
               <Toggle
-                label="Reduce Motion"
+                label="Reduce motion"
                 sub="Turn off board and menu animations"
                 value={s.reduceMotion}
                 onChange={v => update({ reduceMotion: v })}
@@ -504,7 +504,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                   Join our Discord
                 </a>
               </div>
-              <StaticRow label="Audio Credits" sub="SFX from pigeon-chess prototype · BGM: Treasure Trove Tango (CC)" />
+              <StaticRow label="Audio credits" sub="SFX from pigeon-chess prototype · BGM: Treasure Trove Tango (CC)" />
               <StaticRow label="Engine"        sub="Custom chess engine · Vite + React + TypeScript" />
               <StaticRow label="Modifiers"     sub={`${modifierRegistry.getAll().length} of ${ALL_MODIFIERS.length} playable`} />
             </>
