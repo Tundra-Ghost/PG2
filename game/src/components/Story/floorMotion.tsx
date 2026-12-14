@@ -3,7 +3,7 @@ import { motionScale, prefersCalm } from '../../settings';
 import styles from './floorMotion.module.css';
 
 /**
- * Story run screens between floors (the reward and relic picks, the floor intro before a match):
+ * Story run screens between floors (the starting, reward and relic picks, the floor intro before a match):
  * - the offered cards deal in, one after another (DEAL_MS each, DEAL_STAGGER_MS apart);
  * - the floor intro's heading and lines rise in the same way;
  * - a pick confirms: the picked card pops while the rest step back (CONFIRM_MS), then the pick counts.
