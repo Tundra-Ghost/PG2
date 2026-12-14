@@ -34,7 +34,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-D004': 'Each player has a 2×2 blind spot they cannot see into.',
   'MOD-D005': 'One of your pieces looks like a different piece to your opponent.',
   'MOD-D006': 'See 3 squares in the dark instead of 2. Needs the fog card.',
-  'MOD-D007': 'Fake move dots appear. Picking one wastes the selection, not the turn.',
+  'MOD-D007': 'Fake move dots appear. Picking one costs your turn.',
   'MOD-D008': 'A golden eye square reveals any piece that moves near it.',
   'MOD-E001': 'Your knights become pigeons that sometimes hop on their own.',
   'MOD-E002': 'Swap your knights for 2 extra pawns, one rank forward.',

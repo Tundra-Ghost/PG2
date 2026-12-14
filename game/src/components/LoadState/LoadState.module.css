@@ -111,3 +111,45 @@
   min-height: 2.5rem;
   padding: 0 1rem;
 }
+
+/* ScreenSkeleton: the same frame as the menu screens, so the real panel replaces it in place. */
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+}
+
+.screenPanel {
+  /* The park shows at once; the panel fades in after a moment, so a screen that loads
+     quickly never flashes the skeleton, and a slow one never shows an empty page. */
+  animation: screenSkeletonIn 160ms ease-out 180ms both;
+  width: 100%;
+  max-width: var(--menu-panel-list, 560px);
+  display: grid;
+  gap: 1rem;
+  padding: 1.75rem;
+}
+
+.screenTitle {
+  width: 55%;
+  height: 1.8rem;
+}
+
+@media (min-width: 1024px) {
+  .screen {
+    padding-top: var(--menu-panel-top, 2rem);
+  }
+}
+
+@keyframes screenSkeletonIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

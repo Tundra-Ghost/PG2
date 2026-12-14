@@ -285,7 +285,9 @@
   .frame {
     border-width: 2px;
     width: 100%;
-    max-width: max(280px, calc(100dvh - 100px));
+    /* --board-squeeze (MatchDrawer.tsx, #1122): a phone match narrows the board by however much
+       the page overflows, so New Game never sits under the bottom bar. Never below 280px. */
+    max-width: max(280px, min(calc(100dvh - 100px), calc(100% - var(--board-squeeze, 0px))));
   }
 
   .clockFramed {
