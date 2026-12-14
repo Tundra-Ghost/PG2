@@ -297,7 +297,7 @@ export default function ProfileSetup({
       </p>
     ) : null;
 
-  const titleLabel = heading ?? (editable ? 'Your Profile' : `${viewProfile.displayName} Profile`);
+  const titleLabel = heading ?? (editable ? 'Your profile' : `${viewProfile.displayName} profile`);
   const titleSub =
     subtitle ??
     (editable

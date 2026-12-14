@@ -73,7 +73,7 @@ export default function BotSelect({
               }}
             />
             <div className={styles.heading}>
-              <h2 className={styles.title}>Choose Opponent</h2>
+              <h2 className={styles.title}>Choose opponent</h2>
               <p className={styles.sub}>{subtitle}</p>
             </div>
             {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead. */}

@@ -112,7 +112,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
 
         <div className={styles.titleBlock}>
           <span className={styles.kicker}>Collection</span>
-          <h1 className={styles.title}>Modifier Vault</h1>
+          <h1 className={styles.title}>Modifier vault</h1>
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
 

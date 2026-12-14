@@ -448,7 +448,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
         <ParkPanel className={styles.lobby}>
           <ParkTopBar onBack={leave} />
           <span className={styles.kicker}>You and a friend</span>
-          <WoodSign className={styles.lobbyTitle}>2v1 vs the Bot</WoodSign>
+          <WoodSign className={styles.lobbyTitle}>2v1 vs the bot</WoodSign>
           <p className={styles.lede}>
             Team up against one bigger bot army on a 12x8 board. Each of you has two kings and an HP bar. Mate the bot to win. Always casual.
           </p>

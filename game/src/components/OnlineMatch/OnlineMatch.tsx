@@ -340,7 +340,7 @@ export default function OnlineMatch({
         <div className={`park-panel ${styles.card}`}>
           {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
           <ParkTopBar onBack={() => { playClick(); leave(); }}>
-            <h1 className={styles.title}>Play Online</h1>
+            <h1 className={styles.title}>Play online</h1>
           </ParkTopBar>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
@@ -462,7 +462,7 @@ export default function OnlineMatch({
 
               {onTeam && (
                 <button className={SECONDARY} onClick={() => { playClick(); onTeam(); }}>
-                  2v1: You and a Friend vs the Bot
+                  2v1: you and a friend vs the bot
                 </button>
               )}
 
