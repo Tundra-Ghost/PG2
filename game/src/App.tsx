@@ -30,6 +30,7 @@ import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from
 import { getBotReaction, getBotSpeaker } from './botChat';
 import { activeQuirkName, pickQuirk, quirkMenu } from './quirkBadge';
 import { levelUpRows, type LevelUpRow } from './levelUps';
+import { noteLevel } from './levelMoment';
 import { addNewPicks, clearNewPick } from './newPicks';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick } from './sound';
@@ -408,6 +409,8 @@ export default function App() {
   useEffect(() => setErrorContext(() => errorContextRef.current), []);
   const lastAnnouncedEventId = useRef<string | null>(null);
   const recordedStartIds = useRef<Set<string>>(new Set());
+  /** The profile as a match started, for its level-up moment (levelMoment.ts). */
+  const levelAtStart = useRef<{ gameId: string; profile: LocalProfile } | null>(null);
   const recordedCompletionIds = useRef<Set<string>>(new Set());
   const lastReactedMoveId = useRef<string | null>(null);
   // Pop the next queued entry into the DialogueBox when the previous one is dismissed
@@ -1209,6 +1212,8 @@ export default function App() {
       setDraftResume(null);
       // The match already started and its moves were already announced.
       recordedStartIds.current.add(state.id);
+      // Its level-up moment counts from here: what it earns from now on.
+      levelAtStart.current = profile ? { gameId: state.id, profile } : null;
       lastReactedMoveId.current = `${state.id}:${state.moveHistory.length}`;
       lastAnnouncedEventId.current = state.eventHistory[state.eventHistory.length - 1]?.id ?? null;
       setMatch({ state, actions: save.match.actions });
@@ -1389,8 +1394,28 @@ export default function App() {
 
     const nextProfile = recordProfileMatchStart(profile, currentMatchMode);
     recordedStartIds.current.add(gameState.id);
+    // The level before this match, for the level-up moment once it ends (levelMoment.ts).
+    levelAtStart.current = { gameId: gameState.id, profile };
     setProfile(nextProfile);
   }, [screen, profile, gameState.id, currentMatchMode]);
+
+  // The level-up moment: once this match has ended, the level it reached (its start, its result
+  // and any achievement it unlocked) against the level before it. Only while its screen is up:
+  // leaving the match, or another account signing in, forgets the start, so a level gained anywhere
+  // else (an online game, an abandoned save, a sign-in) never shows on this match's card.
+  const levelScreen = screen === 'settings' ? prevScreen : screen;
+  const levelOwner = account.account?.id ?? account.account?.username ?? 'guest';
+  useEffect(() => {
+    if (levelScreen !== 'game') levelAtStart.current = null;
+  }, [levelScreen]);
+  useEffect(() => {
+    levelAtStart.current = null;
+  }, [levelOwner]);
+  useEffect(() => {
+    const start = levelAtStart.current;
+    if (levelScreen !== 'game' || !profile || !start || start.gameId !== gameState.id || !isFinished(gameState)) return;
+    noteLevel(gameState.id, start.profile, profile);
+  }, [profile, gameState, levelScreen]);
 
   useEffect(() => {
     if (!profile) return;
@@ -1519,6 +1544,8 @@ export default function App() {
     });
 
     recordedCompletionIds.current.add(gameState.id);
+    // A left game counts too: no card to show it on, but the Roost's Level chip still pulses.
+    noteLevel(gameState.id, profile, nextProfile);
     setProfile(nextProfile);
     reportAchievements({ ...gameState, status: 'abandoned', turn: playerSide }, 'loss');
   }
@@ -1995,6 +2022,8 @@ export default function App() {
     setPendingDialogue(null);
     // The match already started and its moves were already announced.
     recordedStartIds.current.add(state.id);
+    // Its level-up moment counts from here: what it earns from now on.
+    levelAtStart.current = profile ? { gameId: state.id, profile } : null;
     lastReactedMoveId.current = `${state.id}:${state.moveHistory.length}`;
     lastAnnouncedEventId.current = state.eventHistory[state.eventHistory.length - 1]?.id ?? null;
     // A match that ended before the reload was already counted and kept as a replay.
@@ -2250,6 +2279,7 @@ export default function App() {
         draftedModifierIds: save.match.playerModifierIds,
       });
       recordedCompletionIds.current.add(save.id);
+      noteLevel(save.id, profile, nextProfile);
       setProfile(nextProfile);
     }
   }
@@ -2792,6 +2822,7 @@ export default function App() {
             profile={profile}
             editable={false}
             heading="The Roost"
+            levelPulse
             // Only a player the server says is signed out is asked to sign in (#1017).
             subtitle={account.session !== 'signedOut' ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
             serverStats={{ signedIn: Boolean(account.account), session: account.session, onRetrySession: account.retrySession }}
@@ -2860,7 +2891,11 @@ export default function App() {
           onGameEnd={game => {
             achievements.refresh();
             progression.refresh();
-            setProfile(current => recordProfileOnlineMatch(current, game));
+            setProfile(current => {
+              const next = recordProfileOnlineMatch(current, game);
+              noteLevel(game.matchId, current, next);
+              return next;
+            });
           }}
           onWatchReplay={openReplay}
           onTeam={() => setScreen('team')}
@@ -3372,6 +3407,7 @@ export default function App() {
               closing={storyRematch && storyMatch ? [{ id: 'story.rematch', speaker: storyMatch.npcName, text: 'Again. From the top.' }] : storyClosing}
               hideReview={storyRematch !== null}
               onClosingRead={onClosingRead}
+              levelKey={gameState.id}
               levelUps={levelUps && levelUps.gameId === gameState.id
                 ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />
                 : undefined}

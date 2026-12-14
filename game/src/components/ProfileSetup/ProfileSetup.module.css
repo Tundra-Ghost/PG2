@@ -784,3 +784,22 @@
   outline: none;
 }
 
+
+/* After a level-up, the player's Level chip pulses once when the Roost opens (levelMoment.ts):
+   a small swell with a warm glow, then it settles. Transform and box-shadow only, about 700 ms
+   (Animation Speed scales it). Reduce Motion: no pulse. */
+.chipPulse {
+  animation: levelChipPulse calc(700ms * var(--motion-scale, 1)) ease-out calc(250ms * var(--motion-scale, 1)) 1 both;
+}
+
+@keyframes levelChipPulse {
+  0% { transform: none; box-shadow: 0 0 0 0 rgb(255 214 140 / 0); }
+  35% { transform: scale(1.14); box-shadow: 0 0 0 4px rgb(255 214 140 / 0.55); }
+  100% { transform: none; box-shadow: 0 0 0 10px rgb(255 214 140 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chipPulse { animation: none; }
+}
+
+:global(body.reduce-motion) .chipPulse { animation: none; }

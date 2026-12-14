@@ -3,6 +3,7 @@ import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState,
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
+import LevelBadge from './LevelBadge';
 import ResultCard from './ResultCard';
 import { EloLine } from './reveal';
 import { getStatusMessage, resultWinner, turnText, type ResultSides } from './resultText';
@@ -39,6 +40,8 @@ interface GameStatusProps {
   cardFooter?: ReactNode;
   /** The level-up list (LevelUpList): cards that gained Mastery this match. */
   levelUps?: ReactNode;
+  /** Names this match for the player level-up badge (levelMoment.ts): the key it was recorded with. */
+  levelKey?: string;
   /** Story: the opponent's closing lines, shown on the result card one at a time. */
   closing?: readonly StoryLine[];
   /** No Reginald review: a Story stalemate that is played again is not a finished result to review. */
@@ -63,6 +66,7 @@ export default function GameStatus({
   bossMatch,
   cardFooter,
   levelUps,
+  levelKey,
   closing,
   hideReview = false,
   onClosingRead,
@@ -252,6 +256,7 @@ export default function GameStatus({
               </figure>
             )}
             {levelUps}
+            <LevelBadge matchKey={levelKey} />
             {tracker}
         </ResultCard>
       )}
