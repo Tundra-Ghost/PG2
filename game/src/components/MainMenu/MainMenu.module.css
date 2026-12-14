@@ -12,11 +12,18 @@
 
 .panel {
   width: 100%;
-  max-width: var(--menu-panel-wide); /* the shared wide width, like the other grid screens */
+  max-width: 720px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem;
+}
+
+/* Desktop: the shared wide width (global.css), like the other grid screens. */
+@media (min-width: 1024px) {
+  .panel {
+    max-width: var(--menu-panel-wide);
+  }
 }
 
 .title {
