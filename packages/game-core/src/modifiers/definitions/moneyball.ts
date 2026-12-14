@@ -1,5 +1,5 @@
 import type { ModifierDefinition } from '../types';
-import type { Color, GameState, PieceType, Square } from '../../engine/types';
+import type { Color, GameState, Piece, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
 import { affectsColor } from '../owner';
@@ -148,26 +148,49 @@ export const moneyballDef: ModifierDefinition = {
     return { blocked: true, reason: 'That piece cannot be dropped there. Drops land in your first three ranks and may not give check.' };
   },
 
-  onCapture(state, _move, captured) {
-    if (captured.type === 'king' || !affectsColor(state, ID, captured.color)) return state;
-    const ledger = getMoneyballLedger(state, captured.color);
-    // Both drops spent: no more Tokens (rules version 2). The lost piece still goes on the list,
-    // which Napkins (Back From Lunch) read.
-    const tokens = moneyballDropsLeft(state, captured.color) === 0 ? ledger.tokens : Math.min(MAX_TOKENS, ledger.tokens + 1);
-    const next = cloneState(state);
-    next.modifierState = {
-      ...next.modifierState,
-      [ID]: { ...ledgers(state), [captured.color]: { ...ledger, tokens, pool: [...ledger.pool, captured.type] } },
-    };
-    if (tokens === ledger.tokens) return next;
-    return appendGameEvent(next, {
-      ply: state.moveHistory.length + 1,
-      type: 'modifier',
-      modifierId: ID,
-      title: 'Moneyball',
-      // The token is the captured side's: its card fired, not the capturer's.
-      color: captured.color,
-      message: `A Mercenary Token for ${captured.color} (${tokens}/${MAX_TOKENS}).`,
-    });
+  onCapture(state, move, captured) {
+    // Rules version 3: only a piece the enemy takes counts. A side that takes its own
+    // piece (FOR THE EMPEROR's cannon) earns nothing.
+    if (rulesVersion(state, ID) >= 3 && captured.color === move.playerColor) return state;
+    return creditLostPiece(state, captured);
   },
 };
+
+/**
+ * A lost piece for Moneyball: it goes on the buy-back list and earns its side a
+ * Mercenary Token. Runs on every capture, and from the cards that take a piece
+ * outside the move's own capture (a Berserker or Reject Queen extra capture, a
+ * Pigeon hop), which count from rules version 3.
+ */
+export function creditLostPiece(state: GameState, captured: Piece): GameState {
+  if (captured.type === 'king' || !affectsColor(state, ID, captured.color)) return state;
+  const ledger = getMoneyballLedger(state, captured.color);
+  // Both drops spent: no more Tokens (rules version 2). The lost piece still goes on the list,
+  // which Napkins (Back From Lunch) read.
+  const tokens = moneyballDropsLeft(state, captured.color) === 0 ? ledger.tokens : Math.min(MAX_TOKENS, ledger.tokens + 1);
+  const next = cloneState(state);
+  next.modifierState = {
+    ...next.modifierState,
+    [ID]: { ...ledgers(state), [captured.color]: { ...ledger, tokens, pool: [...ledger.pool, captured.type] } },
+  };
+  if (tokens === ledger.tokens) return next;
+  return appendGameEvent(next, {
+    ply: state.moveHistory.length + 1,
+    type: 'modifier',
+    modifierId: ID,
+    title: 'Moneyball',
+    // The token is the captured side's: its card fired, not the capturer's.
+    color: captured.color,
+    message: `A Mercenary Token for ${captured.color} (${tokens}/${MAX_TOKENS}).`,
+  });
+}
+
+/**
+ * Credits a piece another card took (a Berserker or Reject Queen extra capture, a Pigeon hop,
+ * a vent jump), when `by`, the side whose piece took it, is the enemy. Rules versions 1 and 2
+ * did not count these.
+ */
+export function creditExtraCapture(state: GameState, captured: Piece | undefined, by: Color): GameState {
+  if (!captured || captured.color === by || rulesVersion(state, ID) < 3) return state;
+  return creditLostPiece(state, captured);
+}
