@@ -146,6 +146,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
   {
+    card: MODIFIER_IDS.deathAndTaxes,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.',
+  },
+  {
+    card: MODIFIER_IDS.mine,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
+  },
+  {
     card: MODIFIER_IDS.smokeCloud,
     version: 2,
     since: '2026-12-14T18:26:00Z',
