@@ -1,0 +1,1617 @@
+[
+ {
+  "screen": "park",
+  "w": 320,
+  "pw": null,
+  "tc": [],
+  "tiers": {
+   "clear": 5,
+   "wood": 5,
+   "other": 1,
+   "blue": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"PuffyCoo7274\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none"
+  ],
+  "url": "/"
+ },
+ {
+  "screen": "LIST",
+  "w": 320,
+  "pw": 301,
+  "tc": [
+   "RoyalGambit6079GuestLevel 1 · Elo 1200 · Street Pigeon",
+   "StoryClimb the Grandmaster Towers"
+  ],
+  "tiers": {
+   "wood": 6,
+   "cream": 13,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/"
+ },
+ {
+  "screen": "MORE",
+  "w": 320,
+  "pw": 320,
+  "tc": [],
+  "tiers": {
+   "clear": 5,
+   "wood": 6,
+   "other": 1,
+   "blue": 1,
+   "cream": 8,
+   "link": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"DustyPawn5750\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none"
+  ],
+  "url": "/"
+ },
+ {
+  "screen": "opponents",
+  "w": 320,
+  "pw": 288,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "cream": 4
+  },
+  "odd": [],
+  "url": "/opponents"
+ },
+ {
+  "screen": "settings",
+  "w": 320,
+  "pw": null,
+  "tc": [],
+  "tiers": {
+   "clear": 5,
+   "wood": 6,
+   "other": 1,
+   "blue": 2,
+   "link": 2,
+   "cream": 2
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"SneakyCrumb6880\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none"
+  ],
+  "url": "/settings"
+ },
+ {
+  "screen": "profile",
+  "w": 320,
+  "pw": 299,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1,
+   "other": 1
+  },
+  "odd": [
+   "other:rgb(255, 244, 220) \"Edit profile\" \"DM Sans\" none"
+  ],
+  "url": "/profile"
+ },
+ {
+  "screen": "stats",
+  "w": 320,
+  "pw": 299,
+  "tc": [
+   "Quick Play"
+  ],
+  "tiers": {
+   "wood": 2
+  },
+  "odd": [],
+  "url": "/stats"
+ },
+ {
+  "screen": "collection",
+  "w": 320,
+  "pw": 301,
+  "tc": [
+   "Board Mutations20 cards",
+   "Active Abilities20 cards",
+   "Fog of War20 cards",
+   "Asymmetric Armies21 cards",
+   "The Cordyceptic Spread",
+   "The Floor Is Lava",
+   "Vent Tiles",
+   "Winter Is Coming",
+   "To Your Pieces",
+   "The Storm Closes In",
+   "This Is My Swamp",
+   "Gravitational Anomaly",
+   "Don't Think About It",
+   "Bandersnatch Protocol",
+   "The Birds",
+   "Hitchcock Mode",
+   "The Factory Must Grow",
+   "Thinking With Portals",
+   "Let It Go",
+   "The Magic Roundabout",
+   "The Roomba",
+   "Monument To Gerald",
+   "Tide Goes In, Tide Goes Out",
+   "Shake It Off",
+   "Crop Circles",
+   "One Way Street",
+   "But A Piece Did",
+   "Distracted Piece",
+   "No, I Don't Think I Will",
+   "Heavy Is The Crown",
+   "Uneasy Lies",
+   "50 First Moves",
+   "They Were The Traitor",
+   "1 Impostor Remains",
+   "Conscientious Objector",
+   "7/10 — Too Many Pieces",
+   "Speedrun Any%",
+   "Main Character Syndrome",
+   "Case Of The Mondays",
+   "Bless You",
+   "Death And Taxes",
+   "Imposter Syndrome",
+   "Commitment Issues",
+   "Lunch Break",
+   "Rubber Banding",
+   "Peer Pressure",
+   "Roll For Initiative",
+   "I Hereby Declare",
+   "Executive Move",
+   "Forgive Me, For I Have Moved",
+   "Did I Do That?",
+   "Retaliatory Swipe",
+   "Look What You Made Me Do",
+   "Quiet Quitting",
+   "Zone Of Control",
+   "Rook Fires",
+   "This Is Necessary",
+   "The Snap",
+   "I've Been Waiting For This",
+   "En Passant Banked",
+   "Leap Of Faith",
+   "Freaky Friday",
+   "Run, Forrest, Run",
+   "Bullet Time",
+   "Get Off My Lawn",
+   "Dirt Hut",
+   "Everyone Has A Price",
+   "Gotta Go Fast",
+   "It's Dark And I'm Scared",
+   "I'm Literally Right Here",
+   "What's In The Cloud, Bro",
+   "The Rumsfeld",
+   "One Of These Is Lying",
+   "Cat Mode",
+   "Night Vision",
+   "Move Hints Corrupted",
+   "Big Beak Is Watching",
+   "Invisibility Cloak",
+   "Night Shift",
+   "Poker Face",
+   "Shell Game",
+   "Jump Scare",
+   "Crystal Ball",
+   "Spoiler Alert",
+   "Hatoful Gambit",
+   "The Flock Army",
+   "The Small Council",
+   "Do You Hear The Pawns Sing",
+   "Yeah, There Are Three Of Them",
+   "Royal Guard",
+   "Equivalent Exchange",
+   "The Chancellor",
+   "Twin Telepathy",
+   "We Share One Brain",
+   "The Berserker",
+   "Reject Queen, Embrace Knight",
+   "The Underpromoter",
+   "We'll Buy Them Back",
+   "The Amazon",
+   "The Archbishop",
+   "Lawrence Of Arabia",
+   "Overseas Hire",
+   "The Cannon",
+   "Crab Rave",
+   "The Bodyguard",
+   "Zerg Rush",
+   "Knight Rider",
+   "Elephant In The Room"
+  ],
+  "tiers": {
+   "wood": 2,
+   "other": 107
+  },
+  "odd": [
+   "other:rgba(46, 28, 12, 0.035) \"Board Mutations20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Cursed21 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Active Abilities20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Fog of War20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Asymmetric Armies21 cards\" \"Playfair Display\" none",
+   "other:rgb(246, 249, 253) \"The Cordyceptic SpreadInfect\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Floor Is LavaFour lava s\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Vent TilesHidden vents fling\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Winter Is ComingTo Your Piec\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Storm Closes InA storm e\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"This Is My SwampThe four cen\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Gravitational AnomalyDon't T\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Bandersnatch ProtocolYour mo\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The BirdsHitchcock ModeA flo\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Factory Must GrowThe two\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Thinking With PortalsTwo lin\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Let It GoSliding pieces that\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Magic RoundaboutPieces o\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"MinesweeperHidden mines dest\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The RoombaA robot vacuum cir\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Monument To GeraldA pushable\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Tide Goes In, Tide Goes OutE\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Shake It OffEarthquakes shov\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Crop CirclesTemporary crop c\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"One Way StreetTwo files beco\" \"DM Sans\" none"
+  ],
+  "url": "/collection"
+ },
+ {
+  "screen": "scrapbook",
+  "w": 320,
+  "pw": null,
+  "tc": [
+   "Next page: Boards ->"
+  ],
+  "tiers": {
+   "wood": 2,
+   "cream": 8,
+   "clear": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"Piece sets\" \"DM Sans\" none"
+  ],
+  "url": "/scrapbook"
+ },
+ {
+  "screen": "skins",
+  "w": 320,
+  "pw": null,
+  "tc": [
+   "See everything you have found in the Scrapbook›",
+   "Park BenchGreen and cream, for games in the park.",
+   "Park Bench",
+   "GlideThe piece slides to its square. Nothing else.✓",
+   "Feather Trail",
+   "Landing RippleA ring spreads out where the piece lands.",
+   "Landing Ripple",
+   "Typed Trail",
+   "Rock Dove"
+  ],
+  "tiers": {
+   "wood": 3,
+   "cream": 5,
+   "clear": 12
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"Engraved\" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Rock Dove\" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"None\" \"DM Sans\" none"
+  ],
+  "url": "/skins"
+ },
+ {
+  "screen": "online",
+  "w": 320,
+  "pw": 288,
+  "tc": [],
+  "tiers": {
+   "wood": 3,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/online"
+ },
+ {
+  "screen": "friends",
+  "w": 320,
+  "pw": 288,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/friends"
+ },
+ {
+  "screen": "puzzles",
+  "w": 320,
+  "pw": 301,
+  "tc": [],
+  "tiers": {
+   "wood": 7,
+   "blue": 5
+  },
+  "odd": [],
+  "url": "/puzzles"
+ },
+ {
+  "screen": "games",
+  "w": 320,
+  "pw": 288,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/games"
+ },
+ {
+  "screen": "replays",
+  "w": 320,
+  "pw": 288,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/replays"
+ },
+ {
+  "screen": "achievements",
+  "w": 320,
+  "pw": 320,
+  "tc": [
+   "First Flight",
+   "Tower Walker",
+   "Lunch Break Tactician",
+   "Seasoned Forager",
+   "Bread Winner",
+   "Chaos Courier",
+   "Century Flock",
+   "Top of the Class",
+   "Honor Roll",
+   "Comeback Coo",
+   "Pawn Parade",
+   "Quick Peck",
+   "Last Bird Standing",
+   "Fifteen In A Row",
+   "Brain Teaser",
+   "Puzzle Box",
+   "Full Deck",
+   "Big Spender",
+   "Bare Beak",
+   "Blind Draft",
+   "Feeling Lucky",
+   "Fog Walker",
+   "Curse Breaker",
+   "Chick Chaser",
+   "Pigeon Plucker",
+   "Pecking Order",
+   "Professional Courtesy",
+   "Playing Along",
+   "Not a Scratch",
+   "Window Shopping",
+   "Perfectly Composed",
+   "Empty Pockets",
+   "Utterly Cuckoo",
+   "Crumb Hoarder",
+   "The Long Way Up",
+   "On Schedule",
+   "Not Today",
+   "Green Fingers",
+   "Light Footed",
+   "No Deal",
+   "World Champion",
+   "Gerald Votes",
+   "Mirror Match",
+   "Hedge Fund",
+   "Giant Slayer",
+   "First Contact",
+   "Ranked Debut",
+   "Ladder Climber",
+   "City Master",
+   "Hot Streak",
+   "King of the Sky",
+   "Tag Team",
+   "Safe Hands",
+   "Bench Warmer",
+   "Bird of Prey",
+   "Film Study",
+   "Instant Replay",
+   "Dynamic Duo",
+   "Second Wind",
+   "Photo Finish",
+   "Bullet Proof",
+   "Flag Bearer",
+   "Flock Together",
+   "Challenge Accepted",
+   "Level Up, Coo",
+   "Card Shark",
+   "House Rules",
+   "Well Rounded",
+   "Shiny Thing",
+   "Fully Loaded",
+   "Pact Keeper",
+   "Regular Rotation",
+   "Living Legend",
+   "Finders Keepers",
+   "Magpie Envy",
+   "Feather Storm",
+   "Complete Set",
+   "Floor Plan",
+   "Mismatched Socks",
+   "Dressed To Peck",
+   "Crumb Royalty",
+   "Scrapbook Keeper",
+   "Mythic Hoard",
+   "Hall of Frames",
+   "Fully Feathered",
+   "Costume Party",
+   "Pocket Lint"
+  ],
+  "tiers": {
+   "wood": 2,
+   "cream": 9
+  },
+  "odd": [],
+  "url": "/achievements"
+ },
+ {
+  "screen": "two-v-one",
+  "w": 320,
+  "pw": 288,
+  "tc": [],
+  "tiers": {
+   "wood": 4,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/two-v-one"
+ },
+ {
+  "screen": "story",
+  "w": 320,
+  "pw": 288,
+  "tc": [
+   "Story: the Grandmaster Towers"
+  ],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/story"
+ },
+ {
+  "screen": "coach",
+  "w": 320,
+  "pw": 301,
+  "tc": [
+   "Continue: M1 What a modifier is",
+   "M4Shared and Owner2 min, not started",
+   "M5Board Mutations2 min, not started",
+   "M7Fog of War2 min, not started",
+   "M8Asymmetric Armies2 min, not started",
+   "M10Graduation: Chickvs Chick8 min✓, done"
+  ],
+  "tiers": {
+   "wood": 2,
+   "blue": 1,
+   "cream": 10,
+   "link": 1
+  },
+  "odd": [],
+  "url": "/coach"
+ },
+ {
+  "screen": "roadmap",
+  "w": 320,
+  "pw": 320,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/roadmap"
+ },
+ {
+  "screen": "park",
+  "w": 360,
+  "pw": null,
+  "tc": [],
+  "tiers": {
+   "clear": 5,
+   "wood": 5,
+   "other": 1,
+   "blue": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"DustyBishop8537\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none"
+  ],
+  "url": "/"
+ },
+ {
+  "screen": "LIST",
+  "w": 360,
+  "pw": 341,
+  "tc": [
+   "DapperBaguette2519GuestLevel 1 · Elo 1200 · Street Pigeon",
+   "StoryClimb the Grandmaster Towers"
+  ],
+  "tiers": {
+   "wood": 6,
+   "cream": 13,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/"
+ },
+ {
+  "screen": "MORE",
+  "w": 360,
+  "pw": 360,
+  "tc": [],
+  "tiers": {
+   "clear": 5,
+   "wood": 6,
+   "other": 1,
+   "blue": 1,
+   "cream": 8,
+   "link": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"SlyBeak2349\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none"
+  ],
+  "url": "/"
+ },
+ {
+  "screen": "opponents",
+  "w": 360,
+  "pw": 328,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "cream": 4
+  },
+  "odd": [],
+  "url": "/opponents"
+ },
+ {
+  "screen": "settings",
+  "w": 360,
+  "pw": null,
+  "tc": [],
+  "tiers": {
+   "clear": 5,
+   "wood": 6,
+   "other": 1,
+   "blue": 2,
+   "link": 2,
+   "cream": 2
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"MidnightGambit5026\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none"
+  ],
+  "url": "/settings"
+ },
+ {
+  "screen": "profile",
+  "w": 360,
+  "pw": 339,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1,
+   "other": 1
+  },
+  "odd": [
+   "other:rgb(255, 244, 220) \"Edit profile\" \"DM Sans\" none"
+  ],
+  "url": "/profile"
+ },
+ {
+  "screen": "stats",
+  "w": 360,
+  "pw": 339,
+  "tc": [
+   "Quick Play"
+  ],
+  "tiers": {
+   "wood": 2
+  },
+  "odd": [],
+  "url": "/stats"
+ },
+ {
+  "screen": "collection",
+  "w": 360,
+  "pw": 341,
+  "tc": [
+   "Board Mutations20 cards",
+   "Active Abilities20 cards",
+   "Fog of War20 cards",
+   "Asymmetric Armies21 cards",
+   "The Cordyceptic Spread",
+   "The Floor Is Lava",
+   "Vent Tiles",
+   "Winter Is Coming",
+   "To Your Pieces",
+   "The Storm Closes In",
+   "This Is My Swamp",
+   "Gravitational Anomaly",
+   "Don't Think About It",
+   "Bandersnatch Protocol",
+   "The Birds",
+   "Hitchcock Mode",
+   "The Factory Must Grow",
+   "Thinking With Portals",
+   "Let It Go",
+   "The Magic Roundabout",
+   "The Roomba",
+   "Monument To Gerald",
+   "Tide Goes In, Tide Goes Out",
+   "Shake It Off",
+   "Crop Circles",
+   "One Way Street",
+   "But A Piece Did",
+   "Distracted Piece",
+   "No, I Don't Think I Will",
+   "Heavy Is The Crown",
+   "Uneasy Lies",
+   "50 First Moves",
+   "They Were The Traitor",
+   "1 Impostor Remains",
+   "Conscientious Objector",
+   "7/10 — Too Many Pieces",
+   "Speedrun Any%",
+   "Main Character Syndrome",
+   "Case Of The Mondays",
+   "Bless You",
+   "Death And Taxes",
+   "Imposter Syndrome",
+   "Commitment Issues",
+   "Lunch Break",
+   "Rubber Banding",
+   "Peer Pressure",
+   "Roll For Initiative",
+   "I Hereby Declare",
+   "Executive Move",
+   "Forgive Me, For I Have Moved",
+   "Did I Do That?",
+   "Retaliatory Swipe",
+   "Look What You Made Me Do",
+   "Quiet Quitting",
+   "Zone Of Control",
+   "Rook Fires",
+   "This Is Necessary",
+   "The Snap",
+   "I've Been Waiting For This",
+   "En Passant Banked",
+   "Leap Of Faith",
+   "Freaky Friday",
+   "Run, Forrest, Run",
+   "Bullet Time",
+   "Get Off My Lawn",
+   "Dirt Hut",
+   "Everyone Has A Price",
+   "Gotta Go Fast",
+   "It's Dark And I'm Scared",
+   "I'm Literally Right Here",
+   "What's In The Cloud, Bro",
+   "The Rumsfeld",
+   "One Of These Is Lying",
+   "Cat Mode",
+   "Night Vision",
+   "Move Hints Corrupted",
+   "Big Beak Is Watching",
+   "Invisibility Cloak",
+   "Night Shift",
+   "Poker Face",
+   "Shell Game",
+   "Jump Scare",
+   "Crystal Ball",
+   "Spoiler Alert",
+   "Hatoful Gambit",
+   "The Flock Army",
+   "The Small Council",
+   "Do You Hear The Pawns Sing",
+   "Yeah, There Are Three Of Them",
+   "Royal Guard",
+   "Equivalent Exchange",
+   "The Chancellor",
+   "Twin Telepathy",
+   "We Share One Brain",
+   "The Berserker",
+   "Reject Queen, Embrace Knight",
+   "The Underpromoter",
+   "We'll Buy Them Back",
+   "The Amazon",
+   "The Archbishop",
+   "Lawrence Of Arabia",
+   "Overseas Hire",
+   "The Cannon",
+   "Crab Rave",
+   "The Bodyguard",
+   "Zerg Rush",
+   "Knight Rider",
+   "Elephant In The Room"
+  ],
+  "tiers": {
+   "wood": 2,
+   "other": 107
+  },
+  "odd": [
+   "other:rgba(46, 28, 12, 0.035) \"Board Mutations20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Cursed21 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Active Abilities20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Fog of War20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Asymmetric Armies21 cards\" \"Playfair Display\" none",
+   "other:rgb(246, 249, 253) \"The Cordyceptic SpreadInfect\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Floor Is LavaFour lava s\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Vent TilesHidden vents fling\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Winter Is ComingTo Your Piec\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Storm Closes InA storm e\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"This Is My SwampThe four cen\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Gravitational AnomalyDon't T\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Bandersnatch ProtocolYour mo\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The BirdsHitchcock ModeA flo\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Factory Must GrowThe two\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Thinking With PortalsTwo lin\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Let It GoSliding pieces that\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Magic RoundaboutPieces o\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"MinesweeperHidden mines dest\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The RoombaA robot vacuum cir\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Monument To GeraldA pushable\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Tide Goes In, Tide Goes OutE\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Shake It OffEarthquakes shov\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Crop CirclesTemporary crop c\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"One Way StreetTwo files beco\" \"DM Sans\" none"
+  ],
+  "url": "/collection"
+ },
+ {
+  "screen": "scrapbook",
+  "w": 360,
+  "pw": null,
+  "tc": [
+   "Next page: Boards ->"
+  ],
+  "tiers": {
+   "wood": 2,
+   "cream": 8,
+   "clear": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"Piece sets\" \"DM Sans\" none"
+  ],
+  "url": "/scrapbook"
+ },
+ {
+  "screen": "skins",
+  "w": 360,
+  "pw": null,
+  "tc": [
+   "See everything you have found in the Scrapbook›",
+   "Park BenchGreen and cream, for games in the park.",
+   "Park Bench",
+   "GlideThe piece slides to its square. Nothing else.✓",
+   "Feather Trail",
+   "Landing RippleA ring spreads out where the piece lands.",
+   "Landing Ripple",
+   "Typed Trail",
+   "Rock Dove"
+  ],
+  "tiers": {
+   "wood": 3,
+   "cream": 5,
+   "clear": 12
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"Engraved\" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Rock Dove\" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"None\" \"DM Sans\" none"
+  ],
+  "url": "/skins"
+ },
+ {
+  "screen": "online",
+  "w": 360,
+  "pw": 328,
+  "tc": [],
+  "tiers": {
+   "wood": 3,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/online"
+ },
+ {
+  "screen": "friends",
+  "w": 360,
+  "pw": 328,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/friends"
+ },
+ {
+  "screen": "puzzles",
+  "w": 360,
+  "pw": 338,
+  "tc": [],
+  "tiers": {
+   "wood": 7,
+   "blue": 5
+  },
+  "odd": [],
+  "url": "/puzzles"
+ },
+ {
+  "screen": "games",
+  "w": 360,
+  "pw": 328,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/games"
+ },
+ {
+  "screen": "replays",
+  "w": 360,
+  "pw": 328,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/replays"
+ },
+ {
+  "screen": "achievements",
+  "w": 360,
+  "pw": 360,
+  "tc": [
+   "First Flight",
+   "Tower Walker",
+   "Lunch Break Tactician",
+   "Seasoned Forager",
+   "Bread Winner",
+   "Chaos Courier",
+   "Century Flock",
+   "Top of the Class",
+   "Honor Roll",
+   "Comeback Coo",
+   "Pawn Parade",
+   "Quick Peck",
+   "Last Bird Standing",
+   "Fifteen In A Row",
+   "Brain Teaser",
+   "Puzzle Box",
+   "Full Deck",
+   "Big Spender",
+   "Bare Beak",
+   "Blind Draft",
+   "Feeling Lucky",
+   "Fog Walker",
+   "Curse Breaker",
+   "Chick Chaser",
+   "Pigeon Plucker",
+   "Pecking Order",
+   "Professional Courtesy",
+   "Playing Along",
+   "Not a Scratch",
+   "Window Shopping",
+   "Perfectly Composed",
+   "Empty Pockets",
+   "Utterly Cuckoo",
+   "Crumb Hoarder",
+   "The Long Way Up",
+   "On Schedule",
+   "Not Today",
+   "Green Fingers",
+   "Light Footed",
+   "No Deal",
+   "World Champion",
+   "Gerald Votes",
+   "Mirror Match",
+   "Hedge Fund",
+   "Giant Slayer",
+   "First Contact",
+   "Ranked Debut",
+   "Ladder Climber",
+   "City Master",
+   "Hot Streak",
+   "King of the Sky",
+   "Tag Team",
+   "Safe Hands",
+   "Bench Warmer",
+   "Bird of Prey",
+   "Film Study",
+   "Instant Replay",
+   "Dynamic Duo",
+   "Second Wind",
+   "Photo Finish",
+   "Bullet Proof",
+   "Flag Bearer",
+   "Flock Together",
+   "Challenge Accepted",
+   "Level Up, Coo",
+   "Card Shark",
+   "House Rules",
+   "Well Rounded",
+   "Shiny Thing",
+   "Fully Loaded",
+   "Pact Keeper",
+   "Regular Rotation",
+   "Living Legend",
+   "Finders Keepers",
+   "Magpie Envy",
+   "Feather Storm",
+   "Complete Set",
+   "Floor Plan",
+   "Mismatched Socks",
+   "Dressed To Peck",
+   "Crumb Royalty",
+   "Scrapbook Keeper",
+   "Mythic Hoard",
+   "Hall of Frames",
+   "Fully Feathered",
+   "Costume Party",
+   "Pocket Lint"
+  ],
+  "tiers": {
+   "wood": 2,
+   "cream": 9
+  },
+  "odd": [],
+  "url": "/achievements"
+ },
+ {
+  "screen": "two-v-one",
+  "w": 360,
+  "pw": 328,
+  "tc": [],
+  "tiers": {
+   "wood": 4,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/two-v-one"
+ },
+ {
+  "screen": "story",
+  "w": 360,
+  "pw": 328,
+  "tc": [
+   "Story: the Grandmaster Towers"
+  ],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/story"
+ },
+ {
+  "screen": "coach",
+  "w": 360,
+  "pw": 338,
+  "tc": [
+   "Continue: M1 What a modifier is",
+   "M4Shared and Owner2 min, not started",
+   "M5Board Mutations2 min, not started",
+   "M7Fog of War2 min, not started",
+   "M8Asymmetric Armies2 min, not started",
+   "M10Graduation: Chickvs Chick8 min✓, done"
+  ],
+  "tiers": {
+   "wood": 2,
+   "blue": 1,
+   "cream": 10,
+   "link": 1
+  },
+  "odd": [],
+  "url": "/coach"
+ },
+ {
+  "screen": "roadmap",
+  "w": 360,
+  "pw": 360,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/roadmap"
+ },
+ {
+  "screen": "park",
+  "w": 1440,
+  "pw": null,
+  "tc": [],
+  "tiers": {
+   "clear": 11,
+   "wood": 4,
+   "other": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"CraftyFeather4598\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Play\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Story\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Online\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Achievements\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Scrapbook\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Replays\" \"Playfair Display\" none"
+  ],
+  "url": "/"
+ },
+ {
+  "screen": "LIST",
+  "w": 1440,
+  "pw": 720,
+  "tc": [
+   "StormyPerch4792GuestLevel 1 · Elo 1200 · Street Pigeon",
+   "StoryClimb the Grandmaster Towers"
+  ],
+  "tiers": {
+   "wood": 6,
+   "cream": 13,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/"
+ },
+ {
+  "screen": "MORE",
+  "w": 1440,
+  "pw": 520,
+  "tc": [],
+  "tiers": {
+   "clear": 11,
+   "wood": 5,
+   "other": 1,
+   "cream": 5,
+   "link": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"QuietPawn9370\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Play\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Story\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Online\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Achievements\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Scrapbook\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Replays\" \"Playfair Display\" none"
+  ],
+  "url": "/"
+ },
+ {
+  "screen": "opponents",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "cream": 4
+  },
+  "odd": [],
+  "url": "/opponents"
+ },
+ {
+  "screen": "settings",
+  "w": 1440,
+  "pw": null,
+  "tc": [],
+  "tiers": {
+   "clear": 11,
+   "wood": 5,
+   "other": 1,
+   "blue": 1,
+   "link": 2,
+   "cream": 2
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"CraftyRook1652\" \"DM Sans\" none",
+   "other:rgb(251, 241, 220) \"Modifier of the Week · +25% \" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Play\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Story\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Puzzles\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Online\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Friends\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Achievements\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Skins\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Scrapbook\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Coach\" \"Playfair Display\" none",
+   "clear:rgba(0, 0, 0, 0) \"Replays\" \"Playfair Display\" none"
+  ],
+  "url": "/settings"
+ },
+ {
+  "screen": "profile",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1,
+   "other": 1
+  },
+  "odd": [
+   "other:rgb(255, 244, 220) \"Edit profile\" \"DM Sans\" none"
+  ],
+  "url": "/profile"
+ },
+ {
+  "screen": "stats",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [
+   "Quick Play"
+  ],
+  "tiers": {
+   "wood": 2
+  },
+  "odd": [],
+  "url": "/stats"
+ },
+ {
+  "screen": "collection",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [
+   "Board Mutations20 cards",
+   "Active Abilities20 cards",
+   "Fog of War20 cards",
+   "Asymmetric Armies21 cards",
+   "The Cordyceptic Spread",
+   "The Floor Is Lava",
+   "Vent Tiles",
+   "Winter Is Coming",
+   "To Your Pieces",
+   "The Storm Closes In",
+   "This Is My Swamp",
+   "Gravitational Anomaly",
+   "Don't Think About It",
+   "Bandersnatch Protocol",
+   "The Birds",
+   "Hitchcock Mode",
+   "The Factory Must Grow",
+   "Thinking With Portals",
+   "Let It Go",
+   "The Magic Roundabout",
+   "The Roomba",
+   "Monument To Gerald",
+   "Tide Goes In, Tide Goes Out",
+   "Shake It Off",
+   "Crop Circles",
+   "One Way Street",
+   "But A Piece Did",
+   "Distracted Piece",
+   "No, I Don't Think I Will",
+   "Heavy Is The Crown",
+   "Uneasy Lies",
+   "50 First Moves",
+   "They Were The Traitor",
+   "1 Impostor Remains",
+   "Conscientious Objector",
+   "7/10 — Too Many Pieces",
+   "Speedrun Any%",
+   "Main Character Syndrome",
+   "Case Of The Mondays",
+   "Bless You",
+   "Death And Taxes",
+   "Imposter Syndrome",
+   "Commitment Issues",
+   "Lunch Break",
+   "Rubber Banding",
+   "Peer Pressure",
+   "Roll For Initiative",
+   "I Hereby Declare",
+   "Executive Move",
+   "Forgive Me, For I Have Moved",
+   "Did I Do That?",
+   "Retaliatory Swipe",
+   "Look What You Made Me Do",
+   "Quiet Quitting",
+   "Zone Of Control",
+   "Rook Fires",
+   "This Is Necessary",
+   "The Snap",
+   "I've Been Waiting For This",
+   "En Passant Banked",
+   "Leap Of Faith",
+   "Freaky Friday",
+   "Run, Forrest, Run",
+   "Bullet Time",
+   "Get Off My Lawn",
+   "Dirt Hut",
+   "Everyone Has A Price",
+   "Gotta Go Fast",
+   "It's Dark And I'm Scared",
+   "I'm Literally Right Here",
+   "What's In The Cloud, Bro",
+   "The Rumsfeld",
+   "One Of These Is Lying",
+   "Cat Mode",
+   "Night Vision",
+   "Move Hints Corrupted",
+   "Big Beak Is Watching",
+   "Invisibility Cloak",
+   "Night Shift",
+   "Poker Face",
+   "Shell Game",
+   "Jump Scare",
+   "Crystal Ball",
+   "Spoiler Alert",
+   "Hatoful Gambit",
+   "The Flock Army",
+   "The Small Council",
+   "Do You Hear The Pawns Sing",
+   "Yeah, There Are Three Of Them",
+   "Royal Guard",
+   "Equivalent Exchange",
+   "The Chancellor",
+   "Twin Telepathy",
+   "We Share One Brain",
+   "The Berserker",
+   "Reject Queen, Embrace Knight",
+   "The Underpromoter",
+   "We'll Buy Them Back",
+   "The Amazon",
+   "The Archbishop",
+   "Lawrence Of Arabia",
+   "Overseas Hire",
+   "The Cannon",
+   "Crab Rave",
+   "The Bodyguard",
+   "Zerg Rush",
+   "Knight Rider",
+   "Elephant In The Room"
+  ],
+  "tiers": {
+   "wood": 2,
+   "other": 107
+  },
+  "odd": [
+   "other:rgba(46, 28, 12, 0.035) \"Board Mutations20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Cursed21 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Active Abilities20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Fog of War20 cards\" \"Playfair Display\" none",
+   "other:rgba(46, 28, 12, 0.035) \"Asymmetric Armies21 cards\" \"Playfair Display\" none",
+   "other:rgb(246, 249, 253) \"The Cordyceptic SpreadInfect\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Floor Is LavaFour lava s\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Vent TilesHidden vents fling\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Winter Is ComingTo Your Piec\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Storm Closes InA storm e\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"This Is My SwampThe four cen\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Gravitational AnomalyDon't T\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Bandersnatch ProtocolYour mo\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The BirdsHitchcock ModeA flo\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Factory Must GrowThe two\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Thinking With PortalsTwo lin\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Let It GoSliding pieces that\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The Magic RoundaboutPieces o\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"MinesweeperHidden mines dest\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"The RoombaA robot vacuum cir\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Monument To GeraldA pushable\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Tide Goes In, Tide Goes OutE\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Shake It OffEarthquakes shov\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"Crop CirclesTemporary crop c\" \"DM Sans\" none",
+   "other:rgb(246, 249, 253) \"One Way StreetTwo files beco\" \"DM Sans\" none"
+  ],
+  "url": "/collection"
+ },
+ {
+  "screen": "scrapbook",
+  "w": 1440,
+  "pw": null,
+  "tc": [
+   "Next page: Boards ->"
+  ],
+  "tiers": {
+   "wood": 2,
+   "cream": 8,
+   "clear": 1
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"Piece sets\" \"DM Sans\" none"
+  ],
+  "url": "/scrapbook"
+ },
+ {
+  "screen": "skins",
+  "w": 1440,
+  "pw": null,
+  "tc": [
+   "See everything you have found in the Scrapbook›",
+   "Park BenchGreen and cream, for games in the park.",
+   "Park Bench",
+   "GlideThe piece slides to its square. Nothing else.✓",
+   "Feather Trail",
+   "Landing RippleA ring spreads out where the piece lands.",
+   "Landing Ripple",
+   "Typed Trail",
+   "Rock Dove"
+  ],
+  "tiers": {
+   "wood": 3,
+   "cream": 5,
+   "clear": 12
+  },
+  "odd": [
+   "clear:rgba(0, 0, 0, 0) \"Engraved\" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"Rock Dove\" \"DM Sans\" none",
+   "clear:rgba(0, 0, 0, 0) \"None\" \"DM Sans\" none"
+  ],
+  "url": "/skins"
+ },
+ {
+  "screen": "online",
+  "w": 1440,
+  "pw": 560,
+  "tc": [],
+  "tiers": {
+   "wood": 3,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/online"
+ },
+ {
+  "screen": "friends",
+  "w": 1440,
+  "pw": 560,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/friends"
+ },
+ {
+  "screen": "puzzles",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [],
+  "tiers": {
+   "wood": 7,
+   "blue": 5
+  },
+  "odd": [],
+  "url": "/puzzles"
+ },
+ {
+  "screen": "games",
+  "w": 1440,
+  "pw": 560,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/games"
+ },
+ {
+  "screen": "replays",
+  "w": 1440,
+  "pw": 560,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/replays"
+ },
+ {
+  "screen": "achievements",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [
+   "First Flight",
+   "Tower Walker",
+   "Lunch Break Tactician",
+   "Seasoned Forager",
+   "Bread Winner",
+   "Chaos Courier",
+   "Century Flock",
+   "Top of the Class",
+   "Honor Roll",
+   "Comeback Coo",
+   "Pawn Parade",
+   "Quick Peck",
+   "Last Bird Standing",
+   "Fifteen In A Row",
+   "Brain Teaser",
+   "Puzzle Box",
+   "Full Deck",
+   "Big Spender",
+   "Bare Beak",
+   "Blind Draft",
+   "Feeling Lucky",
+   "Fog Walker",
+   "Curse Breaker",
+   "Chick Chaser",
+   "Pigeon Plucker",
+   "Pecking Order",
+   "Professional Courtesy",
+   "Playing Along",
+   "Not a Scratch",
+   "Window Shopping",
+   "Perfectly Composed",
+   "Empty Pockets",
+   "Utterly Cuckoo",
+   "Crumb Hoarder",
+   "The Long Way Up",
+   "On Schedule",
+   "Not Today",
+   "Green Fingers",
+   "Light Footed",
+   "No Deal",
+   "World Champion",
+   "Gerald Votes",
+   "Mirror Match",
+   "Hedge Fund",
+   "Giant Slayer",
+   "First Contact",
+   "Ranked Debut",
+   "Ladder Climber",
+   "City Master",
+   "Hot Streak",
+   "King of the Sky",
+   "Tag Team",
+   "Safe Hands",
+   "Bench Warmer",
+   "Bird of Prey",
+   "Film Study",
+   "Instant Replay",
+   "Dynamic Duo",
+   "Second Wind",
+   "Photo Finish",
+   "Bullet Proof",
+   "Flag Bearer",
+   "Flock Together",
+   "Challenge Accepted",
+   "Level Up, Coo",
+   "Card Shark",
+   "House Rules",
+   "Well Rounded",
+   "Shiny Thing",
+   "Fully Loaded",
+   "Pact Keeper",
+   "Regular Rotation",
+   "Living Legend",
+   "Finders Keepers",
+   "Magpie Envy",
+   "Feather Storm",
+   "Complete Set",
+   "Floor Plan",
+   "Mismatched Socks",
+   "Dressed To Peck",
+   "Crumb Royalty",
+   "Scrapbook Keeper",
+   "Mythic Hoard",
+   "Hall of Frames",
+   "Fully Feathered",
+   "Costume Party",
+   "Pocket Lint"
+  ],
+  "tiers": {
+   "wood": 2,
+   "cream": 9
+  },
+  "odd": [],
+  "url": "/achievements"
+ },
+ {
+  "screen": "two-v-one",
+  "w": 1440,
+  "pw": 560,
+  "tc": [],
+  "tiers": {
+   "wood": 4,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/two-v-one"
+ },
+ {
+  "screen": "story",
+  "w": 1440,
+  "pw": 560,
+  "tc": [
+   "Story: the Grandmaster Towers"
+  ],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/story"
+ },
+ {
+  "screen": "coach",
+  "w": 1440,
+  "pw": 560,
+  "tc": [
+   "Continue: M1 What a modifier is",
+   "M4Shared and Owner2 min, not started",
+   "M5Board Mutations2 min, not started",
+   "M7Fog of War2 min, not started",
+   "M8Asymmetric Armies2 min, not started",
+   "M10Graduation: Chickvs Chick8 min✓, done"
+  ],
+  "tiers": {
+   "wood": 2,
+   "blue": 1,
+   "cream": 10,
+   "link": 1
+  },
+  "odd": [],
+  "url": "/coach"
+ },
+ {
+  "screen": "roadmap",
+  "w": 1440,
+  "pw": 1080,
+  "tc": [],
+  "tiers": {
+   "wood": 2,
+   "blue": 1
+  },
+  "odd": [],
+  "url": "/roadmap"
+ }
+]
