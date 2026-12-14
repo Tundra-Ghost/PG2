@@ -4043,7 +4043,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "4k3/p7/8/8/8/2N5/7P/4K3 w - -",
+          "fen": "4k3/p7/8/8/8/3P4/8/3QK3 w - -",
           "cards": [
             {
               "id": "MOD-D007",
@@ -4051,27 +4051,27 @@
             }
           ],
           "lines": [
-            "Recalculating: when either player picks a piece, 1 or 2 fake move dots appear near it.",
-            "In a real game, a fake dot costs your turn. Here you just pick again. Real moves always show. Move the knight."
+            "Recalculating: when either player picks a piece, up to 2 fake dots appear where it could go if the way were clear.",
+            "In a real game, a fake dot costs your turn. Here you just pick again. Real moves always show. Move the queen."
           ],
-          "goalText": "Jump the knight to the star.",
+          "goalText": "Move the queen to the star.",
           "goals": [
             {
               "type": "reach",
-              "square": "d5",
-              "piece": "knight"
+              "square": "b3",
+              "piece": "queen"
             }
           ],
           "solution": [
-            "c3d5"
+            "d1b3"
           ],
-          "hint": "c3",
-          "wrongLine": "Pick the knight, then d5. If a dot was fake, pick again.",
+          "hint": "d1",
+          "wrongLine": "Pick the queen, then b3. A dot past your own piece is fake: pick again.",
           "praise": "There. Real moves always show; some extra ones are lies.",
           "maxMoves": 1
         }
       ],
-      "done": "That is Recalculating. Trust what you know a piece can do."
+      "done": "That is Recalculating. Before you pick a dot, check the way is really clear."
     },
     {
       "card": "MOD-D011",
