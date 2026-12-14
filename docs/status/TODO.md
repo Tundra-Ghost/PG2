@@ -16,7 +16,7 @@ Last updated: 14 Dec 2026. The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
-3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`, `claude/graft-takes-screens`, `builder93/screenshots`, `builder94/screenshots`, `fix/board3d-no-webgl`, `claude/board3d-beta`, `claude/board3d-online`, `claude/board3d-lessons`, `claude/board3d-cards`, `claude/board3d-motion-beta`, `claude/board3d-wall-rise`, `claude/board3d-motion-followup`, `art/board3d-tall`, `art/board3d-tiles`.
+3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`, `claude/graft-takes-screens`, `builder93/screenshots`, `builder94/screenshots`, `fix/board3d-no-webgl`, `claude/board3d-beta`, `claude/board3d-online`, `claude/board3d-lessons`, `claude/board3d-cards`, `claude/board3d-motion-beta`, `claude/board3d-wall-rise`, `claude/board3d-motion-followup`, `art/board3d-tall`, `art/board3d-tiles`, `art/font-fallbacks`.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
@@ -38,15 +38,21 @@ Last updated: 14 Dec 2026. The manager keeps this file current.
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
 - **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stop on usage limits now and then; the manager restarts them at each check-in.
-- **Graphic artist 1:** Replays and Achievements screens in the park style.
-- **Graphic artist 2:** Choose Opponent bot list cards.
-- **Animator:** park achievement popup appears in place on phones and clear of the sign on desktop (#1051).
-- **Builder 98:** Profile stays open after Save.
-- **Playtester:** retests, then round 18 audit.
-- **Builder 95, 96, 97:** standing by.
+- **Graphic artist 2:** match-end achievement popups wait until the result card has finished.
+- **Animator:** level-up badge on the result card and a Roost chip pulse.
+- **Builder 96:** park sprites step more cheaply (about a third less work on phones).
+- **Playtester:** round 20 audit.
+- **Graphic artist 1, Builder 95, 97, 98:** standing by.
 - When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
 - Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
+
+### Done 14 Dec
+
+- Look: Online lobby, Friends, Choose opponent, Replays, Achievements, the Roost, Skins, puzzle editor, the 2v1 and 1v1 match panels, List and More menus, Roadmap and Coach in one park style; sentence-case titles, chips and tabs; real bold font; 10 clearer modifier icons; desktop panels on two shared widths.
+- Motion: check flash and mate tip, capture pop with feathers, draft picks, the Story map hop and card deal-in, achievement popups that hang in, a quieter park with breathing lamps and fountain glints.
+- Fixes: signed-in players never see "Sign in" while the server is slow; Story tokens show one count; Story map paths never cross; the phone drawer never covers the board; bot chat bubble, Profile save and edit, stats counts, and a flaky server test.
+- Roadmap updated (14 Dec).
 
 ### Done 13 Dec
 
