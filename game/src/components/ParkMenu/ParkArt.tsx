@@ -79,7 +79,10 @@ export function Sprite({ id }: { id: SheetId }) {
   ) as CSSProperties;
   return (
     <span className={styles.sprite} style={style} data-hover={s.hover ? '' : undefined}>
-      <span className={styles.strip} style={strip} />
+      {/* The clip sits on its own box, so the focus outline drawn on .sprite is never cut. */}
+      <span className={styles.frameWindow}>
+        <span className={styles.strip} style={strip} />
+      </span>
     </span>
   );
 }

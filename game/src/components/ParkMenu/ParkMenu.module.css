@@ -222,10 +222,12 @@
    shows one frame: a transform runs on the compositor, background-position would restyle the
    page every frame. The strip moves by whole frames, the same frames as before. */
 .sprite {
-  /* clip-path, not overflow: hidden, which would let a flex item shrink and move the signs. */
-  display: block; width: 100%; position: relative; clip-path: inset(0);
+  display: block; width: 100%; position: relative;
   image-rendering: pixelated;
 }
+/* One frame's window onto the strip. The clip is here, not on .sprite, so the focus outline
+   (a drop-shadow filter on .sprite) is drawn outside it and never cut. */
+.frameWindow { position: absolute; inset: 0; overflow: hidden; }
 .strip {
   position: absolute; top: 0; left: 0; height: 100%; width: calc(var(--frames) * 100%);
   background: var(--sheet) no-repeat 0 0 / 100% 100%;
