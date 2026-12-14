@@ -285,8 +285,10 @@
   text-underline-offset: 3px;
 }
 
-.open:hover .badge {
-  transform: rotate(30deg) scale(1.05);
+@media (hover: hover) {
+  .open:hover .badge {
+    transform: rotate(30deg) scale(1.05);
+  }
 }
 
 .open:active .badge {

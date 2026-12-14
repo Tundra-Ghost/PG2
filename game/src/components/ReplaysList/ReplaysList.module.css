@@ -55,8 +55,10 @@
   border-top: 1px solid rgb(var(--gold-rgb) / 0.25);
 }
 
-.action:hover {
-  background: rgb(var(--gold-rgb) / 0.06);
+@media (hover: hover) {
+  .action:hover {
+    background: rgb(var(--gold-rgb) / 0.06);
+  }
 }
 
 .action:focus-visible {
@@ -85,8 +87,10 @@
   display: none;
 }
 
-.summary:hover {
-  background: rgb(var(--gold-rgb) / 0.06);
+@media (hover: hover) {
+  .summary:hover {
+    background: rgb(var(--gold-rgb) / 0.06);
+  }
 }
 
 .summary:focus-visible {

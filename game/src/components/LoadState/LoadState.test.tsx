@@ -55,4 +55,22 @@ describe('a screen while its code loads (#1127)', () => {
     expect(html).toContain('data-screen-skeleton');
     expect(html).toContain('Loading…');
   });
+
+  it('puts the gear in the panel top row, where the loaded screen has it (#1156)', () => {
+    const html = renderToStaticMarkup(createElement(ScreenSkeleton));
+    expect(html).toContain('park-topbar');
+    expect(html).toContain('data-settings-gear="inline"');
+    expect(html).not.toContain('data-settings-gear="corner"');
+  });
+
+  it("takes each screen's own shape when asked, and the plain panel otherwise", () => {
+    const shapes = ['roadmap', 'vault', 'puzzles', 'profile', 'coach', 'page'] as const;
+    const plain = renderToStaticMarkup(createElement(ScreenSkeleton));
+    for (const layout of shapes) {
+      expect(plain).not.toMatch(new RegExp(`_${layout}_`));
+      const html = renderToStaticMarkup(createElement(ScreenSkeleton, { layout }));
+      expect(html).toMatch(new RegExp(`_${layout}_`));
+      for (const other of shapes) if (other !== layout) expect(html).not.toMatch(new RegExp(`_${other}_`));
+    }
+  });
 });

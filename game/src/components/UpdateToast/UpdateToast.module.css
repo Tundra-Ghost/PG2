@@ -49,9 +49,11 @@
   cursor: pointer;
 }
 
-.reload:hover,
-.close:hover {
-  background: #1d3a5f;
+@media (hover: hover) {
+  .reload:hover,
+  .close:hover {
+    background: #1d3a5f;
+  }
 }
 
 .reload:focus-visible,

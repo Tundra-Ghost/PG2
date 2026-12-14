@@ -19,6 +19,13 @@
   padding: 1.5rem;
 }
 
+/* Desktop: the shared wide width (global.css), like the other grid screens. */
+@media (min-width: 1024px) {
+  .panel {
+    max-width: var(--menu-panel-wide);
+  }
+}
+
 .title {
   margin: 0;
   font-family: var(--font-display);
