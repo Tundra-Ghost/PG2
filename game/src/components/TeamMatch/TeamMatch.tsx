@@ -75,6 +75,11 @@ const PHONE_QUERY = '(max-width: 600px)';
 
 export type TeamView = 'left' | 'whole' | 'right';
 
+/** Which side of the zoomed phone board is cut off, so the fade goes there. */
+export function cutSide(shownView: TeamView): 'left' | 'right' {
+  return shownView === 'right' ? 'left' : 'right';
+}
+
 /**
  * Friend A starts on files a to f, Friend B on g to l: each opens on their own half.
  * A short landscape phone (#837) opens on the whole board: a half view is sized to the
@@ -652,7 +657,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
             ))}
           </RadioGroup>
         )}
-        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
+        <div ref={half.wrapRef} className={`${styles.boardWrap} ${zoomed ? `${styles.zoomed} ${cutSide(shownView) === 'left' ? styles.cutLeft : styles.cutRight}` : ''}`} data-testid="team-board-view">
           <div
             ref={half.innerRef}
             className={zoomed ? `${styles.zoomInner} ${shownView === 'right' && !half.size ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}

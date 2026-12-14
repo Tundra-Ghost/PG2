@@ -151,6 +151,18 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T18:10:00Z',
     what: 'A Pigeon hop never gives check. The Pigeon picks another square, or stays put if its announced square would give check. Before, a hop could check or even mate the side about to move.',
   },
+  {
+    card: MODIFIER_IDS.deathAndTaxes,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The tax ends en passant only when it takes the pawn that just stepped two squares. Before, any tax ended en passant, even when another pawn had made the double step.',
+  },
+  {
+    card: MODIFIER_IDS.mine,
+    version: 2,
+    since: '2026-12-14T18:01:00Z',
+    what: 'The seagull ends en passant only when it carries the pawn that just stepped two squares. Before, any carry ended en passant, even when another pawn had made the double step.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

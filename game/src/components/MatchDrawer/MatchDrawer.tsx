@@ -88,7 +88,7 @@ export function drawerFit({ viewport, boardBottom, bar, max }: { viewport: numbe
 /** One fixed-height line under the board: the latest move or event. */
 export function MatchTicker({ line, onOpen }: { line: string; onOpen: () => void }) {
   return (
-    <button type="button" className={styles.ticker} onClick={onOpen} aria-label={`${line}. Open the match log.`}>
+    <button type="button" className={styles.ticker} onClick={onOpen} aria-label={`${line}. Open Moves and chat.`}>
       <span key={line} className={styles.tickerText} aria-live="polite">{line}</span>
     </button>
   );
@@ -218,7 +218,7 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
             className={`${styles.tab} ${open && tab === 'feed' ? styles.tabOn : ''}`}
             onClick={() => select('feed')}
           >
-            Moves &amp; chat
+            Moves and chat
             {unread > 0 && <span className={styles.badge} aria-label={`${unread} unread`}>{unread}</span>}
           </button>
           {modifierCount !== undefined && (
