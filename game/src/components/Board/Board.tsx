@@ -29,6 +29,7 @@ import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
 import { motionScale, prefersCalm } from '../../settings';
 import { FAKE_DOT_BEAT_MS } from '../PhaserBoard/moveFeel';
+import { startFakeBeat, type FakeBeat } from './fakeDotBeat';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds, type MarkerLegendEntry } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -315,8 +316,9 @@ export default function Board({
     return () => window.clearTimeout(timer);
   }, [recalcKey]);
   /** A picked fake dot's beat (fizzle, "nope" shake) is playing: the board takes no input until the turn passes. */
-  const fakeBeat = useRef(0);
-  useEffect(() => () => window.clearTimeout(fakeBeat.current), []);
+  const fakeBeat = useRef<FakeBeat | null>(null);
+  // Leaving mid-beat (Back, another screen) still spends the turn: a fake pick is never free.
+  useEffect(() => () => fakeBeat.current?.flush(), []);
   /** The newest position, for the pass that lands after the beat. */
   const latestState = useRef(state);
   latestState.current = state;
@@ -727,7 +729,7 @@ export default function Board({
 
   const handleSquareClick = useCallback(
     (square: Square) => {
-      if (readOnly || state.status !== 'active' || fakeBeat.current) return;
+      if (readOnly || state.status !== 'active' || fakeBeat.current?.active) return;
       if (controlColor && state.turn !== controlColor) return; // opponent's turn
       // A Napkin target pick: only its highlighted squares answer.
       if (pick) {
@@ -877,11 +879,9 @@ export default function Board({
           }
           // A short, readable beat: the dot fizzles, the piece shakes "nope", then the turn passes.
           setRecalcKey(key => key + 1);
-          sceneRef.current?.fizzle(from, to);
-          fakeBeat.current = window.setTimeout(() => {
-            fakeBeat.current = 0;
-            if (canPickFakeHint(latestState.current, from, to)) pass();
-          }, FAKE_DOT_BEAT_MS * motionScale());
+          // The dot is drawn on the screen square (MOD-B003 flips it), so it fizzles there.
+          sceneRef.current?.fizzle(from, square);
+          fakeBeat.current = startFakeBeat(state, () => latestState.current, now => canPickFakeHint(now, from, to), pass, FAKE_DOT_BEAT_MS * motionScale());
           return;
         }
         setRecalcKey(key => key + 1);
@@ -1090,7 +1090,7 @@ export default function Board({
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
   const canDragFrom = (square: Square): boolean => {
-    if (readOnly || state.status !== 'active' || pick || fakeBeat.current) return false;
+    if (readOnly || state.status !== 'active' || pick || fakeBeat.current?.active) return false;
     if (controlColor && state.turn !== controlColor) return false;
     // A Quirk choice waits for a tap on a target, then Confirm: a drag would cancel it without a word.
     if (pendingSpoiler || pendingPromotion || pendingDrop || pendingQuirk || boardWideMode) return false;
