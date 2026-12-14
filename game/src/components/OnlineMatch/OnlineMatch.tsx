@@ -31,6 +31,7 @@ import GameStatus from '../GameStatus/GameStatus';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import MoveHistory from '../MoveHistory/MoveHistory';
 import OpponentCards from '../OpponentCards/OpponentCards';
+import { opponentCardRows } from '../OpponentCards/opponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
@@ -594,7 +595,11 @@ export default function OnlineMatch({
       </MatchTopBar>
 
       <main className={appStyles.main}>
-        <section className={`${appStyles.matchHud} ${styles.hud}`} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
+        <section
+          className={`${appStyles.matchHud} ${styles.hud}`}
+          // The opponent's cards button moves their clock left on phones; the draw banner stops sooner.
+          data-opp-cards={opponentCardRows(state, opponentColor).length > 0 ? '' : undefined}
+          data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
           <div className={appStyles.bannerRow}>
             <div className={appStyles.selfSlot}>
             <PlayerBanner
@@ -632,8 +637,13 @@ export default function OnlineMatch({
               <span className={styles.drawLong}>{opponentName} offers a draw.</span>
               {/* Phones: short, so the banner fits beside the opponent's clock. */}
               <span className={styles.drawShort} aria-hidden="true">Draw?</span>
-              <button className={`park-quiet ${styles.controlBtn}`} aria-label="Accept the draw" onClick={() => { playClick(); room.answerDraw(true); }}>Accept</button>
-              <button className={`park-quiet ${styles.controlBtn}`} aria-label="Decline the draw" onClick={() => { playClick(); room.answerDraw(false); }}>Decline</button>
+              {/* Phones show "Draw? Yes No" to fit beside the clock; each name holds both words. */}
+              <button className={`park-quiet ${styles.controlBtn}`} aria-label="Yes, accept the draw" onClick={() => { playClick(); room.answerDraw(true); }}>
+                <span className={styles.drawLong}>Accept</span><span className={styles.drawShort} aria-hidden="true">Yes</span>
+              </button>
+              <button className={`park-quiet ${styles.controlBtn}`} aria-label="No, decline the draw" onClick={() => { playClick(); room.answerDraw(false); }}>
+                <span className={styles.drawLong}>Decline</span><span className={styles.drawShort} aria-hidden="true">No</span>
+              </button>
             </div>
           )}
 

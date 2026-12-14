@@ -360,6 +360,15 @@
     padding: 0 10px;
   }
 
+  /* The opponent's cards button sits at the card's right end and moves their clock left. */
+  .hud[data-opp-cards] .drawBanner {
+    right: calc(4.75rem + 56px + 0.6rem);
+  }
+
+  .drawBanner .controlBtn {
+    min-width: 44px;
+  }
+
   .drawLong {
     position: absolute;
     width: 1px;
@@ -371,6 +380,9 @@
 
   .drawShort {
     display: block;
+  }
+
+  .drawBanner > .drawShort {
     flex: 1 1 auto;
     font-weight: 700;
   }
