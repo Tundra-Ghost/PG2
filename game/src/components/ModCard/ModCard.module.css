@@ -1,6 +1,7 @@
 /* Modifier cards: a strong icon, the name, one short line, and cost and
    category as badges. The full rules sit behind a tap. Colours are fixed
-   navy-on-white so the card reads the same on every screen. */
+   navy-on-white so the card reads the same on every screen. A screen can set the --card-*
+   colours on the card to dress it in its own palette (the Modifier vault uses parchment). */
 .card {
   --card-ink: #112032;
   --card-soft: #3d5470;
@@ -11,8 +12,8 @@
   text-align: left;
   font: inherit;
   color: var(--card-ink);
-  background: #f6f9fd;
-  border: 1px solid rgb(31 85 144 / 0.2);
+  background: var(--card-base, #f6f9fd);
+  border: 1px solid var(--card-edge, rgb(31 85 144 / 0.2));
   border-radius: 14px;
   box-shadow: 0 1px 0 rgb(16 37 66 / 0.06), 0 4px 14px rgb(16 37 66 / 0.07);
   overflow: hidden;
@@ -33,7 +34,7 @@
 
 @media (hover: hover) {
   .card:hover {
-    border-color: rgb(31 85 144 / 0.5);
+    border-color: var(--card-edge-hover, rgb(31 85 144 / 0.5));
     box-shadow: 0 2px 0 rgb(16 37 66 / 0.06), 0 8px 22px rgb(16 37 66 / 0.12);
   }
 }
@@ -90,7 +91,7 @@
   justify-content: center;
   background:
     radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.85), transparent 70%),
-    color-mix(in srgb, var(--cat) 20%, #f6f9fd);
+    color-mix(in srgb, var(--cat) 20%, var(--card-base, #f6f9fd));
   border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
   border-radius: 12px;
 }
@@ -149,7 +150,7 @@
 
 .cost {
   color: #fff;
-  background: #1f5590;
+  background: var(--card-cost, #1f5590);
 }
 
 /* The draft (costOnArt): the cost in the card's top-left corner, a size bigger, over the art. */
@@ -187,7 +188,7 @@
 .tag {
   white-space: normal;
   color: var(--card-ink);
-  background: rgb(17 32 50 / 0.07);
+  background: var(--card-tag, rgb(17 32 50 / 0.07));
 }
 
 .tagStrong {
