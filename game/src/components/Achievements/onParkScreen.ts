@@ -29,13 +29,15 @@ interface Rectish {
  * phone the popup spans the width, so that is the whole top row (Back and the gear, or the Park's
  * top buttons). Wider, the popup sits in the top-right corner, so only what is in that corner
  * counts (the Discord button, the gear), never the Park's scenery. Null when nothing is in the way.
+ * With `heading`, a phone popup also clears the screen's h1 when it is near the top, so it never
+ * covers the screen's name.
  */
-export function topRowClearance(doc: Document = document, width = window.innerWidth): number | null {
+export function topRowClearance(doc: Document = document, width = window.innerWidth, heading = false): number | null {
   const corner = width >= NARROW;
   const from = width - CORNER_WIDTH - 32;
   const selector = corner
     ? 'button, a[href], .park-topbar, .park-back, [data-settings-gear]'
-    : '.park-topbar, .park-back, [data-settings-gear], [data-park-top] button';
+    : `.park-topbar, .park-back, [data-settings-gear], [data-park-top] button${heading ? ', .park-screen h1' : ''}`;
   let bottom = 0;
   doc.querySelectorAll(selector).forEach(el => {
     // Not the popup itself, nor a dialog floating over the screen (it is not the top row).
@@ -103,7 +105,8 @@ export function useOnParkScreen(key: string | null, opts: { phoneTop?: boolean }
     const measure = (): Omit<ParkPlacement, 'ready'> => {
       const park = parkScreenShowing();
       const width = window.innerWidth;
-      const top = clearsTopRow(park, phoneTop.current, width) ? topRowClearance(document, width) : null;
+      // On a park screen the screen's name stays readable too (the Scrapbook heading sits right under the top row).
+      const top = clearsTopRow(park, phoneTop.current, width) ? topRowClearance(document, width, park) : null;
       return { park, top, corner: park && width >= NARROW };
     };
     const start = performance.now();

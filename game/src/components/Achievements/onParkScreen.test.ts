@@ -21,6 +21,16 @@ describe('topRowClearance', () => {
   it('starts below the lowest top-row button on a phone', () => {
     expect(topRowClearance(doc([{ top: 30, bottom: 74 }, { top: 32, bottom: 76 }]), 390)).toBe(84);
   });
+  it('with heading, a phone popup also clears the screen title near the top', () => {
+    const calls: string[] = [];
+    const d = { querySelectorAll: (sel: string) => { calls.push(sel); return [{ closest: () => null, getBoundingClientRect: () => ({ top: 86, bottom: 134, left: 16, right: 344, width: 328, height: 48 }) }]; } } as unknown as Document;
+    expect(topRowClearance(d, 360, true)).toBe(142);
+    expect(calls[0]).toContain('.park-screen h1');
+    topRowClearance(d, 360);
+    expect(calls[1]).not.toContain('h1');
+    topRowClearance(d, 1440, true);
+    expect(calls[2]).not.toContain('h1');
+  });
   it('ignores buttons further down the page', () => {
     expect(topRowClearance(doc([{ top: 400, bottom: 444 }]), 390)).toBeNull();
   });
