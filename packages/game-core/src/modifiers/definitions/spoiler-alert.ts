@@ -106,6 +106,8 @@ export const spoilerAlertDef: ModifierDefinition = {
   },
 
   onPreMoveValidate(state, move) {
+    // A Bandersnatch echo is the card's doing: the mark binds only the player's own move.
+    if (move.echo) return { blocked: false };
     if (!needsSpoilerMark(state, move)) return { blocked: false };
     if (move.spoiler !== undefined) {
       const marked = state.pieces.get(move.spoiler as Square);

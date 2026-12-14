@@ -52,7 +52,7 @@ export const bandersnatchDef: ModifierDefinition = {
     // Version 3 (manager ruling, 2026-12-14): the echo must be legal under every other card too
     // (a Winter freeze, the Swamp, Tide water, Crop Circles…). If not, there is no echo, and the
     // feed says so.
-    if (rulesVersion(state, ID) >= 3 && !validateMove(state, mirrored).valid) {
+    if (rulesVersion(state, ID) >= 3 && !validateMove(state, { ...mirrored, echo: true }).valid) {
       return appendGameEvent(state, {
         ply: state.moveHistory.length + 1,
         type: 'modifier',

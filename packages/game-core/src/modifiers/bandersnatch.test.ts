@@ -4,6 +4,8 @@ import { chessEngine } from '../engine/ChessEngine';
 import { MODIFIER_IDS } from './ids';
 import { mirrorSquare } from './definitions/bandersnatch';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { touchPiece } from './definitions/commitment-issues';
+import { applyReplayAction } from '../replay/replay';
 
 const card = { id: MODIFIER_IDS.bandersnatch, name: 'Bandersnatch Protocol', activeFor: 'both' as const, sourceColor: null };
 
@@ -131,5 +133,20 @@ describe('Bandersnatch Protocol rules version 3: the echo obeys every other card
   it('rules version 2 (older replays) still echoes', () => {
     const state = chessEngine.applyMove(stuckTwin({ [MODIFIER_IDS.bandersnatch]: 2 }), move('c2', 'c4', 'white'));
     expect(state.pieces.get('f4')?.type).toBe('rook');
+  });
+});
+
+describe('Bandersnatch Protocol rules version 3 with "your move must be X" cards', () => {
+  it('a touched piece (Commitment Issues) does not block the echo', () => {
+    const touch = MODIFIER_IDS.commitmentIssues;
+    let state = chessEngine.getInitialState();
+    state.activeModifiers = [card, { id: touch, name: 'Commitment Issues', activeFor: 'both', sourceColor: null }];
+    state = touchPiece(state, 'b1');
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    expect(state.pieces.get('f3')?.type).toBe('knight');
+  });
+
+  it('a recorded move can never claim to be an echo', () => {
+    expect(applyReplayAction(opening(), { t: 'move', move: { ...move('b1', 'c3', 'white'), echo: true } })).toBeNull();
   });
 });
