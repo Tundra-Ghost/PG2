@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
@@ -22,6 +22,7 @@ import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './PuzzleEditor.module.css';
 import { Picker } from '../ParkUI/Picker';
 import { ParkTopBar } from '../ParkUI/ParkUI';
+import { readPuzzles } from '../../puzzles/puzzleStore';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
@@ -86,7 +87,11 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
   const [puzzle, setPuzzle] = useState<Puzzle>(initial);
   const [tool, setTool] = useState<Tool>({ kind: 'piece', type: 'queen', color: 'white' });
   const [dirty, setDirty] = useState(false);
+  // A new puzzle, or a copy of a starter, is not in the store yet: it offers Save until saved once.
+  const [stored, setStored] = useState(() => readPuzzles().some(p => p.id === initial.id));
   const [notice, setNotice] = useState<string | null>(null);
+  const testButton = useRef<HTMLButtonElement>(null);
+  const copyButton = useRef<HTMLButtonElement>(null);
 
   const problems = useMemo(() => validatePuzzle(puzzle), [puzzle]);
   const playableMods = useMemo(() => {
@@ -177,7 +182,11 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
     playClick();
     onSave(puzzle);
     setDirty(false);
-    setNotice(problems.length ? 'Saved as a draft. Fix the problems below to play it.' : 'Saved.');
+    setStored(true);
+    // The header says "Saved" now; the notice only adds the draft case.
+    setNotice(problems.length ? 'Saved as a draft. Fix the problems below to play it.' : null);
+    // The Save button gives way to the "Saved" note: keep the keyboard on the next step.
+    requestAnimationFrame(() => (testButton.current && !testButton.current.disabled ? testButton.current : copyButton.current)?.focus());
   }
 
   function back() {
@@ -207,12 +216,23 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           <p className={styles.goalLine}>{describeGoal(puzzle)}</p>
         </div>
         <div className={styles.headerActions}>
-          <button type="button" className={styles.secondaryButton} onClick={copyCode}>
+          {/* Test is the next step, so it is the main button; Saved is a status, not a button (Editor audit). */}
+          {dirty || !stored ? (
+            <button type="button" className={styles.secondaryButton} onClick={save}>
+              Save
+            </button>
+          ) : (
+            <span className={styles.savedNote} role="status">
+              Saved
+            </span>
+          )}
+          <button ref={copyButton} type="button" className={styles.secondaryButton} onClick={copyCode}>
             Copy code
           </button>
           <button
+            ref={testButton}
             type="button"
-            className={styles.secondaryButton}
+            className={styles.primaryButton}
             disabled={problems.length > 0}
             title={problems.length ? 'Fix the problems listed below first' : 'Play it against the bot'}
             onClick={() => {
@@ -221,9 +241,6 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             }}
           >
             Test
-          </button>
-          <button type="button" className={styles.primaryButton} onClick={save}>
-            {dirty ? 'Save' : 'Saved'}
           </button>
         </div>
       </header>
@@ -242,6 +259,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
                     type="button"
                     className={`${styles.paletteButton} ${active ? styles.active : ''}`}
                     aria-pressed={active}
+                    aria-label={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]?.toLowerCase()}`}
                     title={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]}`}
                     onClick={() => setTool({ kind: 'piece', type, color })}
                   >
