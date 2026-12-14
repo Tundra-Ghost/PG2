@@ -47,7 +47,7 @@
 
 .headerSub {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   color: rgba(171, 202, 237, 0.9);
 }
@@ -108,11 +108,12 @@
 .collapsedLabel {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-family: var(--font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
   color: rgba(171, 202, 237, 0.9);
+  font-weight: 600;
 }
 
 .collapsedBreakdown {
@@ -141,18 +142,19 @@
 }
 
 .sectionTitle {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
   color: rgba(171, 202, 237, 0.9);
+  font-weight: 600;
 }
 
 .sectionCount {
   min-width: 1.35rem;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   color: rgba(171, 202, 237, 0.9);
   border: 1px solid rgba(171, 202, 237, 0.14);
   background: rgba(12, 32, 55, 0.58);
@@ -294,7 +296,7 @@
 
 .typeLine {
   font-family: var(--font-mono);
-  font-size: 0.53rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(196, 222, 251, 0.88);
@@ -316,7 +318,7 @@
 
 .categoryLabel {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(196, 222, 251, 0.88);

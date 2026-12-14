@@ -392,6 +392,25 @@
   pointer-events: none;
 }
 
+/* Reduce Motion: the app's rule gives every change a 0.01 ms transition (styles/global.css), so the
+   region's place (its top, set as it shows) would paint one frame at the old spot. No transition here:
+   the popup appears where it stays (#1051). */
+@media (prefers-reduced-motion: reduce) {
+  .toastRegion { transition-duration: 0s !important; }
+}
+
+:global(body.reduce-motion) .toastRegion {
+  transition-duration: 0s !important;
+}
+
+/* Wider park screens: the popup sits in the top-right corner, clear of the title sign and the
+   centre buttons (#1051). Its top comes from what is in that corner (onParkScreen.ts). */
+.toastCorner {
+  left: auto;
+  right: max(1rem, env(safe-area-inset-right));
+  transform: none;
+}
+
 /* Puzzle screens: the header holds Back and Restart, so popups sit at the bottom (#970). */
 .toastRegionBottom {
   top: auto;

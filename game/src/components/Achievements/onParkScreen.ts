@@ -5,45 +5,122 @@ export function parkScreenShowing(doc: Pick<Document, 'querySelector'> = documen
   return doc.querySelector('.park-screen, [data-park-time]') !== null;
 }
 
-/** Phones and small tablets: here a popup at the top would sit over the screen's Back and gear. */
+/** Phones and small tablets: here a popup at the top spans the width and sits below the top row. */
 const NARROW = 760;
 
+/** Wider: the popup sits in the top-right corner, this wide (Achievements.module.css, .toastCorner). */
+export const CORNER_WIDTH = 360;
+
+/** How long a popup waits at most for its screen to finish loading before it shows anyway. */
+export const SETTLE_CAP_MS = 800;
+
+interface Rectish {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  width: number;
+  height: number;
+}
+
 /**
- * On a narrow park screen, how far down a top popup must start to leave the screen's top row
- * (Back and the gear, or the Park's top buttons) free to tap: the lowest bottom edge of those buttons near the top, plus a
- * small gap. Null when nothing is in the way.
+ * How far down a top popup must start to leave a park screen's top row free (#1051): the lowest
+ * bottom edge of the buttons and signs near the top that it would cover, plus a small gap. On a
+ * phone the popup spans the width, so that is the whole top row (Back and the gear, or the Park's
+ * top buttons). Wider, the popup sits in the top-right corner, so only what is in that corner
+ * counts (the Discord button, the gear), never the Park's scenery. Null when nothing is in the way.
  */
 export function topRowClearance(doc: Document = document, width = window.innerWidth): number | null {
-  if (width >= NARROW) return null;
+  const corner = width >= NARROW;
+  const from = width - CORNER_WIDTH - 32;
+  const selector = corner
+    ? 'button, a[href], .park-topbar, .park-back, [data-settings-gear]'
+    : '.park-topbar, .park-back, [data-settings-gear], [data-park-top] button';
   let bottom = 0;
-  doc.querySelectorAll('.park-topbar, .park-back, [data-settings-gear], [data-park-top] button').forEach(el => {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && r.top < 160) bottom = Math.max(bottom, r.bottom);
+  doc.querySelectorAll(selector).forEach(el => {
+    // Not the popup itself, nor a dialog floating over the screen (it is not the top row).
+    if (el.closest?.('[role="status"], [role="dialog"], [role="alertdialog"], [aria-modal="true"]')) return;
+    if (corner && el.closest?.('[data-park-object]')) return;
+    const r = el.getBoundingClientRect() as Rectish;
+    if (r.width <= 0 || r.height <= 0 || r.top >= 160) return;
+    // In the corner, only small things in the top band count: never the Park's scenery (the clock
+    // tower is a tall button that reaches up into the top on short wide screens).
+    if (corner && (r.right <= from || r.bottom > 200 || r.height > 120)) return;
+    bottom = Math.max(bottom, r.bottom);
   });
   return bottom > 0 ? Math.round(bottom + 8) : null;
 }
 
 /**
- * Whether a popup should wear the park look, so a popup over a menu screen is wood and parchment
- * and one over a match stays blue and white. Watched while the popup (`key`) is up, because a
- * popup can appear before its screen has finished loading, or the player can change screens.
- * `top` is where a top popup should start so it leaves Back and the gear free (phones only).
+ * True while a screen is still loading: the first-paint placeholder, a loading screen or the Park's
+ * placeholder shows, or no screen is up yet at all (a screen's code still loading behind an empty
+ * placeholder). A screen is a <main> or a park screen.
  */
-export function useOnParkScreen(key: string | null): { park: boolean; top: number | null } {
-  const [park, setPark] = useState(false);
-  const [top, setTop] = useState<number | null>(null);
+export function screenLoading(doc: Pick<Document, 'querySelector'> = document): boolean {
+  return (
+    doc.querySelector('#app-loading, [data-loading-screen], [aria-busy="true"]') !== null ||
+    doc.querySelector('main, .park-screen, [data-park-time]') === null
+  );
+}
+
+export interface ParkPlacement {
+  /** A park screen is showing: the popup wears the park look. */
+  park: boolean;
+  /** Where a top popup starts (px from the top), or null for its usual place. */
+  top: number | null;
+  /** Wider screens on the park: the popup sits in the top-right corner. */
+  corner: boolean;
+  /** The screen under the popup has settled, so it can show in its final place. */
+  ready: boolean;
+}
+
+const START: ParkPlacement = { park: false, top: null, corner: false, ready: false };
+
+/**
+ * Where a popup (`key`) goes: the park look or not, and its place. It waits, unseen, until the
+ * screen under it has finished loading and its place has held for two frames in a row (at most
+ * SETTLE_CAP_MS), so it first appears where it stays and never jumps (#1051). After that it still
+ * follows a screen change while it is up.
+ */
+export function useOnParkScreen(key: string | null): ParkPlacement {
+  const [place, setPlace] = useState<ParkPlacement>(START);
   useLayoutEffect(() => {
-    if (!key) return;
-    const check = () => {
-      const onPark = parkScreenShowing();
-      setPark(onPark);
-      setTop(onPark ? topRowClearance() : null);
+    if (!key) {
+      setPlace(START);
+      return;
+    }
+    const measure = (): Omit<ParkPlacement, 'ready'> => {
+      const park = parkScreenShowing();
+      const width = window.innerWidth;
+      return { park, top: park ? topRowClearance(document, width) : null, corner: park && width >= NARROW };
     };
-    check();
-    if (typeof MutationObserver === 'undefined') return;
-    const watch = new MutationObserver(check);
+    const start = performance.now();
+    let ready = false;
+    let last = '';
+    let frame = 0;
+    const settle = () => {
+      const now = measure();
+      const sig = JSON.stringify(now);
+      const steady = sig === last && !screenLoading();
+      last = sig;
+      if (steady || performance.now() - start >= SETTLE_CAP_MS) {
+        ready = true;
+        setPlace({ ...now, ready: true });
+        return;
+      }
+      frame = requestAnimationFrame(settle);
+    };
+    setPlace(START);
+    settle();
+    if (typeof MutationObserver === 'undefined') return () => cancelAnimationFrame(frame);
+    const watch = new MutationObserver(() => {
+      if (ready) setPlace({ ...measure(), ready: true });
+    });
     watch.observe(document.body, { childList: true, subtree: true });
-    return () => watch.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
   }, [key]);
-  return { park, top };
+  return place;
 }

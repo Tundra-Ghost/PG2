@@ -4,7 +4,7 @@ import { playAchievement } from '../../sound';
 import { motionScale } from '../../settings';
 import AchievementIcon from './AchievementIcon';
 import styles from './Achievements.module.css';
-import { parkScreenShowing, useOnParkScreen } from './onParkScreen';
+import { useOnParkScreen } from './onParkScreen';
 
 /** How long a popup stays up. Rare ones stay a little longer. */
 export const TOAST_MS = 3500;
@@ -36,22 +36,26 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   const [leaving, setLeaving] = useState(false);
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
-  const { park, top } = useOnParkScreen(id);
-  // Whether this popup hangs in (a park screen, at the top): decided once per popup, before it is
-  // painted, so a screen change while it is up does not play the entrance again.
+  // Where it goes (#1051): it shows only once its screen has settled, in its final place.
+  const { park, top, corner, ready } = useOnParkScreen(id);
+  const shown = Boolean(id) && ready;
+  // Whether this popup hangs in (a park screen, at the top): decided once per popup when it shows,
+  // so a screen change while it is up does not play the entrance again.
   const [hangIn, setHangIn] = useState(false);
   useLayoutEffect(() => {
-    if (id) setHangIn(!bottom && parkScreenShowing());
-  }, [id, bottom]);
+    if (shown) setHangIn(!bottom && park);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, id, bottom]);
 
-  // Once per popup: the music-box twinkle for rare cards, an arpeggio for the rest.
+  // Once per popup, as it shows: the music-box twinkle for rare cards, an arpeggio for the rest.
   useEffect(() => {
-    if (id) playAchievement(rare);
-  }, [id, rare]);
+    if (id && shown) playAchievement(rare);
+  }, [id, shown, rare]);
 
+  // Its time on screen starts when it shows.
   useEffect(() => {
     setLeaving(false);
-    if (!id) return;
+    if (!id || !shown) return;
     const stay = rare ? RARE_TOAST_MS : TOAST_MS;
     const leave = window.setTimeout(() => setLeaving(true), stay);
     // The leave plays for 200 ms at Normal speed (Achievements.module.css, toastOut).
@@ -60,16 +64,16 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
       window.clearTimeout(leave);
       window.clearTimeout(done);
     };
-  }, [id, rare, onDone]);
+  }, [id, shown, rare, onDone]);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`}
-      // On a phone's park screen, start below Back and the gear so they stay tappable.
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''} ${corner && !bottom ? styles.toastCorner : ''}`}
+      // On a park screen, start below the top row (phones) or the corner's buttons (wider) so they stay tappable.
       style={park && top !== null && !bottom ? { top } : undefined}
       role="status"
       aria-live="polite"
     >
-      {def && (
+      {def && shown && (
         <button
           key={def.id}
           type="button"

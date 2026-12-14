@@ -77,18 +77,21 @@ interface UnlockToastProps {
 export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: UnlockToastProps) {
   const [leaving, setLeaving] = useState(false);
   const key = notice?.key ?? null;
-  const { park, top } = useOnParkScreen(key);
+  // Where it goes (#1051): it shows only once its screen has settled, in its final place.
+  const { park, top, corner, ready } = useOnParkScreen(key);
+  const shown = Boolean(key) && ready;
 
   // Once per unlock: a toast held back (an achievement popup, a bot line) and shown again stays quiet.
   useEffect(() => {
-    if (!key || PLAYED.has(key)) return;
+    if (!key || !shown || PLAYED.has(key)) return;
     PLAYED.add(key);
     playAchievement(false);
-  }, [key]);
+  }, [key, shown]);
 
+  // Its time on screen starts when it shows.
   useEffect(() => {
     setLeaving(false);
-    if (!key) return;
+    if (!key || !shown) return;
     const leave = window.setTimeout(() => setLeaving(true), TOAST_MS);
     // The leave plays for 200 ms at Normal speed (Achievements.module.css, toastOut).
     const done = window.setTimeout(onDone, TOAST_MS + 200 * motionScale());
@@ -96,20 +99,20 @@ export default function UnlockToast({ notice, onDone, onOpen, bottom = false }: 
       window.clearTimeout(leave);
       window.clearTimeout(done);
     };
-  }, [key, onDone]);
+  }, [key, shown, onDone]);
 
   // A swipe up or sideways puts it away (and does not open the place).
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
 
   return (
-    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''}`}
-      // On a phone's park screen, start below Back and the gear so they stay tappable.
+    <div className={`${styles.toastRegion} ${bottom ? styles.toastRegionBottom : ''} ${park ? `park-sheet ${styles.toastPark}` : ''} ${corner && !bottom ? styles.toastCorner : ''}`}
+      // On a park screen, start below the top row (phones) or the corner's buttons (wider) so they stay tappable.
       style={park && top !== null && !bottom ? { top } : undefined}
       role="status"
       aria-live="polite"
     >
-      {notice && (
+      {notice && shown && (
         <div key={notice.key} className={`${own.wrap} ${leaving ? styles.toastLeaving : ''}`}>
           <button
             type="button"
