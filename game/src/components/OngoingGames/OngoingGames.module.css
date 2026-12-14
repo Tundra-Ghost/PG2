@@ -121,8 +121,10 @@
   color: inherit;
 }
 
-.resume:hover {
-  background: rgb(var(--gold-rgb) / 0.06);
+@media (hover: hover) {
+  .resume:hover {
+    background: rgb(var(--gold-rgb) / 0.06);
+  }
 }
 
 .resume:focus-visible,
@@ -215,8 +217,10 @@
   cursor: pointer;
 }
 
-.abandon:hover {
-  background: rgb(184 50 40 / 0.08);
+@media (hover: hover) {
+  .abandon:hover {
+    background: rgb(184 50 40 / 0.08);
+  }
 }
 
 /* Desktop: the shared menu panel width and top gutter (#977, global.css). */

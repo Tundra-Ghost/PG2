@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { playClick } from '../../sound';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './LoadState.module.css';
 
 /**
@@ -105,10 +106,21 @@ export function LoadError({ what, onRetry, message }: LoadErrorProps) {
  * A whole screen while its code loads (#1127): the park backdrop and the panel frame with
  * skeleton bars, shown at once, so a cold reload never shows an empty page.
  */
-export function ScreenSkeleton({ label = 'Loading' }: { label?: string }) {
+export type SkeletonLayout = 'panel' | 'roadmap' | 'vault' | 'puzzles' | 'profile' | 'coach' | 'page';
+
+export function ScreenSkeleton({ label = 'Loading', layout = 'panel' }: { label?: string; layout?: SkeletonLayout }) {
+  // Each layout copies one screen's padding and width, so its gear lands in the same spot (#1156).
+  // 'panel' is Story's list card; 'page' is Scrapbook and Skins; the rest are named for their screen.
+  const shape = layout === 'panel' ? '' : styles[layout];
   return (
-    <div className={`menu-theme park-screen ${styles.screen}`} data-screen-skeleton="">
+    <div className={`menu-theme park-screen ${styles.screen} ${shape}`} data-screen-skeleton="">
       <div className={`park-panel ${styles.screenPanel}`}>
+        {/* The same top row as a loaded screen (ParkTopBar): a Back-shaped bar and the gear
+            in the panel, so the gear does not jump when the screen arrives (#1156). */}
+        <div className="park-topbar">
+          <span aria-hidden="true" className={`${styles.bar} ${styles.backBar}`} />
+          <SettingsGear inline className="park-topbar-gear" />
+        </div>
         <span aria-hidden="true" className={`${styles.bar} ${styles.screenTitle}`} />
         <Skeleton label={label} shape="list" count={4} />
       </div>

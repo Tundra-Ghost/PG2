@@ -110,14 +110,13 @@ export function canPickFakeHint(state: GameState, from: Square, to: Square): boo
 /** A fake dot picked: "RECALCULATING…", and the turn passes. Unchanged unless canPassOnFakeDot. The caller checks it was a fake dot. */
 export function pickFakeHint(state: GameState, from: Square, to: Square): GameState {
   if (!canPassOnFakeDot(state, from, to)) return state;
-  const side = state.turn === 'white' ? 'White' : 'Black';
   const noted = appendGameEvent(state, {
     color: state.turn,
     ply: state.moveHistory.length + 1,
     type: 'modifier',
     modifierId: ID,
     title: 'Recalculating…',
-    message: `RECALCULATING… ${side} followed a fake route. Turn lost.`,
+    message: 'Fake square. Turn lost.',
     squares: [from],
   });
   return passTurn(noted);
