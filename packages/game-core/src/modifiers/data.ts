@@ -467,7 +467,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'After turn 10, at a random point, one of your knights, bishops or other light pieces defects to the opponent (never the Queen, a rook or the Bodyguard). You are warned 1 turn in advance.',
     flavor: '"Knight was The Traitor. 7 pieces remain. Viktor stares at the screen. Viktor voted wrong."',
     prototypeRules:
-      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of yours (Pigeons and the Archbishop count). Never the Queen, a rook (or a Chancellor, Cannon or Grasshopper) or the Bodyguard. A pawn only if none is left. It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
+      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random knight, bishop or other light piece of yours (Pigeons and the Archbishop count). Never the Queen, a rook (or a Chancellor, Cannon or Grasshopper) or the Bodyguard. A pawn only if none is left (or none can defect safely). It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. It never defects into a check on your King: such a piece is not picked, and a marked one that would give check stays loyal while the search starts again. Happens once per match.',
   },
   {
     id: 'MOD-B007',
