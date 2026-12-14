@@ -19,8 +19,9 @@
 }
 
 @media (hover: hover) {
-  .filterButton:hover,
-  .categoryCard:hover {
+  /* The chosen filter or category keeps its dark edge under the pointer. */
+  .filterButton:hover:not(.filterActive),
+  .categoryCard:hover:not(.categoryActive) {
     border-color: rgb(var(--gold-rgb) / 0.52);
   }
 }
