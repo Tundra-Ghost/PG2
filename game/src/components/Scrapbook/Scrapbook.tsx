@@ -403,7 +403,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
           }}
         />
         <h1 className={styles.title}>Scrapbook</h1>
-        <NewHere notices={newHere} note={newHere.some(n => n.kind === 'style' || n.kind === 'quirk') ? 'New Styles and Quirks are on Card Mastery.' : undefined} />
+        <NewHere notices={newHere} note={newHere.some(n => n.kind === 'style' || n.kind === 'quirk') ? 'Styles and Quirks live on Card Mastery.' : undefined} />
         <p className={styles.lede}>
           {found} of {total} found. {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
           {onSkins && ' Put looks on in Skins.'}
