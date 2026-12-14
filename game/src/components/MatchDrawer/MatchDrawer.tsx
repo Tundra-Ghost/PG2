@@ -118,7 +118,8 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
     const root = document.documentElement;
     const hud = bar.closest<HTMLElement>('[data-drawer]');
     let frame = 0;
-    let width = window.innerWidth;
+    // The layout width (not innerWidth, which pinch-zoom can change), as of the last fit that ran.
+    let width = root.clientWidth;
     const fit = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -126,6 +127,7 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
         if (getComputedStyle(bar).display === 'none' || hud?.dataset.drawer === 'open') return;
         // Measure fresh with no squeeze, then set it, in one frame (nothing paints in between),
         // so a fit never builds on an old value.
+        width = root.clientWidth;
         root.style.removeProperty('--board-squeeze');
         const next = boardSqueeze(0, root.scrollHeight - window.innerHeight);
         if (next > 0) root.style.setProperty('--board-squeeze', `${next}px`);
@@ -138,11 +140,9 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
     watch.observe(document.body);
     if (hud) watch.observe(hud);
     const settled = window.setTimeout(() => watch.disconnect(), FIT_SETTLE_MS);
+    // The width is saved by the fit itself, so one skipped while the drawer is open still runs on the next resize.
     const onResize = () => {
-      const next = window.innerWidth;
-      if (!refitsOnResize(width, next)) return;
-      width = next;
-      fit();
+      if (refitsOnResize(width, root.clientWidth)) fit();
     };
     window.addEventListener('resize', onResize);
     return () => {
