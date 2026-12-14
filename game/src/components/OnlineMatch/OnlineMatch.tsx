@@ -338,10 +338,8 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
-          <ParkTopBar onBack={() => { playClick(); leave(); }}>
-            <h1 className={styles.title}>Play online</h1>
-          </ParkTopBar>
+          <ParkTopBar onBack={() => { playClick(); leave(); }} />
+          <h1 className="park-title">Play online</h1>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">
               <p>{room.closedNotice}</p>

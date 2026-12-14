@@ -21,25 +21,10 @@
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
 
-/* The top row (Back, title, gear) is ParkTopBar (park-skin.css); the title sits between. */
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 5vw, 2rem);
-  line-height: 1;
-  color: var(--ui-gold);
-}
-
-/* Phones: a slimmer card edge and a smaller title, so "Play Online" stays on one line at 360px. */
+/* Phones: a slimmer card edge. */
 @media (max-width: 700px) {
   .card {
     padding: 1.25rem 1rem;
-  }
-
-  .title {
-    font-size: 1.35rem;
-    white-space: nowrap;
   }
 }
 

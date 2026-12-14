@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
-import { CAPTURE_POP_MS, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS } from './moveFeel';
+import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS } from './moveFeel';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -1957,6 +1957,8 @@ export class BoardScene extends Phaser.Scene {
    */
   fizzle(from: string, to: string) {
     if (!this.ready || this.calm) return;
+    // Capped at Relaxed speed (moveFeel.ts): every part plays a touch quicker, in step.
+    const k = fakeDotSqueeze(motionScale());
     const target = this.views.findIndex(view => view.square === to);
     if (target >= 0) {
       const cx = (target % this.columns) * CELL + CELL / 2;
@@ -1967,8 +1969,8 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.chain({
         targets: dot,
         tweens: [
-          { scale: 1.3, duration: FIZZLE_SWELL_MS, ease: 'Quad.easeOut' },
-          { scale: 0.2, alpha: 0, duration: FIZZLE_POP_MS, ease: 'Quad.easeIn' },
+          { scale: 1.3, duration: FIZZLE_SWELL_MS * k, ease: 'Quad.easeOut' },
+          { scale: 0.2, alpha: 0, duration: FIZZLE_POP_MS * k, ease: 'Quad.easeIn' },
         ],
         onComplete: () => dot.destroy(),
       });
@@ -1982,8 +1984,8 @@ export class BoardScene extends Phaser.Scene {
           y: cy + Math.sin(a) * CELL * 0.3,
           alpha: { from: 1, to: 0 },
           scale: { from: 1, to: 0.4 },
-          delay: FIZZLE_SWELL_MS,
-          duration: FIZZLE_POP_MS,
+          delay: FIZZLE_SWELL_MS * k,
+          duration: FIZZLE_POP_MS * k,
           ease: 'Quad.easeOut',
           onComplete: () => spark.destroy(),
         });
@@ -1991,7 +1993,7 @@ export class BoardScene extends Phaser.Scene {
     }
     const id = this.views.find(view => view.square === from)?.piece?.id;
     const sprite = id ? this.pieceSprites.get(id) : undefined;
-    if (sprite) this.turnSprite(sprite, 'shake', NOPE_MS, t => Math.sin(t * Math.PI * 4) * 10 * (1 - t), NOPE_AT_MS);
+    if (sprite) this.turnSprite(sprite, 'shake', NOPE_MS * k, t => Math.sin(t * Math.PI * 4) * 10 * (1 - t), NOPE_AT_MS * k);
   }
 
   /** Turns a piece over time (a shake, or a mated King tipping over). Counted, not tweened on the sprite, so a glide never cancels it. */

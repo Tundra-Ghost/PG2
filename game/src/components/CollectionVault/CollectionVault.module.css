@@ -46,14 +46,6 @@
   letter-spacing: 0.18em;
 }
 
-.title {
-  margin: 0.16rem 0 0;
-  color: var(--ui-gold);
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 4.2rem);
-  line-height: 0.92;
-}
-
 .subtitle {
   max-width: 48rem;
   margin: 0.55rem 0 0;
