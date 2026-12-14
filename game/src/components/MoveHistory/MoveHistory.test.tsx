@@ -42,5 +42,6 @@ describe('Moves and chat: an event before the first move (#1217)', () => {
     const state = chessEngine.applyMove(firedAtStart(), { from: 'e2', to: 'e4', playerColor: 'white', spoiler: 'g1' });
     const html = render(state);
     expect(html.split('You marks a piece.')).toHaveLength(2);
+    expect(html.indexOf('e4')).toBeLessThan(html.indexOf('You marks a piece.'));
   });
 });

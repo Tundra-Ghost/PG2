@@ -191,7 +191,8 @@ export default function MoveHistory({
           kind: 'event',
           actor: event.title,
           text: formatEventMessage(event.message, whiteLabel, blackLabel),
-          emphasis: event.color ? moveFeedSide(event.color, viewerColor) : 'opponent',
+          // The side whose move this ply will be, so the line keeps its side once the move lands.
+          emphasis: moveFeedSide(turn, viewerColor),
           order: ply * 100 - 50 + eventIndex,
           avatarLabel: event.title.slice(0, 1).toUpperCase(),
         });
