@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import NewHere from '../NewHere/NewHere';
 import type { UnlockNotice } from '../../unlocks';
 import {
@@ -278,6 +278,23 @@ export default function ProfileSetup({
     || draftCountry.trim() !== (profile.country ?? '')
     || draftSelectedTitleId !== profile.selectedTitleId;
 
+  // After Save the player stays here (round 17 retest): a short "Profile saved." where they
+  // pressed Save takes the focus, since that button goes away or turns into "Saved".
+  const [savedFrom, setSavedFrom] = useState<'card' | 'edit' | null>(null);
+  const savedNote = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (dirty) setSavedFrom(null);
+  }, [dirty]);
+  useEffect(() => {
+    if (savedFrom) savedNote.current?.focus({ preventScroll: true });
+  }, [savedFrom]);
+  const savedLine = (from: 'card' | 'edit') =>
+    savedFrom === from ? (
+      <p ref={savedNote} className={styles.savedNote} role="status" tabIndex={-1}>
+        Profile saved.
+      </p>
+    ) : null;
+
   const titleLabel = heading ?? (editable ? 'Your Profile' : `${viewProfile.displayName} Profile`);
   const titleSub =
     subtitle ??
@@ -300,8 +317,9 @@ export default function ProfileSetup({
     onEditPigeon(saved);
   }
 
-  function handleSave() {
+  function handleSave(from: 'card' | 'edit') {
     if (!editable || !onSave || !canSave) return;
+    setSavedFrom(from);
 
     const next = profile
       ? updateProfile(profile, {
@@ -460,13 +478,14 @@ export default function ProfileSetup({
                     className={styles.primaryBtn}
                     onClick={() => {
                       playClick();
-                      handleSave();
+                      handleSave('card');
                     }}
                     disabled={!canSave}
                   >
                     Save profile
                   </button>
                 )}
+                {savedLine('card')}
               </div>
             ) : null}
           </section>
@@ -725,12 +744,13 @@ export default function ProfileSetup({
                     className={styles.primaryBtn}
                     onClick={() => {
                       playClick();
-                      handleSave();
+                      handleSave('edit');
                     }}
                     disabled={!canSave || !dirty}
                   >
                     {dirty ? 'Save changes' : 'Saved'}
                   </button>
+                  {savedLine('edit')}
                 </div>
               </div>
             )}

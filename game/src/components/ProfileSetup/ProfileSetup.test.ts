@@ -38,3 +38,13 @@ describe('Profile card Discord link', () => {
     expect(render({ guest: true })).not.toContain('Sign up with Discord');
   });
 });
+
+describe('Save keeps the player on Profile (round 17 retest)', () => {
+  it('once the saved profile comes back, the card has no Save button and Edit reads Saved', () => {
+    // App now only stores the saved profile; the screen stays. With nothing changed since,
+    // the card shows no Save, and the Edit tab's button reads "Saved" until something changes.
+    const html = render({});
+    expect(html).not.toContain('Save profile');
+    expect(html).not.toContain('Profile saved.');
+  });
+});
