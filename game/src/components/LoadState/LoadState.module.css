@@ -135,6 +135,12 @@
   box-sizing: border-box;
 }
 
+.backBar {
+  flex-shrink: 0;
+  width: 92px;
+  height: 44px;
+}
+
 .screenPanel {
   /* The park shows at once; the panel fades in after a moment, so a screen that loads
      quickly never flashes the skeleton, and a slow one never shows an empty page. */
@@ -154,6 +160,36 @@
 @media (min-width: 1024px) {
   .screen {
     padding-top: var(--menu-panel-top, 2rem);
+  }
+}
+
+.wide .screenPanel {
+  max-width: var(--menu-panel-wide, 1080px);
+}
+
+/* Phones: the panel sits where most loaded screens put theirs (Story, Friends), so the gear
+   in its top row lands on the loaded gear's spot (#1156). Page screens fill the phone. */
+@media (max-width: 600px) {
+  .screen {
+    padding: 1.5rem 1rem;
+  }
+
+  .screenPanel {
+    padding: 1.25rem;
+  }
+
+  .page {
+    padding: 0;
+  }
+
+  .screen.page .screenPanel {
+    max-width: none;
+    min-height: 100dvh;
+    align-content: start;
+    padding: 1rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 

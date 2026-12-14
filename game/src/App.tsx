@@ -2725,7 +2725,7 @@ export default function App() {
     // panel frame; the draft, the board and a replay show the branded wait at once.
     return (
       <div onClick={handleUnlock}>
-        {baseScreen === 'draft' || baseScreen === 'game' || baseScreen === 'replay' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton />}
+        {baseScreen === 'draft' || baseScreen === 'game' || baseScreen === 'replay' ? <LoadingScreen line="Setting up the board…" delay={0} /> : <ScreenSkeleton layout={baseScreen === 'scrapbook' || baseScreen === 'skins' ? 'page' : baseScreen === 'puzzles' ? 'wide' : 'panel'} />}
         {settingsOverlay}
       </div>
     );
@@ -2965,7 +2965,7 @@ export default function App() {
   if (baseScreen === 'scrapbook') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="page" />}>
           <Scrapbook
             newHere={unlockNotices.newHere('scrapbook')}
             save={progression.save}
@@ -2991,7 +2991,7 @@ export default function App() {
   if (baseScreen === 'skins') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}>
+        <Suspense fallback={<ScreenSkeleton layout="page" />}>
           <SkinsScreen
             newHere={unlockNotices.newHere('skins')}
             save={progression.save}
@@ -3085,7 +3085,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={<ScreenSkeleton />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<ScreenSkeleton layout="wide" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );

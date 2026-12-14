@@ -55,4 +55,22 @@ describe('a screen while its code loads (#1127)', () => {
     expect(html).toContain('data-screen-skeleton');
     expect(html).toContain('Loading…');
   });
+
+  it('puts the gear in the panel top row, where the loaded screen has it (#1156)', () => {
+    const html = renderToStaticMarkup(createElement(ScreenSkeleton));
+    expect(html).toContain('park-topbar');
+    expect(html).toContain('data-settings-gear="inline"');
+    expect(html).not.toContain('data-settings-gear="corner"');
+  });
+
+  it('takes the wide or full-page shape when asked, and the plain panel otherwise', () => {
+    const plain = renderToStaticMarkup(createElement(ScreenSkeleton));
+    const wide = renderToStaticMarkup(createElement(ScreenSkeleton, { layout: 'wide' }));
+    const page = renderToStaticMarkup(createElement(ScreenSkeleton, { layout: 'page' }));
+    expect(plain).not.toMatch(/_wide_|_page_/);
+    expect(wide).toMatch(/_wide_/);
+    expect(wide).not.toMatch(/_page_/);
+    expect(page).toMatch(/_wide_/);
+    expect(page).toMatch(/_page_/);
+  });
 });
