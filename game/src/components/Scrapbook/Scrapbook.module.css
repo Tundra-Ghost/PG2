@@ -496,7 +496,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   padding: 0.3rem;
   background: rgb(var(--gold-rgb) / 0.04);
   border: 1px solid rgb(var(--gold-rgb) / 0.22);
@@ -522,7 +522,7 @@
 .wholeButton {
   composes: park-quiet from global;
   flex: none;
-  padding: 0 0.7rem;
+  padding: 0 0.55rem;
 }
 
 /* The set in use: a filled wood button, like the other "on" chips. */
