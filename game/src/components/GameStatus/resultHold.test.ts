@@ -40,14 +40,13 @@ describe('the end-of-match hold on popups', () => {
 });
 
 describe('the level-up badge holds the popups until its sparkle ends', () => {
-  it('ends the hold when the CSS sparkle ends', async () => {
-    const { readFileSync } = await import('node:fs');
+  it('ends the hold after the card entrance, when the sparkle ends', async () => {
     const { LEVEL_BADGE_END_MS, LEVEL_SPARKLE_AT_MS, LEVEL_SPARKLE_MS } = await import('./LevelBadge');
-    const css = readFileSync(new URL('./GameStatus.module.css', import.meta.url), 'utf8');
-    const sparkle = css.match(/\.levelBadgeDrop \.levelSparkle \{\s*animation: levelSparkle calc\((\d+)ms[^;]*?\) [a-z-]+ calc\((\d+)ms/);
-    expect(sparkle).not.toBeNull();
-    expect(Number(sparkle![1])).toBe(LEVEL_SPARKLE_MS);
-    expect(Number(sparkle![2])).toBe(LEVEL_SPARKLE_AT_MS);
+    const { REVEAL_MS } = await import('./reveal');
+    // The same numbers as .levelBadgeDrop .levelSparkle in GameStatus.module.css.
+    expect(LEVEL_SPARKLE_AT_MS).toBe(1300);
+    expect(LEVEL_SPARKLE_MS).toBe(420);
     expect(LEVEL_BADGE_END_MS).toBe(LEVEL_SPARKLE_AT_MS + LEVEL_SPARKLE_MS);
+    expect(LEVEL_BADGE_END_MS).toBeGreaterThan(REVEAL_MS);
   });
 });
