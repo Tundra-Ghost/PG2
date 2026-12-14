@@ -205,3 +205,21 @@ describe('MOD-C006 FOR THE EMPEROR', () => {
     expect(getChickBotMove(state, 'black', undefined, BEST)).toMatchObject({ from: 'e4', to: 'e1', ability: CANNON });
   });
 });
+
+describe('This Is My Swamp rules version 2: in-place abilities work at range', () => {
+  function swampCannon(rules?: Record<string, number>): GameState {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('rook', 'white', 'd4'), makePiece('pawn', 'black', 'd7')]),
+      [{ id: CANNON, sourceColor: 'white' }, { id: MODIFIER_IDS.thisIsMySwamp, sourceColor: 'black' }],
+    );
+    if (rules) state.rules = rules;
+    return state;
+  }
+
+  it('a rook in the Swamp may fire FOR THE EMPEROR past 1 square', () => {
+    const shot = move('d4', 'd7', 'white', { ability: CANNON });
+    expect(chessEngine.validateMove(swampCannon(), shot).valid).toBe(true);
+    // Rules version 1 (older replays): the 1-square rule still counts the target distance.
+    expect(chessEngine.validateMove(swampCannon({ [MODIFIER_IDS.thisIsMySwamp]: 1 }), shot).valid).toBe(false);
+  });
+});
