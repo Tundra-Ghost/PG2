@@ -28,7 +28,7 @@ import { createMoveSoundTracker, moveSoundsForUpdate, type OwnMove } from '../..
 import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
 import { motionScale, prefersCalm } from '../../settings';
-import { FAKE_DOT_BEAT_MS } from '../PhaserBoard/moveFeel';
+import { fakeDotBeatMs } from '../PhaserBoard/moveFeel';
 import { startFakeBeat, type FakeBeat } from './fakeDotBeat';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds, type MarkerLegendEntry } from './interaction';
@@ -881,7 +881,7 @@ export default function Board({
           setRecalcKey(key => key + 1);
           // The dot is drawn on the screen square (MOD-B003 flips it), so it fizzles there.
           sceneRef.current?.fizzle(from, square);
-          fakeBeat.current = startFakeBeat(state, () => latestState.current, now => canPickFakeHint(now, from, to), pass, FAKE_DOT_BEAT_MS * motionScale());
+          fakeBeat.current = startFakeBeat(state, () => latestState.current, now => canPickFakeHint(now, from, to), pass, fakeDotBeatMs(motionScale()));
           return;
         }
         setRecalcKey(key => key + 1);
