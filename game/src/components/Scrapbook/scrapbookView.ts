@@ -225,6 +225,23 @@ export function firstNewPage(pages: readonly ScrapbookPage[], newKeys: readonly 
   return first;
 }
 
+/**
+ * Whether new finds move the open page, and to which (#1161). The App fills `newHere` an
+ * effect after the Scrapbook mounts, so this runs on each render until it has decided once:
+ * the first render with new finds picks, and a page turned by hand or a level-up card
+ * (focusCard) decides first. Returns the page to open, or null to stay.
+ */
+export function newFindsPage(
+  pages: readonly ScrapbookPage[],
+  newKeys: readonly string[],
+  decided: boolean,
+  focusCard: boolean,
+): { decided: boolean; page: number | null } {
+  if (decided || focusCard) return { decided: true, page: null };
+  if (!newKeys.length) return { decided: false, page: null };
+  return { decided: true, page: firstNewPage(pages, newKeys) };
+}
+
 export interface AlbumNapkin {
   napkin: NapkinDef;
   /** ISO date first played, or null while not played yet. */
