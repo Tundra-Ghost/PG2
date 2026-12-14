@@ -135,6 +135,8 @@ export interface OnlineRoom {
   roomKind: (code: string) => Promise<RoomKind>;
   sendMove: (move: Move) => void;
   shooGerald: () => void;
+  /** MOD-D007 Recalculating… (rules version 2): a fake dot was picked; the turn passes. */
+  pickFakeDot: (from: Square, to: Square) => void;
   /** MOD-B015: tell the server which piece was touched. */
   touchPiece: (square: Square) => void;
   /** MOD-C015: undo the last round. */
@@ -443,6 +445,7 @@ export function useOnlineRoom(
         ),
       ),
     shooGerald: () => seated(socket => socket.emit('game:shoo_gerald', actionAck)),
+    pickFakeDot: (from, to) => seated(socket => socket.emit('game:fake_dot', { from, to }, actionAck)),
     touchPiece: square => seated(socket => socket.emit('game:touch', { square }, actionAck)),
     undo: () => seated(socket => socket.emit('game:undo', actionAck)),
     resign: () => seated(socket => socket.emit('game:resign', actionAck)),

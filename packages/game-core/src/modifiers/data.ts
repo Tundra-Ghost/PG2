@@ -1143,10 +1143,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 1,
     tier: 'A',
     description:
-      'When you select a piece, legal move highlights include 1–2 false squares. Attempting a false square triggers "RECALCULATING…" and wastes your selection. All actual legal moves are still highlighted.',
+      'When you select a piece, its move dots include 1–2 fake squares. Picking a fake one shows "RECALCULATING…" and costs your turn. If you can\'t pass (say, in check), you choose again. All real moves are still shown.',
     flavor: '"Viktor selected his knight. The board suggested f9. Viktor tried f9. f9 does not exist. RECALCULATING."',
     prototypeRules:
-      'When either player selects a piece, 1 or 2 fake move dots appear near it. Picking a fake one shows RECALCULATING… and you choose again. No move is lost. Real moves are always shown. Bots are not fooled.',
+      'When either player selects a piece, 1 or 2 fake move dots appear near it. Picking a fake one shows RECALCULATING… and your turn passes; it counts as your move. If you may not pass (in check, or a card says a piece must move), you choose again instead. In 2v1 you always choose again. Real moves are always shown. Bots are not fooled.',
   },
   {
     id: 'MOD-D008',

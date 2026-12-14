@@ -243,6 +243,8 @@ function storyAction(action: unknown, viktor: Color): action is ReplayAction {
     }
     case 'touch':
       return shortStr(action.square, 4);
+    case 'recalc':
+      return shortStr(action.from, 4) && shortStr(action.to, 4);
     case 'shoo':
     case 'undo':
       return true;

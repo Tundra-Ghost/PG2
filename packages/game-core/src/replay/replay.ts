@@ -14,6 +14,7 @@ import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
 import { playMatchNapkin, withNapkins } from '../engine/napkins';
 import { completeRules, olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
 import type { MatchRecord } from './record';
+import { canPassOnFakeDot, pickFakeHint } from '../modifiers/definitions/recalculating';
 
 /** Plays match records and saved games back through the engine (#274). The shape is in `record.ts`. */
 
@@ -49,13 +50,15 @@ export function startReplayState(
 export function applyReplayAction(state: GameState, action: ReplayAction): GameState | null {
   if (state.status !== 'active') return null;
   // A waiting boss choice comes first (engine/bossChoice.ts): no move, shoo, touch or undo before it.
-  if ((action.t === 'move' || action.t === 'shoo' || action.t === 'touch' || action.t === 'undo') && pendingBossChoice(state)) return null;
+  if ((action.t === 'move' || action.t === 'shoo' || action.t === 'recalc' || action.t === 'touch' || action.t === 'undo') && pendingBossChoice(state)) return null;
   switch (action.t) {
     case 'move':
       if (!chessEngine.validateMove(state, action.move).valid) return null;
       return chessEngine.applyMove(state, action.move);
     case 'shoo':
       return chessEngine.canShooGerald(state) ? chessEngine.shooGerald(state) : null;
+    case 'recalc':
+      return canPassOnFakeDot(state, action.from, action.to) ? pickFakeHint(state, action.from, action.to) : null;
     case 'undo':
       return canCtrlZ(state) ? ctrlZ(state) : null;
     case 'flag':

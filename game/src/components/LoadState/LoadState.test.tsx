@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { LoadError, Skeleton, loadErrorText } from './LoadState';
+import { LoadError, ScreenSkeleton, Skeleton, loadErrorText } from './LoadState';
 import OngoingGames from '../OngoingGames/OngoingGames';
 
 describe('loading skeletons', () => {
@@ -44,5 +44,15 @@ describe('Ongoing games while the server is asked', () => {
   it('shows the empty state once the server has answered', () => {
     const html = renderToStaticMarkup(createElement(OngoingGames, { ...props, onlineLoading: false }));
     expect(html).toContain('No games in progress');
+  });
+});
+
+describe('a screen while its code loads (#1127)', () => {
+  it('shows the park panel frame with skeleton bars, never an empty page', () => {
+    const html = renderToStaticMarkup(createElement(ScreenSkeleton));
+    expect(html).toContain('park-screen');
+    expect(html).toContain('park-panel');
+    expect(html).toContain('data-screen-skeleton');
+    expect(html).toContain('Loading…');
   });
 });

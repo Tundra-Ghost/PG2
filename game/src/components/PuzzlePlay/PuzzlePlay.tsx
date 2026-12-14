@@ -197,11 +197,15 @@ export default function PuzzlePlay({
             <>
               <span className={styles.kicker}>Goal</span>
               <p className={styles.goal}>{describeGoal(puzzle)}</p>
-              <div className={styles.meter} aria-label={`${progress.used} of ${progress.limit} used`}>
-                {Array.from({ length: progress.limit }, (_, i) => (
-                  <span key={i} className={i < progress.used ? styles.pipUsed : styles.pip} />
-                ))}
-              </div>
+              {/* One pip per move. A one-move puzzle shows none: a single empty pip looked like a stray box,
+                  and the line below already says "1 move left." (#1128). */}
+              {progress.limit > 1 && (
+                <div className={styles.meter} aria-label={`${progress.used} of ${progress.limit} used`}>
+                  {Array.from({ length: progress.limit }, (_, i) => (
+                    <span key={i} className={i < progress.used ? styles.pipUsed : styles.pip} />
+                  ))}
+                </div>
+              )}
               <p
                 className={
                   progress.status === 'solved' ? styles.solved : progress.status === 'failed' ? styles.failed : styles.status
