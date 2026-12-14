@@ -175,7 +175,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'A line splits the board between the d and e files. A move on either half is copied by its mirror twin: your piece on the mirror of the start square makes the mirrored move, if it can. Kings never mirror.',
     flavor: '"Viktor moved his bishop left. His bishop also moved right. Viktor is questioning his own free will."',
     prototypeRules:
-      'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it. It can capture. Kings never mirror, and abilities and castling are not mirrored. A mirrored pawn on the last rank becomes a Queen. A move and its mirror count as one move for the 50-move rule.',
+      'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it under every card in play; if another card forbids it, there is no echo and the feed says so. It can capture. Kings never mirror, and abilities and castling are not mirrored. A mirrored pawn on the last rank becomes a Queen. A move and its mirror count as one move for the 50-move rule.',
   },
 
   // Board Mutations 009-020
@@ -728,7 +728,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The King declares a No-Fly Zone on his own row or column. For 3 turns, no enemy piece may land on that line or cross it. Pigeons are exempt — they cannot read executive orders.',
     flavor: '"The King has issued an executive order banning rooks from the d-file. Enforcement is ongoing."',
     prototypeRules:
-      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. Pigeons ignore it. Then the king waits 8 of your turns.',
+      'Select your king and press the ability button, then click a square on his column or row. That line closes: for 3 of their turns, enemy pieces cannot land on it or move across it. Pieces can still attack across it. An enemy ability is blocked only if a piece it moves, or a piece it pulls, lands on or crosses the line; a shot across it or a Sacrifice still works. Pigeons ignore it. Then the king waits 8 of your turns.',
   },
   {
     id: 'MOD-C002',

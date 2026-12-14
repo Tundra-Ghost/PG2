@@ -15,6 +15,12 @@
 
 ## Change log
 
+**Rules: Bandersnatch Protocol (2026-12-14)**
+- Bandersnatch Protocol (A008), rules version 3: the echo must be legal under every other card, or there is none. From the card audit, manager ruling. Older replays keep version 2.
+
+**Rules: I Hereby Declare (2026-12-14)**
+- I Hereby Declare (C001), rules version 2: enemy abilities are blocked only when a piece they move lands on or crosses the line. From the card audit, manager ruling. Older replays keep version 1.
+
 **Rules: This Is My Swamp (2026-12-14)**
 - This Is My Swamp (A006), rules version 2: abilities that leave the piece in place work from the Swamp at any range. From the card audit, manager ruling. Older replays keep version 1.
 
@@ -374,6 +380,7 @@ The board is split by an invisible axis. A move on one half is mirrored on the o
 - Open question: which piece mirrors? The design text says "for that piece", which is unclear. Define before building.
 - Built: the mirror twin moves. When a piece moves, the own piece on the mirror of its start square (across the d/e line, same rank) makes the mirrored move if it is legal for it, and it can capture. Kings, castling and abilities never mirror, and a mirrored pawn that reaches the last rank becomes a Queen. Two pieces can never land on the same square, so the swap rule is not needed. A cyan line marks the axis. A move and its echo count as one move for the 50-move rule; the clock resets if either takes a piece or moves a pawn forward (rules version 2).
 - Conflict: One Way Street. Mirrored moves along the c- and f-files would go against the arrows; only one may be in a match, whoever drafts it.
+- Changed (2026-12-14): rules version 3 (manager ruling). The mirrored move must be legal under every other card (Winter, the Swamp, Tide, the infection, Crop Circles and the rest). If not, there is no echo, and the feed says so. Before, only normal piece movement was checked. Older replays keep version 2.
 
 ### MOD-A009 · The Birds
 **Subtitle:** Hitchcock Mode · *Ref: The Birds (1963)* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -920,6 +927,7 @@ Select the King and press the ability button, then click a square on the King's 
 - Synergy: This Is My Swamp. Decree a line through the Swamp.
 - Conflict: Heavy Is The Crown. A slow King delays the decree.
 - Changed from v0.2: the line must pass through the King's square. Attacks still cross it.
+- Changed (2026-12-14): rules version 2 (manager ruling). An enemy ability is judged by where pieces end up: it is blocked only if a piece it moves (its own, or one it pulls, such as GET OVER HERE!) lands on or crosses the line. A FOR THE EMPEROR shot across the line, a Sacrifice, a bribe and other abilities that move nothing pass. Before, any enemy ability aimed at or across the line was refused. Older replays keep version 1.
 
 ### MOD-C002 · Forgive Me, For I Have Moved
 *Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
