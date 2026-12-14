@@ -48,3 +48,31 @@ describe('Save keeps the player on Profile (round 17 retest)', () => {
     expect(html).not.toContain('Profile saved.');
   });
 });
+
+describe('The Roost stat cards (#1059)', () => {
+  // Two matches started and left unfinished: gamesPlayed is 2, nothing won, lost or drawn.
+  const started = {
+    ...profile,
+    stats: { modes: { ...profile.stats.modes, quick: { gamesPlayed: 2, wins: 0, losses: 0, draws: 0 } } },
+  };
+  const stats = (p: typeof profile) =>
+    renderToStaticMarkup(
+      createElement(ProfileSetup, { profile: p, editable: false, onBack: noop, serverStats: { signedIn: false, session: 'signedOut' } }),
+    );
+
+  it('count finished games, so a started match never shows as a game with 0/0/0', () => {
+    const html = stats(started);
+    expect(html).toContain('No games finished yet.');
+    expect(html).toContain('No Quick Play games finished yet.');
+    expect(html).not.toContain('Wins 0');
+  });
+
+  it('show Story as a real mode, never "coming soon"', () => {
+    const html = stats(profile);
+    expect(html).not.toContain('coming soon');
+    expect(html).toContain('No Story matches finished yet.');
+    const story = { ...profile, stats: { modes: { ...profile.stats.modes, story: { gamesPlayed: 4, wins: 2, losses: 1, draws: 0 } } } };
+    // 3 finished Story games, 2 of them won: 67%, out of finished games only.
+    expect(stats(story)).toContain('Win Rate 67%');
+  });
+});

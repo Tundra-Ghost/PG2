@@ -15,6 +15,7 @@ import {
   getUnlockedTitles,
   ownedTitleItems,
   getWinRate,
+  finishedGames,
   saveProfile,
   updateProfile,
   type LocalProfile,
@@ -159,14 +160,15 @@ function StatCard({
   stats: ModeStats;
   placeholder?: string;
 }) {
-  const hasGames = stats.gamesPlayed > 0;
+  // Finished games, the same count the wins, losses and draws add up to (#1059).
+  const games = finishedGames(stats);
 
   return (
     <article className={styles.statCard}>
       <span className={styles.statCardLabel}>{label}</span>
-      {hasGames ? (
+      {games > 0 ? (
         <>
-          <div className={styles.statMain}>{stats.gamesPlayed}</div>
+          <div className={styles.statMain}>{games}</div>
           <div className={styles.statGrid}>
             <span>Wins {stats.wins}</span>
             <span>Losses {stats.losses}</span>
@@ -562,10 +564,10 @@ export default function ProfileSetup({
             {activeTab === 'stats' && (() => {
               const deviceCards = (
                 <div className={styles.panelGrid}>
-                  <StatCard label="Overall" stats={totalStats} placeholder="No games played yet." />
-                  <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="Story mode is coming soon." />
-                  <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play data yet." />
-                  <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="Online games are not recorded here yet." />
+                  <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
+                  <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Story matches finished yet." />
+                  <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play games finished yet." />
+                  <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="No online games finished yet." />
                 </div>
               );
               return serverStats ? (
