@@ -145,6 +145,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T09:05:00Z',
     what: 'Picking a fake dot costs the turn (it passes). Before, the player chose again. In check the player still chooses again.',
   },
+  {
+    card: MODIFIER_IDS.moneyball,
+    version: 3,
+    since: '2026-12-14T18:12:00Z',
+    what: 'Pieces taken by a Berserker or Reject Queen extra capture, or by a Pigeon hop, count as lost: they go on the buy-back list and earn a Mercenary Token. Before, only the move\'s own capture counted.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

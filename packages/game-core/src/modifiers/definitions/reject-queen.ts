@@ -4,6 +4,7 @@ import { getBestCaptureTarget } from './berserker';
 import { MODIFIER_IDS } from '../ids';
 import { seatToMove } from '../../engine/seats';
 import { affectsPiece } from '../owner';
+import { creditExtraCapture } from './moneyball';
 
 const ID = MODIFIER_IDS.rejectQueen;
 
@@ -47,7 +48,8 @@ export const rejectQueenDef: ModifierDefinition = {
     if (!chainTo) return next;
 
     const target = next.pieces.get(chainTo)!;
-    next = applyMoveInternal(next, buildMove(next, move.to, chainTo));
+    // Moneyball counts the chained piece as lost (rules version 3).
+    next = creditExtraCapture(applyMoveInternal(next, buildMove(next, move.to, chainTo)), target);
     return appendGameEvent(next, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',

@@ -15,6 +15,10 @@
 
 ## Change log
 
+**Rules: Moneyball (2026-12-14)**
+- From Builder 97's card audit. Minor rule fix, no cost change. Older replays keep version 2.
+- Moneyball (E008), rules version 3: pieces taken by a Berserker or Reject Queen extra capture, or by a Pigeon hop, count as lost. They go on the buy-back list and earn a Mercenary Token. Before, only the move's own capture counted.
+
 **Draft: bots skip cards they ignore (2026-12-14)**
 - Manager ruling: bots don't draft cards they can't use or can't feel. The bot never drafts Recalculating… (D007), Commitment Issues (B015), Speedrun (B009), No, I Don't Think I Will (B003) or 50 First Moves (B005), nor the boons it never uses: Footprints (D011), Flashlight (D012) and Crystal Ball (D017). This applies to the bot's picks in vs-bot drafts (Random included), the 2v1 bot seat and the balance harness's point fills: the bot is never fooled by fake dots, never touches, has no timer, never sees a flip and never reads the move list, so those drafts would cost it nothing or almost nothing, or hurt only the person, and the boons would waste its points. A person may still draft them, and Practice's Give may still hand one to the bot. Ctrl+Z was already human only. Story Reflections still copy Viktor's cards as before, and Story opponents keep their set cards (Barnaby's 50 First Moves, Crystal Ball for Hindsight and one Tower 5 opponent). Balance recheck of Recalculating… under rules version 2 and plausible fakes: keep cost 3 and Curse 1 (manager ruling).
 
@@ -1488,6 +1492,7 @@ Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (cos
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
 - Ruling: only captures earn tokens. Pieces lost to lava, storm or gravity do not.
+- Ruling (rules version 3): a capture made by another card counts too. A piece taken by a Berserker extra capture (BOY.), a Reject Queen chain capture or a Pigeon hop (Hatoful Gambit) goes on the buy-back list and earns a Token, like the move's own capture. Before (rules versions 1 and 2), only the move's own capture counted. Games from before the change replay with the old rule.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.

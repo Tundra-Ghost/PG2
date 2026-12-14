@@ -12,6 +12,7 @@ import { isMasked } from './masquerade';
 import { isCup } from './shell-game';
 import { isLightsOut } from './jump-scare';
 import { isStuck } from '../../engine/boons';
+import { creditExtraCapture } from './moneyball';
 
 const ID = MODIFIER_IDS.hatofulGambit;
 
@@ -245,6 +246,8 @@ export const hatofulGambitDef: ModifierDefinition = {
           continue;
         }
         next = hop(next, piece, to);
+        // Moneyball counts a piece the hop takes as lost (rules version 3).
+        if (victim && victim.color !== piece.color) next = creditExtraCapture(next, victim);
         landed.push(to);
         notes.push(victim
           ? `The ${piece.color} pigeon hops ${piece.square}-${to} and takes the ${opponent(piece.color)} ${victim.type.replace('_', ' ')}.`

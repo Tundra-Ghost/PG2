@@ -16,6 +16,7 @@ import {
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
 import { rulesVersion } from '../../engine/rulesVersions';
+import { creditExtraCapture } from './moneyball';
 import { checkableKings } from '../../engine/team';
 import { activatingCovers, affectsPiece } from '../owner';
 import { ownerWord, seatToMove } from '../../engine/seats';
@@ -170,7 +171,8 @@ export const berserkerDef: ModifierDefinition = {
 
     const chainedTarget = nextState.pieces.get(chainTo);
     const chainMove = buildMove(nextState, move.to, chainTo);
-    const next = applyMoveInternal(nextState, chainMove);
+    // Moneyball counts the chained piece as lost (rules version 3).
+    const next = creditExtraCapture(applyMoveInternal(nextState, chainMove), chainedTarget);
     const previousCounter = getEventCounter(next.modifierState[ID]);
     const event: BerserkerChainEvent = {
       counter: previousCounter + 1,
