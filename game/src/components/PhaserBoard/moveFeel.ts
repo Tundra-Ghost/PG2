@@ -1,0 +1,51 @@
+/**
+ * Timings for the everyday move beats on the board (BoardScene.ts), in ms at Normal speed.
+ * Each beat stays under 250 ms; the scene's time scale applies Animation Speed, and Reduce Motion
+ * skips them all. None of them holds up input, so bullet games and premoves never wait for one.
+ */
+/** A taken piece pops a little... */
+export const CAPTURE_POP_MS = 60;
+/** ...then shrinks and fades. */
+export const REMOVE_MS = 150;
+/** The taken piece's tiny feather puff. */
+export const FEATHER_PUFF_MS = 220;
+/** Pigeon Set: a taken pigeon flinches, then fades out over this long. */
+export const HIT_MS = 240;
+/** A refused move (an illegal drop): the piece shakes its head on the way home. */
+export const REFUSE_MS = 220;
+/** The red edge on the square it could not reach: waits, then fades. */
+export const REFUSE_EDGE_WAIT_MS = 60;
+export const REFUSE_EDGE_FADE_MS = 160;
+/** Promotion: the new piece grows a little and settles; the gold flash lasts a touch longer. */
+export const PROMOTE_MS = 220;
+export const PROMOTE_FLASH_MS = 240;
+
+/** Every beat's full length, for the under-250 ms rule. */
+export const MOVE_BEATS_MS: Record<string, number> = {
+  capture: CAPTURE_POP_MS + REMOVE_MS,
+  featherPuff: FEATHER_PUFF_MS,
+  pigeonCapture: HIT_MS,
+  refuse: REFUSE_MS,
+  refuseEdge: REFUSE_EDGE_WAIT_MS + REFUSE_EDGE_FADE_MS,
+  promote: PROMOTE_MS,
+  promoteFlash: PROMOTE_FLASH_MS,
+};
+
+/** The parts of a square's view that tell a capture from a piece just going out of sight. */
+export interface RemovalSquare {
+  isHidden?: boolean;
+  piece?: unknown;
+  cue?: { kind: string };
+  burst?: unknown;
+}
+
+/**
+ * Whether a piece that left the board was taken, by the square it last stood on as now shown:
+ * another piece stands there, or a capture moment (en passant, a card's strike) plays there.
+ * A piece that walked into fog, turned invisible or went dark (Jump Scare) is not taken, so it
+ * only fades: no pop or feather puff that would read as a capture.
+ */
+export function isCaptureRemoval(square: RemovalSquare | undefined): boolean {
+  if (!square || square.isHidden) return false;
+  return Boolean(square.piece) || square.cue?.kind === 'enPassant' || Boolean(square.burst);
+}
