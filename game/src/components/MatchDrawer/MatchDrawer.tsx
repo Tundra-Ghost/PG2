@@ -46,6 +46,22 @@ export function useMatchDrawer(chatEntries: MatchChatEntry[]) {
 
 export type MatchDrawerState = ReturnType<typeof useMatchDrawer>;
 
+/** The open panel's smallest height: the chat box and a few moves. */
+export const DRAWER_MIN_PX = 200;
+
+/**
+ * How tall the open panel may be so it never covers the board (#177): the room under the
+ * board, less the bar riding on top of it, at most `max` (46% of the screen). On a short
+ * phone with less room than DRAWER_MIN_PX, the panel takes the minimum and the page
+ * scrolls up by the rest, so the board's top rows stay in view above it.
+ */
+export function drawerFit({ viewport, boardBottom, bar, max }: { viewport: number; boardBottom: number; bar: number; max: number }): { height: number; scroll: number } {
+  const room = Math.floor(viewport - boardBottom - bar);
+  const cap = Math.max(DRAWER_MIN_PX, Math.floor(max));
+  if (room >= DRAWER_MIN_PX) return { height: Math.min(room, cap), scroll: 0 };
+  return { height: DRAWER_MIN_PX, scroll: DRAWER_MIN_PX - room };
+}
+
 /** One fixed-height line under the board: the latest move or event. */
 export function MatchTicker({ line, onOpen }: { line: string; onOpen: () => void }) {
   return (
@@ -64,7 +80,35 @@ interface MatchDrawerBarProps {
 /** The bar pinned to the bottom of the screen. Rides up with the panel when it opens. */
 export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const { open, tab, unread, select, setOpen } = drawer;
+
+  // Fit the open panel under the board (#177). Phones only: the bar is hidden on wide screens.
+  useEffect(() => {
+    const bar = barRef.current;
+    const hud = bar?.closest<HTMLElement>('[data-drawer]');
+    if (!open || !bar || !hud || getComputedStyle(bar).display === 'none') return;
+    const board = hud.querySelector<HTMLElement>('[data-board-shape]') ?? hud.querySelector<HTMLElement>('[data-square]')?.parentElement;
+    if (!board) return;
+    const fit = () => {
+      const { height, scroll } = drawerFit({
+        viewport: window.innerHeight,
+        boardBottom: board.getBoundingClientRect().bottom + window.scrollY,
+        bar: bar.getBoundingClientRect().height,
+        max: window.innerHeight * 0.46,
+      });
+      hud.style.setProperty('--match-drawer-height', `${height}px`);
+      hud.style.setProperty('--match-drawer-room', `${scroll}px`);
+      window.scrollTo({ top: scroll });
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      hud.style.removeProperty('--match-drawer-height');
+      hud.style.removeProperty('--match-drawer-room');
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -80,6 +124,7 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
     <>
       {open && <div className={styles.backdrop} onClick={() => setOpen(false)} aria-hidden="true" />}
       <div
+        ref={barRef}
         className={`${styles.bar} ${open ? styles.barOpen : ''}`}
         onTouchStart={event => {
           touchStart.current = event.touches[0].clientY;
