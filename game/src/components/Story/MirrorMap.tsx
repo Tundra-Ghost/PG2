@@ -144,7 +144,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
               <span className={styles.step} aria-hidden="true">
                 {no}
               </span>
-              <div className={styles.nodes}>
+              <div className={narrow ? `${styles.nodes} ${styles.three}` : styles.nodes}>
                 {floor.map(node => {
                   const state = nodeState(session, visitedSet, node);
                   const boss = node.type === 'boss';
