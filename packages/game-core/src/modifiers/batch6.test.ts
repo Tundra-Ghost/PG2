@@ -164,6 +164,17 @@ describe('MOD-C001 I Hereby Declare', () => {
     expect(chessEngine.validateMove(build({ [NFZ]: 1 }), shot).valid).toBe(false);
   });
 
+  it('rules version 2: a pull across the line is refused; a pull that stays on one side is not', () => {
+    const GOH = MODIFIER_IDS.getOverHere;
+    let state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), makePiece('queen', 'black', 'h5'), makePiece('rook', 'white', 'a5'), makePiece('rook', 'white', 'h2'), makePiece('pawn', 'white', 'a2')]),
+      [{ id: NFZ, sourceColor: 'white' }, { id: GOH, sourceColor: 'black' }],
+    );
+    state = chessEngine.applyMove(state, move('e1', 'e4', 'white', { ability: NFZ }));
+    expect(chessEngine.validateMove(state, move('h5', 'a5', 'black', { ability: GOH })).valid).toBe(false);
+    expect(chessEngine.validateMove(state, move('h5', 'h2', 'black', { ability: GOH })).valid).toBe(true);
+  });
+
   it('a rank target closes the king rank', () => {
     const state = chessEngine.applyMove(setup(), move('e1', 'b1', 'white', { ability: NFZ }));
     expect(getNoFlySquares(state).get('h1')).toBe('white');

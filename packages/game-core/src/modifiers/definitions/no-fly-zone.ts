@@ -2,7 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Move, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { performAbility } from '../../engine/abilities';
+import { getActiveAbility, performAbility } from '../../engine/abilities';
 import { rulesVersion } from '../../engine/rulesVersions';
 
 const ID = MODIFIER_IDS.noFlyZone;
@@ -25,6 +25,10 @@ function crosses(line: NoFlyLine, from: Square, to: Square): boolean {
 function abilityCrosses(state: GameState, move: Move): boolean {
   const enemyLines = lines(state).filter(line => line.color !== move.playerColor);
   if (enemyLines.length === 0) return false;
+  // An ability that is not valid anyway gets its own refusal, not this one.
+  const piece = state.pieces.get(move.from);
+  const spec = getActiveAbility(state, move.ability!, move.playerColor);
+  if (!piece || !spec?.getTargets(state, piece).includes(move.to)) return false;
   let after: GameState;
   try {
     after = performAbility(cloneState(state), move).state;
