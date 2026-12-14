@@ -1,10 +1,17 @@
 {
-  "updated": "4 Dec 2026",
+  "updated": "14 Dec 2026",
   "sections": [
     {
       "id": "new",
       "title": "What's new",
       "items": [
+        { "title": "A calmer, clearer look", "text": "Menus and screens now share one park style, with the same buttons everywhere and steady panel sizes on desktop." },
+        { "title": "3D board (beta)", "text": "Tilt the board and drag around it to turn it. Turn it on in Settings." },
+        { "title": "Results and Mastery", "text": "The result card now comes in step by step, and Mastery bars show your cards levelling up." },
+        { "title": "Big moments on the board", "text": "Check and checkmate get their own moment, and captures land with a small pop." },
+        { "title": "A Story map that moves", "text": "The Story map and its cards now move as you climb, and paths never cross." },
+        { "title": "A living Park", "text": "Lamps glow, the fountain glints and pigeons ruffle their feathers. It all rests while a menu is open." },
+        { "title": "Clear loading screens", "text": "Screens that wait for the server show what is coming, and a Retry button if something goes wrong." },
         { "title": "Your stats", "text": "A new Stats screen with 163 stats, your personal records, game-wide records and firsts. Choose who can see them." },
         { "title": "Animated pigeon pieces", "text": "The Pigeon Set: chess pieces that are pigeons, and that move like pigeons." },
         { "title": "Livelier boards", "text": "New animations for check, mate, promotion and castling, and short effects when cards fire." },
