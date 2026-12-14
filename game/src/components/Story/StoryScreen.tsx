@@ -143,6 +143,8 @@ import { devLongCards, longestCardIds } from '../../story/devLongCards';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
 import { BackButton } from '../ParkUI/ParkUI';
 import { playClick } from '../../sound';
+import { storyTokenView } from './storyTokens';
+import { LoadError } from '../LoadState/LoadState';
 
 /** What the app needs to start a Story match. */
 export interface StoryMatchSpec {
@@ -488,8 +490,8 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   const [accountTree, setAccountTree] = useState<{ prestige: number; tree: string[] } | null>(null);
   const [treeError, setTreeError] = useState<string | null>(null);
 
-  function openTree() {
-    setShowTree(true);
+  /** The account's tokens and upgrades (signed in only): for the Upgrades screen and the start badge (#1087). */
+  function loadAccountTree() {
     if (!signedIn) return;
     setAccountTree(null);
     setTreeError(null);
@@ -502,6 +504,12 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
         else setTreeError("Couldn't reach the server, so your account's upgrades can't be shown. Try again later.");
       });
   }
+
+  function openTree() {
+    setShowTree(true);
+    loadAccountTree();
+  }
+
 
   async function buyTree(id: string): Promise<string | null> {
     if (signedIn) {
@@ -540,6 +548,12 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
 
   const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
   const run = session?.run ?? null;
+  // The start badge shows the account's tokens: load them when the tower list shows.
+  const hubShowing = showHub || !run;
+  useEffect(() => {
+    if (signedIn && hubShowing) loadAccountTree();
+    // loadAccountTree reads only signedIn, which is a dependency.
+  }, [signedIn, hubShowing]);
   const pending = session?.pending ?? null;
   // The reward and relic picks confirm before they count (floorMotion.tsx); each offer starts clean.
   const offerKey = pending && (pending.t === 'reward' || pending.t === 'relic') ? `${save.record?.actions.length ?? 0}:${pending.t}:${pending.offer.join(',')}` : 'none';
@@ -743,6 +757,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
     }
 
     if (atHub || !session || !run || !pending) {
+      const tokenView = storyTokenView({ signedIn, account: accountTree?.prestige ?? null, device: save.prestige });
       return (
         <div className={styles.section}>
           <Tip show={save.runsFinished === 0} id="start" />
@@ -750,8 +765,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           <div className={styles.tokenRow}>
             <p className={styles.tokenBadge}>
               <TokenIcon className={styles.tokenIcon} />
-              <strong>{save.prestige}</strong> {save.prestige === 1 ? 'Prestige Token' : 'Prestige Tokens'}
-              {signedIn ? ' on this device' : ''}
+              <strong>{tokenView.count ?? '…'}</strong> {tokenView.label}
             </p>
             {(signedIn || save.runsFinished > 0 || save.prestige > 0) && (
               <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openTree(); }}>
@@ -759,7 +773,10 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
               </button>
             )}
           </div>
-          {signedIn && <p className={styles.meta}>Your account's tokens are on the Upgrades screen.</p>}
+          {signedIn && treeError && !accountTree && (
+            <LoadError what="Your tokens" message="Couldn't reach the server to show your account's tokens." onRetry={loadAccountTree} />
+          )}
+          {tokenView.note && <p className={styles.meta}>{tokenView.note}</p>}
           {save.epilogueSeen && (
             <button type="button" className={`park-plank ${styles.treePlank}`} onClick={() => { playClick(); openCredits(); }}>
               Watch the credits
