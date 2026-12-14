@@ -148,7 +148,7 @@ export const RULE_CHANGES: readonly RuleChange[] = [
   {
     card: MODIFIER_IDS.traitor,
     version: 3,
-    since: '2026-12-14T18:30:00Z',
+    since: '2026-12-14T18:25:00Z',
     what: 'A traitor never defects into a check on the King it served: such a piece is not picked, and a warned one waits a turn. Before, a defection could check or mate the owner at the start of their turn.',
   },
 ];
