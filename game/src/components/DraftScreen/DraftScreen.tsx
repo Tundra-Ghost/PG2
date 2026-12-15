@@ -730,7 +730,7 @@ export default function DraftScreen({
             aria-label={online ? 'Leave the room' : 'Back to bot select'}
           />
           <div className={styles.titleBlock}>
-            <h2 className={styles.heading}>Draft modifiers</h2>
+            <h1 className={styles.heading}>Draft modifiers</h1>
             <span className={`${styles.turn} ${draftTurn === 'player' ? styles.turnYou : ''}`} aria-live="polite">
               {randomLocked ? 'Random draft locked in' : turnLabel}
             </span>

@@ -329,6 +329,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
     // A friend typing in team chat as the game ends keeps the chat in view: the card waits behind Show result.
     else if (document.activeElement === chatInput.current && chatInput.current) setSeeBoard(true);
   }, [finished]);
+  // See board leaves focus on Show result, so the keyboard is never dropped to the page (keyboard audit).
+  const showResultRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (seeBoard && document.activeElement === document.body) showResultRef.current?.focus({ preventScroll: true });
+  }, [seeBoard]);
   /** From the result card: the board and team chat, with the cursor in the chat. */
   const openChat = () => {
     setSeeBoard(true);
@@ -698,7 +703,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
           )}
           {state.status !== 'active' && (
             <>
-              <button className={lobby.secondary} onClick={() => { playClick(); setSeeBoard(false); }}>Show result</button>
+              <button ref={showResultRef} className={lobby.secondary} onClick={() => { playClick(); setSeeBoard(false); }}>Show result</button>
               <button className={lobby.primary} onClick={leave}>Leave room</button>
             </>
           )}

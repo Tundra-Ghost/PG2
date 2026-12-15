@@ -278,7 +278,10 @@ export default function App() {
    * Changes the screen. Between menus the panels lift in, or sink out going Back
    * (screenTransition.ts); otherwise, or under Reduce Motion, it is a plain change.
    */
+  /** The old screen's h1 when a change starts: it can stay on the page a moment while the new screen loads. */
+  const headingBeforeChange = useRef<Element | null>(null);
   const setScreen = useCallback((to: Screen) => {
+    headingBeforeChange.current = document.querySelector('main h1, h1');
     const from = targetScreen.current;
     targetScreen.current = to;
     const direction = navDirection(from, to, settingsUnder.current);
@@ -787,6 +790,37 @@ export default function App() {
     if (replace) window.history.replaceState(entry, '', path);
     else window.history.pushState(entry, '', path);
     settingsPushed.current = screen === 'settings' && !replace;
+  }, [screen]);
+
+  // A new screen puts focus on its h1, so a screen reader says where you are and Tab starts at the
+  // top (keyboard audit). A screen that places focus itself (Story, a dialog) keeps it. Settings is an
+  // overlay that handles its own focus, and closing it must not pull focus off a match in play.
+  const focusedScreen = useRef<Screen | null>(null);
+  useEffect(() => {
+    const from = focusedScreen.current;
+    focusedScreen.current = screen;
+    if (from === null || from === screen || screen === 'settings' || from === 'settings') return;
+    // The button that changed the screen, and the old h1, can stay on the page while the old screen leaves.
+    const before = document.activeElement;
+    const oldHeading = headingBeforeChange.current;
+    let frames = 0;
+    let frame = 0;
+    const place = () => {
+      const active = document.activeElement;
+      const placed = active && active !== document.body && active.isConnected;
+      // Something on the new screen took focus.
+      if (placed && active !== before) return;
+      const heading = [...document.querySelectorAll<HTMLElement>('main h1, h1')].find(h => h !== oldHeading);
+      if (placed || !heading) {
+        // Wait for the old screen to leave, or for a split-off screen to arrive.
+        if (++frames < 90) frame = requestAnimationFrame(place);
+        return;
+      }
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    };
+    frame = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(frame);
   }, [screen]);
 
   useEffect(() => {
@@ -3254,6 +3288,7 @@ export default function App() {
       <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings} />
 
       <main className={styles.main}>
+        <h1 className={styles.srOnly}>{storyMatch ? `Story match against ${opponentName}` : `Match against ${opponentName}`}</h1>
         <section className={styles.matchHud} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
           <div className={styles.bannerRow}>
             <div className={styles.selfSlot}>
