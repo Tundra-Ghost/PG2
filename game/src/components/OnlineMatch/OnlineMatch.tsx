@@ -662,6 +662,7 @@ export default function OnlineMatch({
           <MatchTicker
             line={declineLine ?? latestFeedLine(state, myColor === 'white' ? playerName : opponentName, myColor === 'black' ? playerName : opponentName, myColor)}
             onOpen={() => drawer.setOpen(true)}
+            announce={declineLine}
           />
           <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} />
           <DialogueStage entry={dialogue.current} onDismiss={dialogue.dismiss} raised={drawer.open} />

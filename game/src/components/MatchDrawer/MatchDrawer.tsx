@@ -86,15 +86,20 @@ export function drawerFit({ viewport, boardBottom, bar, max }: { viewport: numbe
 }
 
 /** One fixed-height line under the board: the latest move or event. */
-export function MatchTicker({ line, onOpen }: { line: string; onOpen: () => void }) {
+export function MatchTicker({ line, onOpen, announce }: {
+  line: string;
+  onOpen: () => void;
+  /** Read out on phones (here, a declined draw). Moves are not: they stay as quiet as before. */
+  announce?: string | null;
+}) {
   return (
     <>
       <button type="button" className={styles.ticker} onClick={onOpen} aria-label={`${line}. Open Moves and chat.`}>
         <span key={line} className={styles.tickerText} aria-hidden="true">{line}</span>
       </button>
-      {/* The read-out: one steady live region beside the button, not inside it, so each new line
-          is announced. The visible line above is remounted per line for its slide-in. */}
-      <span className={styles.tickerLive} role="status">{line}</span>
+      {/* The read-out: one steady live region beside the button, not inside it, so it is announced.
+          Only what the caller passes as announce; the visible line above is remounted per line. */}
+      <span className={styles.tickerLive} role="status">{announce ?? ''}</span>
     </>
   );
 }
