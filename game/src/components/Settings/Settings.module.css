@@ -248,6 +248,21 @@
   border: none;
 }
 
+/* Keyboard focus (#1259): the shared ring, on the thumb rather than round the thin track. */
+:root .slider[type="range"]:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--focus-ring, var(--ui-gold));
+  outline-offset: 2px;
+}
+
+.slider:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--focus-ring, var(--ui-gold));
+  outline-offset: 2px;
+}
+
 .slider:disabled {
   opacity: 0.30;
   cursor: not-allowed;
