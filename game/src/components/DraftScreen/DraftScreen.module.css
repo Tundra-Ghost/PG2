@@ -104,7 +104,9 @@
 
 .search {
   flex: 0 1 260px;
-  min-width: 0;
+  /* Never a stub (large text on desktop squeezed it to 65px); 7em is about 100px at normal text,
+     less than it ever gets there. */
+  min-width: 7em;
   min-height: 44px;
   padding: 0.55rem 0.8rem;
   font-family: var(--font-body);
@@ -1320,4 +1322,42 @@ details.rules p {
 
   /* No empty note row under a Draft button that has no note. */
   .quick { grid-template-rows: 44px auto; }
+}
+
+/* ── Large text (large-text audit) ─────────────────────────────────────────
+   These em queries follow the browser's text size, so they never change a phone at normal text
+   (19.5em is 312px wide, 18em is 288px tall at 100%). */
+
+/* Narrow for the text: the search box and the sort menu each get a full row, so the search is
+   never a stub; one card a row; and the pick count gets its own row in the bottom bar. */
+@media (max-width: 19.5em) {
+  .searchRow { flex: 1 1 100%; flex-wrap: wrap; }
+  .search { flex: 1 1 100%; }
+  .sortPicker { flex: 1 1 100%; width: auto; }
+  /* One card a row: two would leave each name too narrow to fit a long word. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  /* The pick count gets its own row above Random and Start match. */
+  .actionBar { flex-wrap: wrap; }
+  .picksBtn { flex: 1 1 100%; }
+}
+
+/* Landscape with large text: the one-row card strip cut every card's name off. The screen goes
+   back to the upright layout instead: the header wraps, the cards sit in rows, the page scrolls. */
+@media (orientation: landscape) and (max-height: 18em) {
+  .root { height: auto; min-height: 100dvh; overflow: visible; }
+  .topBar { flex-wrap: wrap; }
+  .toolbar { flex: 1 1 100%; flex-wrap: wrap; }
+  .search { flex: 1 1 10rem; }
+  .chips { flex: 1 1 100%; }
+  .body { flex: none; min-height: auto; }
+  .grid {
+    height: auto;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .cardWrap > .card { overflow: visible; }
 }
