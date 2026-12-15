@@ -585,6 +585,14 @@
   top: 8px;
 }
 
+/* 2v1's half view on a phone pans the board under a fixed window; like the legend, a centred bar
+   moves back by the same amount and glides with it, so it stays in the window on both halves. */
+.spoilerBar[data-place='below'],
+.spoilerBar[data-place='over'] {
+  translate: var(--pan-undo, 0px) 0;
+  transition: translate var(--pan-glide, 0ms) ease-out;
+}
+
 .spoilerCancel {
   pointer-events: auto;
   flex: none;

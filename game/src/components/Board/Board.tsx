@@ -333,7 +333,11 @@ export default function Board({
   const spoilerBarRef = useRef<HTMLDivElement>(null);
   const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number }; shift: number; maxW: number } | null>(null);
   useLayoutEffect(() => {
-    if (!pendingSpoiler) return;
+    // Each open starts from the default layout, so the first measure is of the bar under the board.
+    if (!pendingSpoiler) {
+      setSpoilerPlace(null);
+      return;
+    }
     const place = () => {
       const bar = spoilerBarRef.current;
       const board = bar?.parentElement;
@@ -347,17 +351,21 @@ export default function Board({
       // The part of the screen the board really shows: 2v1's zoomed half view clips its sides.
       let visL = 0;
       let visR = window.innerWidth;
-      for (let el = frame.parentElement; el; el = el.parentElement) {
+      for (let el = frame.parentElement; el && el !== document.body; el = el.parentElement) {
         if (getComputedStyle(el).overflowX === 'visible') continue;
-        const r = el.getBoundingClientRect();
-        visL = Math.max(visL, r.left);
-        visR = Math.min(visR, r.right);
+        // The inside of its border, so a scroll container's scrollbar is not counted as room.
+        const left = el.getBoundingClientRect().left + el.clientLeft;
+        visL = Math.max(visL, left);
+        visR = Math.min(visR, left + el.clientWidth);
       }
       const room = { below: floor - f.bottom, left: f.left - visL, right: visR - f.right };
       // Under or over the board the bar is centred on the board; keep it inside the shown part.
-      const maxW = Math.max(0, visR - visL - 16);
+      const maxW = Math.max(0, visR - visL - 32);
       const barW = Math.min(bar.offsetWidth, maxW);
-      const centre = b.left + b.width / 2;
+      // 2v1's half view pans the board (a transform); the bar moves back by the same amount
+      // (--pan-undo in the CSS), so it is placed against the board as it sits unpanned.
+      const panUndo = parseFloat(getComputedStyle(bar).getPropertyValue('--pan-undo')) || 0;
+      const centre = b.left + panUndo + b.width / 2;
       const shift = spoilerShift(centre, barW, visL, visR);
       // Its real height when it sits under the board (the text wraps on a phone); beside it, a fair guess.
       const height = bar.dataset.place === 'below' || !bar.dataset.place ? bar.offsetHeight : 80;
@@ -369,6 +377,8 @@ export default function Board({
     const frame = spoilerBarRef.current?.parentElement?.closest<HTMLElement>('.pc-board');
     const watch = frame && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
     if (frame) watch?.observe(frame);
+    // And the bar itself: its width settles after the first measure caps it.
+    if (spoilerBarRef.current) watch?.observe(spoilerBarRef.current);
     return () => {
       window.removeEventListener('resize', place);
       watch?.disconnect();

@@ -23,10 +23,18 @@ describe('spoilerShift', () => {
 
   it('moves a bar centred on a board pushed off the left back on screen', () => {
     // The 2v1 half view: the board's centre is at 110 on a 390 px screen.
-    expect(spoilerShift(110, 320, 0, 390)).toBe(58);
+    expect(spoilerShift(110, 320, 0, 390)).toBe(66);
   });
 
   it('moves it left when the board runs off the right', () => {
-    expect(spoilerShift(300, 320, 0, 390)).toBe(-78);
+    expect(spoilerShift(300, 320, 0, 390)).toBe(-86);
+  });
+
+  it('works inside a window that does not start at 0', () => {
+    expect(spoilerShift(120, 200, 100, 500)).toBe(96);
+  });
+
+  it('centres the bar in the window when it is wider than the window', () => {
+    expect(spoilerShift(50, 400, 0, 300)).toBe(100);
   });
 });
