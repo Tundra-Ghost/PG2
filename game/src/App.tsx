@@ -83,6 +83,7 @@ import {
   recordProfileOnlineMatch,
   setProfileElo,
   type LocalProfile,
+  getTotalGames,
   type MatchMode,
 } from './profile';
 import styles from './App.module.css';
@@ -121,7 +122,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachDot, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, placementLesson, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachDot, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, placementLesson, showNewHere, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -2629,6 +2630,11 @@ export default function App() {
               onTutorial={() => setScreen('coach')}
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
+              newHere={saveSettled && showNewHere(progression.save, getTotalGames(profile))}
+              onNewHere={() => {
+                setCoachStart('B1');
+                setScreen('coach');
+              }}
               newDots={unlockNotices.dots}
               onLinkAccount={account.session !== 'signedOut' ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}

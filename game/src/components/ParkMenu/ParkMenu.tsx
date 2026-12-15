@@ -45,6 +45,9 @@ export interface ParkMenuProps {
   onTutorial: () => void;
   /** A new Coach lesson is open: a dot on his sign. */
   coachDot?: boolean;
+  /** A first-time player: a "New here?" tag hangs over the Coach, and tapping him opens the first lesson. */
+  newHere?: boolean;
+  onNewHere?: () => void;
   /** Places with a new unlock the player has not looked at yet (unlocks.ts): a dot on each. */
   newDots?: ReadonlySet<'skins' | 'scrapbook' | 'story' | 'profile' | 'coach'>;
   /** Guests only: opens the account form. */
@@ -264,8 +267,9 @@ export default function ParkMenu(props: ParkMenuProps) {
           </span>
         </span>
       ),
-      action: go(props.onTutorial),
-      badge: props.coachDot || props.newDots?.has('coach') ? 1 : 0,
+      action: go(props.newHere && props.onNewHere ? props.onNewHere : props.onTutorial),
+      // The tag is the "new" mark while it shows, so the red dot waits.
+      badge: !props.newHere && (props.coachDot || props.newDots?.has('coach')) ? 1 : 0,
     },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false), phoneMore: true },
   ];
@@ -350,7 +354,14 @@ export default function ParkMenu(props: ParkMenuProps) {
           tabIndex={docked && o.dock ? -1 : undefined}
           aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
+          aria-label={o.id === 'coach' && props.newHere ? 'Coach. New here? Learn the basics.' : undefined}
         >
+          {o.id === 'coach' && props.newHere && (
+            <span className={styles.newHere} aria-hidden="true">
+              <span className={styles.newHereTitle}>New here?</span>
+              <span className={styles.newHereLine}>Learn the basics</span>
+            </span>
+          )}
           {o.art}
           <span className={styles.sign}>
             {o.label}

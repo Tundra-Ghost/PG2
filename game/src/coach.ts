@@ -109,6 +109,16 @@ export function placementLesson(answer: 'yes' | 'little' | 'no' | 'skip'): strin
   return answer === 'no' ? 'B1' : null;
 }
 
+/**
+ * The park's "New here?" tag on the Coach (first-time audit): shown until the first lesson is done
+ * or the first match is finished, whichever comes first. Both stay true once true, so the tag never
+ * comes back.
+ */
+export function showNewHere(save: ProgressionSave, gamesPlayed: number): boolean {
+  if (gamesPlayed > 0) return false;
+  return !Object.values(save.coach.lessons).some(lesson => lesson?.state === 'done');
+}
+
 const HANDOFF_KEY = 'pg2-coach-handoff-due';
 
 /** A graduation finished and the hand-off has not played yet. Kept across a reload; shown on the menu. */

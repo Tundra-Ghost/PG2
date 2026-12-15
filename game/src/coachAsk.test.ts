@@ -46,3 +46,16 @@ describe('the first question opens the right place (first-time audit)', () => {
     expect(placementLesson('skip')).toBeNull();
   });
 });
+
+describe('the "New here?" tag shows until the first lesson or match (first-time audit)', () => {
+  it('a fresh save with no games shows it; a done lesson or a finished match hides it for good', async () => {
+    const { showNewHere } = await import('./coach');
+    const fresh = emptyProgression();
+    expect(showNewHere(fresh, 0)).toBe(true);
+    expect(showNewHere(fresh, 1)).toBe(false);
+    const learned = { ...fresh, coach: { ...fresh.coach, lessons: { B1: { state: 'done' as const, at: '2026-12-15' } } } };
+    expect(showNewHere(learned as ProgressionSave, 0)).toBe(false);
+    const skipped = { ...fresh, coach: { ...fresh.coach, lessons: { B1: { state: 'skipped' as const, at: '2026-12-15' } } } };
+    expect(showNewHere(skipped as ProgressionSave, 0)).toBe(true);
+  });
+});

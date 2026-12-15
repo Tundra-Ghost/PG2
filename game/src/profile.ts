@@ -479,7 +479,7 @@ function getTotalWins(profile: LocalProfile): number {
   return profile.stats.modes.story.wins + profile.stats.modes.quick.wins + profile.stats.modes.online.wins;
 }
 
-function getTotalGames(profile: LocalProfile): number {
+export function getTotalGames(profile: LocalProfile): number {
   return profile.stats.modes.story.gamesPlayed +
     profile.stats.modes.quick.gamesPlayed +
     profile.stats.modes.online.gamesPlayed;
