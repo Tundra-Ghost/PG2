@@ -76,7 +76,7 @@ export default function OngoingGames({
 
         {onlineError && <LoadError what="Your online games" message={onlineError.message} onRetry={onlineError.onRetry} />}
         {entries.length === 0 && onlineError ? null : entries.length === 0 && onlineLoading ? (
-          <Skeleton label="Checking your online games" shape="list" count={2} />
+          <Skeleton label="Checking your online games" shape="list" count={2} server />
         ) : entries.length === 0 ? (
           <ParkEmpty
             action={(
@@ -147,7 +147,7 @@ export default function OngoingGames({
             })}
           </ul>
         )}
-        {entries.length > 0 && onlineLoading && <Skeleton label="Checking your online games" shape="list" count={1} />}
+        {entries.length > 0 && onlineLoading && <Skeleton label="Checking your online games" shape="list" count={1} server />}
       </div>
 
       {confirming && confirmRow && (

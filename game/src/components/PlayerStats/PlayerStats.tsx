@@ -137,7 +137,7 @@ export default function PlayerStats({
     return (
       <section className={styles.root} aria-label="Records and firsts">
         {tabs}
-        {board.state === 'loading' && <Skeleton label="Loading records" shape="list" count={5} />}
+        {board.state === 'loading' && <Skeleton label="Loading records" shape="list" count={5} server />}
         {board.state === 'error' && (
           <LoadError
             what="Records"
@@ -157,7 +157,7 @@ export default function PlayerStats({
       <section className={styles.root} aria-label="Your stats">
         {tabs}
         {session === 'checking' ? (
-          <Skeleton label="Checking your account" shape="tiles" count={6} />
+          <Skeleton label="Checking your account" shape="tiles" count={6} server />
         ) : (
           <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={onRetrySession} />
         )}
@@ -179,7 +179,7 @@ export default function PlayerStats({
   return (
     <section className={styles.root} aria-label="Your stats">
       {tabs}
-      {mine.state === 'loading' && <Skeleton label="Loading your stats" shape="tiles" count={6} />}
+      {mine.state === 'loading' && <Skeleton label="Loading your stats" shape="tiles" count={6} server />}
       {mine.state === 'error' && <LoadError what="Your stats" onRetry={() => setMineTry(n => n + 1)} />}
       {stats && stats.all.games === 0 && <p className={styles.note}>No games counted yet. Finish a game and your stats start here.</p>}
       {stats && stats.all.games > 0 && (

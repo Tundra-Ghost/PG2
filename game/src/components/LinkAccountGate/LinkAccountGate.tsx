@@ -29,7 +29,7 @@ export default function LinkAccountGate({ session, onRetrySession, playerName, o
         />
         <h1 className="park-title">Play online</h1>
         {session === 'checking' ? (
-          <Skeleton label="Checking your account" shape="lines" count={3} />
+          <Skeleton label="Checking your account" shape="lines" count={3} server />
         ) : session === 'unknown' ? (
           <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={onRetrySession} />
         ) : (
