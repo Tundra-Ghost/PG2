@@ -16,11 +16,19 @@
   padding: 1.5rem 1.75rem;
   max-width: 360px;
   width: 100%;
+  /* Never taller than the screen (a landscape phone with large text): the heading and the
+     buttons stay put and only the text between them scrolls. */
+  max-height: calc(100dvh - 32px);
+  /* Last resort at extreme text sizes: the whole card scrolls. */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   text-align: center;
   box-shadow: 0 20px 60px rgba(16, 37, 66, 0.36);
 }
 
 .heading {
+  flex: none;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: 1.4rem;
@@ -29,6 +37,10 @@
 }
 
 .text {
+  flex: 0 1 auto;
+  /* About two lines always show. */
+  min-height: 2.6em;
+  overflow-y: auto;
   font-family: var(--font-body);
   font-size: 1rem;
   color: var(--ui-gold-pale);
@@ -36,6 +48,7 @@
 }
 
 .actions {
+  flex: none;
   display: flex;
   gap: 0.75rem;
   justify-content: center;
@@ -71,4 +84,15 @@
 .leave:focus-visible {
   outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
+}
+
+/* Short screens (landscape phones): less padding, so more of the text fits before it scrolls. */
+@media (max-height: 520px) {
+  .card {
+    padding: 0.9rem 1.25rem;
+  }
+
+  .text {
+    margin-bottom: 0.8rem;
+  }
 }

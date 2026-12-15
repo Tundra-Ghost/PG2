@@ -431,3 +431,28 @@
   }
 
 }
+
+/* Landscape phones with large text (18em: a 360px-tall screen from 125% up; at normal text
+   only under 288px): the side panel is narrow, so a slimmer header and no avatar, so the chat
+   box keeps its width. */
+@media (orientation: landscape) and (max-height: 18em) {
+  .header {
+    padding: 0.4rem 0.6rem;
+  }
+
+  .headerTitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .composer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .composerAvatar {
+    display: none;
+  }
+}

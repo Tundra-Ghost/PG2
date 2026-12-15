@@ -454,3 +454,43 @@
     padding-right: 0.6rem;
   }
 }
+
+/* Landscape phones with large text: the em height follows the browser's text size, so this
+   matches a 360px-tall screen from 125% up, and at normal text only screens under 288px. The
+   clock beside the name left the name about 25px, so the name, the role and the clock (and a
+   streak) each get their own line. */
+@media (orientation: landscape) and (max-height: 18em) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'name'
+      'role'
+      'badge';
+  }
+
+  /* The streak layout would bring back a second column. */
+  .content:has(.streak) {
+    grid-template-areas:
+      'name'
+      'role'
+      'badge'
+      'streak';
+  }
+
+  .streak {
+    justify-self: start;
+  }
+
+  .role {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clockSlot {
+    justify-self: start;
+    /* Clear of the role line, with room for the clock's ring. */
+    margin-top: 0.5rem;
+  }
+}
