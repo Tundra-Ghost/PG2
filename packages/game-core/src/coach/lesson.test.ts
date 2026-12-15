@@ -318,11 +318,12 @@ describe('coach pointing (owner note 7)', () => {
 });
 
 describe('the task line after Start (first-time audit)', () => {
-  it('B1 says the task in words for the hand; other stages fall back to the goal', () => {
+  it('B1 says the task in words for the hand; other stages keep their last talk line', () => {
     const b1 = (getLesson('B1') as BoardLesson).stages[0];
     expect(coachText(taskLine(b1), true)).toBe('Tap your King, then a square next to him.');
     expect(coachText(taskLine(b1), false)).toBe('Click your King, then a square next to him.');
-    const b2 = (getLesson('B2') as BoardLesson).stages[0];
-    expect(taskLine(b2)).toBe(b2.task ?? b2.goalText);
+    for (const { name, stage } of stages) if (!stage.task) expect(taskLine(stage), name).toBe(stage.lines[stage.lines.length - 1]);
+    const m5 = (getLesson('M5') as BoardLesson).stages[0];
+    expect(taskLine(m5)).toMatch(/\{Hold\}/);
   });
 });
