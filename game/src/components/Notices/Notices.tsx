@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PARK_SHEET, ParkPanel, Plank } from '../ParkUI/ParkUI';
 import { takeResetNotice } from '../../accountReset';
 import { dismissMovingNotice, movingNoticeDismissed, movingNoticeEnabled } from '../../movingNotice';
@@ -9,6 +9,9 @@ const RESET_TEXT = {
   account: 'Your account was reset. Your name and Elo stay.',
   device: 'This device was cleared. Your Elo stays.',
 } as const;
+
+/** The challenges put off with Later. Kept outside the component: it remounts on every screen change. */
+let putOff: readonly string[] = [];
 
 /** Read once per page load: React may call a state initializer twice. */
 let pendingReset: 'account' | 'device' | null | undefined;
@@ -61,11 +64,39 @@ export default function Notices({ challenges, showChallenge, onAccept, onDecline
   }, []);
   // Pending challenges show together in one notice (full-profile audit). "Later" hides it until a
   // new challenge arrives; answering one takes it off the list.
-  const [laterFor, setLaterFor] = useState<string[]>([]);
+  const [laterFor, setLaterFor] = useState<readonly string[]>(() => putOff);
+  const later = (ids: readonly string[]) => {
+    putOff = ids;
+    setLaterFor(ids);
+  };
   const shown = shownChallenges(challenges, showChallenge, laterFor);
+  // When the button that had focus goes (a row answered, Later), focus moves to the next one in the
+  // notices, so a keyboard player does not start again from the top of the page.
+  const region = useRef<HTMLDivElement>(null);
+  const focused = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const was = focused.current;
+    // Only when that button left the page and focus fell to the page itself.
+    if (!was || was.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+    focused.current = null;
+    region.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  });
 
   return (
-    <div className={`${PARK_SHEET} ${styles.region} ${raised ? styles.raised : ''}`} role="status" aria-live="polite">
+    <div
+      ref={region}
+      className={`${PARK_SHEET} ${styles.region} ${raised ? styles.raised : ''}`}
+      role="status"
+      aria-live="polite"
+      // Only what changed is read, not every notice and button again.
+      aria-atomic="false"
+      onFocus={event => { focused.current = event.target as HTMLElement; }}
+      onBlur={event => {
+        const left = event.target as HTMLElement;
+        // Focus moved on by the player (still on the page): forget it. A removed button keeps it.
+        window.setTimeout(() => { if (left.isConnected && focused.current === left) focused.current = null; }, 0);
+      }}
+    >
       {ready && reset && (
         <ParkPanel className={styles.card} data-reset-notice>
           <p className={styles.text}>{RESET_TEXT[reset]}</p>
@@ -95,6 +126,7 @@ export default function Notices({ challenges, showChallenge, onAccept, onDecline
           <div className={styles.actions}>
             <Plank primary onClick={() => { playClick(); onAccept(shown[0].from, shown[0].roomId); }}>Accept</Plank>
             <Plank onClick={() => onDecline(shown[0].from, shown[0].roomId)}>Decline</Plank>
+            <button type="button" className={styles.later} onClick={() => { playClick(); later([shown[0].roomId]); }}>Later</button>
           </div>
         </ParkPanel>
       )}
@@ -102,7 +134,7 @@ export default function Notices({ challenges, showChallenge, onAccept, onDecline
         <ParkPanel className={`${styles.card} ${styles.group}`} data-challenge-banner>
           <div className={styles.groupHead}>
             <p className={styles.text}>{shown.length} challenges</p>
-            <button type="button" className={styles.later} onClick={() => { playClick(); setLaterFor(shown.map(c => c.roomId)); }}>Later</button>
+            <button type="button" className={styles.later} onClick={() => { playClick(); later(shown.map(c => c.roomId)); }}>Later</button>
           </div>
           <ul className={styles.list}>
             {shown.map(c => (

@@ -8,6 +8,8 @@
   /* Same layer as the update pill: over the menus, under popups and Settings. */
   z-index: 45;
   width: min(26rem, calc(100vw - 2rem));
+  /* Never past the screen's bottom, whatever stacks up (a short landscape phone). */
+  max-height: calc(100dvh - env(safe-area-inset-top) - 7.5rem);
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -58,8 +60,7 @@
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-  max-height: min(60vh, 26rem);
-  overflow-y: auto;
+  min-height: 0;
 }
 
 .groupHead {
@@ -88,6 +89,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  /* The rows scroll under a still head, so Later stays in view. */
+  max-height: min(55dvh, 24rem);
+  overflow-y: auto;
 }
 
 .row {

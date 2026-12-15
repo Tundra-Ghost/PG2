@@ -2627,7 +2627,8 @@ export default function App() {
         signedIn={Boolean(account.account)}
         showMoving={!isMatchScreen(baseScreenNow) && !QUIET_SCREENS.has(baseScreenNow)}
         onCreateAccount={goToLinkAccount}
-        raised={baseScreenNow === 'profile' || baseScreenNow === 'roost'}
+        // Not while Settings is open over them: then the notices sit under Settings as anywhere else.
+        raised={screen === 'profile' || screen === 'roost'}
       />
       <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>
