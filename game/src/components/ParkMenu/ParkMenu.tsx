@@ -45,6 +45,9 @@ export interface ParkMenuProps {
   onTutorial: () => void;
   /** A new Coach lesson is open: a dot on his sign. */
   coachDot?: boolean;
+  /** A brand-new player: the Coach's sign reads "New here? / Learn to play" and bobs gently, and
+      the Coach's dot steps aside. The caller decides when (first-time audit). */
+  newHere?: boolean;
   /** Places with a new unlock the player has not looked at yet (unlocks.ts): a dot on each. */
   newDots?: ReadonlySet<'skins' | 'scrapbook' | 'story' | 'profile' | 'coach'>;
   /** Guests only: opens the account form. */
@@ -76,6 +79,10 @@ interface ParkObject {
   badge?: number;
   /** Something new inside: a small dot with no number. */
   dot?: boolean;
+  /** A sign with more than its label (the Coach's "New here?"), and the button's name for it. */
+  signContent?: ReactNode;
+  ariaLabel?: string;
+  signClass?: string;
 }
 
 /** The "something new" dot, with words for screen readers. */
@@ -265,7 +272,19 @@ export default function ParkMenu(props: ParkMenuProps) {
         </span>
       ),
       action: go(props.onTutorial),
-      badge: props.coachDot || props.newDots?.has('coach') ? 1 : 0,
+      badge: !props.newHere && (props.coachDot || props.newDots?.has('coach')) ? 1 : 0,
+      ...(props.newHere
+        ? {
+            signContent: (
+              <>
+                <span className={styles.newHereTitle}>New here?</span>
+                <span className={styles.newHereSub}>Learn to play</span>
+              </>
+            ),
+            ariaLabel: 'New here? Learn to play. Opens the Coach.',
+            signClass: styles.newHereSign,
+          }
+        : {}),
     },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false), phoneMore: true },
   ];
@@ -350,10 +369,11 @@ export default function ParkMenu(props: ParkMenuProps) {
           tabIndex={docked && o.dock ? -1 : undefined}
           aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
+          aria-label={o.ariaLabel}
         >
           {o.art}
-          <span className={styles.sign}>
-            {o.label}
+          <span className={o.signClass ? `${styles.sign} ${o.signClass}` : styles.sign}>
+            {o.signContent ?? o.label}
             {o.badge ? <span className={styles.badge}>
                 {o.id === 'coach' ? '' : o.badge}
                 <span className={styles.srOnly}> new</span>
