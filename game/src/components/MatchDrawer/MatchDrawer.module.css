@@ -1,11 +1,23 @@
 /* Phone-only match chrome. Desktop shows the full panels beside the board. */
 .ticker,
+.tickerLive,
 .bar,
 .backdrop {
   display: none;
 }
 
 @media (max-width: 720px) {
+  /* Read out for screen readers only; there wherever the ticker is. */
+  .tickerLive {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* Fixed height, single line: a new move can never shift the page. */
   .ticker {
     order: 3;
@@ -122,6 +134,7 @@
 /* Landscape phones (#411): both panels sit beside the board, so no ticker or drawer bar. */
 @media (orientation: landscape) and (max-height: 520px) {
   .ticker,
+  .tickerLive,
   .bar,
   .backdrop {
     display: none;

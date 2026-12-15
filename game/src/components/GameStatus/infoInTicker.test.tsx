@@ -12,7 +12,8 @@ describe('status message already on the ticker (#1234)', () => {
   it('marks a declined draw so phones add no row for it, and still reads it out', () => {
     const html = render('Rook declined the draw.', true);
     expect(html).toMatch(/class="[^"]*centerStatus[^"]*inTicker/);
-    expect(html).toMatch(/role="status"[^>]*>Rook declined the draw\./);
+    // The status span is marked too: phones hide it, so only the ticker reads the decline out.
+    expect(html).toMatch(/class="[^"]*srOnly[^"]*inTicker[^"]*" role="status">Rook declined the draw\./);
   });
 
   it('leaves other messages, like a disconnect, as their own row', () => {
