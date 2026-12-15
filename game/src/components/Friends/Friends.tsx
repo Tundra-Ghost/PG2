@@ -7,7 +7,7 @@ import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import styles from './Friends.module.css';
 import type { SessionState } from '../../online/useAccount';
-import { ParkTopBar } from '../ParkUI/ParkUI';
+import { ParkEmpty, ParkTopBar, Plank } from '../ParkUI/ParkUI';
 import { LoadError, Skeleton } from '../LoadState/LoadState';
 
 interface FriendsProps {
@@ -45,6 +45,8 @@ function FriendsHeader({ onBack }: { onBack: () => void }) {
 
 export default function Friends({ account, session = 'signedOut', onRetrySession = () => undefined, social, onBack, onSignIn, onPlay }: FriendsProps) {
   const [name, setName] = useState('');
+  /** The Add field, so the empty list's button can take the player straight to it. */
+  const addInput = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!account && (session === 'checking' || session === 'unknown')) {
@@ -100,6 +102,7 @@ export default function Friends({ account, session = 'signedOut', onRetrySession
           <section className={styles.side} aria-label="Friends list">
             <form className={styles.addRow} onSubmit={addFriend}>
               <input
+                ref={addInput}
                 className={styles.input}
                 value={name}
                 onChange={e => { setName(e.target.value); setNotice(null); }}
@@ -146,7 +149,23 @@ export default function Friends({ account, session = 'signedOut', onRetrySession
             <div className={styles.group}>
               <h2 className={styles.groupTitle}>Friends</h2>
               {!social.listLoaded && !social.failed && <Skeleton label="Loading your friends" shape="list" count={3} server />}
-              {social.listLoaded && friends.length === 0 && <p className={styles.hint}>No friends yet. Add someone by their username.</p>}
+              {social.listLoaded && friends.length === 0 && (
+                <ParkEmpty
+                  action={(
+                    <Plank
+                      primary
+                      onClick={() => {
+                        playClick();
+                        addInput.current?.focus();
+                      }}
+                    >
+                      Add a friend
+                    </Plank>
+                  )}
+                >
+                  No friends yet. Add someone by their username.
+                </ParkEmpty>
+              )}
               {friends.map(friend => (
                 <button
                   key={friend.username}
