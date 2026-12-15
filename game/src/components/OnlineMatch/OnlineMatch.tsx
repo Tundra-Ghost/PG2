@@ -338,7 +338,7 @@ export default function OnlineMatch({
   const dialogue = useDialogueQueue(chatEntries);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
-  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" onBack={() => backFromFinding(room, onBack)} />;
+  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" server onBack={() => backFromFinding(room, onBack)} />;
 
   if (!inGame) {
     return (

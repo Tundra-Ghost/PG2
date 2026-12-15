@@ -9,18 +9,18 @@
 /* A skeleton that waits on the game server, with the waking line under its bars. */
 .serverWait {
   display: grid;
-  gap: 0.5rem;
 }
 
-/* Empty until the delay passes, so it takes no room on a quick load. */
+/* Empty until the delay passes, so it takes no room on a quick load. It stays in the page
+   (no display: none), so screen readers hear the words when they arrive. */
 .waking {
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.4;
 }
 
-.waking:empty {
-  display: none;
+.serverWait .waking:not(:empty) {
+  margin-top: 0.5rem;
 }
 
 .hidden {

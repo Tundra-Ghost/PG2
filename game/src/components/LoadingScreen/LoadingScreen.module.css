@@ -17,6 +17,9 @@
   display: flex; flex-direction: column; align-items: center; gap: 14px;
   padding: 0 16px; text-align: center;
 }
+.sign { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* The waking line's words sit on the same dark label as the line above. */
+.inner :global(.load-waking) > span { display: inline-block; max-width: 100%; }
 /* Desktop: a bigger pigeon, sign and line, so they do not look lost in the sky. */
 @media (min-width: 900px) and (min-height: 600px) { .inner { transform: scale(1.5); } }
 /* The peck: an 8-frame strip slides behind a 128 px window, one whole frame at a time. A transform,
