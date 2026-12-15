@@ -458,10 +458,10 @@
   /* A full 44px tap target (tap audit). */
   min-height: 44px;
   padding: 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  /* Sentence case in the body font, like the other chips. */
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
   color: rgb(var(--gold-rgb));
   background: transparent;
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
