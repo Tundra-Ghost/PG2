@@ -104,6 +104,11 @@ const RIBBON_MAX = 240;
 const RIBBON_GAP = 18;
 
 /** True when the pigeon will draw an earned frame. An unknown or retired frame id draws none, so the default shows. */
+/** What a tap on the Coach opens: the first lesson while the player is new, else the Coach. */
+export function coachTarget(props: Pick<ParkMenuProps, 'newHere' | 'onNewHere' | 'onTutorial'>): () => void {
+  return props.newHere && props.onNewHere ? props.onNewHere : props.onTutorial;
+}
+
 export function hasFrame(pigeon: Partial<Record<string, string>>): boolean {
   return pigeonLayers(pigeon).some(layer => layer.slot === 'frame');
 }
@@ -272,7 +277,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           </span>
         </span>
       ),
-      action: go(props.newHere && props.onNewHere ? props.onNewHere : props.onTutorial),
+      action: go(coachTarget(props)),
       // The "New here?" sign is the "new" mark while it shows, so the red dot waits.
       badge: !props.newHere && (props.coachDot || props.newDots?.has('coach')) ? 1 : 0,
       ...(props.newHere

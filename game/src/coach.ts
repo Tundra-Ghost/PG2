@@ -120,6 +120,14 @@ export function showNewHere(save: ProgressionSave, finishedAMatch: boolean): boo
   return !Object.values(save.coach.lessons).some(lesson => lesson?.state === 'done');
 }
 
+/**
+ * Whether the park shows the "New here?" sign right now: once the save has loaded, never while the
+ * first-visit question is on screen (a "Later" answer clears it for the session), then showNewHere.
+ */
+export function newHereVisible(saveSettled: boolean, questionShowing: boolean, save: ProgressionSave, finishedAMatch: boolean): boolean {
+  return saveSettled && !questionShowing && showNewHere(save, finishedAMatch);
+}
+
 const HANDOFF_KEY = 'pg2-coach-handoff-due';
 
 /** A graduation finished and the hand-off has not played yet. Kept across a reload; shown on the menu. */

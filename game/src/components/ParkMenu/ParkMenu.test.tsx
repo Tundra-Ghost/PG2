@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ParkMenu, { hasFrame, nameParts, type ParkMenuProps } from './ParkMenu';
+import ParkMenu, { coachTarget, hasFrame, nameParts, type ParkMenuProps } from './ParkMenu';
 
 const noop = () => {};
 
@@ -115,5 +115,15 @@ describe('Park "New here?" wiring (first-time audit)', () => {
     const html = render({}, { newHere: false, coachDot: true });
     const at = html.indexOf('>Coach');
     expect(html.slice(at, html.indexOf('</button>', at))).toContain(' new</span>');
+  });
+});
+
+describe('a tap on the Coach', () => {
+  it('opens the first lesson while the player is new, and the Coach otherwise', () => {
+    const onNewHere = () => {};
+    const onTutorial = () => {};
+    expect(coachTarget({ newHere: true, onNewHere, onTutorial })).toBe(onNewHere);
+    expect(coachTarget({ newHere: false, onNewHere, onTutorial })).toBe(onTutorial);
+    expect(coachTarget({ newHere: true, onTutorial })).toBe(onTutorial);
   });
 });

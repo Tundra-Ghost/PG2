@@ -471,7 +471,8 @@ a.plank { text-decoration: none; }
 }
 .newHereTitle { font: 900 16px/1.1 var(--font-display); }
 .newHereSub { font: 600 12px/1.2 var(--font-body); color: #ffe6b3; }
-@media (min-width: 761px) {
+/* Desktop size only in the desktop layout: not portrait, not a short phone on its side. */
+@media (min-aspect-ratio: 4/5) and (min-height: 501px) {
   .sign.newHereSign { padding: 6px 16px 7px; }
   .newHereTitle { font-size: 18px; }
   .newHereSub { font-size: 13px; }
@@ -667,6 +668,8 @@ a.plank { text-decoration: none; }
   .o_notice { z-index: 5; }
   .o_coop { --b: 33%; }
   .o_coach { --l: 33%; }
+  /* 31%: the two-line "New here?" sign is wider than "Coach" and must clear the Puzzles sign. */
+  .o_coach:has(.newHereSign) { --l: 31%; }
   /* The stall stands over the stump, so its sign wins the tap where the two boxes meet. */
   .o_stall { --b: 33%; z-index: 4; }
   /* Under the stall, a little smaller, with its sign below it on the hedge. */
@@ -888,4 +891,18 @@ a.plank { text-decoration: none; }
   .root .obj:not(.docked) .sign { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin: -4px 0 0; transform: none; }
   .root .obj:not(.docked)::before { display: none; }
   .root .obj.phoneMore { display: none; }
+}
+
+/* Narrow phones on their side: the Coach stands between Play and Puzzles, so the two-line
+   "New here?" sign gets smaller to stay clear of both. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
+  .sign.newHereSign { padding: 3px 8px 4px; }
+  .newHereTitle { font-size: 14px; }
+  .newHereSub { font-size: 11px; }
+  .o_coach:has(.newHereSign) { --l: 32%; }
+}
+/* The smallest phones on their side: one line, "New here?". The button's name still says the rest. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 660px) {
+  .newHereSub { display: none; }
+  .o_coach:has(.newHereSign) { --l: 30.5%; }
 }

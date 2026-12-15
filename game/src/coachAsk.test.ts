@@ -71,3 +71,15 @@ describe('the "New here?" tag shows until the first lesson or match (first-time 
     expect(hasFinishedAMatch(profile)).toBe(true);
   });
 });
+
+describe('when the park shows the "New here?" sign', () => {
+  it('waits for the save, hides while the first question is up, and shows after "Later"', async () => {
+    const { newHereVisible } = await import('./coach');
+    const fresh = emptyProgression();
+    expect(newHereVisible(false, false, fresh, false)).toBe(false);
+    expect(newHereVisible(true, true, fresh, false)).toBe(false);
+    // "Later" closes the question for the session: the sign shows.
+    expect(newHereVisible(true, false, fresh, false)).toBe(true);
+    expect(newHereVisible(true, false, fresh, true)).toBe(false);
+  });
+});
