@@ -122,6 +122,13 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
+/* Sliders wear it too (#1259). A native slider gets the ring round it; a styled one (appearance:
+   none, its own thumb) moves it onto the thumb, which is the part that moves. */
+:root input[type="range"]:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ui-gold));
+  outline-offset: 2px;
+}
+
 /* .menu-theme is kept on the menu screens' roots as a hook; the whole app
    now uses the blue and white tokens in :root. */
 

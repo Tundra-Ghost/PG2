@@ -167,8 +167,7 @@
 .control:focus-visible,
 .option:focus-visible,
 .step:focus-visible,
-.back:focus-visible,
-.scrub input:focus-visible {
+.back:focus-visible {
   outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
 }
