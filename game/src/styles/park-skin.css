@@ -106,11 +106,14 @@
 .park-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 2rem;
+  /* 2rem, but with large browser text on a narrow phone it stops at 12vw so a long word still fits
+     the panel. max(32px, …) keeps the default size exactly 2rem at every width. */
+  font-size: min(2rem, max(32px, 12vw));
   font-weight: 900;
   line-height: 1.15;
   color: var(--ui-gold);
-  overflow-wrap: anywhere;
+  /* Wraps between words; splits a word only if it cannot fit a line on its own. */
+  overflow-wrap: break-word;
 }
 
 /* A wooden button. */
@@ -254,7 +257,8 @@
 .park-topbar > .park-topbar-gear { margin-left: auto; }
 /* Small phones (full-profile audit): a title between Back and the gear got cut to "Achievem…".
    It takes its own row under them instead, the whole width, and wraps if it must. */
-@media (max-width: 380px) {
+/* In em, so large browser text moves the title to its own row too: 23.75em is 380px at 100%. */
+@media (max-width: 23.75em) {
   .park-topbar { flex-wrap: wrap; row-gap: 8px; }
   :root .park-topbar > h1 {
     order: 3;
@@ -262,7 +266,7 @@
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 
