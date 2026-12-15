@@ -1067,7 +1067,8 @@
     flex: 1 1 auto;
     /* Never under a 44px tap target, even the short "More" at 320. */
     min-width: 44px;
-    padding: 0.4rem 0.3rem;
+    /* Slimmer sides keep the text clear of the edge with the 8px gaps, even with More's "New" dot. */
+    padding: 0.4rem 0.25rem;
     white-space: nowrap;
   }
 
