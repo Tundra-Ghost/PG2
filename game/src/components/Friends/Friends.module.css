@@ -75,6 +75,24 @@
   align-items: center;
 }
 
+/* A long name wraps, and the buttons drop under it rather than off the screen (full-profile audit). */
+.row {
+  flex-wrap: wrap;
+}
+
+.row > button {
+  flex: none;
+}
+
+/* Accept and Decline stay together: under a long name they move down as a pair. */
+.rowActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 .input {
   flex: 1;
   min-width: 0;
@@ -141,7 +159,17 @@
 }
 
 .row .name {
-  flex: 1;
+  /* Its own width first: a short name keeps the buttons on its line; a long one wraps them under. */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A friend card's name: one line, cut with an ellipsis, clear of the unread badge. */
+.friendText .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .name {
@@ -209,6 +237,7 @@
 }
 
 .badge {
+  flex-shrink: 0;
   min-width: 1.4rem;
   padding: 0.1rem 0.4rem;
   font-family: var(--font-mono);
