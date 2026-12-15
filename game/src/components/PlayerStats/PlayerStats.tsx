@@ -52,7 +52,7 @@ export default function PlayerStats({
 }: {
   signedIn: boolean;
   deviceStats?: ReactNode;
-  /** This device has no finished games, so deviceStats is an empty card. */
+  /** This device has no finished games, so deviceStats is an empty card, left out when signed in. */
   deviceEmpty?: boolean;
   /** Where the saved session stands; only `signedOut` asks the player to sign in (#1017). */
   session?: SessionState;
@@ -272,8 +272,9 @@ export default function PlayerStats({
           <p className={styles.note} aria-live="polite">{saving ?? 'You always see all of your own stats.'}</p>
         </article>
       )}
-      {/* One empty card is enough: the account's says it when this device has nothing either. */}
-      {!(deviceEmpty && stats?.all.games === 0) && deviceStats}
+      {/* Signed in, the account's numbers (or its own empty card) cover it: a device card that
+          says "no games" would only contradict them. */}
+      {!deviceEmpty && deviceStats}
     </section>
   );
 }

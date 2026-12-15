@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ProfileSetup, { type OwnDiscord } from './ProfileSetup';
+import ProfileSetup, { deviceEmptyText, type OwnDiscord } from './ProfileSetup';
 import { createProfile } from '../../profile';
 
 const profile = createProfile({ displayName: 'Gerald' });
@@ -87,6 +87,11 @@ describe('The Roost stat cards (#1059)', () => {
     // One finished game brings the per-mode boxes back.
     const one = { ...profile, stats: { modes: { ...profile.stats.modes, quick: { gamesPlayed: 3, wins: 1, losses: 0, draws: 0 } } } };
     expect(stats(one)).toContain('No Story matches finished yet.');
+  });
+
+  it("say nothing about \"your stats\" on another player's empty profile", () => {
+    expect(deviceEmptyText(true)).toBe('No games finished yet.');
+    expect(deviceEmptyText(false)).toBe('No games finished yet. Finish a game and your stats show here.');
   });
 
   it('show Story as a real mode, never "coming soon"', () => {

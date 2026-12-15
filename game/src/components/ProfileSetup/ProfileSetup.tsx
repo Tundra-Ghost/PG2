@@ -177,6 +177,11 @@ function getModifierName(id: string): string {
   return ALL_MODIFIERS.find(mod => mod.id === id)?.name ?? id;
 }
 
+/** The empty card's line when no games are finished. Another player's profile has no "your" stats to promise. */
+export function deviceEmptyText(notMine: boolean): string {
+  return notMine ? 'No games finished yet.' : 'No games finished yet. Finish a game and your stats show here.';
+}
+
 function StatCard({
   label,
   stats,
@@ -616,7 +621,7 @@ export default function ProfileSetup({
                   deviceEmpty={deviceEmpty}
                   deviceStats={
                     deviceEmpty ? (
-                      <ParkEmpty>No games finished yet. Finish a game and your stats show here.</ParkEmpty>
+                      <ParkEmpty>{deviceEmptyText(false)}</ParkEmpty>
                     ) : (
                       <>
                         <h3 className={styles.deviceHeading}>On this device</h3>
@@ -626,7 +631,7 @@ export default function ProfileSetup({
                   }
                 />
               ) : deviceEmpty ? (
-                <ParkEmpty>No games finished yet. Finish a game and your stats show here.</ParkEmpty>
+                <ParkEmpty>{deviceEmptyText(notMine)}</ParkEmpty>
               ) : (
                 deviceCards
               );
