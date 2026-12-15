@@ -16,7 +16,7 @@
 }
 .plank {
   min-height: 44px; min-width: 44px; padding: 0 14px;
-  font: 700 15px/1 var(--font-body); cursor: pointer;
+  font: 700 0.9375rem/1 var(--font-body); cursor: pointer;
 }
 .title {
   margin: 0; padding: 6px 16px;
