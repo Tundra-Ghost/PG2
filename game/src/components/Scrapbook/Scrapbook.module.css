@@ -519,6 +519,9 @@
 .wholeSet {
   min-width: 0;
   display: flex;
+  /* A name too long to sit beside its button pushes the button to its own line, so the name
+     wraps only between words, never inside one ("Tourname / nt" at 320px). */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem;
@@ -534,9 +537,9 @@
 }
 
 .wholeName {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: break-word;
+  flex: 1 1 0;
+  /* Never narrower than its longest word. */
+  min-width: min(min-content, 100%);
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.9rem;
@@ -546,7 +549,25 @@
 .wholeButton {
   composes: park-quiet from global;
   flex: none;
+  /* A full tap target even when it only says "Use". */
+  min-width: 2.75rem;
+  /* Right-aligned when it wraps under the name. */
+  margin-inline-start: auto;
   padding: 0 0.55rem;
+}
+
+.wholeShort {
+  display: none;
+}
+
+@media (max-width: 380px) {
+  .wholeLong {
+    display: none;
+  }
+
+  .wholeShort {
+    display: inline;
+  }
 }
 
 /* The set in use: a filled wood button, like the other "on" chips. */
@@ -844,7 +865,7 @@
 
 /* A card with a Style or Quirk open and nothing picked (the level-up list's "Later"). */
 .newPick {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0.1rem 0.45rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;

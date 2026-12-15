@@ -103,7 +103,15 @@ export default function SetBuilder({ owned, newIds }: { owned: Record<string, st
                   if (!on) applyWhole(set);
                 }}
               >
-                {on ? 'In use' : 'Use whole set'}
+                {on ? (
+                  'In use'
+                ) : (
+                  <>
+                    {/* "Use" on small phones: the heading above already says "Use whole set". */}
+                    <span className={styles.wholeLong}>Use whole set</span>
+                    <span className={styles.wholeShort} aria-hidden="true">Use</span>
+                  </>
+                )}
               </button>
             </li>
           );
