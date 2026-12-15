@@ -1573,9 +1573,10 @@ export class BoardScene extends Phaser.Scene {
       const size = CELL - inset * 2;
       // A Style changes the colours only: same bed, glows, rim and ▲, so lava always reads as lava.
       const look = LAVA_LOOKS[this.looks.lava ?? 'magma'];
-      // A deeper bed than the Style's own, so the hot glows stand out and lava never reads as a
-      // smudge on a light square (3D audit).
-      pulse.fillStyle(hex(look.bed), Math.min(0.9, look.bedAlpha + 0.3)).fillRect(x + inset, y + inset, size, size);
+      // A deep bed, so the hot glows stand out and lava never reads as a smudge on a light square
+      // (3D audit). A King in check or a picked piece keeps its square's tint showing: a lighter bed.
+      const lit = view.isInCheck || view.isSelected;
+      pulse.fillStyle(hex(look.bed), lit ? Math.min(look.bedAlpha, 0.5) : look.bedAlpha).fillRect(x + inset, y + inset, size, size);
       glow(pulse, x + CELL * 0.3, y + CELL * 0.3, CELL * 0.34, hex(look.hot), 0.8);
       glow(pulse, x + CELL * 0.68, y + CELL * 0.7, CELL * 0.3, hex(look.mid), 0.75);
       // Outer glow, then the hot rim.
@@ -1606,7 +1607,8 @@ export class BoardScene extends Phaser.Scene {
       }
       this.labels.push(
         // The legend's ▲, big enough to read on a phone (3D audit), with a dark edge on any square.
-        this.add.text(x + CELL - 4, y + CELL - 2, '▲', { fontFamily: MONO, fontSize: '20px', color: look.glyph, stroke: '#140802', strokeThickness: 4 })
+        // 17 px, tucked into the corner, so Cold Lava's frost ticks and a King's sash stay clear.
+        this.add.text(x + CELL - 3, y + CELL - 1, '▲', { fontFamily: MONO, fontSize: '17px', color: look.glyph, stroke: '#140802', strokeThickness: 3 })
           .setOrigin(1, 1).setDepth(DEPTH.tileIcons),
       );
     }
