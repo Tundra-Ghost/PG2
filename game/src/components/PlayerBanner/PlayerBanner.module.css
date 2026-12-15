@@ -439,16 +439,30 @@
   }
 }
 
-/* Landscape phones with large text (the em height follows the browser's text size, so this
-   never matches at normal size): the clock beside the name left the name about 25px. The name,
-   the role and the clock each get their own line. */
-@media (orientation: landscape) and (max-height: 20em) {
+/* Landscape phones with large text: the em height follows the browser's text size, so this
+   matches a 360px-tall screen from 125% up, and at normal text only screens under 288px. The
+   clock beside the name left the name about 25px, so the name, the role and the clock (and a
+   streak) each get their own line. */
+@media (orientation: landscape) and (max-height: 18em) {
   .content {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'name'
       'role'
       'badge';
+  }
+
+  /* The streak layout would bring back a second column. */
+  .content:has(.streak) {
+    grid-template-areas:
+      'name'
+      'role'
+      'badge'
+      'streak';
+  }
+
+  .streak {
+    justify-self: start;
   }
 
   .role {
