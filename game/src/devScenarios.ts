@@ -1,4 +1,5 @@
 import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
+import { EDGE_A_SCENARIOS } from './devScenariosEdgeA';
 import { EDGE_B_SCENARIOS } from './devScenariosEdgeB';
 
 /**
@@ -12,7 +13,8 @@ import { EDGE_B_SCENARIOS } from './devScenariosEdgeB';
  *   ?devScenario=storm-warning    The Storm Closes In: warnings on the corner rooks, two knights
  *                                 and two empty edge squares, to check how a warning reads.
  *
- * More in devScenariosEdgeB.ts: the 2026-12-14 rule edge cases, part B.
+ * More in devScenariosEdgeA.ts: edge cases of the 14 Dec 2026 rule changes.
+ * More in devScenariosEdgeB.ts: edge cases of the 14 Dec 2026 rule changes, part B.
  */
 export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
@@ -95,6 +97,7 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
     ],
     done: 'Storm warnings shown.',
   },
+  ...EDGE_A_SCENARIOS,
   ...EDGE_B_SCENARIOS,
 };
 
