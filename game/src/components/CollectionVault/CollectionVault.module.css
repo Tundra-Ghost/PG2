@@ -136,13 +136,15 @@
 .filterGroup {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  /* 8px between chips, so a tap lands on the one you meant (tap audit). */
+  gap: 0.5rem;
 }
 
 .filterButton {
   composes: park-chip from global;
-  min-height: 40px;
-  min-height: 2.35rem;
+  /* A full 44px tap target (tap audit). */
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 0.7rem;
   color: rgb(var(--gold-rgb));
   font-family: var(--font-mono);
