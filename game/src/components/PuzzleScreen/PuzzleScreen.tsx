@@ -205,7 +205,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
       >
         <input
           value={code}
-          placeholder="Paste a puzzle code"
+          placeholder="Puzzle code"
           aria-label="Puzzle code"
           onChange={event => setCode(event.target.value)}
         />
