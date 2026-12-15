@@ -41,6 +41,7 @@ import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { webglAvailable } from '../Board3D/webgl';
 import { PlaceholderPieces } from './placeholderPieces';
+import { spoilerSpot, type SpoilerSpot } from './spoilerSpot';
 import { board3dRequested, snapTilt, storedBoard3d, START_VIEW, tiltBoxRatio, tiltPresets, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -328,6 +329,25 @@ export default function Board({
   const [pendingDrop, setPendingDrop] = useState<{ move: Move; choices: PieceType[] } | null>(null);
   /** MOD-D019 Spoiler Alert: a chosen move waiting for the player to mark their next piece. */
   const [pendingSpoiler, setPendingSpoiler] = useState<{ move: Move; preview: GameState } | null>(null);
+  // Where the Spoiler bar sits: measured when it opens and on resize, so it is on screen and off the board.
+  const spoilerBarRef = useRef<HTMLDivElement>(null);
+  const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number } } | null>(null);
+  useLayoutEffect(() => {
+    if (!pendingSpoiler) return;
+    const place = () => {
+      const bar = spoilerBarRef.current;
+      const board = bar?.parentElement;
+      const frame = board?.closest<HTMLElement>('.pc-board');
+      if (!bar || !board || !frame) return;
+      const b = board.getBoundingClientRect();
+      const f = frame.getBoundingClientRect();
+      const room = { below: window.innerHeight - f.bottom, left: f.left, right: window.innerWidth - f.right };
+      setSpoilerPlace({ spot: spoilerSpot(room, 64), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 } });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [pendingSpoiler]);
   // The Spoiler Alert step is not a popup: it must not pause the Speedrun clock.
   const boardPopupOpen = pendingPromotion !== null || pendingDrop !== null;
   useEffect(() => {
@@ -1347,7 +1367,18 @@ export default function Board({
               <div key={recalcKey} className={styles.recalcFlash} role="status">RECALCULATING…</div>
             )}
             {pendingSpoiler && (
-              <div className={styles.spoilerBar} role="status">
+              <div
+                ref={spoilerBarRef}
+                className={styles.spoilerBar}
+                role="status"
+                data-place={spoilerPlace?.spot.place ?? 'below'}
+                style={spoilerPlace ? ({
+                  '--spoiler-below': `${spoilerPlace.gaps.below}px`,
+                  '--spoiler-left': `${spoilerPlace.gaps.left}px`,
+                  '--spoiler-right': `${spoilerPlace.gaps.right}px`,
+                  '--spoiler-width': `${spoilerPlace.spot.width ?? 220}px`,
+                } as CSSProperties) : undefined}
+              >
                 <span>Spoiler Alert: tap the piece you will move next.</span>
                 <button type="button" className={styles.spoilerCancel} onClick={() => setPendingSpoiler(null)}>Cancel</button>
               </div>

@@ -527,13 +527,12 @@
   }
 }
 
-/* MOD-D019 Spoiler Alert: the mark step after picking a move. It sits just under the board, over
-   the status line and your own banner there, so it never covers a square or a coordinate and the
-   board never moves (3D audit). Not above: a boss's Treaty buttons and 2v1's view buttons live there. */
+/* MOD-D019 Spoiler Alert: the mark step after picking a move. It sits off the board, over the
+   status line, a banner or a side column, so it never covers a square or a coordinate and the board
+   never moves (3D audit). Never above: a boss's Treaty buttons and 2v1's view buttons live there. */
 .spoilerBar {
   position: absolute;
   left: 50%;
-  top: calc(100% + 6px);
   z-index: 7;
   display: flex;
   align-items: center;
@@ -554,27 +553,35 @@
   pointer-events: none;
 }
 
-/* With the flat board's file letters under it, the bar clears that row too. */
-div:has(> .coordRowBottom) .spoilerBar {
-  top: calc(100% + 30px);
+/* Board.tsx measures the room around the board (spoilerSpot.ts) and picks a place: under the board
+   (below its file letters), beside it on the wider side, or, with no room anywhere, inside its top
+   edge as before. The gaps reach from the board to its frame's edge. */
+.spoilerBar[data-place='below'] {
+  top: calc(100% + var(--spoiler-below, 6px));
 }
 
-/* Wide screens (1000 px and up) and landscape phones: the board fills the height, so under it is
-   off screen. The bar sits to the board's left instead, over the column there. */
-@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
-  .spoilerBar,
-  div:has(> .coordRowBottom) .spoilerBar {
-    top: 8px;
-    left: auto;
-    /* Clear of the board's frame and rank labels. */
-    right: calc(100% + 28px);
-    transform: none;
-    flex-direction: column;
-    align-items: stretch;
-    width: min(220px, 26vw);
-    max-width: none;
-    padding: 0.5rem 0.6rem;
-  }
+.spoilerBar[data-place='left'],
+.spoilerBar[data-place='right'] {
+  top: 8px;
+  transform: none;
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--spoiler-width, 220px);
+  max-width: none;
+  padding: 0.5rem 0.6rem;
+}
+
+.spoilerBar[data-place='left'] {
+  left: auto;
+  right: calc(100% + var(--spoiler-left, 28px));
+}
+
+.spoilerBar[data-place='right'] {
+  left: calc(100% + var(--spoiler-right, 28px));
+}
+
+.spoilerBar[data-place='over'] {
+  top: 8px;
 }
 
 .spoilerCancel {
