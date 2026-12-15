@@ -2627,6 +2627,7 @@ export default function App() {
         signedIn={Boolean(account.account)}
         showMoving={!isMatchScreen(baseScreenNow) && !QUIET_SCREENS.has(baseScreenNow)}
         onCreateAccount={goToLinkAccount}
+        raised={baseScreenNow === 'profile' || baseScreenNow === 'roost'}
       />
       <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>
