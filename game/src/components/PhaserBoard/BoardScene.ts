@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
-import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS, newSpoilerMarks } from './moveFeel';
+import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS, newSpoilerMarks, TAP_LIFT_MS, TAP_SETTLE_MS, tapLiftLook } from './moveFeel';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -262,6 +262,8 @@ export class BoardScene extends Phaser.Scene {
   /** A piece the player is dragging, or one just dropped that waits for the move to land. */
   private held: { pieceId: string; square: string; x: number; y: number; until?: number } | null = null;
   private dropRing!: Phaser.GameObjects.Graphics;
+  /** Tapped pieces lifting or settling: how far up (0 to 1) and the tween moving it. */
+  private tapLifts = new Map<Phaser.GameObjects.Image, { k: number; to: number; tween: Phaser.Tweens.Tween | null }>();
 
   constructor() {
     super('board');
@@ -826,6 +828,9 @@ export class BoardScene extends Phaser.Scene {
     }
     if (sprite) {
       this.stopTweens(sprite);
+      // A tapped piece picked up for a drag: the drag's own lift takes over.
+      this.tapLifts.get(sprite)?.tween?.remove();
+      if (this.tapLifts.delete(sprite)) sprite.setOrigin(0.5, 0.5);
       const size = this.calm ? PIECE_PX : PIECE_PX * LIFT;
       sprite.setPosition(x, y).setDepth(DEPTH.held).setDisplaySize(size, size);
     }
@@ -1122,6 +1127,7 @@ export class BoardScene extends Phaser.Scene {
         } else {
           this.perchWaits.delete(sprite);
         }
+        this.syncTapLift(sprite, piece.id, cx, cy, view.isSelected && !holding && !this.spriteSheets.has(texture));
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
         // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
         if (this.spriteSheets.has(texture)) {
@@ -1265,6 +1271,8 @@ export class BoardScene extends Phaser.Scene {
     for (const [id, sprite] of this.pieceSprites) {
       if (!seenPieces.has(id)) {
         this.pieceSprites.delete(id);
+        this.tapLifts.get(sprite)?.tween?.remove();
+        if (this.tapLifts.delete(sprite)) sprite.setOrigin(0.5, 0.5);
         const at = this.spriteSquares.get(sprite);
         this.removeSprite(sprite, isCaptureRemoval(at === undefined ? undefined : this.views[at]));
       }
@@ -1622,6 +1630,69 @@ export class BoardScene extends Phaser.Scene {
           .setOrigin(1, 1).setDepth(DEPTH.tileIcons),
       );
     }
+  }
+
+  /**
+   * A tapped piece lifts: it grows to TAP_LIFT and draws over its neighbours, then settles when
+   * it is put down again on the same square. A piece that moves off just glides (placeSprite).
+   * Runs after placeSprite, which resets the size on every redraw. Never with Reduce Motion, on a
+   * Pigeon Set sheet (it has its own picked loop) or while dragged. Timing follows Animation Speed.
+   */
+  private syncTapLift(sprite: Phaser.GameObjects.Image, pieceId: string, cx: number, cy: number, selected: boolean) {
+    const lift = this.tapLifts.get(sprite);
+    const resting = sprite.x === cx && sprite.y === cy && !this.hops.has(sprite);
+    const apply = (k: number) => {
+      const { size, originY } = tapLiftLook(k, PIECE_PX);
+      sprite.setDisplaySize(size, size).setDepth(k > 0 ? DEPTH.pieces + 0.3 : DEPTH.pieces).setOrigin(0.5, originY);
+    };
+    const stop = () => {
+      lift?.tween?.remove();
+      this.tapLifts.delete(sprite);
+      if (sprite.active) sprite.setOrigin(0.5, 0.5);
+    };
+    if (this.calm || !resting) {
+      // Moving off, or motion reduced: placeSprite already put it at its plain size.
+      stop();
+      return;
+    }
+    const target = selected ? 1 : 0;
+    const from = lift?.k ?? 0;
+    if (from === target && !lift?.tween) {
+      if (target === 0) stop();
+      else apply(1);
+      return;
+    }
+    // Already heading there: keep that tween, just put back the size placeSprite reset.
+    if (lift?.tween && lift.to === target) {
+      apply(lift.k);
+      return;
+    }
+    lift?.tween?.remove();
+    const entry: { k: number; to: number; tween: Phaser.Tweens.Tween | null } = { k: from, to: target, tween: null };
+    this.tapLifts.set(sprite, entry);
+    apply(from);
+    entry.tween = this.tweens.addCounter({
+      from,
+      to: target,
+      duration: (target ? TAP_LIFT_MS : TAP_SETTLE_MS) * Math.abs(target - from),
+      ease: target ? 'Back.easeOut' : 'Quad.easeOut',
+      onUpdate: tween => {
+        // Picked up for a drag, gone, or sent off to another square: the lift no longer owns its size.
+        if (!sprite.active || this.held?.pieceId === pieceId || sprite.x !== cx || sprite.y !== cy) {
+          tween.remove();
+          if (this.tapLifts.get(sprite) === entry) this.tapLifts.delete(sprite);
+          if (sprite.active) sprite.setOrigin(0.5, 0.5);
+          return;
+        }
+        entry.k = tween.getValue() ?? target;
+        apply(entry.k);
+      },
+      onComplete: () => {
+        entry.tween = null;
+        entry.k = target;
+        if (target === 0 && this.tapLifts.get(sprite) === entry) this.tapLifts.delete(sprite);
+      },
+    });
   }
 
   /**
