@@ -114,6 +114,14 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
+/* Text fields wear the same ring (keyboard audit). Browsers show :focus-visible on a text field
+   however it was focused, so a tap shows it too, which is where the caret is. `:root` keeps a
+   screen's own `outline: none` on a field from hiding it. */
+:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]), textarea, select):focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ui-gold));
+  outline-offset: 2px;
+}
+
 /* .menu-theme is kept on the menu screens' roots as a hook; the whole app
    now uses the blue and white tokens in :root. */
 
