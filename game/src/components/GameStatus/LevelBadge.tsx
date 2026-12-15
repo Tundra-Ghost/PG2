@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motionScale } from '../../settings';
-import { useLevelUp } from '../../levelMoment';
+import { useLevelUp, useLevelUpNote } from '../../levelMoment';
 import { REVEAL_MS, useRevealState } from './reveal';
 import styles from './GameStatus.module.css';
 import { useHoldResultMoment } from './resultHold';
@@ -23,6 +23,7 @@ export const LEVEL_BADGE_END_MS = LEVEL_SPARKLE_AT_MS + LEVEL_SPARKLE_MS;
  */
 export default function LevelBadge({ matchKey }: { matchKey: string | null | undefined }) {
   const level = useLevelUp(matchKey);
+  const note = useLevelUpNote(matchKey);
   const reveal = useRevealState();
   // Decided once: does this badge play its drop? Only while the card's entrance plays.
   const [animate, setAnimate] = useState(() => reveal.on && !reveal.skipped);
@@ -53,6 +54,7 @@ export default function LevelBadge({ matchKey }: { matchKey: string | null | und
         <span className={styles.levelBadgeLevel}>
           Level {level}!<span className={styles.srOnly}> You levelled up.</span>
         </span>
+        {note && <span className={styles.levelBadgeNote}>{note}</span>}
         <span className={styles.levelSparkle} aria-hidden="true" />
       </span>
     </div>
