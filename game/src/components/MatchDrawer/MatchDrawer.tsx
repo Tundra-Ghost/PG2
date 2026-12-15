@@ -203,6 +203,8 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
       <div
         ref={barRef}
         className={`${styles.bar} ${open ? styles.barOpen : ''}`}
+        // The board keeps the Spoiler bar above this when it is pinned to the screen's bottom (phones).
+        data-match-drawer=""
         onTouchStart={event => {
           touchStart.current = event.touches[0].clientY;
         }}

@@ -527,11 +527,12 @@
   }
 }
 
-/* MOD-D019 Spoiler Alert: the mark step after picking a move. */
+/* MOD-D019 Spoiler Alert: the mark step after picking a move. It sits off the board, over the
+   status line, a banner or a side column, so it never covers a square or a coordinate and the board
+   never moves (3D audit). Never above: a boss's Treaty buttons and 2v1's view buttons live there. */
 .spoilerBar {
   position: absolute;
   left: 50%;
-  top: 8px;
   z-index: 7;
   display: flex;
   align-items: center;
@@ -542,13 +543,45 @@
   padding: 0.4rem 0.5rem 0.4rem 0.8rem;
   border: 1px solid rgba(71, 136, 209, 0.7);
   border-radius: 8px;
-  background: rgba(231, 238, 247, 0.95);
+  /* Solid: it covers the banner text under it. */
+  background: rgb(231, 238, 247);
   color: #0d233c;
   font-size: 0.9rem;
   line-height: 1.3;
   box-shadow: 0 4px 14px rgba(16, 37, 66, 0.2);
   /* Taps go through to the pieces under the bar; only Cancel takes them. */
   pointer-events: none;
+}
+
+/* Board.tsx measures the room around the board (spoilerSpot.ts) and picks a place: under the board
+   (below its file letters), beside it on the wider side, or, with no room anywhere, inside its top
+   edge as before. The gaps reach from the board to its frame's edge. */
+.spoilerBar[data-place='below'] {
+  top: calc(100% + var(--spoiler-below, 6px));
+}
+
+.spoilerBar[data-place='left'],
+.spoilerBar[data-place='right'] {
+  top: 8px;
+  transform: none;
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--spoiler-width, 220px);
+  max-width: none;
+  padding: 0.5rem 0.6rem;
+}
+
+.spoilerBar[data-place='left'] {
+  left: auto;
+  right: calc(100% + var(--spoiler-left, 28px));
+}
+
+.spoilerBar[data-place='right'] {
+  left: calc(100% + var(--spoiler-right, 28px));
+}
+
+.spoilerBar[data-place='over'] {
+  top: 8px;
 }
 
 .spoilerCancel {
@@ -885,4 +918,10 @@
   object-fit: contain;
   filter: drop-shadow(0 2cqh 4cqh rgb(0 0 0 / 0.5));
   user-select: none;
+}
+
+/* A square showing its tooltip comes above the board's banners and flashes (RECALCULATING, a
+   notice, the Spoiler bar), so what the player asked to read is never under them (3D audit). */
+.board > [data-square]:has([role='tooltip']) {
+  z-index: 9;
 }

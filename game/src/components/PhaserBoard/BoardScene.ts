@@ -20,6 +20,8 @@ const SPOILER_GOLD = 0xf2b233;
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
+/** The app's phone layouts: narrow portrait, or a short landscape phone. */
+const PHONE_MEDIA = '(max-width: 720px), (orientation: landscape) and (max-height: 520px)';
 /** A rare piece type's Pigeon Set sheet, kept apart from the set's stand-in texture. */
 const lazySheetKey = (key: string) => `${key}:sheet`;
 const PIECE_PX = 64;
@@ -703,8 +705,16 @@ export class BoardScene extends Phaser.Scene {
     ];
     // A texture added from a load that finishes while the loop sleeps still gets drawn.
     this.textures.on(Phaser.Textures.Events.ADD, this.wake, this);
+    // Turning a phone (or crossing the phone width) redraws, so storm brackets take their size at once.
+    const phoneMedia = typeof window !== 'undefined' ? window.matchMedia?.(PHONE_MEDIA) : undefined;
+    const onPhoneChange = () => {
+      this.wake();
+      this.redraw();
+    };
+    phoneMedia?.addEventListener?.('change', onPhoneChange);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.textures.off(Phaser.Textures.Events.ADD, this.wake, this);
+      phoneMedia?.removeEventListener?.('change', onPhoneChange);
       this.stopSleepTicks();
     });
     this.redraw();
@@ -3318,18 +3328,27 @@ export class BoardScene extends Phaser.Scene {
    * The Storm Closes In: four corner brackets on a square the storm takes soon. The core is
    * storm navy or near-white, whichever contrasts more with the square, on an edge of the other.
    */
+  /** Phone layouts (the app's phone breakpoints): a square is small on screen there. */
+  private phoneSized(): boolean {
+    return typeof window !== 'undefined' && Boolean(window.matchMedia?.(PHONE_MEDIA).matches);
+  }
+
   private drawStormCorners(x: number, y: number, squareColor: number) {
     const g = this.stormLayer;
     const NAVY = 0x34457a, LIGHT = 0xf4f6fb;
     const core = contrast(NAVY, squareColor) >= contrast(LIGHT, squareColor) ? NAVY : LIGHT;
     const edge = core === NAVY ? LIGHT : NAVY;
+    // On a phone a square is about half its drawn size on screen, so the brackets are drawn
+    // thicker and a little longer there to stay clear (3D audit; both views).
+    const phone = this.phoneSized();
+    const k = phone ? 1.6 : 1;
     // The wide edge line stays inside the square, also on the tilted board.
-    const inset = 4 * this.tilt.stroke;
-    const arm = CELL * 0.26;
+    const inset = 4 * this.tilt.stroke * k;
+    const arm = CELL * (phone ? 0.3 : 0.26);
     const l = x + inset, t = y + inset, r = x + CELL - inset, b = y + CELL - inset;
     const corners: [number, number, number, number][] = [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]];
     for (const [width, color, alpha] of [[8, edge, 0.9], [4, core, 1]] as const) {
-      g.lineStyle(width * this.tilt.stroke, color, alpha);
+      g.lineStyle(width * this.tilt.stroke * k, color, alpha);
       for (const [cx, cy, dx, dy] of corners) {
         g.beginPath();
         g.moveTo(cx + dx * arm, cy);

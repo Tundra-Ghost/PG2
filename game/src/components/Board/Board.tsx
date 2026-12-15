@@ -41,6 +41,7 @@ import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { webglAvailable } from '../Board3D/webgl';
 import { PlaceholderPieces } from './placeholderPieces';
+import { spoilerSpot, type SpoilerSpot } from './spoilerSpot';
 import { board3dRequested, snapTilt, storedBoard3d, START_VIEW, tiltBoxRatio, tiltPresets, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -328,6 +329,37 @@ export default function Board({
   const [pendingDrop, setPendingDrop] = useState<{ move: Move; choices: PieceType[] } | null>(null);
   /** MOD-D019 Spoiler Alert: a chosen move waiting for the player to mark their next piece. */
   const [pendingSpoiler, setPendingSpoiler] = useState<{ move: Move; preview: GameState } | null>(null);
+  // Where the Spoiler bar sits: measured when it opens and on resize, so it is on screen and off the board.
+  const spoilerBarRef = useRef<HTMLDivElement>(null);
+  const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number } } | null>(null);
+  useLayoutEffect(() => {
+    if (!pendingSpoiler) return;
+    const place = () => {
+      const bar = spoilerBarRef.current;
+      const board = bar?.parentElement;
+      const frame = board?.closest<HTMLElement>('.pc-board');
+      if (!bar || !board || !frame) return;
+      const b = board.getBoundingClientRect();
+      const f = frame.getBoundingClientRect();
+      // On phones the drawer's bar is pinned to the bottom of the screen: the room ends at its top.
+      const dock = document.querySelector<HTMLElement>('[data-match-drawer]');
+      const floor = dock && getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : window.innerHeight;
+      const room = { below: floor - f.bottom, left: f.left, right: window.innerWidth - f.right };
+      // Its real height when it sits under the board (the text wraps on a phone); beside it, a fair guess.
+      const height = bar.dataset.place === 'below' || !bar.dataset.place ? bar.offsetHeight : 80;
+      setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 } });
+    };
+    place();
+    window.addEventListener('resize', place);
+    // The frame can change size without a window resize (a 3D tilt, a folding legend).
+    const frame = spoilerBarRef.current?.parentElement?.closest<HTMLElement>('.pc-board');
+    const watch = frame && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    if (frame) watch?.observe(frame);
+    return () => {
+      window.removeEventListener('resize', place);
+      watch?.disconnect();
+    };
+  }, [pendingSpoiler]);
   // The Spoiler Alert step is not a popup: it must not pause the Speedrun clock.
   const boardPopupOpen = pendingPromotion !== null || pendingDrop !== null;
   useEffect(() => {
@@ -1347,7 +1379,18 @@ export default function Board({
               <div key={recalcKey} className={styles.recalcFlash} role="status">RECALCULATING…</div>
             )}
             {pendingSpoiler && (
-              <div className={styles.spoilerBar} role="status">
+              <div
+                ref={spoilerBarRef}
+                className={styles.spoilerBar}
+                role="status"
+                data-place={spoilerPlace?.spot.place ?? 'below'}
+                style={spoilerPlace ? ({
+                  '--spoiler-below': `${spoilerPlace.gaps.below}px`,
+                  '--spoiler-left': `${spoilerPlace.gaps.left}px`,
+                  '--spoiler-right': `${spoilerPlace.gaps.right}px`,
+                  '--spoiler-width': `${spoilerPlace.spot.width ?? 220}px`,
+                } as CSSProperties) : undefined}
+              >
                 <span>Spoiler Alert: tap the piece you will move next.</span>
                 <button type="button" className={styles.spoilerCancel} onClick={() => setPendingSpoiler(null)}>Cancel</button>
               </div>
