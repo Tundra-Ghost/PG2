@@ -239,7 +239,9 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  /* 11.125rem is 178px at the default size; with large browser text the cards get wider, so fewer
+     fit a row and each keeps room for its words. */
+  grid-template-columns: repeat(auto-fill, minmax(min(11.125rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -298,6 +300,14 @@
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
+  }
+}
+
+/* Large browser text on a phone (19.9em is 318px at the default size, so phones at 100% keep two
+   columns): one card per row, so titles never split mid-word and the rules have room. */
+@media (max-width: 19.9em) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

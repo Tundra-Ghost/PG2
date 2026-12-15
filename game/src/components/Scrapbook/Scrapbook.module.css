@@ -413,6 +413,13 @@
   gap: 0.6rem;
 }
 
+/* Small phones and large browser text (20em is 320px at the default size): the picker takes its own
+   line under the label, so it is wide enough to show the whole name, not "Eng…". */
+@media (max-width: 20em) {
+  .builderRow { flex-wrap: wrap; }
+  .builderRow .picker { flex: 1 1 100%; }
+}
+
 .builderLabel {
   width: 4.5rem;
   flex: none;

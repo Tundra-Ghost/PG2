@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVE_BEATS_MS, isCaptureRemoval, newSpoilerMarks, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS, HEAVY_FLASH_MS, HEAVY_POP, isHeavyCapture } from './moveFeel';
+import { MOVE_BEATS_MS, isCaptureRemoval, newSpoilerMarks, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS, TAP_LIFT, TAP_LIFT_MS, TAP_RISE, TAP_SETTLE_MS, tapLiftLook, HEAVY_FLASH_MS, HEAVY_POP, isHeavyCapture } from './moveFeel';
 import { shownLook } from '../Board/boardView';
 
 describe('everyday move beats', () => {
@@ -83,5 +83,23 @@ describe('heavy capture never gives a disguise away', () => {
     expect(isHeavyCapture(shownLook({ piece: queen, cup: 'enemy' }) ?? undefined)).toBe(false);
     expect(isHeavyCapture(shownLook({ piece: queen, masked: true }) ?? undefined)).toBe(false);
     expect(isHeavyCapture(shownLook({ piece: queen }) ?? undefined)).toBe(true);
+  });
+});
+
+describe('tap lift', () => {
+  it('rests at its plain size and origin, and lifts smaller than a drag', () => {
+    expect(tapLiftLook(0, 64)).toEqual({ size: 64, originY: 0.5 });
+    const top = tapLiftLook(1, 64);
+    expect(top.size).toBeGreaterThan(64);
+    expect(top.size).toBeLessThan(64 * 1.15);
+    expect(TAP_LIFT).toBeLessThan(1.15);
+  });
+  it('draws the piece TAP_RISE px higher at the top, from its centre', () => {
+    const { size, originY } = tapLiftLook(1, 64);
+    expect((originY - 0.5) * size).toBeCloseTo(TAP_RISE);
+  });
+  it('lifts and settles quickly', () => {
+    expect(TAP_LIFT_MS).toBeLessThanOrEqual(150);
+    expect(TAP_SETTLE_MS).toBeLessThanOrEqual(TAP_LIFT_MS);
   });
 });

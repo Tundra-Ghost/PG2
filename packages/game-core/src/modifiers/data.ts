@@ -65,7 +65,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 1,
     tier: 'S',
     description:
-      'Every 5 turns, one random empty tile becomes Infected. Pieces standing still on Infected tiles lose 1 square of movement per turn. A Bishop or Queen passing through clears infection. 25% chance to spread to an adjacent tile each turn.',
+      'Every 5 rounds, one random empty tile becomes Infected. Pieces standing still on Infected tiles lose 1 square of movement per round. A Bishop or Queen passing through clears infection. 25% chance to spread to an adjacent tile each round.',
     flavor: '"There is something growing on the board. Viktor has chosen not to investigate what it is."',
     prototypeRules:
       'A new Infected tile appears every 5 rounds. Each round, every Infected tile has a 25% chance to spread to a neighbour. Rooks, bishops, queens, chancellors, archbishops and cannons standing still on infection lose 1 square of reach per round. A chancellor, archbishop or Amazon at reach 1 also loses its knight jump. Pawns lose their double step. Knights, kings, leapers (Pigeons, Elephants, Camels) and Nightriders are not slowed. A bishop or queen clears every square it crosses. Lava burns infection away.',
