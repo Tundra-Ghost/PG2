@@ -489,8 +489,7 @@
   box-shadow: 0 2px 0 var(--park-wood-dark);
 }
 
-.toggle:focus-visible,
-.codeInput:focus-visible {
+.toggle:focus-visible {
   outline: 3px solid #ffd75e;
   outline-offset: 2px;
 }

@@ -157,12 +157,6 @@
   color: rgb(var(--parchment-rgb) / 0.7);
 }
 
-.codeInput:focus-visible {
-  outline: 3px solid #ffd75e;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 8px #1b2433;
-}
-
 .waiting {
   display: flex;
   flex-direction: column;

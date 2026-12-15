@@ -94,12 +94,6 @@
   color: rgb(var(--parchment-rgb) / 0.7);
 }
 
-.input:focus-visible {
-  outline: 3px solid #ffd75e;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 8px #1b2433;
-}
-
 /* Planks (park-skin.css) bring the hover, press and focus; these set size only.
    The doubled classes beat .park-plank, which loads after this file. */
 .plank.plank {
