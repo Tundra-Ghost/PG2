@@ -148,13 +148,18 @@ summary:focus-visible {
   color: var(--ui-parchment);
 }
 
-/* Reduced motion: the device setting, or Settings > Accessibility > Reduce Motion. */
+/* Reduced motion: the device setting, or Settings > Accessibility > Reduce Motion.
+   Animations end at once (0.01ms, so animationend still fires; newMoment.ts listens for it).
+   Transitions are 0s, not 0.01ms: every element has `transition-property: all`, so a non-zero
+   duration would turn every style change into a tiny transition, and code that changes a style
+   and measures in the same frame (the phone board fit, MatchDrawer.tsx) would read the old size.
+   Nothing listens for transitionend or transitioncancel. */
 body.reduce-motion *,
 body.reduce-motion *::before,
 body.reduce-motion *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition-duration: 0s !important;
   scroll-behavior: auto !important;
 }
 
@@ -164,7 +169,7 @@ body.reduce-motion *::after {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }
