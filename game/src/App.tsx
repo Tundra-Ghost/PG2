@@ -78,6 +78,7 @@ import {
   botMatchMode,
   resumedBotMatchMode,
   ensureProfile,
+  hasFinishedAMatch,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
   recordProfileOnlineMatch,
@@ -2634,7 +2635,9 @@ export default function App() {
               profileName={profile.displayName || 'Player'}
               pigeon={myPigeon}
               friendsBadge={social.unread + social.list.incoming.length}
-              weeklyCard={weeklyCard}
+              // A brand-new player sees the ribbon only after a first finished match: before that,
+              // a card and "+25% Mastery" mean nothing yet.
+              weeklyCard={hasFinishedAMatch(profile) ? weeklyCard : null}
               onWeeklyCard={id => {
                 setCoachStart(id);
                 setScreen('coach');

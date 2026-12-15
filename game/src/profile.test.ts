@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adoptProfile, botMatchMode, loadProfile, updateProfile, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
+import { adoptProfile, botMatchMode, hasFinishedAMatch, recordProfileMatchCompletion, loadProfile, updateProfile, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -119,3 +119,28 @@ describe('Story tower titles (#476)', () => {
   });
 });
 
+describe('hasFinishedAMatch (the park shows the week\'s card after the first match)', () => {
+  const saved = new Map<string, string>();
+  beforeEach(() => {
+    saved.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is false for a new player and true once a match is finished', () => {
+    const start = createProfile({ displayName: 'Gerald' });
+    expect(hasFinishedAMatch(null)).toBe(false);
+    expect(hasFinishedAMatch(start)).toBe(false);
+    const mode = Object.keys(start.stats.modes)[0] as Parameters<typeof recordProfileMatchCompletion>[1]['mode'];
+    const after = recordProfileMatchCompletion(start, {
+      matchId: 'm1', playedAt: new Date().toISOString(), mode, opponentName: 'Egg', opponentType: 'bot',
+      result: 'loss', outcome: 'checkmate', moveCount: 4, draftedModifierIds: [],
+    });
+    expect(hasFinishedAMatch(after)).toBe(true);
+    // Stats alone count too (a profile from the server with no local history).
+    expect(hasFinishedAMatch({ ...after, matchHistory: [] })).toBe(true);
+  });
+});
