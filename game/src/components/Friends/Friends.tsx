@@ -155,7 +155,7 @@ export default function Friends({ account, session = 'signedOut', onRetrySession
                 >
                   <PigeonAvatar parts={friend.avatar ?? {}} size={36} className={styles.pigeon} />
                   <span className={styles.friendText}>
-                    <span className={styles.name}>{friend.username}</span>
+                    <span className={styles.name} title={friend.username}>{friend.username}</span>
                     <span className={styles.status}>
                       <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
                       {friend.challenge ? (friend.challengeTeam ? 'Invites you to 2v1' : 'Challenges you') : STATUS_TEXT[friend.status]}
@@ -172,7 +172,7 @@ export default function Friends({ account, session = 'signedOut', onRetrySession
                 {outgoing.map(username => (
                   <div key={username} className={styles.row}>
                     <span className={styles.name}>{username}</span>
-                    <button className={styles.ghost} onClick={() => void social.remove(username)}>Cancel</button>
+                    <span className={styles.rowActions}><button className={styles.ghost} onClick={() => void social.remove(username)}>Cancel</button></span>
                   </div>
                 ))}
               </div>
