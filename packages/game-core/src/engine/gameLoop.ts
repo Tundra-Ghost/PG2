@@ -893,6 +893,11 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
     { move: preparedMove, pieceMoved, pieceCaptured, notation },
   ];
 
+  // ── Modifier hooks: onMoveRecorded ──────────────────────────────────────────
+  for (const def of getActiveDefinitions(next)) {
+    if (def.onMoveRecorded) next = def.onMoveRecorded(next);
+  }
+
   return next;
 }
 

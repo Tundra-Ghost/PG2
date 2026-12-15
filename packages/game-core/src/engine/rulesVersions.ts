@@ -229,6 +229,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-14T22:45:00Z',
     what: 'The search for a traitor starts again only once: a second piece that would defect into check stays loyal and the curse ends. Before (version 3), it started again every time.',
   },
+  {
+    card: MODIFIER_IDS.ctrlZ,
+    version: 2,
+    since: '2026-12-14T22:52:00Z',
+    what: 'After an undo the move list matches the board. Before, the opponent\'s reply before the undone round dropped out of the list (the board kept it), so cards that count moves could count one short.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

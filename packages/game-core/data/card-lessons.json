@@ -3718,6 +3718,7 @@
     },
     {
       "card": "MOD-C015",
+      "rules": 2,
       "minutes": 1,
       "stages": [
         {
