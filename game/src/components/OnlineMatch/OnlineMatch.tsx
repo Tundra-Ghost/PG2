@@ -620,6 +620,7 @@ export default function OnlineMatch({
               name={playerName}
               subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
               badge={state.turn === myColor ? 'To move' : 'Waiting'}
+              badgeArrive
               streak={getStreak(state, myColor)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={myAvatar}

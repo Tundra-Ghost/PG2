@@ -117,6 +117,22 @@
   font-weight: 600;
 }
 
+/* Your turn again: the badge slides in a little and starts bright, then settles. Transform, colour
+   and background only, so nothing beside it moves. 180 ms, scaled by Animation Speed. Reduce
+   Motion: the global rule ends it at once. */
+.badgeArrive {
+  animation: badgeArrive calc(180ms * var(--motion-scale, 1)) ease-out both;
+}
+
+@keyframes badgeArrive {
+  from {
+    transform: translateX(-4px);
+    color: #ffffff;
+    background: rgba(44, 122, 206, 0.9);
+    border-color: rgba(171, 202, 237, 0.6);
+  }
+}
+
 /* A long think (over 2 s): a slow, gentle pulse so the wait reads as progress. Reduce Motion stops it. */
 .badgeBusy {
   /* Brighter text: at least 4.5:1 on both ends of the pulse, over the whole card gradient. */

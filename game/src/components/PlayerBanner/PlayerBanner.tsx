@@ -10,6 +10,11 @@ interface PlayerBannerProps {
   badge?: string;
   /** The badge pulses gently: a long wait is still going (Story opponents thinking hard). Reduce Motion keeps it still. */
   badgeBusy?: boolean;
+  /**
+   * The player's own banner: when the badge turns to "To move", it brightens and slides in once
+   * (180 ms), so the turn coming back reads at a glance. Reduce Motion: it just changes.
+   */
+  badgeArrive?: boolean;
   portraitLabel?: string;
   portraitSrc?: string | null;
   /** Keeps pixel art crisp when it is scaled up. */
@@ -33,6 +38,7 @@ export default function PlayerBanner({
   subtitle,
   badge,
   badgeBusy = false,
+  badgeArrive = false,
   portraitLabel,
   portraitSrc,
   portraitPixelArt = false,
@@ -68,7 +74,15 @@ export default function PlayerBanner({
       <div className={styles.content}>
         <div className={styles.topRow}>
           <span className={styles.role}>{role}</span>
-          {badge ? <span className={`${styles.badge} ${badgeBusy ? styles.badgeBusy : ''}`}>{badge}</span> : null}
+          {badge ? (
+            <span
+              // Keyed by its words, so each new "To move" plays the arrival once.
+              key={badgeArrive ? badge : undefined}
+              className={`${styles.badge} ${badgeBusy ? styles.badgeBusy : ''} ${badgeArrive && badge === 'To move' ? styles.badgeArrive : ''}`}
+            >
+              {badge}
+            </span>
+          ) : null}
           {streak !== null && streak >= 5 ? (
             <span className={styles.streak} title={STREAK_RULE} aria-label={`${STREAK_NAME} ${streak}`}>
               <span aria-hidden="true">🔥</span> {streak}
