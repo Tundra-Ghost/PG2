@@ -363,7 +363,9 @@
 }
 
 .accountSwitch {
-  min-height: 40px;
+  /* A full 44px tap target (tap audit). */
+  min-height: 44px;
+  padding-inline: 0.5rem;
   align-self: center;
   font-family: var(--font-body);
   font-size: 0.78rem;
@@ -453,6 +455,8 @@
 
 .kindBtn {
   flex: 1;
+  /* A full 44px tap target (tap audit). */
+  min-height: 44px;
   padding: 0.55rem;
   font-family: var(--font-mono);
   font-size: 0.7rem;
