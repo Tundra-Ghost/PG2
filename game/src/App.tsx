@@ -3319,7 +3319,7 @@ export default function App() {
               metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - Elo ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To move' : 'Waiting'}
-              badgeArrive
+              badgeArrive={gameState.status === 'active'}
               streak={getStreak(gameState, playerSide)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? myPigeonSrc}
