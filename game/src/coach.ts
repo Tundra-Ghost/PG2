@@ -110,12 +110,13 @@ export function placementLesson(answer: 'yes' | 'little' | 'no' | 'skip'): strin
 }
 
 /**
- * The park's "New here?" tag on the Coach (first-time audit): shown until the first lesson is done
- * or the first match is finished, whichever comes first. Both stay true once true, so the tag never
- * comes back.
+ * The park's "New here?" sign on the Coach (first-time audit): shown until the first lesson is done
+ * or the first match is finished, whichever comes first. Both stay true once true, so the sign never
+ * comes back. `finishedMatches` is the local profile's count of ended matches (not started ones);
+ * the synced Mastery history covers a signed-in player on a new device.
  */
-export function showNewHere(save: ProgressionSave, gamesPlayed: number): boolean {
-  if (gamesPlayed > 0) return false;
+export function showNewHere(save: ProgressionSave, finishedMatches: number): boolean {
+  if (finishedMatches > 0 || save.mastery.recentGames.length > 0) return false;
   return !Object.values(save.coach.lessons).some(lesson => lesson?.state === 'done');
 }
 

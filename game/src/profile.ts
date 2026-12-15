@@ -479,7 +479,7 @@ function getTotalWins(profile: LocalProfile): number {
   return profile.stats.modes.story.wins + profile.stats.modes.quick.wins + profile.stats.modes.online.wins;
 }
 
-export function getTotalGames(profile: LocalProfile): number {
+function getTotalGames(profile: LocalProfile): number {
   return profile.stats.modes.story.gamesPlayed +
     profile.stats.modes.quick.gamesPlayed +
     profile.stats.modes.online.gamesPlayed;
@@ -543,6 +543,12 @@ export function getFavoriteModifiers(profile: LocalProfile, scope: 'all' | 'rece
  */
 export function finishedGames(stats: ModeStats): number {
   return stats.wins + stats.losses + stats.draws;
+}
+
+/** Matches that ended, over every mode. */
+export function getFinishedTotal(profile: LocalProfile): number {
+  const { story, quick, online } = profile.stats.modes;
+  return finishedGames(story) + finishedGames(quick) + finishedGames(online);
 }
 
 /**
