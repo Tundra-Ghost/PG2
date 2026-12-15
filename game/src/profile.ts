@@ -510,10 +510,12 @@ export function getProfileLevel(profile: LocalProfile): number {
 /**
  * The line under "Level N!" on the result card: the title this level opened, else the next level
  * title, else the XP to the next level. Titles are the only level rewards (TITLE_DEFINITIONS).
+ * `from` is the level before the match.
  */
-export function levelUpNote(level: number, xp: number): string {
+export function levelUpNote(level: number, xp: number, from: number = level - 1): string {
   const levelTitles = TITLE_DEFINITIONS.flatMap(title => (title.unlock.type === 'level' ? [{ name: title.name, level: title.unlock.level }] : []));
-  const opened = levelTitles.find(title => title.level === level);
+  // One match can raise more than one level (a win and its achievements): any title passed counts, the highest named.
+  const opened = levelTitles.filter(title => title.level > from && title.level <= level).sort((a, b) => b.level - a.level)[0];
   if (opened) return `New title: ${opened.name}`;
   const next = levelTitles.filter(title => title.level > level).sort((a, b) => a.level - b.level)[0];
   if (next) return `${next.name} title at Level ${next.level}`;

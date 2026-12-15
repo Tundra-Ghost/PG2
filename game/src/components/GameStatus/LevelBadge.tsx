@@ -54,7 +54,12 @@ export default function LevelBadge({ matchKey }: { matchKey: string | null | und
         <span className={styles.levelBadgeLevel}>
           Level {level}!<span className={styles.srOnly}> You levelled up.</span>
         </span>
-        {note && <span className={styles.levelBadgeNote}>{note}</span>}
+        {note && (
+          <span className={styles.levelBadgeNote}>
+            <span aria-hidden="true">{note}</span>
+            <span className={styles.srOnly}> {note.replace(' / ', ' of ')}.</span>
+          </span>
+        )}
         <span className={styles.levelSparkle} aria-hidden="true" />
       </span>
     </div>
