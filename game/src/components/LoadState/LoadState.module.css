@@ -6,6 +6,23 @@
   padding: 0.25rem 0;
 }
 
+/* A skeleton that waits on the game server, with the waking line under its bars. */
+.serverWait {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Empty until the delay passes, so it takes no room on a quick load. */
+.waking {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.waking:empty {
+  display: none;
+}
+
 .hidden {
   position: absolute;
   width: 1px;

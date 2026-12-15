@@ -21,14 +21,41 @@ interface SkeletonProps {
   shape?: SkeletonShape;
   /** How many lines, rows or tiles. */
   count?: number;
+  /** Waits on the game server, which may be asleep: after a few seconds, say so on screen. */
+  server?: boolean;
 }
 
 /** Widths for text lines, so a block looks like text, not a ladder. */
 const LINE_WIDTHS = ['92%', '78%', '85%', '64%', '88%', '70%'];
 
-export function Skeleton({ label, shape = 'lines', count = 3 }: SkeletonProps) {
-  const items = Array.from({ length: count }, (_, i) => i);
+/** How long a server wait runs before the screen says the server may be waking. */
+export const WAKING_NOTE_DELAY_MS = 3000;
+
+export const WAKING_NOTE_TEXT = 'Waking the game server. This can take up to a minute.';
+
+/**
+ * The visible line under a skeleton that waits on the game server. A sleeping server can take
+ * up to a minute to wake, and bars alone look stuck. It appears once, after a few seconds, so a
+ * quick load never shows it, and the same words on every screen.
+ */
+export function WakingNote({ delayMs = WAKING_NOTE_DELAY_MS }: { delayMs?: number }) {
+  const [shown, setShown] = useState(delayMs <= 0);
+  useEffect(() => {
+    if (delayMs <= 0) return;
+    const timer = setTimeout(() => setShown(true), delayMs);
+    return () => clearTimeout(timer);
+  }, [delayMs]);
+  // The status region is there from the start and the text arrives once, so it is read once.
   return (
+    <p className={`${styles.waking} load-waking`} role="status">
+      {shown ? WAKING_NOTE_TEXT : ''}
+    </p>
+  );
+}
+
+export function Skeleton({ label, shape = 'lines', count = 3, server = false }: SkeletonProps) {
+  const items = Array.from({ length: count }, (_, i) => i);
+  const bars = (
     <div className={`${styles.skeleton} load-skeleton`} role="status" aria-live="polite">
       <span className={styles.hidden}>{label}…</span>
       {shape === 'lines' &&
@@ -50,6 +77,13 @@ export function Skeleton({ label, shape = 'lines', count = 3 }: SkeletonProps) {
           ))}
         </span>
       )}
+    </div>
+  );
+  if (!server) return bars;
+  return (
+    <div className={styles.serverWait}>
+      {bars}
+      <WakingNote />
     </div>
   );
 }
