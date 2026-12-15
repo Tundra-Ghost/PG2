@@ -53,3 +53,14 @@ describe('the level-up badge holds the popups until its sparkle ends', () => {
     expect(LEVEL_BADGE_END_MS).toBeGreaterThan(REVEAL_MS);
   });
 });
+
+describe('the line under "Level N!"', () => {
+  it('rises in after the badge lands and is done before the badge holds the popups no longer', async () => {
+    const { LEVEL_BADGE_AT_MS, LEVEL_BADGE_MS, LEVEL_NOTE_AT_MS, LEVEL_NOTE_MS, LEVEL_BADGE_END_MS } = await import('./LevelBadge');
+    // The same numbers as .levelBadgeDrop .levelBadgeNote in GameStatus.module.css.
+    expect(LEVEL_NOTE_AT_MS).toBe(1400);
+    expect(LEVEL_NOTE_MS).toBe(200);
+    expect(LEVEL_NOTE_AT_MS).toBeGreaterThanOrEqual(LEVEL_BADGE_AT_MS + LEVEL_BADGE_MS - 20);
+    expect(LEVEL_NOTE_AT_MS + LEVEL_NOTE_MS).toBeLessThanOrEqual(LEVEL_BADGE_END_MS);
+  });
+});
