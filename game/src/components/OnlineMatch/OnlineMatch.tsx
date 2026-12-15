@@ -664,7 +664,7 @@ export default function OnlineMatch({
             onOpen={() => drawer.setOpen(true)}
             announce={declineLine}
           />
-          <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} />
+          <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} modifierEvents={state.eventHistory.length} />
           <DialogueStage entry={dialogue.current} onDismiss={dialogue.dismiss} raised={drawer.open} />
           {room.kind === 'ranked' && state.moveHistory.length === 0 && (
             <VsIntro

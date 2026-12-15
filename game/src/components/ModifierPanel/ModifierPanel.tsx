@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Color, GameState, ModifierInstance } from '@pigeon-chess/game-core';
 import {
   ALL_MODIFIERS,
@@ -19,6 +19,7 @@ import { playClick } from '../../sound';
 import styles from './ModifierPanel.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon, ShopIcon } from '../ModifierIcon/ModifierIcon';
+import { blip, cardFired, firedCards, type FiredCard } from './firedCards';
 
 interface ModifierPanelProps {
   state: GameState;
@@ -139,8 +140,11 @@ function CompactCard({
   quirkLine,
   styleId,
   onExpand,
+  fired,
 }: {
   mod: ModifierDisplay;
+  /** Changes each time this card makes an event: the card blips once. */
+  fired?: number;
   /** The drafter's Style for this card. */
   styleId?: string;
   /** The drafting player's Mastery level for this card, when known. */
@@ -151,8 +155,13 @@ function CompactCard({
 }) {
   const flair = level ? masteryFlair(mod.id, level) : null;
   const style = styleId ? getStyle(styleId) : undefined;
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (fired) blip(ref.current, mod.color ?? 'rgb(240 192 64 / 0.8)');
+  }, [fired, mod.color]);
   return (
     <button
+      ref={ref}
       type="button"
       className={styles.modCard}
       style={mod.color ? ({ '--accent-color': mod.color } as React.CSSProperties) : undefined}
@@ -263,8 +272,10 @@ function SectionCompact({
   cardStyles,
   quirkLine,
   onExpand,
+  fired,
 }: {
   title: string;
+  fired: { token: number; cards: FiredCard[] };
   cardStyles?: ModifierPanelProps['cardStyles'];
   mods: ModifierDisplay[];
   emptyLabel: string;
@@ -291,6 +302,7 @@ function SectionCompact({
               quirkLine={quirkLine(mod.id, mod.sourceColor)}
               styleId={mod.sourceColor ? cardStyles?.[mod.sourceColor]?.[mod.id] : undefined}
               onExpand={() => onExpand(modKey(mod))}
+              fired={cardFired(fired.cards, mod.id, mod.sourceColor) ? fired.token : undefined}
             />
           ))}
         </div>
@@ -310,6 +322,19 @@ export default function ModifierPanel({
   playerColor,
 }: ModifierPanelProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  // A card that makes an event blips (its row, or the count when collapsed), once per new batch.
+  const events = state.eventHistory;
+  const seen = useRef(events.length);
+  const [fired, setFired] = useState<{ token: number; cards: FiredCard[] }>({ token: 0, cards: [] });
+  useEffect(() => {
+    const cards = firedCards(events, seen.current);
+    seen.current = events.length;
+    if (cards.length) setFired(f => ({ token: f.token + 1, cards }));
+  }, [events]);
+  const countRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (fired.token && collapsed) blip(countRef.current, 'transparent', 1.18);
+  }, [fired.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reset accordion when panel collapses
   useEffect(() => {
@@ -370,7 +395,7 @@ export default function ModifierPanel({
 
       {collapsed ? (
         <div key="collapsed" className={styles.collapsedBody}>
-          <span className={styles.collapsedCount}>{total}</span>
+          <span ref={countRef} className={styles.collapsedCount}>{total}</span>
           <span className={styles.collapsedLabel}>mods</span>
           {total > 0 && (
             <div className={styles.collapsedBreakdown}>
@@ -396,6 +421,7 @@ export default function ModifierPanel({
               mastery={mastery}
               cardStyles={cardStyles}
               onExpand={setExpandedKey}
+              fired={fired}
             />
           ))}
         </div>

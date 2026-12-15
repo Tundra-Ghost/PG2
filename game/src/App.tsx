@@ -3505,7 +3505,7 @@ export default function App() {
           </div>
 
           <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.setOpen(true)} />
-          <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
+          <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} modifierEvents={gameState.eventHistory.length} />
           <DialogueStage entry={boardDialogue(pendingDialogue, gameState.status)} onDismiss={handleDialogueDismiss} raised={drawer.open} />
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro

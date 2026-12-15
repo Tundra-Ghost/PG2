@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MatchChatEntry } from '../../matchChat';
 import { playClick } from '../../sound';
+import { prefersCalm } from '../../settings';
+import { blip } from '../ModifierPanel/firedCards';
 import styles from './MatchDrawer.module.css';
 
 export type DrawerTab = 'feed' | 'modifiers';
@@ -108,10 +110,12 @@ interface MatchDrawerBarProps {
   drawer: MatchDrawerState;
   /** Modifier count, or undefined when this match has no modifier panel. No tab when it is 0. */
   modifierCount?: number;
+  /** How many modifier events this match has had. A new one blips the Modifiers tab once. */
+  modifierEvents?: number;
 }
 
 /** The bar pinned to the bottom of the screen. Rides up with the panel when it opens. */
-export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
+export function MatchDrawerBar({ drawer, modifierCount, modifierEvents = 0 }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { open, tab, unread, select, setOpen, setTab } = drawer;
@@ -121,6 +125,24 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   useEffect(() => {
     if (tab === 'modifiers' && !hasModifiers) setTab('feed');
   }, [tab, hasModifiers, setTab]);
+
+  // A card made an event: the Modifiers tab blips once (several on one turn: still once). With
+  // Reduce Motion it shows a still dot instead, until the Modifiers panel is opened. Already open
+  // on it: the card's own row blips there.
+  const modTab = useRef<HTMLButtonElement>(null);
+  const seenEvents = useRef(modifierEvents);
+  const [eventDot, setEventDot] = useState(false);
+  const onModifiers = open && tab === 'modifiers';
+  useEffect(() => {
+    const fresh = modifierEvents > seenEvents.current;
+    seenEvents.current = modifierEvents;
+    if (!fresh || onModifiers) return;
+    if (prefersCalm()) setEventDot(true);
+    else blip(modTab.current, 'rgb(200 151 58 / 0.9)', 1.06);
+  }, [modifierEvents]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (onModifiers) setEventDot(false);
+  }, [onModifiers]);
 
   // Phones (#1122): the board's size leaves a fixed allowance for everything else, so a taller
   // legend or status row pushed New Game under this bar. When the match opens, shrink the board by
@@ -242,6 +264,7 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
           {/* No tab for an empty panel: a standard game has no modifiers to show (first-time audit). */}
           {hasModifiers && (
             <button
+              ref={modTab}
               type="button"
               role="tab"
               aria-selected={open && tab === 'modifiers'}
@@ -250,6 +273,7 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
               onClick={() => select('modifiers')}
             >
               Modifiers ({modifierCount})
+              {eventDot && <span className={styles.eventDot} aria-hidden="true" />}
             </button>
           )}
         </div>
