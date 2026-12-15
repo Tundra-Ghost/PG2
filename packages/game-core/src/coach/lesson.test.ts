@@ -15,10 +15,12 @@ import {
   parseAction,
   showMe,
   startStage,
+  taskLine,
   tickRead,
   type BoardLesson,
   type LessonStage,
   type StageRun,
+  walkingState,
 } from './lesson';
 import { LESSON_SUMMARIES } from './save';
 
@@ -313,5 +315,58 @@ describe('coach pointing (owner note 7)', () => {
         for (const square of squares) if (!text.includes(square) && !/number|showing/.test(text)) expect(run.state.pieces.has(square), `${name} line ${line + 1}: ${square}`).toBe(true);
       });
     }
+  });
+});
+
+describe('B1 The board and the King (first-time audit)', () => {
+  it('has only the two Kings, and nothing but your King moves while you walk', () => {
+    const stage = (getLesson('B1') as BoardLesson).stages[0];
+    const run = startStage(stage);
+    expect([...run.state.pieces.values()].map(p => p.type).sort()).toEqual(['king', 'king']);
+    const first = play(stage, run, 'e1e2');
+    expect(first.kind).not.toBe('wrong');
+    const after = (first as { run: typeof run }).run.state;
+    expect(after.pieces.get('e8')?.type).toBe('king');
+    expect(after.turn).toBe('white');
+    const second = play(stage, (first as { run: typeof run }).run, 'e2e3');
+    expect(second).toMatchObject({ kind: 'ok', done: true });
+  });
+});
+
+describe('B1 wrong-path reset (first-time audit)', () => {
+  it('a long walk resets to the start, still with two Kings and an active game', () => {
+    const stage = (getLesson('B1') as BoardLesson).stages[0];
+    let run = startStage(stage);
+    let verdict = play(stage, run, 'e1d1');
+    for (const text of ['d1d2', 'd2c3']) {
+      if (verdict.kind === 'wrong') break;
+      run = (verdict as { run: StageRun }).run;
+      verdict = play(stage, run, text);
+    }
+    expect(verdict.kind).toBe('wrong');
+    const back = (verdict as { run: StageRun }).run.state;
+    expect(back.status).toBe('active');
+    expect(back.pieces.get('e1')?.type).toBe('king');
+    expect(back.pieces.get('e8')?.type).toBe('king');
+  });
+
+  it('the board shows a step without the Kings-only draw', () => {
+    const stage = (getLesson('B1') as BoardLesson).stages[0];
+    const run = startStage(stage);
+    const action = parseAction(run.state, 'e1e2')!;
+    const step = walkingState(stage, chessEngine.applyMove(run.state, { from: 'e1', to: 'e2', playerColor: 'white' }));
+    expect(action).not.toBeNull();
+    expect(step.status).toBe('active');
+  });
+});
+
+describe('the task line after Start (first-time audit)', () => {
+  it('B1 says the task in words for the hand; other stages keep their last talk line', () => {
+    const b1 = (getLesson('B1') as BoardLesson).stages[0];
+    expect(coachText(taskLine(b1), true)).toBe('Tap your King, then a square next to him.');
+    expect(coachText(taskLine(b1), false)).toBe('Click your King, then a square next to him.');
+    for (const { name, stage } of stages) if (!stage.task) expect(taskLine(stage), name).toBe(stage.lines[stage.lines.length - 1]);
+    const m5 = (getLesson('M5') as BoardLesson).stages[0];
+    expect(taskLine(m5)).toMatch(/\{Hold\}/);
   });
 });

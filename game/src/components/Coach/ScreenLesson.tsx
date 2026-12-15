@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgeTap, shownItem, startTour, tourBoardMarks, tourHint, tourPoints, type SceneItem, type ScreenLesson as ScreenLessonData, type TourRun } from '../../gameCoreLite';
-import { buildTourBoard, coachText } from '@pigeon-chess/game-core';
+import { buildTourBoard, coachText, taskLine } from '@pigeon-chess/game-core';
 import { motionScale, prefersCalm, type AppSettings } from '../../settings';
 import Board from '../Board/Board';
 import { playClick } from '../../sound';
@@ -56,7 +56,7 @@ export default function ScreenLesson({
     phase.kind === 'talk' ? say(step.lines[phase.line])
       : phase.kind === 'praise' ? say(step.praise ?? 'Good.')
         : phase.kind === 'done' ? say(lesson.done)
-          : remark ?? say(step.lines[step.lines.length - 1]);
+          : remark ?? say(taskLine(step));
   useCoo(phase.kind === 'task' && remark === null ? null : line);
 
   function tap(id: string) {

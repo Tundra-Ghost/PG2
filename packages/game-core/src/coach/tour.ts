@@ -74,6 +74,8 @@ export interface TourStep {
   points?: string[][];
   /** The goal, one line above the screen. */
   goalText: string;
+  /** What the Coach says once Start is tapped (see taskLine). Defaults to the last talk line. */
+  task?: string;
   /** Items to tap, in order. */
   answer: string[];
   /** What happens after each right tap, by item: a scripted line ("Chick: gg"). */
