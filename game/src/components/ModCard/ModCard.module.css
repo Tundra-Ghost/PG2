@@ -35,10 +35,14 @@
   --card-veil: rgb(247 236 212 / 0.7);
   --card-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
   --card-shadow-hover: 0 2px 0 rgb(42 22 8 / 0.18), 0 6px 16px rgb(42 22 8 / 0.16);
+  --card-badge-shadow: 0 1px 0 rgb(42 22 8 / 0.35);
+  --card-sheet-shadow: 0 24px 64px rgb(42 22 8 / 0.4);
 }
-/* Literal park values, not tokens: a rules sheet can open outside the park skin. */
+/* Literal park values, not tokens. Two classes, so the ink beats .card's and .sheet's own; the
+   draft's detail sheet (its own sheet class) gets it from the plain .parchment below. */
 .card.parchment,
-.sheet.parchment {
+.sheet.parchment,
+.parchment {
   --card-ink: #2e1c0c;
   --card-soft: #5a4128;
 }
@@ -193,7 +197,7 @@
 .costCorner .badge {
   padding: 2px 7px;
   font-size: 12px;
-  box-shadow: 0 1px 0 rgb(17 32 50 / 0.35);
+  box-shadow: var(--card-badge-shadow, 0 1px 0 rgb(17 32 50 / 0.35));
 }
 
 .refund {
@@ -271,7 +275,7 @@
   border: 1px solid var(--card-edge, rgb(31 85 144 / 0.3));
   border-top: 5px solid var(--cat);
   border-radius: 16px;
-  box-shadow: 0 24px 64px rgb(16 37 66 / 0.45);
+  box-shadow: var(--card-sheet-shadow, 0 24px 64px rgb(16 37 66 / 0.45));
 }
 
 .head {
