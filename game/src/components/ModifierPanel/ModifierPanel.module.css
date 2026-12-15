@@ -12,7 +12,8 @@
     0 16px 32px rgba(16, 37, 66, 0.09),
     inset 0 0 0 2px rgba(12, 32, 55, 0.28);
   overflow: hidden;
-  transition: width 0.2s ease, min-width 0.2s ease;
+  /* Collapsing snaps the width (one layout, one board resize) and the new contents fade in
+     (panelContentIn below), instead of animating the width, which resized the board every frame. */
 }
 
 .panelCollapsed {
@@ -89,6 +90,17 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(171, 202, 237, 0.18) transparent;
   min-height: 0;
+}
+
+/* The contents that replace each other on collapse, expand and opening a card fade in once. */
+.body,
+.collapsedBody {
+  animation: panelContentIn calc(160ms * var(--motion-scale, 1)) ease-out both;
+}
+
+@keyframes panelContentIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* When showing a single expanded card — disable body scroll, card handles it */

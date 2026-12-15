@@ -323,17 +323,17 @@
 }
 
 /* Each side has its own fade-in, so it restarts on a pan and only shows once the board has
-   slid over (the glide is 200ms). */
+   slid over (the glide is 200ms; both follow Animation Speed). */
 .cutRight::after {
   right: 0;
   background: linear-gradient(to left, rgb(12 32 55 / 0.55), rgb(12 32 55 / 0));
-  animation: edgeFadeRight 260ms ease-in both;
+  animation: edgeFadeRight calc(260ms * var(--motion-scale, 1)) ease-in both;
 }
 
 .cutLeft::after {
   left: 0;
   background: linear-gradient(to right, rgb(12 32 55 / 0.55), rgb(12 32 55 / 0));
-  animation: edgeFadeLeft 260ms ease-in both;
+  animation: edgeFadeLeft calc(260ms * var(--motion-scale, 1)) ease-in both;
 }
 
 @keyframes edgeFadeRight {
