@@ -104,7 +104,9 @@
 
 .search {
   flex: 0 1 260px;
-  min-width: 0;
+  /* Never a stub (large text on desktop squeezed it to 65px). 7em is about 100px at normal text;
+     it only ever lifts a squeezed search (961 to 1024px wide, a portrait tablet), which is better. */
+  min-width: 7em;
   min-height: 44px;
   padding: 0.55rem 0.8rem;
   font-family: var(--font-body);
@@ -1320,6 +1322,57 @@ details.rules p {
 
   /* No empty note row under a Draft button that has no note. */
   .quick { grid-template-rows: 44px auto; }
+}
+
+/* ── Large text (large-text audit) ─────────────────────────────────────────
+   These em queries follow the browser's text size. At normal text they only match screens under
+   312px wide or 288px tall (a small phone on its side with the browser bars), where the same
+   layouts also work. */
+
+/* Narrow for the text: the search box and the sort menu each get a full row, so the search is
+   never a stub; one card a row; and the pick count gets its own row in the bottom bar. */
+@media (max-width: 19.5em) {
+  .searchRow { flex: 1 1 100%; flex-wrap: wrap; }
+  .search { flex: 1 1 100%; }
+  .sortPicker { flex: 1 1 100%; width: auto; }
+  /* One card a row: two would leave each name too narrow to fit a long word. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  /* The pick count gets its own row; Random and Start match share the row under it. */
+  .actionBar { flex-wrap: wrap; }
+  .picksBtn { flex: 1 1 100%; }
+  .actionBar > button:not(.picksBtn) { flex: 1 1 0; min-width: 0; margin-left: 0; white-space: normal; }
+  /* As on short screens: the meter shows the budget; the exact number is in the bar's label. */
+  .barLeft { display: none; }
+  /* The header scrolls away, so with the bottom bar it never covers the cards. */
+  .topBar { position: static; }
+}
+
+/* Landscape with large text: the one-row card strip cut every card's name off. The screen goes
+   back to the upright layout instead: the header wraps, the cards sit in rows, the page scrolls. */
+@media (orientation: landscape) and (max-height: 18em) {
+  .root { height: auto; min-height: 100dvh; overflow: visible; }
+  .topBar { flex-wrap: wrap; }
+  .toolbar { flex: 1 1 100%; flex-wrap: wrap; }
+  .search { flex: 1 1 10rem; }
+  .chips { flex: 1 1 100%; }
+  .body { flex: none; min-height: auto; }
+  .grid {
+    height: auto;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .cardWrap > .card { overflow: visible; }
+  /* Short windows wider than 960px keep the summary column; it fits the screen and scrolls. */
+  .side { max-height: 100dvh; }
+  /* The strip's room for the tour card is not needed in rows. */
+  :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
+    padding-inline-start: 0;
+    scroll-padding-inline-start: 0;
+  }
 }
 
 /* The sort picker sits in a fixed-height toolbar: its label stays on one line and ends in "…". */
