@@ -2632,7 +2632,8 @@ export default function App() {
               coachDot={coachHasNew}
               newHere={saveSettled && showNewHere(progression.save, getTotalGames(profile))}
               onNewHere={() => {
-                setCoachStart('B1');
+                // How to play: "No" and "A little" start at B1; everyone else lands on School.
+                if (suggestedTrack(progression.save.coach) === 'basics') setCoachStart('B1');
                 setScreen('coach');
               }}
               newDots={unlockNotices.dots}

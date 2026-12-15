@@ -354,14 +354,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           tabIndex={docked && o.dock ? -1 : undefined}
           aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
-          aria-label={o.id === 'coach' && props.newHere ? 'Coach. New here? Learn the basics.' : undefined}
         >
-          {o.id === 'coach' && props.newHere && (
-            <span className={styles.newHere} aria-hidden="true">
-              <span className={styles.newHereTitle}>New here?</span>
-              <span className={styles.newHereLine}>Learn the basics</span>
-            </span>
-          )}
           {o.art}
           <span className={styles.sign}>
             {o.label}

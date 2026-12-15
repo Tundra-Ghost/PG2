@@ -87,19 +87,17 @@ describe('Park menu player card', () => {
   });
 });
 
-describe('Park "New here?" tag (first-time audit)', () => {
-  it('hangs on the Coach with his accessible name, and hides his red dot while it shows', () => {
+describe('Park "New here?" wiring (first-time audit)', () => {
+  it('hides the Coach red dot while the player is new', () => {
     const html = render({}, { newHere: true, onNewHere: noop, coachDot: true });
-    expect(html).toContain('aria-label="Coach. New here? Learn the basics."');
-    expect(html).toContain('New here?');
-    expect(html).toContain('Learn the basics');
-    const coach = html.slice(html.indexOf('Coach. New here?'), html.indexOf('</button>', html.indexOf('Coach. New here?')));
+    const at = html.indexOf('>Coach');
+    const coach = html.slice(at, html.indexOf('</button>', at));
     expect(coach).not.toContain(' new</span>');
   });
 
-  it('is gone once the player is no longer new, and the dot comes back', () => {
+  it('shows the dot again once the player is no longer new', () => {
     const html = render({}, { newHere: false, coachDot: true });
-    expect(html).not.toContain('New here?');
-    expect(html).toContain(' new</span>');
+    const at = html.indexOf('>Coach');
+    expect(html.slice(at, html.indexOf('</button>', at))).toContain(' new</span>');
   });
 });
