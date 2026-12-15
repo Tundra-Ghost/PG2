@@ -36,6 +36,8 @@ describe('dev scenarios, rule edge cases part B', () => {
     const one = solve(first!);
     expect(one.state.pieces.get('f3')).toMatchObject({ type: 'knight', color: 'white' });
     expect(messages(one, MODIFIER_IDS.traitor).some(m => /hesitates and stays loyal\. The search for a traitor starts again/.test(m))).toBe(true);
+    // What the second hesitation depends on.
+    expect((one.state.modifierState[MODIFIER_IDS.traitor] as { white?: object }).white).toMatchObject({ phase: 'waiting', hesitated: true });
     const two = solve(second!);
     expect(two.state.pieces.get('f3')).toMatchObject({ type: 'knight', color: 'white' });
     expect(messages(two, MODIFIER_IDS.traitor).some(m => /hesitates again and stays loyal\. The curse ends/.test(m))).toBe(true);
@@ -61,6 +63,9 @@ describe('dev scenarios, rule edge cases part B', () => {
 
   it('declare-cannon: the shot across the closed rank is allowed and takes the knight', () => {
     const stage = EDGE_B_SCENARIOS['declare-cannon'].stages[0]!;
+    // The line still binds the rook itself.
+    const start = startStage(stage);
+    for (const text of ['e1e6', 'e1e5']) expect(judgeAction(stage, start, parseAction(start.state, text)!).kind, text).not.toBe('ok');
     const run = solve(stage);
     expect(run.state.pieces.has('e7')).toBe(false);
     expect(run.state.pieces.get('e1')).toMatchObject({ type: 'rook', color: 'white' });

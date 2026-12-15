@@ -130,8 +130,9 @@ export const EDGE_B_SCENARIOS: Record<string, BoardLesson> = {
     kind: 'board',
     stages: [
       {
-        // Black closed rank 5. The rook on e1 fires up the e-file at the knight on e7, across the line.
-        fen: 'k7/4n3/8/8/8/8/8/4R2K w - -',
+        // Black's King on a5 closed its rank (its last move). The rook on e1 fires up the e-file
+        // at the knight on e7, across the line.
+        fen: '8/4n3/8/k7/8/8/8/4R2K w - -',
         cards: [
           { id: MODIFIER_IDS.noFlyZone, owner: 'black' },
           { id: MODIFIER_IDS.forTheEmperor, owner: 'white' },
@@ -139,16 +140,15 @@ export const EDGE_B_SCENARIOS: Record<string, BoardLesson> = {
         cardState: {
           [MODIFIER_IDS.noFlyZone]: { state: [{ color: 'black', axis: 'rank', index: 4, turnsLeft: 3 }] },
         },
-        lines: ['Dev scenario. Black\'s King closed rank 5: no White piece may land on it or cross it.', 'A cannon shot moves no piece, so it may fire across. Pick the rook on e1, Fire cannon, and e7.'],
+        lines: ['Dev scenario. Black\'s King on a5 closed rank 5: no White piece may land on it or cross it.', 'A cannon shot moves no piece, so it may fire across. Pick the rook on e1, Fire cannon, and e7.'],
         goalText: 'Fire the cannon from e1 at the knight on e7.',
         goals: [{ type: 'use-ability', card: MODIFIER_IDS.forTheEmperor }, { type: 'capture', square: 'e7' }],
         solution: [`!${MODIFIER_IDS.forTheEmperor}:e1e7`],
         hint: 'e1',
-        wrongLine: 'Pick the rook on e1, then Fire cannon, and e7.',
-        wrong: { e1e6: 'The rook itself may not cross rank 5. Fire the cannon instead.', e1e5: 'The rook itself may not land on rank 5. Fire the cannon instead.' },
+        wrongLine: 'The rook itself may not cross rank 5. Pick the rook on e1, then Fire cannon, and e7.',
         praise: 'Allowed: the shot crossed the line but no piece did.',
         strict: true,
-        replies: ['a8b8'],
+        replies: ['a5b6'],
       },
     ],
     done: 'I Hereby Declare: the cannon fired across the line.',

@@ -11,6 +11,8 @@ import { EDGE_B_SCENARIOS } from './devScenariosEdgeB';
  *                                 that is the 2nd and last drop, then no more Tokens this game.
  *   ?devScenario=storm-warning    The Storm Closes In: warnings on the corner rooks, two knights
  *                                 and two empty edge squares, to check how a warning reads.
+ *
+ * More in devScenariosEdgeB.ts: the 2026-12-14 rule edge cases, part B.
  */
 export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
