@@ -264,6 +264,8 @@ export class BoardScene extends Phaser.Scene {
   private dropRing!: Phaser.GameObjects.Graphics;
   /** Tapped pieces lifting or settling: how far up (0 to 1) and the tween moving it. */
   private tapLifts = new Map<Phaser.GameObjects.Image, { k: number; to: number; tween: Phaser.Tweens.Tween | null }>();
+  /** Selected pieces still busy (gliding home from a drag, landing, fading): they lift once they come to rest. */
+  private tapWanted = new Map<Phaser.GameObjects.Image, { pieceId: string; cx: number; cy: number }>();
 
   constructor() {
     super('board');
@@ -714,7 +716,9 @@ export class BoardScene extends Phaser.Scene {
       this.redraw();
     };
     phoneMedia?.addEventListener?.('change', onPhoneChange);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.liftWhenRested, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.liftWhenRested, this);
       this.textures.off(Phaser.Textures.Events.ADD, this.wake, this);
       phoneMedia?.removeEventListener?.('change', onPhoneChange);
       this.stopSleepTicks();
@@ -1127,7 +1131,7 @@ export class BoardScene extends Phaser.Scene {
         } else {
           this.perchWaits.delete(sprite);
         }
-        this.syncTapLift(sprite, piece.id, cx, cy, view.isSelected && !holding && !this.spriteSheets.has(texture));
+        this.syncTapLift(sprite, piece.id, cx, cy, view.isSelected && !holding && !view.frozenPiece && !this.spriteSheets.has(texture));
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
         // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
         if (this.spriteSheets.has(texture)) {
@@ -1273,6 +1277,7 @@ export class BoardScene extends Phaser.Scene {
         this.pieceSprites.delete(id);
         this.tapLifts.get(sprite)?.tween?.remove();
         if (this.tapLifts.delete(sprite)) sprite.setOrigin(0.5, 0.5);
+        this.tapWanted.delete(sprite);
         const at = this.spriteSquares.get(sprite);
         this.removeSprite(sprite, isCaptureRemoval(at === undefined ? undefined : this.views[at]));
       }
@@ -1650,8 +1655,21 @@ export class BoardScene extends Phaser.Scene {
       this.tapLifts.delete(sprite);
       if (sprite.active) sprite.setOrigin(0.5, 0.5);
     };
-    if (this.calm || !resting) {
-      // Moving off, or motion reduced: placeSprite already put it at its plain size.
+    if (this.calm) {
+      this.tapWanted.delete(sprite);
+      stop();
+      return;
+    }
+    // Selected but not settled yet (a drag let go gliding home, a landing squash, a fade):
+    // lift when it comes to rest (liftWhenRested), not on some later unrelated redraw.
+    if (selected && (!resting || (!lift && this.tweens.isTweening(sprite)))) {
+      if (!resting) stop();
+      this.tapWanted.set(sprite, { pieceId, cx, cy });
+      return;
+    }
+    this.tapWanted.delete(sprite);
+    if (!resting) {
+      // Moving off: placeSprite already put it at its plain size.
       stop();
       return;
     }
@@ -1695,6 +1713,19 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
+  /** Each frame: a selected piece that has come to rest on its square lifts now. */
+  private liftWhenRested() {
+    for (const [sprite, want] of this.tapWanted) {
+      if (!sprite.active || this.held?.pieceId === want.pieceId) {
+        this.tapWanted.delete(sprite);
+        continue;
+      }
+      if (sprite.x !== want.cx || sprite.y !== want.cy || this.hops.has(sprite) || this.tweens.isTweening(sprite)) continue;
+      this.tapWanted.delete(sprite);
+      this.syncTapLift(sprite, want.pieceId, want.cx, want.cy, true);
+    }
+  }
+
   /**
    * Pieces glide to their new square instead of jumping. A new look (a pawn
    * promoting) shows when the piece lands, not before it sets off.
@@ -1706,7 +1737,7 @@ export class BoardScene extends Phaser.Scene {
     if (flying && flying.x === x && flying.y === y && flying.texture === texture && !this.calm) return;
     // Already resting on this square and still settling (a hop's landing squash): let it finish, so a
     // redraw (the opponent's reply, a tap) never cuts the landing short.
-    if (!this.calm && sprite.x === x && sprite.y === y && sprite.texture.key === texture && sprite.depth === DEPTH.pieces && this.tweens.isTweening(sprite)) return;
+    if (!this.calm && sprite.x === x && sprite.y === y && sprite.texture.key === texture && (sprite.depth === DEPTH.pieces || this.tapLifts.has(sprite)) && this.tweens.isTweening(sprite)) return;
     this.stopTweens(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
@@ -2400,17 +2431,19 @@ export class BoardScene extends Phaser.Scene {
     if (!sprite?.active || this.isMoving(sprite)) return;
     // A piece picked up for a drag keeps its lifted size.
     const held = () => !!this.held && this.pieceSprites.get(this.held.pieceId) === sprite;
+    // A tapped piece grows from, and settles back to, its lifted size.
+    const rest = () => tapLiftLook(this.tapLifts.get(sprite)?.k ?? 0, PIECE_PX).size;
     this.tweens.addCounter({
       from: 0,
       to: 1,
       duration: PROMOTE_MS,
       onUpdate: tw => {
         if (!sprite.active || this.isMoving(sprite) || held()) return;
-        const size = PIECE_PX * (1 + 0.22 * Math.sin(Math.PI * (tw.getValue() ?? 0)));
+        const size = rest() * (1 + 0.22 * Math.sin(Math.PI * (tw.getValue() ?? 0)));
         sprite.setDisplaySize(size, size);
       },
       onComplete: () => {
-        if (sprite.active && !this.isMoving(sprite) && !held()) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
+        if (sprite.active && !this.isMoving(sprite) && !held()) sprite.setDisplaySize(rest(), rest());
       },
     });
   }
