@@ -166,12 +166,12 @@ export const LAVA_LOOKS: Record<LavaLook, {
   nextFill: string; nextLine: string; nextEdge?: string; frost?: string; burst: [string, string, string];
 }> = {
   magma: {
-    bed: '#2a0e04', bedAlpha: 0.55, hot: '#ffdd78', mid: '#ff6b18', rim: '#ff8429', glyph: 'rgba(255,216,130,0.95)',
+    bed: '#2a0e04', bedAlpha: 0.85, hot: '#ffdd78', mid: '#ff6b18', rim: '#ff8429', glyph: 'rgba(255,216,130,0.95)',
     nextFill: '#ff7a1a', nextLine: '#e8660c', burst: ['#961e0a', '#f06018', '#ffd678'],
   },
   // Royal blue, not cyan (fog), with a white-hot core and a frost edge.
   cold: {
-    bed: '#0a1446', bedAlpha: 0.75, hot: '#dfe6ff', mid: '#3550f0', rim: '#c3cfff', glyph: 'rgba(226,234,255,0.95)',
+    bed: '#0a1446', bedAlpha: 0.9, hot: '#dfe6ff', mid: '#3550f0', rim: '#c3cfff', glyph: 'rgba(226,234,255,0.95)',
     nextFill: '#4a63f0', nextLine: '#a9bbff', nextEdge: '#101c5c', frost: '#f2f6ff', burst: ['#16217a', '#4a63f0', '#eef3ff'],
   },
 };
