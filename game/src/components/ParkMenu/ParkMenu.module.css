@@ -492,14 +492,15 @@ a.plank { text-decoration: none; }
 .o_bench .sign { top: 80%; }
 /* Play is the main way in (#975): the phone dock's blue, bigger than the other signs, so a new player
    finds it at once on a wide screen too. Cream on this blue is 7.6:1. */
-.o_bench .sign { --wood: #1f5590; padding: 8px 24px; font-size: 1.3125rem; letter-spacing: 0.02em; }
+.o_bench .sign { --wood: #1f5590; padding: 8px 24px; font-size: min(1.3125rem, 26.25px); letter-spacing: 0.02em; }
 /* Short landscape screens: still blue and a step bigger, but it must stay on screen. */
 @media (max-height: 500px) {
-  .o_bench .sign { padding: 5px 16px; font-size: 1.0625rem; }
+  .o_bench .sign { padding: 5px 16px; font-size: min(1.0625rem, 21.25px); }
 }
 .badge {
-  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
-  background: #b83228; color: #fff8f0; text-shadow: none; font: 500 0.75rem/1.25rem var(--font-body);
+  /* Grows with the text up to 125%, like the signs, and the pill grows around the number. */
+  min-width: min(1.25rem, 25px); height: min(1.25rem, 25px); padding: 0 0.375rem; border-radius: min(0.625rem, 12.5px);
+  background: #b83228; color: #fff8f0; text-shadow: none; font: 500 min(0.75rem, 15px)/min(1.25rem, 25px) var(--font-body);
 }
 
 .dock { display: none; }
@@ -647,7 +648,7 @@ a.plank { text-decoration: none; }
 
 /* ── Short landscape (phones on their side): one top row, smaller title ── */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
-  .title { font-size: 1.375rem; padding: 4px 12px; }
+  .title { font-size: min(1.375rem, 27.5px); padding: 4px 12px; }
   .top {
     flex-direction: row; justify-content: center; gap: 12px;
     padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
@@ -893,8 +894,8 @@ a.plank { text-decoration: none; }
   .root .obj:not(.docked) .sign { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin: -4px 0 0; transform: none; }
   .root .obj:not(.docked)::before { display: none; }
   /* Friends' coop sits at the left edge: as browser text grows, its sign moves right by the extra
-     size so it stays on screen. (1rem - 16px) is 0 at the default size, so nothing moves then. */
-  .root .o_coop:not(.docked) .sign { translate: calc((1rem - 16px) * 1.5) 0; }
+     size so it stays on screen, up to 12px. (1rem - 16px) is 0 at the default size, so nothing moves then. */
+  .root .o_coop:not(.docked) .sign { translate: min(calc((1rem - 16px) * 1.5), 12px) 0; }
   .root .obj.phoneMore { display: none; }
 }
 
