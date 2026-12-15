@@ -1213,9 +1213,6 @@
   }
 }
 
-/* The coach's name on the lesson list: sentence case in the body font, so it reads as a name.
-   On phones it takes two lines beside the portrait. Lessons and the graduation prompt keep the
-   small caps label. */
 .intro > div {
   /* The text column may shrink beside the portrait, so long words wrap inside the card. */
   min-width: 0;
@@ -1226,6 +1223,10 @@
 @media (max-width: 19.9em) {
   .listRoot .intro { flex-direction: column; align-items: flex-start; }
 }
+
+/* The coach's name on the lesson list: sentence case in the body font, so it reads as a name.
+   On phones it takes two lines beside the portrait. Lessons and the graduation prompt keep the
+   small caps label. */
 
 .listRoot .listSpeaker {
   overflow-wrap: break-word;
