@@ -19,6 +19,8 @@
   /* Never taller than the screen (a landscape phone with large text): the heading and the
      buttons stay put and only the text between them scrolls. */
   max-height: calc(100dvh - 32px);
+  /* Last resort at extreme text sizes: the whole card scrolls. */
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   text-align: center;
@@ -36,7 +38,8 @@
 
 .text {
   flex: 0 1 auto;
-  min-height: 0;
+  /* About two lines always show. */
+  min-height: 2.6em;
   overflow-y: auto;
   font-family: var(--font-body);
   font-size: 1rem;
