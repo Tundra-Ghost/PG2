@@ -15,6 +15,7 @@ import {
   parseAction,
   showMe,
   startStage,
+  taskLine,
   tickRead,
   type BoardLesson,
   type LessonStage,
@@ -313,5 +314,15 @@ describe('coach pointing (owner note 7)', () => {
         for (const square of squares) if (!text.includes(square) && !/number|showing/.test(text)) expect(run.state.pieces.has(square), `${name} line ${line + 1}: ${square}`).toBe(true);
       });
     }
+  });
+});
+
+describe('the task line after Start (first-time audit)', () => {
+  it('B1 says the task in words for the hand; other stages fall back to the goal', () => {
+    const b1 = (getLesson('B1') as BoardLesson).stages[0];
+    expect(coachText(taskLine(b1), true)).toBe('Tap your King, then a square next to him.');
+    expect(coachText(taskLine(b1), false)).toBe('Click your King, then a square next to him.');
+    const b2 = (getLesson('B2') as BoardLesson).stages[0];
+    expect(taskLine(b2)).toBe(b2.task ?? b2.goalText);
   });
 });

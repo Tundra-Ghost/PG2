@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   coachText,
+  taskLine,
   judgeAction,
   playAction,
   showMe,
@@ -108,7 +109,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
         ? say(stage.praise ?? 'Good.')
         : phase.kind === 'done'
           ? say(lesson.done)
-          : remark ?? say(stage.lines[stage.lines.length - 1]);
+          : remark ?? say(taskLine(stage));
   useCoo(phase.kind === 'task' && remark === null ? null : line);
 
   function finishStage(next: StageRun) {
