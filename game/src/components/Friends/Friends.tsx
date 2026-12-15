@@ -56,7 +56,7 @@ export default function Friends({ account, session = 'signedOut', onRetrySession
         <div className={`park-panel ${styles.card}`}>
           <FriendsHeader onBack={onBack} />
           {session === 'checking' ? (
-            <Skeleton label="Checking your account" shape="list" count={3} />
+            <Skeleton label="Checking your account" shape="list" count={3} server />
           ) : (
             <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={onRetrySession} />
           )}
@@ -148,7 +148,7 @@ export default function Friends({ account, session = 'signedOut', onRetrySession
 
             <div className={styles.group}>
               <h2 className={styles.groupTitle}>Friends</h2>
-              {!social.listLoaded && !social.failed && <Skeleton label="Loading your friends" shape="list" count={3} />}
+              {!social.listLoaded && !social.failed && <Skeleton label="Loading your friends" shape="list" count={3} server />}
               {social.listLoaded && friends.length === 0 && (
                 <ParkEmpty
                   action={(

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { LoadError, ScreenSkeleton, Skeleton, loadErrorText } from './LoadState';
+import { LoadError, ScreenSkeleton, Skeleton, WAKING_NOTE_TEXT, WakingNote, loadErrorText, wakingDelayLeft } from './LoadState';
 import OngoingGames from '../OngoingGames/OngoingGames';
 
 describe('loading skeletons', () => {
@@ -15,6 +15,31 @@ describe('loading skeletons', () => {
   it('draw one row per item in a list', () => {
     const html = renderToStaticMarkup(createElement(Skeleton, { label: 'Loading your friends', shape: 'list', count: 3 }));
     expect(html.match(/aria-hidden="true"/g)).toHaveLength(3);
+  });
+});
+
+describe('waiting on the game server', () => {
+  it('keeps the waking line empty at first, so a quick load never shows it', () => {
+    const html = renderToStaticMarkup(createElement(Skeleton, { label: 'Checking your account', server: true }));
+    expect(html.match(/role="status"/g)).toHaveLength(2);
+    expect(html).not.toContain(WAKING_NOTE_TEXT);
+  });
+
+  it('says the server is waking once the delay has passed', () => {
+    const html = renderToStaticMarkup(createElement(WakingNote, { delayMs: 0 }));
+    expect(html).toContain('role="status"');
+    expect(html).toContain('Waking the game server. This can take up to a minute.');
+  });
+
+  it('counts the delay from when the wait began, so a new skeleton does not start it again', () => {
+    expect(wakingDelayLeft(1000, 1000, 3000)).toBe(3000);
+    expect(wakingDelayLeft(3500, 1000, 3000)).toBe(500);
+    expect(wakingDelayLeft(9000, 1000, 3000)).toBe(0);
+  });
+
+  it('is left out of skeletons that do not wait on the server', () => {
+    const html = renderToStaticMarkup(createElement(Skeleton, { label: 'Loading' }));
+    expect(html.match(/role="status"/g)).toHaveLength(1);
   });
 });
 
