@@ -229,6 +229,63 @@
   visibility: hidden;
 }
 
+/* An off-screen copy of every row the match can show, at the legend's width, to measure it. */
+.legend {
+  position: relative;
+}
+
+.legendMeasure {
+  /* Only phone portrait folds, so only there is it laid out (LEGEND_FOLD_QUERY in legendFold.ts). */
+  display: none;
+  position: absolute;
+  inset: 0 0.5rem auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.85rem;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) and (min-height: 521px) {
+  .legendMeasure {
+    display: flex;
+  }
+
+  /* The copy can be taller than a folded legend; clipping keeps it from adding hidden overflow
+     (it is still measured at full height). */
+  .legend {
+    overflow: clip;
+  }
+}
+
+/* Phones, three lines or more: the key folds behind this button. Light on the dark frame. */
+.legendToggle {
+  grid-row: 1;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  margin-bottom: 0.2rem;
+  border: 1px solid rgb(171 202 237 / 0.55);
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(var(--parchment-rgb) / 0.95);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legendToggle:focus-visible {
+  outline: 2px solid #f3c98a;
+  outline-offset: 2px;
+}
+
+/* Open: the rows sit under the button. */
+.legendToggle[aria-expanded='true'] ~ .legendRows,
+.legendToggle[aria-expanded='true'] ~ .legendGhost {
+  grid-area: 2 / 1;
+}
+
 .legendItem {
   display: inline-flex;
   align-items: center;

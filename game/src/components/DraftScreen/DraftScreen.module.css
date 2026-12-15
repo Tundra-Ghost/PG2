@@ -1165,7 +1165,7 @@
   /* Room to read "Search modifiers" (#631), shrinking on small phones so the sort menu still fits. */
   .search { flex: 0 1 11rem; min-width: 7rem; }
   .sortPicker { flex: 0 1 9.5rem; width: auto; min-width: 6.5rem; }
-  .sortPicker .sortButton { min-height: 40px; padding-inline: 0.5rem; font-size: 0.8rem; }
+  .sortPicker .sortButton { min-height: 44px; padding-inline: 0.5rem; font-size: 0.8rem; }
   .chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
 
   .body {

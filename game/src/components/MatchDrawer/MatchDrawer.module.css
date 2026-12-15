@@ -88,7 +88,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    min-height: 2.25rem;
+    min-height: 44px;
     font-family: var(--font-body);
     font-size: 0.9rem;
     letter-spacing: 0;

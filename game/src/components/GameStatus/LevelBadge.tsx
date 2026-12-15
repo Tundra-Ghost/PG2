@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motionScale } from '../../settings';
-import { useLevelUp } from '../../levelMoment';
+import { useLevelUp, useLevelUpNote } from '../../levelMoment';
 import { REVEAL_MS, useRevealState } from './reveal';
 import styles from './GameStatus.module.css';
 import { useHoldResultMoment } from './resultHold';
@@ -13,6 +13,9 @@ export const LEVEL_SPARKLE_MS = 420;
 /** The sparkle starts after the drop (GameStatus.module.css); the badge's show ends with it. */
 export const LEVEL_SPARKLE_AT_MS = 1300;
 export const LEVEL_BADGE_END_MS = LEVEL_SPARKLE_AT_MS + LEVEL_SPARKLE_MS;
+/** The line under "Level N!" (what the level gave, or what is next) rises in once the badge has landed, under the sparkle. */
+export const LEVEL_NOTE_AT_MS = 1400;
+export const LEVEL_NOTE_MS = 200;
 
 /**
  * "Level 5!" on the result card when this match raised the player's level (levelMoment.ts): a navy
@@ -23,6 +26,7 @@ export const LEVEL_BADGE_END_MS = LEVEL_SPARKLE_AT_MS + LEVEL_SPARKLE_MS;
  */
 export default function LevelBadge({ matchKey }: { matchKey: string | null | undefined }) {
   const level = useLevelUp(matchKey);
+  const note = useLevelUpNote(matchKey);
   const reveal = useRevealState();
   // Decided once: does this badge play its drop? Only while the card's entrance plays.
   const [animate, setAnimate] = useState(() => reveal.on && !reveal.skipped);
@@ -53,6 +57,12 @@ export default function LevelBadge({ matchKey }: { matchKey: string | null | und
         <span className={styles.levelBadgeLevel}>
           Level {level}!<span className={styles.srOnly}> You levelled up.</span>
         </span>
+        {note && (
+          <span className={styles.levelBadgeNote}>
+            <span aria-hidden="true">{note}</span>
+            <span className={styles.srOnly}> {note.replace(' / ', ' of ')}.</span>
+          </span>
+        )}
         <span className={styles.levelSparkle} aria-hidden="true" />
       </span>
     </div>

@@ -41,7 +41,8 @@
       media="print"
       onload="this.media='all'"
     />
-    <!-- The first paint while the game's script loads: plain HTML and CSS, no fonts or scripts.
+    <!-- The first paint while the game's script loads: plain HTML and CSS, no scripts. It names the
+         game's fonts first, so a returning player (fonts cached) sees no font swap; else Georgia.
          React replaces it inside #root. Keep in step with components/LoadingScreen. -->
     <style>
       #app-loading { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#2b3f6b 0%, #3d4f7a 55%, #5b6a8e 100%); }
@@ -52,8 +53,8 @@
       @keyframes app-peck { to { transform: translateX(-87.5%); } }
       @media (prefers-reduced-motion: reduce) { #app-loading i::before { animation: none; } }
       @media (min-width: 900px) and (min-height: 600px) { #app-loading div { transform: scale(1.5); } }
-      #app-loading b { padding: 6px 16px; border-radius: 6px; font: 900 26px Georgia, serif; color: #f4ead2; background: #6b4421; box-shadow: 0 4px 0 #3e2612, inset 0 0 0 2px #8a5a2b; }
-      #app-loading span { padding: 6px 12px; border-radius: 6px; font: 500 16px system-ui, sans-serif; color: #f4ead2; background: rgb(27 36 51 / 0.75); }
+      #app-loading b { padding: 6px 16px; border-radius: 6px; font: 900 26px 'Playfair Display', Georgia, serif; color: #f4ead2; background: #6b4421; box-shadow: 0 4px 0 #3e2612, inset 0 0 0 2px #8a5a2b; }
+      #app-loading span { padding: 6px 12px; border-radius: 6px; font: 500 16px 'DM Sans', system-ui, sans-serif; color: #f4ead2; background: rgb(27 36 51 / 0.75); }
     </style>
   </head>
   <body>

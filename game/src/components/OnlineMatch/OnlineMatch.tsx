@@ -922,7 +922,9 @@ function MatchControls({ myColor, drawOffer, confirmResign, onResign, onOfferDra
   if (drawOffer && drawOffer !== myColor) {
     return (
       <div className={styles.controls} role="group" aria-label="Draw offer">
-        <span className={styles.controlsText}>Opponent offers a draw.</span>
+        {/* Phones show the offer in the floating banner; here the words are for screen readers
+            only, so the row keeps its one-line height and nothing below moves (#1227). */}
+        <span className={`${styles.controlsText} ${styles.offerText}`}>Opponent offers a draw.</span>
         <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); onAnswerDraw(true); }}>Accept</button>
         <button className={`park-quiet ${styles.controlBtn}`} onClick={() => { playClick(); onAnswerDraw(false); }}>Decline</button>
       </div>

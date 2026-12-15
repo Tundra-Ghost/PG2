@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, type ComponentType, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { LEGEND_FOLD_QUERY, legendFolds } from './legendFold';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, getWinner, isMoveHidden, pieceSetFor } from '@pigeon-chess/game-core';
 import { moverKey } from '@pigeon-chess/game-core';
@@ -1232,6 +1233,35 @@ export default function Board({
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
   const hasLegend = getMarkerLegend(activeIds).length > 0;
+  // Phones: a legend of more than two lines folds behind a "Key" button (first-time player audit, 8).
+  const legendMeasure = useRef<HTMLDivElement>(null);
+  const [legendTall, setLegendTall] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
+  // Before paint, so the legend never shows unfolded for a frame and then jumps to the Key button.
+  // Runs after every render too: new legend rows are measured before paint, not a frame later by the observer.
+  const checkLegend = () => {
+    const el = legendMeasure.current;
+    if (!el) return;
+    const item = el.firstElementChild as HTMLElement | null;
+    const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+    const phone = window.matchMedia?.(LEGEND_FOLD_QUERY)?.matches === true;
+    setLegendTall(legendFolds(el.offsetHeight, item?.offsetHeight ?? 0, gap, phone));
+  };
+  useLayoutEffect(checkLegend);
+  useLayoutEffect(() => {
+    const el = legendMeasure.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const phone = window.matchMedia?.(LEGEND_FOLD_QUERY);
+    const check = () => checkLegend();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    phone?.addEventListener?.('change', check);
+    return () => {
+      ro.disconnect();
+      phone?.removeEventListener?.('change', check);
+    };
+  }, [hasLegend]);
+  const legendFolded = legendTall && !legendOpen;
   // Mythic boards: a decoration in a strip outside the frame. A Tower frame (bezel or garden rim) wins.
   const decor = frameLook ? undefined : boardTheme(skins.board).decor;
 
@@ -1558,17 +1588,39 @@ export default function Board({
         )}
 
         {hasLegend && (
-          <div className={styles.legend} aria-label="Board markers" data-board-legend>
-            <div className={styles.legendRows}>
-              {markerLegend.map(entry => <LegendItem key={entry.label} entry={entry} />)}
-            </div>
-            {/* Every row this match can show, invisible in the same cell, so the legend is as
-                tall as it will ever get and a row that appears later (an open vent) moves nothing. */}
-            {legendRoom.length > markerLegend.length && (
-              <div className={styles.legendGhost} aria-hidden="true" data-legend-ghost>
-                {legendRoom.map(entry => <LegendItem key={entry.label} entry={entry} />)}
-              </div>
+          <div className={styles.legend} aria-label="Board markers" data-board-legend data-legend-folded={legendFolded ? '' : undefined}>
+            {legendTall && (
+              <button
+                type="button"
+                className={styles.legendToggle}
+                aria-expanded={legendOpen}
+                onClick={() => setLegendOpen(open => !open)}
+              >
+                {legendOpen
+                  ? 'Hide key'
+                  : markerLegend.length > 0
+                    ? `Key · ${markerLegend.length} marker${markerLegend.length === 1 ? '' : 's'}`
+                    : 'Key'}
+              </button>
             )}
+            {!legendFolded && (
+              <>
+                <div className={styles.legendRows}>
+                  {markerLegend.map(entry => <LegendItem key={entry.label} entry={entry} />)}
+                </div>
+                {/* Every row this match can show, invisible in the same cell, so the legend is as
+                    tall as it will ever get and a row that appears later (an open vent) moves nothing. */}
+                {legendRoom.length > markerLegend.length && (
+                  <div className={styles.legendGhost} aria-hidden="true" data-legend-ghost>
+                    {legendRoom.map(entry => <LegendItem key={entry.label} entry={entry} />)}
+                  </div>
+                )}
+              </>
+            )}
+            {/* Measures the full legend at this width, folded or not, to decide whether it folds. */}
+            <div ref={legendMeasure} className={styles.legendMeasure} aria-hidden="true">
+              {legendRoom.map(entry => <LegendItem key={entry.label} entry={entry} />)}
+            </div>
           </div>
         )}
       </div>

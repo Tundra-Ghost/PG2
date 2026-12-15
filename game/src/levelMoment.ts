@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getProfileLevel, type LocalProfile } from './profile';
+import { getProfileLevel, getProfileXp, levelUpNote, type LocalProfile } from './profile';
 
 /**
  * The level-up moment: when a match result raises the player's level, the result card shows a
@@ -17,7 +17,7 @@ export function levelRaised(before: LocalProfile | null | undefined, after: Loca
 /** Saved so the Roost's chip pulses once, even after a reload: the level it should pulse for. */
 export const ROOST_PULSE_KEY = 'pg2-level-pulse';
 
-let latest: { key: string; level: number } | null = null;
+let latest: { key: string; level: number; note: string } | null = null;
 const listeners = new Set<() => void>();
 
 /**
@@ -27,9 +27,11 @@ const listeners = new Set<() => void>();
 export function noteLevel(key: string, before: LocalProfile | null | undefined, after: LocalProfile): void {
   const level = levelRaised(before, after);
   if (level === null) return;
+  const note = levelUpNote(level, getProfileXp(after), before ? getProfileLevel(before) : level - 1);
   // Recording can run twice for one match (a React state update in StrictMode): the same note again changes nothing.
-  if (latest?.key === key && latest.level === level) return;
-  latest = { key, level };
+  // Achievement XP can land later at the same level: the XP line then updates.
+  if (latest?.key === key && latest.level === level && latest.note === note) return;
+  latest = { key, level, note };
   try {
     localStorage.setItem(ROOST_PULSE_KEY, String(level));
   } catch {
@@ -55,6 +57,19 @@ export function useLevelUp(key: string | null | undefined): number | null {
   return key && snapshot?.key === key ? snapshot.level : null;
 }
 
+/** The line under the badge for this match's level-up (profile.ts levelUpNote), or null. */
+export function useLevelUpNote(key: string | null | undefined): string | null {
+  const snapshot = useSyncExternalStore(
+    listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => latest,
+    () => null,
+  );
+  return key && snapshot?.key === key ? snapshot.note : null;
+}
+
 /** True once after a level-up: the Roost's chip pulses, then the flag is gone. */
 export function takeRoostPulse(): boolean {
   try {
@@ -65,6 +80,11 @@ export function takeRoostPulse(): boolean {
   } catch {
     return false;
   }
+}
+
+/** The note stored for this match (`key`), as useLevelUpNote reads it. */
+export function levelNoteFor(key: string): string | null {
+  return latest?.key === key ? latest.note : null;
 }
 
 /** Tests only. */

@@ -492,12 +492,35 @@ export function getDaysOnPigeonChess(profile: LocalProfile): number {
   return Math.max(1, Math.floor(elapsed / 86400000) + 1);
 }
 
-export function getProfileLevel(profile: LocalProfile): number {
+/** XP each player level takes. */
+export const PROFILE_LEVEL_XP = 220;
+
+/** The player's level XP: games, wins and achievements. */
+export function getProfileXp(profile: LocalProfile): number {
   const totalGames = getTotalGames(profile);
   const totalWins = getTotalWins(profile);
   const achievementCount = Object.keys(profile.unlockedAchievements).length;
-  const provisionalXp = totalGames * 80 + totalWins * 140 + achievementCount * 60;
-  return Math.max(1, Math.floor(provisionalXp / 220) + 1);
+  return totalGames * 80 + totalWins * 140 + achievementCount * 60;
+}
+
+export function getProfileLevel(profile: LocalProfile): number {
+  return Math.max(1, Math.floor(getProfileXp(profile) / PROFILE_LEVEL_XP) + 1);
+}
+
+/**
+ * The line under "Level N!" on the result card: the title this level opened, else the next level
+ * title, else the XP to the next level. Titles are the only level rewards (TITLE_DEFINITIONS).
+ * `from` is the level before the match.
+ */
+export function levelUpNote(level: number, xp: number, from: number = level - 1): string {
+  const levelTitles = TITLE_DEFINITIONS.flatMap(title => (title.unlock.type === 'level' ? [{ name: title.name, level: title.unlock.level }] : []));
+  // One match can raise more than one level (a win and its achievements): any title passed counts, the highest named.
+  const opened = levelTitles.filter(title => title.level > from && title.level <= level).sort((a, b) => b.level - a.level)[0];
+  if (opened) return `New title: ${opened.name}`;
+  const next = levelTitles.filter(title => title.level > level).sort((a, b) => a.level - b.level)[0];
+  if (next) return `${next.name} title at Level ${next.level}`;
+  const into = Math.max(0, xp - (level - 1) * PROFILE_LEVEL_XP);
+  return `${Math.min(into, PROFILE_LEVEL_XP)} / ${PROFILE_LEVEL_XP} XP to Level ${level + 1}`;
 }
 
 export function getTotalModeStats(profile: LocalProfile): ModeStats {
@@ -641,4 +664,12 @@ export function viktorRank(profile: Pick<LocalProfile, 'unlockedAchievements'> |
   if (!profile) return 'Grandmaster';
   if (profile.unlockedAchievements?.ach_tower_5) return 'World Champion';
   return (owned ?? ownedTitleItems(profile)).has('title:world_champion') ? 'World Champion' : 'Grandmaster';
+}
+
+/** Whether the player has finished at least one match. Until then the park keeps first-visit things
+    simple: no Modifier of the Week ribbon (first-time audit). */
+export function hasFinishedAMatch(profile: Pick<LocalProfile, 'stats' | 'matchHistory'> | null | undefined): boolean {
+  if (!profile) return false;
+  if (profile.matchHistory.length > 0) return true;
+  return Object.values(profile.stats.modes).some(mode => mode.wins + mode.losses + mode.draws > 0);
 }

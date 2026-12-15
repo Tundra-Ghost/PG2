@@ -11,9 +11,11 @@ export function shouldAskBeforeLeaving(input: {
   recordedIds: ReadonlySet<string>;
   /** Your side against a bot. Only your own moves count: as Black the bot has moved before you touch a piece. */
   you?: 'white' | 'black';
+  /** New game mid-match: always ask before throwing away an unfinished game, whatever the setting. */
+  always?: boolean;
 }): boolean {
-  const { confirmResign, hasProfile, state, recordedIds, you } = input;
-  if (!confirmResign || !hasProfile) return false;
+  const { confirmResign, hasProfile, state, recordedIds, you, always } = input;
+  if (!always && (!confirmResign || !hasProfile)) return false;
   if (state.status !== 'active' || !movedYet(state, you)) return false;
   return !recordedIds.has(state.id);
 }

@@ -227,7 +227,7 @@
 
   /* Room for the bar pinned to the bottom. */
   .main {
-    padding: 0.4rem 0.35rem calc(4.2rem + env(safe-area-inset-bottom));
+    padding: 0.4rem 0.35rem calc(4.5rem + env(safe-area-inset-bottom));
   }
 
   .matchHud {

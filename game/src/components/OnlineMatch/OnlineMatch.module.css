@@ -530,18 +530,9 @@
 
 /* "Not now" on the turn alerts question: a calm outline, not the red Leave style. */
 .alertsNo {
-  min-height: 44px;
+  composes: park-quiet from global;
   min-width: 128px;
   padding: 0 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  background: transparent;
-  color: var(--ui-gold-pale);
-  border: 2px solid var(--ui-gold-pale);
-  border-radius: 4px;
 }
 
 .alertsNo:focus-visible {
@@ -601,4 +592,24 @@
 
 .secondary {
   composes: park-quiet from global;
+}
+
+/* Phone portrait: the floating banner shows the offer, so the status row's own copy keeps just
+   Accept and Decline on one line, as tall as Offer draw and Resign. The page never grows when an
+   offer arrives, so a scrolled page doesn't jump (#1227). The words stay for screen readers. */
+@media (max-width: 720px) and (min-height: 521px) {
+  /* The controls take the whole row, so Leave room always sits on its own line: the card is
+     the same height whether it shows Offer draw and Resign, Accept and Decline, or the confirm. */
+  .controls {
+    flex: 1 1 100%;
+  }
+
+  .offerText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }

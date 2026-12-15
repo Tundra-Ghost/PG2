@@ -21,7 +21,7 @@
 @media (max-width: 720px) {
   .stage {
     top: auto;
-    bottom: calc(4.1rem + env(safe-area-inset-bottom));
+    bottom: calc(4.4rem + env(safe-area-inset-bottom));
     --dlg-slide: 40%;
   }
 

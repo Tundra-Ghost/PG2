@@ -171,7 +171,7 @@
 }
 
 .overlayLink {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.25rem;
   font-family: var(--font-body);
   font-size: 0.95rem;
@@ -284,7 +284,7 @@
     position: fixed;
     inset: 0;
     z-index: 39;
-    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem calc(4.1rem + env(safe-area-inset-bottom));
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem calc(4.4rem + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
     align-items: safe center;
@@ -841,6 +841,16 @@
   line-height: 1.05;
 }
 
+/* What the level gives: the title it opened, the next one, or the XP to the next level. */
+.levelBadgeNote {
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: #fff4dc;
+}
+
 /* The sparkle: a soft band of light that crosses the badge once. */
 .levelSparkle {
   position: absolute;
@@ -861,6 +871,17 @@
   animation: levelSparkle calc(420ms * var(--motion-scale, 1)) ease-out calc(1300ms * var(--motion-scale, 1)) both;
 }
 
+/* Keep 200ms and 1400ms in step with LEVEL_NOTE_MS and LEVEL_NOTE_AT_MS (LevelBadge.tsx): the line under
+   "Level N!" rises in once the badge has landed, as the sparkle crosses, and is done before the badge's show ends. */
+.levelBadgeDrop .levelBadgeNote {
+  animation: levelNoteIn calc(200ms * var(--motion-scale, 1)) ease-out calc(1400ms * var(--motion-scale, 1)) both;
+}
+
+@keyframes levelNoteIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes levelDrop {
   from { opacity: 0; transform: translateY(-18px) rotate(-3deg); }
   to { opacity: 1; transform: none; }
@@ -874,8 +895,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .levelBadgeDrop,
-  .levelBadgeDrop .levelSparkle { animation: none; }
+  .levelBadgeDrop .levelSparkle,
+  .levelBadgeDrop .levelBadgeNote { animation: none; }
 }
 
 :global(body.reduce-motion) .levelBadgeDrop,
-:global(body.reduce-motion) .levelBadgeDrop .levelSparkle { animation: none; }
+:global(body.reduce-motion) .levelBadgeDrop .levelSparkle,
+:global(body.reduce-motion) .levelBadgeDrop .levelBadgeNote { animation: none; }
