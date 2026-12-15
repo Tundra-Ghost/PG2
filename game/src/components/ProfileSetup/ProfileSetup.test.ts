@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ProfileSetup, { type OwnDiscord } from './ProfileSetup';
+import ProfileSetup, { deviceEmptyText, type OwnDiscord } from './ProfileSetup';
 import { createProfile } from '../../profile';
 
 const profile = createProfile({ displayName: 'Gerald' });
@@ -80,13 +80,23 @@ describe('The Roost stat cards (#1059)', () => {
 
   it('count finished games, so a started match never shows as a game with 0/0/0', () => {
     const html = stats(started);
-    expect(html).toContain('No games finished yet.');
-    expect(html).toContain('No quick play games finished yet.');
+    // Nothing finished: one empty card, not a box per mode.
+    expect(html).toContain('No games finished yet. Finish a game and your stats show here.');
+    expect(html).not.toContain('No quick play games finished yet.');
     expect(html).not.toContain('Wins 0');
+    // One finished game brings the per-mode boxes back.
+    const one = { ...profile, stats: { modes: { ...profile.stats.modes, quick: { gamesPlayed: 3, wins: 1, losses: 0, draws: 0 } } } };
+    expect(stats(one)).toContain('No Story matches finished yet.');
+  });
+
+  it("say nothing about \"your stats\" on another player's empty profile", () => {
+    expect(deviceEmptyText(true)).toBe('No games finished yet.');
+    expect(deviceEmptyText(false)).toBe('No games finished yet. Finish a game and your stats show here.');
   });
 
   it('show Story as a real mode, never "coming soon"', () => {
-    const html = stats(profile);
+    const one = { ...profile, stats: { modes: { ...profile.stats.modes, quick: { gamesPlayed: 1, wins: 1, losses: 0, draws: 0 } } } };
+    const html = stats(one);
     expect(html).not.toContain('coming soon');
     expect(html).toContain('No Story matches finished yet.');
     const story = { ...profile, stats: { modes: { ...profile.stats.modes, story: { gamesPlayed: 4, wins: 2, losses: 1, draws: 0 } } } };
