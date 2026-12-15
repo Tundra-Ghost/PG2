@@ -155,13 +155,13 @@ import { devToastId, friendListUpdate } from './friendAchievements';
 import { usePopupWhenFree, useResultMomentHeld } from './components/GameStatus/resultHold';
 
 
-/** Where the game lives, read once: "/play/" on the site. */
 /** The h1 of the screen on show: one in a main landmark first, never a loading placeholder's or `skip`. */
 function screenHeading(skip: Element | null = null): HTMLElement | undefined {
   const all = [...document.querySelectorAll<HTMLElement>('h1')].filter(h => h !== skip && !h.closest('[aria-busy="true"]'));
   return all.find(h => h.closest('main')) ?? all[0];
 }
 
+/** Where the game lives, read once: "/play/" on the site. */
 const BASE = appBase(window.location.pathname);
 
 /** The address the page opened on. */
