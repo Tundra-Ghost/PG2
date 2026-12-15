@@ -80,7 +80,7 @@
   border-radius: 4px;
 }
 .importRow input::placeholder { color: rgb(var(--parchment-rgb) / 0.62); }
-.importRow input:focus-visible { outline: 3px solid #ffd75e; outline-offset: 1px; border-color: var(--ui-gold); }
+.importRow input:focus-visible { border-color: var(--ui-gold); }
 
 .message {
   margin: 0.5rem 0 0;
