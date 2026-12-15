@@ -252,6 +252,19 @@
 }
 .park-topbar > .park-back { margin: 0; flex-shrink: 0; }
 .park-topbar > .park-topbar-gear { margin-left: auto; }
+/* Small phones (full-profile audit): a title between Back and the gear got cut to "Achievem…".
+   It takes its own row under them instead, the whole width, and wraps if it must. */
+@media (max-width: 380px) {
+  .park-topbar { flex-wrap: wrap; row-gap: 8px; }
+  :root .park-topbar > h1 {
+    order: 3;
+    flex: 1 0 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+}
 
 /* An empty list (ParkEmpty): Gerald, a line of text and one button, centred on a soft card. */
 .park-empty {
