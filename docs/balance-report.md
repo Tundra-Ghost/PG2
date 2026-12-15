@@ -1,5 +1,17 @@
 # Balance report
 
+## Watch list: real-player data
+
+Cards that ship where the harness cannot settle them. Recheck each one when real-player win rates are in.
+
+| Card | Why it is watched | Harness reading | Since |
+|---|---|---|---|
+| They Were The Traitor (B006) | Rules v4 sits on the band's floor; cost is already the curse floor (-3) | 40% ±8 | 2026-12-14 |
+| Peer Pressure (B019) | Below the band at the curse floor | 39% ±8 | 2026-12-08 |
+| Roll For Initiative (B020) | Held below the band | 37% ±8 | 2026-12-08 |
+| Camouflage (D015) | Above the band; the bot never hunts hidden pieces | 78% | 2026-12-08 |
+| Shell Game (D014) | Above the band; the bot reads every cup as a pawn | 72% ±8 | 2026-12-08 |
+
 ## Wren's boss fight (Tower 1, README PR 12)
 
 Run on 2026-12-02 with `pnpm --filter @pigeon-chess/game-core balance:boss` (settings in `packages/game-core/scripts/boss-balance.run.ts`). Every row is 100 games, seeds 1000 to 1099, cap 200 moves. Raw summaries: [balance/wren-boss-runs.txt](balance/wren-boss-runs.txt). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.
@@ -1379,6 +1391,22 @@ Cost changes only, no rule changes, manager approved. Same setup as the sweep (d
 - Six of the seven are in band. Zerg Rush lands in band at 4, one point short of the sweep's suggested 5.
 - **Retaliatory Swipe ships at 3, on watch.** 1v1 reads 63% at 3 and 49% at 4, but 4 drops the 2v1 friends under the manager's 38% line. 2v1 random drafts, win rate of the friends / the bot when the card is drafted: cost 2 45% / 49%, cost 3 38% / 55%, cost 4 36% / 55%. Its 2v1 bot pick weight (0.25) stays.
 - Story: runs keep the costs they started with; runs recorded before costs were kept play the cards made dearer at their old cost (`story/costs.ts`). Two fixed opponents went over 8 points with Gotta Go Fast at 4, so they changed on opponent loadouts 2: the Feral Choir brings Run, Forrest, Run instead of Gotta Go Fast (7), and "Blitz" Bertrand drops Run, Forrest, Run (7 with Swipe at 3). Coach Plover reads 8 with Swipe at 3 and stays. Runs on earlier loadouts keep the old ones.
+
+### Card audit rule changes (2026-12-14)
+
+Same setup as the Phase 2 rechecks: `balance:launch`, depth 2, curses spend their points, 160 games on seeds 7000-7159, 160-ply cap, sides alternate. Each card was also run on its old rules on the same main, to split the rule change from drift.
+
+| Card | Change | Cost | Old rules | W-L-D | Win rate | Result |
+|---|---|---|---|---|---|---|
+| Hatoful Gambit (E001) | v2: a hop never gives check | 4 | 50% (v1) | 63-70-27 | **47% ±8** | In band. 22 of 160 games changed. Keep 4. |
+| They Were The Traitor (B006) | v3: never defects into check; the search restarts every time | -3 | 41% (v2) | 46-93-21 | **33% ±8** | Below the band. Cost is at the curse floor. |
+| They Were The Traitor (B006) | Option: the first hesitation ends the curse | -3 | | 62-78-20 | 44% ±8 | In band, but a player could park the King to dodge the curse for good. Not shipped. |
+| They Were The Traitor (B006) | Option: picks that would check allowed, restart every time | -3 | | 49-88-23 | 36% ±8 | Below the band. Not shipped. |
+| They Were The Traitor (B006) | **v4: the search restarts once, then the curse ends** | -3 | | 57-85-18 | **40% ±8** | At the band's floor. Shipped (manager ruling); watch with real-player data. |
+| Conscientious Objector (B007) | v2: the pacifist attacks nothing | -1 | 45% (v1) | 65-77-18 | **46% ±8** | In band. 1 of 160 games changed. Keep -1. |
+| Bandersnatch Protocol (A008) | v3: the echo obeys every other card | 3 | 46% (8 Dec) | 66-78-16 | **46% ±8** | Same games as 8 Dec: no other card blocks an echo in a solo run. Shared, so no drafter edge. Keep 3. |
+
+No turn skips in any run.
 
 ### Story opponents without Ctrl+Z (2026-12-08)
 

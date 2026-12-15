@@ -312,6 +312,14 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
         </section>
 
         <section className={styles.boardWrap} aria-label="Puzzle board">
+          {/* The same outer frame as the Test board: files above and below, ranks either side (Editor audit). */}
+          <div className={styles.boardFrame}>
+          <div className={`${styles.coordRow} ${styles.coordTop}`} aria-hidden="true">
+            {FILES.map(file => <span key={file}>{file}</span>)}
+          </div>
+          <div className={`${styles.coordCol} ${styles.coordLeft}`} aria-hidden="true">
+            {RANKS.map(rank => <span key={rank}>{rank}</span>)}
+          </div>
           <div className={styles.board}>
             {RANKS.map((rank, r) =>
               FILES.map((file, f) => {
@@ -338,12 +346,17 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
                     }}
                   >
                     {piece && <PieceArt type={piece.type} color={piece.color} className={styles.squareArt} />}
-                    {f === 0 && <span className={styles.rankLabel}>{rank}</span>}
-                    {r === 7 && <span className={styles.fileLabel}>{file}</span>}
                   </button>
                 );
               }),
             )}
+          </div>
+          <div className={`${styles.coordCol} ${styles.coordRight}`} aria-hidden="true">
+            {RANKS.map(rank => <span key={rank}>{rank}</span>)}
+          </div>
+          <div className={`${styles.coordRow} ${styles.coordBottom}`} aria-hidden="true">
+            {FILES.map(file => <span key={file}>{file}</span>)}
+          </div>
           </div>
         </section>
 
@@ -402,6 +415,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           </div>
           <div className={styles.goalRow}>
             <Picker
+              tone="blue"
               className={styles.field}
               labelClassName={styles.pickerLabel}
               label="Goal"
@@ -414,9 +428,10 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
               ]}
             />
             <Picker
+              tone="blue"
               className={styles.field}
               labelClassName={styles.pickerLabel}
-              label={puzzle.goal.type === 'survive' ? 'Rounds' : 'Within moves'}
+              label={puzzle.goal.type === 'survive' ? 'Rounds' : 'Within'}
               value={String(goalLimit(puzzle.goal))}
               onChange={v => update({ goal: withLimit(puzzle.goal, Number(v)) })}
               options={Array.from({ length: MAX_PUZZLE_MOVES }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
@@ -497,6 +512,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             </button>
           )}
           <Picker
+            tone="blue"
             className={styles.field}
             labelClassName={styles.pickerLabel}
             label="Add a modifier"
