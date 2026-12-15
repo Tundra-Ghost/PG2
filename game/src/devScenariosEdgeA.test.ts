@@ -69,16 +69,3 @@ describe('dev scenarios: edge cases of the 14 Dec 2026 rule changes', () => {
     for (const id of Object.keys(EDGE_A_SCENARIOS)) expect(devScenarioFromUrl(`?devScenario=${id}`)?.id).toBe(`dev:${id}`);
   });
 });
-
-describe('the card events shown in dev scenarios (#1244)', () => {
-  it('lists each card line, naming the sides White and Black', async () => {
-    const { cardEventLines } = await import('./matchFeed');
-    const hop = solve(DEV_SCENARIOS['hatoful-check-hop'].stages[0]);
-    expect(cardEventLines(hop.state)).toContain("Hatoful Gambit: White's pigeon on e5 stays put.");
-    const vent = solve(DEV_SCENARIOS['moneyball-vent'].stages[0], 1);
-    const lines = cardEventLines(vent.state);
-    expect(lines.some(line => /vents from d5 to e4, taking White's knight/.test(line))).toBe(true);
-    expect(lines.some(line => /Mercenary Token/.test(line))).toBe(true);
-    expect(cardEventLines(startStage(DEV_SCENARIOS['bandersnatch-winter'].stages[0]).state)).toEqual([]);
-  });
-});

@@ -69,11 +69,19 @@ export function pickBannerEvent(
 }
 
 /**
- * Dev scenarios (#1244): the card lines of a lesson's game so far, oldest first, as the match feed
- * words them, with the sides named White and Black. The lesson player has no feed of its own.
+ * Dev scenarios (#1244): the card lines of a lesson's game so far, oldest first, worded as the match
+ * feed words them, with the sides named White and Black. Like the feed, it hides card lines during a
+ * 50 First Moves blackout (except that card's own) and skips events before the first move (ply 0).
+ * The lesson player has no feed of its own.
  */
-export function cardEventLines(state: { eventHistory: { type: string; title: string; message?: string }[] }): string[] {
+export function cardEventLines(state: GameState): string[] {
+  const blackout = state.status === 'active' && isHistoryBlackout(state, 'white');
   return state.eventHistory
-    .filter(event => event.type === 'modifier' && event.message)
+    .filter(event => event.message && event.ply > 0 && (!blackout || event.modifierId === MODIFIER_IDS.fiftyFirstMoves))
     .map(event => `${event.title}: ${formatEventMessage(event.message!, 'White', 'Black')}`);
+}
+
+/** The card lines a lesson shows: only dev scenarios (ids starting "dev:") get them; real lessons get null. */
+export function devScenarioEventLines(lessonId: string, state: GameState): string[] | null {
+  return lessonId.startsWith('dev:') ? cardEventLines(state) : null;
 }

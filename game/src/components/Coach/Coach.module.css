@@ -263,7 +263,12 @@
   border-radius: 8px;
 }
 
-/* Dev scenarios: one card event per line. */
+/* Dev scenarios: one card event per line, below the buttons, scrolling on its own so it never hides them. */
+.devEvents {
+  max-height: 6rem;
+  overflow-y: auto;
+}
+
 .devEvent {
   margin: 0.2rem 0 0;
 }

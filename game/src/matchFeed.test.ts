@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GameEvent } from '@pigeon-chess/game-core';
-import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { chessEngine, type GameEvent, type GameState } from '@pigeon-chess/game-core';
+import { cardEventLines, devScenarioEventLines, formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchFeed';
 
 function event(id: string, modifierId: string): GameEvent {
   return { id, ply: 1, type: 'modifier', modifierId, title: id, message: id };
@@ -102,5 +102,24 @@ describe('flushWaitingLines', () => {
     expect(out?.map(entry => entry.id)).toEqual(['a', 'b', 'c']);
     // Saved as read, so a reload of the finished match does not queue them again.
     expect(out?.slice(1).every(entry => entry.shownInDialogue && entry.spokenLive)).toBe(true);
+  });
+});
+
+describe('card event lines for dev scenarios (#1244)', () => {
+  const at = (ply: number, modifierId: string, message: string) => ({ id: `${modifierId}-${ply}`, ply, type: 'modifier' as const, modifierId, title: modifierId, message });
+  const state = (events: ReturnType<typeof at>[]) => ({ ...chessEngine.getInitialState(), eventHistory: events }) as GameState;
+
+  it('words each line as the feed does, naming the sides White and Black', () => {
+    expect(cardEventLines(state([at(1, 'Vent', 'The white knight is taken by the black rook.')]))).toEqual(["Vent: White's knight is taken by Black's rook."]);
+  });
+
+  it('skips events before the first move, as the feed does', () => {
+    expect(cardEventLines(state([at(0, 'Setup', 'Pieces change.'), at(2, 'Later', 'Something.')]))).toEqual(['Later: Something.']);
+  });
+
+  it('gives lines only to dev scenarios, never to real lessons', () => {
+    const s = state([at(1, 'Vent', 'Something.')]);
+    expect(devScenarioEventLines('dev:moneyball-vent', s)).toEqual(['Vent: Something.']);
+    expect(devScenarioEventLines('MOD-A003', s)).toBeNull();
   });
 });

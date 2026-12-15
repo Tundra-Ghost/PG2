@@ -19,7 +19,7 @@ import {
 import type { AppSettings } from '../../settings';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
-import { cardEventLines, latestFeedLine } from '../../matchFeed';
+import { devScenarioEventLines, latestFeedLine } from '../../matchFeed';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -238,7 +238,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const board = shown ?? run.state;
   const feed = useMemo(() => latestFeedLine(board, 'You', 'Chick', 'white'), [board]);
   // Dev scenarios (devScenarios.ts) test what a card did: its lines show under the coach (#1244).
-  const devLines = useMemo(() => (lesson.id.startsWith('dev:') ? cardEventLines(board) : null), [lesson.id, board]);
+  const devLines = useMemo(() => devScenarioEventLines(lesson.id, board), [lesson.id, board]);
   const stepLabel = lesson.stages.length > 1 ? `Step ${stageIndex + 1} of ${lesson.stages.length}: ` : '';
 
   // Card and Tactics lessons have long names ("T9 Back-rank mate"): shrink, then wrap.
@@ -346,12 +346,6 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               <ModifierPanel state={board} playerColor="white" playerLabel="Your cards" opponentLabel="Chick's cards" />
             </div>
           )}
-          {devLines && (
-            <div className={styles.feed} data-dev-events="">
-              <span className={styles.speaker}>Card events</span>
-              {devLines.length === 0 ? <p className={styles.devEvent}>None yet.</p> : devLines.map((line, i) => <p key={i} className={styles.devEvent}>{line}</p>)}
-            </div>
-          )}
           {reads && feedOpen && (
             <p className={styles.feed}>
               <span className={styles.speaker}>Feed</span> {feed || 'No moves yet. Make one and look again.'}
@@ -387,6 +381,12 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               </>
             )}
           </div>
+          {devLines && (
+            <div className={`${styles.feed} ${styles.devEvents}`} data-dev-events="">
+              <span className={styles.speaker}>Card events</span>
+              {devLines.length === 0 ? <p className={styles.devEvent}>None yet.</p> : devLines.map((line, i) => <p key={i} className={styles.devEvent}>{line}</p>)}
+            </div>
+          )}
         </aside>
       </main>
     </div>
