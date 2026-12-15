@@ -1,4 +1,6 @@
 import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
+import { EDGE_A_SCENARIOS } from './devScenariosEdgeA';
+import { EDGE_B_SCENARIOS } from './devScenariosEdgeB';
 
 /**
  * Dev builds only (App.tsx loads this only when `import.meta.env.DEV`): playtest set-ups for
@@ -10,6 +12,11 @@ import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
  *                                 that is the 2nd and last drop, then no more Tokens this game.
  *   ?devScenario=storm-warning    The Storm Closes In: warnings on the corner rooks, two knights
  *                                 and two empty edge squares, to check how a warning reads.
+ *   ?devScenario=board-markers    Lost storm squares, open vents and lava on light and dark
+ *                                 squares side by side, to compare the flat and 3D boards.
+ *
+ * More in devScenariosEdgeA.ts: edge cases of the 14 Dec 2026 rule changes.
+ * More in devScenariosEdgeB.ts: edge cases of the 14 Dec 2026 rule changes, part B.
  */
 export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
@@ -92,6 +99,44 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
     ],
     done: 'Storm warnings shown.',
   },
+  'board-markers': {
+    id: 'dev:board-markers',
+    track: 'modifiers',
+    title: 'Board markers: storm, vents and lava',
+    minutes: 1,
+    kind: 'board',
+    stages: [
+      {
+        fen: '4k3/pp3ppp/8/8/8/8/PP3PPP/4K3 w - -',
+        cards: [
+          { id: MODIFIER_IDS.stormClosesIn, owner: 'white' },
+          { id: MODIFIER_IDS.ventTiles, owner: 'black' },
+          { id: MODIFIER_IDS.floorIsLava, owner: 'white' },
+        ],
+        // Each marker on a light and a dark square, near the camera and far from it in 3D.
+        // Lava first: its preset clears tiles with no effects, which would drop the storm and vents.
+        cardState: {
+          [MODIFIER_IDS.floorIsLava]: { lava: ['c4', 'f5', 'f3'], next: ['c3', 'e6'] },
+          [MODIFIER_IDS.stormClosesIn]: {
+            tiles: Object.fromEntries(['a1', 'h1', 'a8', 'h8', 'a4', 'h5'].map(sq => [sq, { storm: 'active', isVoid: true }])),
+          },
+          [MODIFIER_IDS.ventTiles]: { clearTiles: ['isVent', 'ventOpen'], tiles: { d5: { ventOpen: true }, e3: { ventOpen: true }, c6: { ventOpen: true } } },
+        },
+        lines: ['Dev scenario. Lost storm squares, open vents and lava, each on light and dark squares.'],
+        goalText: 'Look at the markers, then move the King to d1.',
+        goals: [{ type: 'play', moves: ['e1d1'] }],
+        solution: ['e1d1'],
+        hint: 'e1',
+        wrongLine: 'Move the King from e1 to d1.',
+        praise: 'Done.',
+        strict: true,
+        replies: ['e8d8'],
+      },
+    ],
+    done: 'Board markers shown.',
+  },
+  ...EDGE_A_SCENARIOS,
+  ...EDGE_B_SCENARIOS,
 };
 
 /** The scenario named in the address (`?devScenario=<id>`), or null. */

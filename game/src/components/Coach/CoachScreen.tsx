@@ -130,7 +130,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
   // The lesson list is a menu screen, so it wears the park skin like the others (#969). A lesson
   // itself stays blue, like a match.
   return (
-    <ParkScreen as="div" className={`${styles.listRoot} menu-theme`}>
+    <ParkScreen className={`${styles.listRoot} menu-theme`}>
       {graduating?.kind === 'match' && (
         <CoachPrompt
           label={`${graduating.id} ${graduating.title}`}

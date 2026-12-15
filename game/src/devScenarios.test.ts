@@ -51,6 +51,13 @@ describe('dev scenarios', () => {
     for (const sq of squares) expect(run.state.tiles.get(sq)?.storm, sq).toBe('warning');
   });
 
+  it('board-markers: lost storm squares, open vents and lava are all on the board at the start', () => {
+    const start = startStage(DEV_SCENARIOS['board-markers'].stages[0]).state;
+    for (const sq of ['a1', 'h1', 'a8', 'h8', 'a4', 'h5'] as const) expect(start.tiles.get(sq)?.storm, sq).toBe('active');
+    for (const sq of ['d5', 'e3', 'c6'] as const) expect(start.tiles.get(sq)?.ventOpen, sq).toBe(true);
+    for (const sq of ['c4', 'f5', 'f3'] as const) expect(start.tiles.get(sq)?.effects.some(e => e.type === 'lava'), sq).toBe(true);
+  });
+
   it('reads the scenario from the address', () => {
     expect(devScenarioFromUrl('?devScenario=rubber-skip')?.id).toBe('dev:rubber-skip');
     expect(devScenarioFromUrl('?devScenario=nope')).toBeNull();

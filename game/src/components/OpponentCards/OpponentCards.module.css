@@ -5,7 +5,7 @@
   align-items: center;
   gap: 0.25rem;
   min-width: 44px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.2rem 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -24,8 +24,10 @@
   }
 }
 
-.chip:hover {
-  background: rgba(31, 77, 135, 0.95);
+@media (hover: hover) {
+  .chip:hover {
+    background: rgba(31, 77, 135, 0.95);
+  }
 }
 
 .chip:focus-visible {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ParkMenu, { hasFrame, nameParts, type ParkMenuProps } from './ParkMenu';
+import ParkMenu, { coachTarget, hasFrame, nameParts, type ParkMenuProps } from './ParkMenu';
 
 const noop = () => {};
 
@@ -84,5 +84,46 @@ describe('Park menu player card', () => {
     // A frame id with no art draws nothing, so the default stays.
     expect(hasFrame({ frame: 'frame:no_such_frame' })).toBe(false);
     expect(hasFrame({ frame: 'frame:bronze' })).toBe(true);
+  });
+});
+
+describe('Park "New here?" wiring (first-time audit)', () => {
+  it('hides the Coach red dot while the player is new', () => {
+    const html = render({}, { newHere: true, onNewHere: noop, coachDot: true, newDots: new Set(['coach']) });
+    const at = html.indexOf('aria-label="New here? Learn to play. Opens the Coach."');
+    expect(at).toBeGreaterThan(-1);
+    const coach = html.slice(at, html.indexOf('</button>', at));
+    expect(coach).not.toContain(' new</span>');
+  });
+
+  it('turns the Coach sign into "New here? / Learn to play" and names the button for it', () => {
+    const html = render({}, { newHere: true, onNewHere: noop });
+    const at = html.indexOf('aria-label="New here? Learn to play. Opens the Coach."');
+    const coach = html.slice(at, html.indexOf('</button>', at));
+    expect(coach).toMatch(/>New here\?<\/span>/);
+    expect(coach).toContain('>Learn to play</span>');
+    expect(coach).not.toMatch(/>Coach</);
+  });
+
+  it('keeps the plain Coach sign, with no extra name, for everyone else', () => {
+    const html = render({}, { newHere: false });
+    expect(html).not.toContain('New here?');
+    expect(html).toMatch(/>Coach</);
+  });
+
+  it('shows the dot again once the player is no longer new', () => {
+    const html = render({}, { newHere: false, coachDot: true });
+    const at = html.indexOf('>Coach');
+    expect(html.slice(at, html.indexOf('</button>', at))).toContain(' new</span>');
+  });
+});
+
+describe('a tap on the Coach', () => {
+  it('opens the first lesson while the player is new, and the Coach otherwise', () => {
+    const onNewHere = () => {};
+    const onTutorial = () => {};
+    expect(coachTarget({ newHere: true, onNewHere, onTutorial })).toBe(onNewHere);
+    expect(coachTarget({ newHere: false, onNewHere, onTutorial })).toBe(onTutorial);
+    expect(coachTarget({ newHere: true, onTutorial })).toBe(onTutorial);
   });
 });

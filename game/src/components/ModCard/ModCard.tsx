@@ -42,6 +42,8 @@ export const modCardClass = {
   row: styles.row,
   mine: styles.mine,
   muted: styles.muted,
+  /** The park palette: cream, wood and ink (park-skinned screens). */
+  parchment: styles.parchment,
   /** Phones: a shorter tall card, so two rows of the draft grid fit on screen. */
   compact: styles.compact,
 };
@@ -109,7 +111,9 @@ export function ModCardFace({
 }
 
 /** The full rules of a card in a sheet: for the vault and the Roost. */
-export function ModRulesSheet({ card, onClose }: { card: ModifierCard; onClose: () => void }) {
+/** `parchment` (the default) dresses the sheet in the park palette; a blue screen (the profile
+ *  viewer over a match) passes false and keeps the navy sheet. */
+export function ModRulesSheet({ card, onClose, parchment = true }: { card: ModifierCard; onClose: () => void; parchment?: boolean }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   // The card that opened the sheet gets focus back when it closes.
   const openerRef = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
@@ -141,10 +145,10 @@ export function ModRulesSheet({ card, onClose }: { card: ModifierCard; onClose: 
   }, []);
   const summary = getModifierSummary(card.id);
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={`${styles.backdrop} ${parchment ? styles.parchment : ''}`} onClick={onClose}>
       <div
         ref={sheetRef}
-        className={styles.sheet}
+        className={`${styles.sheet} ${parchment ? styles.parchment : ''}`}
         style={catStyle(card.category)}
         role="dialog"
         aria-modal="true"

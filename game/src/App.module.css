@@ -227,7 +227,7 @@
 
   /* Room for the bar pinned to the bottom. */
   .main {
-    padding: 0.4rem 0.35rem calc(4.2rem + env(safe-area-inset-bottom));
+    padding: 0.4rem 0.35rem calc(4.5rem + env(safe-area-inset-bottom));
   }
 
   .matchHud {
@@ -398,4 +398,17 @@
 
 :global(body.reduce-motion) .matchIn {
   animation: none;
+}
+
+/* The match's h1: read by screen readers, not shown. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

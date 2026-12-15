@@ -352,7 +352,7 @@ function CardLine({ id, extra, strong, quirk }: { id: string; extra?: string; st
 function cardHost(id: string, picked = false): { className: string; style?: CSSProperties } {
   const card = CARDS.get(id);
   return {
-    className: `${modCardClass.card} ${modCardClass.row} ${styles.cardOption} ${picked ? modCardClass.mine : ''}`,
+    className: `${modCardClass.card} ${modCardClass.row} ${modCardClass.parchment} ${styles.cardOption} ${picked ? modCardClass.mine : ''}`,
     style: card ? catStyle(card.category) : undefined,
   };
 }
@@ -1529,7 +1529,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   }
 
   return (
-    <div className={`${styles.root} park-screen`}>
+    <main className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
         {/* The gear sits in the panel's top row, so it never floats over the panel on a phone (#818). */}
         <div className={styles.topRow}>
@@ -1659,7 +1659,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

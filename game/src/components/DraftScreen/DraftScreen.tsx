@@ -1,6 +1,6 @@
 import { RadioGroup } from '../../a11y/radioGroup';
 import { useModalSheet } from '../../a11y/useModalSheet';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { motionScale } from '../../settings';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import {
@@ -461,8 +461,27 @@ export default function DraftScreen({
     setDetailId(null);
   }
 
+  /** The card list, for Skip to cards. */
+  const gridRef = useRef<HTMLElement>(null);
+  /** Each card is one Tab stop. Arrow keys move between the card, its Favorite star and its Draft button. */
+  function moveInCard(event: KeyboardEvent<HTMLDivElement>) {
+    // Alt+Left and the like stay the browser's (Back, Forward).
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button')];
+    const at = buttons.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    const next = buttons[at + step];
+    // At either end the key does what it did before (the phone grid scrolls sideways).
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  }
+
   /** The one-tap Draft button under each card. It calls the same pick as the details sheet.
-   *  When it can't be used it stays focusable (aria-disabled) and says why underneath. */
+   *  It is reached with the arrow keys from its card. When it can't be used it stays reachable
+   *  (aria-disabled) and says why underneath. */
   function quickPick(card: ModifierCard) {
     const own = sideIds.includes(card.id);
     const reason = own ? null : blockerFor(card);
@@ -472,7 +491,7 @@ export default function DraftScreen({
     if (own && practice) {
       return (
         <div className={styles.quick}>
-          <button className={`${styles.quickBtn} ${styles.quickOn}`} onClick={() => {
+          <button className={`${styles.quickBtn} ${styles.quickOn}`} tabIndex={-1} onClick={() => {
               if (!justPicked()) removeFromPractice(card);
             }}
             aria-label={`Remove ${card.name} from ${forBot ? `${opponentName}'s` : 'your'} draft`}
@@ -485,7 +504,7 @@ export default function DraftScreen({
     if (own) {
       return (
         <div className={styles.quick}>
-          <button className={`${styles.quickBtn} ${styles.quickOn}`} aria-disabled="true" aria-label={`${card.name} is drafted`}>
+          <button className={`${styles.quickBtn} ${styles.quickOn}`} tabIndex={-1} aria-disabled="true" aria-label={`${card.name} is drafted`}>
             Drafted ✓
           </button>
         </div>
@@ -505,6 +524,7 @@ export default function DraftScreen({
       <div className={styles.quick}>
         <button
           className={`${styles.quickBtn} ${note ? styles.quickBlocked : ''}`}
+          tabIndex={-1}
           aria-disabled={blocked ? 'true' : undefined}
           aria-label={note ? `${label} ${card.name}: ${shortNote(note)}` : `${label} ${card.name}`}
           aria-describedby={showNote ? noteId : undefined}
@@ -730,7 +750,7 @@ export default function DraftScreen({
             aria-label={online ? 'Leave the room' : 'Back to bot select'}
           />
           <div className={styles.titleBlock}>
-            <h2 className={styles.heading}>Draft modifiers</h2>
+            <h1 className={styles.heading}>Draft modifiers</h1>
             <span className={`${styles.turn} ${draftTurn === 'player' ? styles.turnYou : ''}`} aria-live="polite">
               {randomLocked ? 'Random draft locked in' : turnLabel}
             </span>
@@ -790,6 +810,10 @@ export default function DraftScreen({
         ) : null}
 
         <div className={styles.toolbar}>
+          {/* Keyboard: jump past the filters to the first card (keyboard audit). Shown only when focused. */}
+          <button type="button" className={styles.skipLink} onClick={() => gridRef.current?.querySelector<HTMLElement>(`.${styles.cardWrap} > button`)?.focus()}>
+            Skip to cards
+          </button>
           <div className={styles.searchRow}>
           <input
             className={styles.search}
@@ -883,7 +907,8 @@ export default function DraftScreen({
             </>,
           )}
         </aside>
-        <main className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
+        <main ref={gridRef} className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
+          <span id="draft-card-keys" className={styles.srOnly}>Arrow keys reach the star and the pick button.</span>
           {rankedOut && (
             <details className={styles.rankedOut}>
               <summary>{rankedOut.summary}</summary>
@@ -917,9 +942,10 @@ export default function DraftScreen({
                   : null;
             const favorite = favorites.includes(card.id);
             return (
-              <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
+              <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties} onKeyDown={moveInCard}>
                 <button
-                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? (mine ? styles.pressLift : styles.flipped) : ''} ${unpicked.has(card.id) ? styles.pressDrop : ''} ${blocked ? modCardClass.muted : ''}`}
+                  aria-describedby="draft-card-keys"
+                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${modCardClass.parchment} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? (mine ? styles.pressLift : styles.flipped) : ''} ${unpicked.has(card.id) ? styles.pressDrop : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
                     playCardFlip();
@@ -930,6 +956,7 @@ export default function DraftScreen({
                 </button>
                 <button
                   className={`${styles.star} ${favorite ? styles.starOn : ''}`}
+                  tabIndex={-1}
                   aria-pressed={favorite}
                   aria-label={`Favorite ${card.name}`}
                   onClick={() => {
@@ -1023,7 +1050,7 @@ export default function DraftScreen({
         <div className={styles.sheetBackdrop} onClick={() => setDetailId(null)}>
           <div
             ref={detailSheet}
-            className={`${styles.sheet} ${styles.detail}`}
+            className={`${styles.sheet} ${styles.detail} ${modCardClass.parchment}`}
             style={{ '--cat': CATEGORY_COLORS[detailCard.category] } as CSSProperties}
             role="dialog"
             aria-modal="true"

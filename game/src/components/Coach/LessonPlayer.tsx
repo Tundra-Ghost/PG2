@@ -19,7 +19,7 @@ import {
 import type { AppSettings } from '../../settings';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
-import { latestFeedLine } from '../../matchFeed';
+import { devScenarioEventLines, latestFeedLine } from '../../matchFeed';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -87,6 +87,12 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const reads = stage.goals.find(goal => goal.type === 'read');
 
   useEffect(() => () => timers.current.forEach(id => window.clearTimeout(id)), []);
+  // Start (or Next into a task) removes the button that had focus: the board takes it, so the
+  // keyboard player can move a piece straight away (keyboard audit).
+  useEffect(() => {
+    if (phase.kind !== 'task' || document.activeElement !== document.body) return;
+    boardShell.current?.querySelector<HTMLElement>('[data-square][tabindex="0"]')?.focus({ preventScroll: true });
+  }, [phase.kind]);
   // The same holds with Reduce Motion: the board jumps instead of sliding, but a shown move
   // stays on screen long enough to read (section 7.2).
   const later = (ms: number, fn: () => void) => {
@@ -237,6 +243,8 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const canShow = phase.kind === 'task' && run.wrongTries >= 3 && stage.solution.length > 0;
   const board = shown ?? run.state;
   const feed = useMemo(() => latestFeedLine(board, 'You', 'Chick', 'white'), [board]);
+  // Dev scenarios (devScenarios.ts) test what a card did: its lines show under the coach (#1244).
+  const devLines = useMemo(() => devScenarioEventLines(lesson.id, board), [lesson.id, board]);
   const stepLabel = lesson.stages.length > 1 ? `Step ${stageIndex + 1} of ${lesson.stages.length}: ` : '';
 
   // Card and Tactics lessons have long names ("T9 Back-rank mate"): shrink, then wrap.
@@ -379,6 +387,12 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               </>
             )}
           </div>
+          {devLines && (
+            <div className={`${styles.feed} ${styles.devEvents}`} data-dev-events="">
+              <span className={styles.speaker}>Card events</span>
+              {devLines.length === 0 ? <p className={styles.devEvent}>None yet.</p> : devLines.map((line, i) => <p key={i} className={styles.devEvent}>{line}</p>)}
+            </div>
+          )}
         </aside>
       </main>
     </div>

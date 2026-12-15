@@ -606,6 +606,7 @@ export default function OnlineMatch({
       </MatchTopBar>
 
       <main className={appStyles.main}>
+        <h1 className={appStyles.srOnly}>{opponentAccount ? `Online match against ${opponentAccount}` : 'Online match'}</h1>
         <section
           className={`${appStyles.matchHud} ${styles.hud}`}
           // The opponent's cards button moves their clock left on phones; the draw banner stops sooner.

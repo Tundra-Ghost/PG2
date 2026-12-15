@@ -20,6 +20,8 @@ const SPOILER_GOLD = 0xf2b233;
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
+/** The app's phone layouts: narrow portrait, or a short landscape phone. */
+const PHONE_MEDIA = '(max-width: 720px), (orientation: landscape) and (max-height: 520px)';
 /** A rare piece type's Pigeon Set sheet, kept apart from the set's stand-in texture. */
 const lazySheetKey = (key: string) => `${key}:sheet`;
 const PIECE_PX = 64;
@@ -703,8 +705,16 @@ export class BoardScene extends Phaser.Scene {
     ];
     // A texture added from a load that finishes while the loop sleeps still gets drawn.
     this.textures.on(Phaser.Textures.Events.ADD, this.wake, this);
+    // Turning a phone (or crossing the phone width) redraws, so storm brackets take their size at once.
+    const phoneMedia = typeof window !== 'undefined' ? window.matchMedia?.(PHONE_MEDIA) : undefined;
+    const onPhoneChange = () => {
+      this.wake();
+      this.redraw();
+    };
+    phoneMedia?.addEventListener?.('change', onPhoneChange);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.textures.off(Phaser.Textures.Events.ADD, this.wake, this);
+      phoneMedia?.removeEventListener?.('change', onPhoneChange);
       this.stopSleepTicks();
     });
     this.redraw();
@@ -1413,13 +1423,16 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, cx, cy, CELL * 0.6, 0x1e1812, 0.9);
       tiles.fillStyle(0x050403, 1).fillCircle(cx, cy, CELL * 0.3);
     }
-    if (view.ventOpen && !this.standUp) {
-      // An open vent: a dark grate that pieces may cross or land on.
+    if (view.ventOpen) {
+      // An open vent: a dark grate that pieces may cross or land on. The 3D board stands its
+      // own raised rim around it (look3d.ts), so there only the grate is drawn (3D audit).
       const r = CELL * 0.3;
       tiles.fillStyle(0x1e1812, 0.55).fillCircle(cx, cy, r);
-      // A light rim under the dark ring, so the grate reads on dark squares and night skins.
-      tiles.lineStyle(6, 0xf5e8c0, 0.75).strokeCircle(cx, cy, r);
-      tiles.lineStyle(3, 0x0b0907, 0.9).strokeCircle(cx, cy, r);
+      if (!this.standUp) {
+        // A light rim under the dark ring, so the grate reads on dark squares and night skins.
+        tiles.lineStyle(6, 0xf5e8c0, 0.75).strokeCircle(cx, cy, r);
+        tiles.lineStyle(3, 0x0b0907, 0.9).strokeCircle(cx, cy, r);
+      }
       tiles.lineStyle(2, 0x0b0907, 0.8);
       for (const dy of [-0.5, 0, 0.5]) {
         const half = Math.sqrt(1 - dy * dy) * r * 0.85;
@@ -1427,6 +1440,9 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     if (view.storm === 'active') {
+      // A solid dark base first: the 3D board draws this picture with Phaser's canvas renderer,
+      // which skips gradient fills, and without it a lost square was a pale smudge (3D audit).
+      tiles.fillStyle(0x20242f, 1).fillRect(x, y, CELL, CELL);
       tiles.fillGradientStyle(0x2a2f3d, 0x2a2f3d, 0x161922, 0x161922, 1).fillRect(x, y, CELL, CELL);
       glow(tiles, x + CELL * 0.3, y + CELL * 0.35, CELL * 0.32, 0x96a0be, 0.55);
       glow(tiles, x + CELL * 0.7, y + CELL * 0.6, CELL * 0.36, 0x7882a5, 0.5);
@@ -1567,14 +1583,17 @@ export class BoardScene extends Phaser.Scene {
       const size = CELL - inset * 2;
       // A Style changes the colours only: same bed, glows, rim and ▲, so lava always reads as lava.
       const look = LAVA_LOOKS[this.looks.lava ?? 'magma'];
-      pulse.fillStyle(hex(look.bed), look.bedAlpha).fillRect(x + inset, y + inset, size, size);
+      // A deep bed, so the hot glows stand out and lava never reads as a smudge on a light square
+      // (3D audit). A King in check or a picked piece keeps its square's tint showing: a lighter bed.
+      const lit = view.isInCheck || view.isSelected;
+      pulse.fillStyle(hex(look.bed), lit ? Math.min(look.bedAlpha, 0.5) : look.bedAlpha).fillRect(x + inset, y + inset, size, size);
       glow(pulse, x + CELL * 0.3, y + CELL * 0.3, CELL * 0.34, hex(look.hot), 0.8);
       glow(pulse, x + CELL * 0.68, y + CELL * 0.7, CELL * 0.3, hex(look.mid), 0.75);
       // Outer glow, then the hot rim.
       for (let i = 4; i >= 1; i--) {
         pulse.lineStyle(i * 3, hex(look.rim), 0.12).strokeRect(x + inset, y + inset, size, size);
       }
-      pulse.lineStyle(2, hex(look.rim), 0.9).strokeRect(x + inset, y + inset, size, size);
+      pulse.lineStyle(3, hex(look.rim), 0.95).strokeRect(x + inset, y + inset, size, size);
       if (look.frost) {
         // Cold Lava: a frost edge, short white ticks in from each corner.
         const f = hex(look.frost);
@@ -1597,7 +1616,9 @@ export class BoardScene extends Phaser.Scene {
         }, x + CELL / 2, y + CELL / 2, DEPTH.tileIcons);
       }
       this.labels.push(
-        this.add.text(x + CELL - 5, y + CELL - 3, '▲', { fontFamily: MONO, fontSize: '13px', color: look.glyph })
+        // The legend's ▲, big enough to read on a phone (3D audit), with a dark edge on any square.
+        // 17 px, tucked into the corner, so Cold Lava's frost ticks and a King's sash stay clear.
+        this.add.text(x + CELL - 3, y + CELL - 1, '▲', { fontFamily: MONO, fontSize: '17px', color: look.glyph, stroke: '#140802', strokeThickness: 3 })
           .setOrigin(1, 1).setDepth(DEPTH.tileIcons),
       );
     }
@@ -3307,18 +3328,27 @@ export class BoardScene extends Phaser.Scene {
    * The Storm Closes In: four corner brackets on a square the storm takes soon. The core is
    * storm navy or near-white, whichever contrasts more with the square, on an edge of the other.
    */
+  /** Phone layouts (the app's phone breakpoints): a square is small on screen there. */
+  private phoneSized(): boolean {
+    return typeof window !== 'undefined' && Boolean(window.matchMedia?.(PHONE_MEDIA).matches);
+  }
+
   private drawStormCorners(x: number, y: number, squareColor: number) {
     const g = this.stormLayer;
     const NAVY = 0x34457a, LIGHT = 0xf4f6fb;
     const core = contrast(NAVY, squareColor) >= contrast(LIGHT, squareColor) ? NAVY : LIGHT;
     const edge = core === NAVY ? LIGHT : NAVY;
+    // On a phone a square is about half its drawn size on screen, so the brackets are drawn
+    // thicker and a little longer there to stay clear (3D audit; both views).
+    const phone = this.phoneSized();
+    const k = phone ? 1.6 : 1;
     // The wide edge line stays inside the square, also on the tilted board.
-    const inset = 4 * this.tilt.stroke;
-    const arm = CELL * 0.26;
+    const inset = 4 * this.tilt.stroke * k;
+    const arm = CELL * (phone ? 0.3 : 0.26);
     const l = x + inset, t = y + inset, r = x + CELL - inset, b = y + CELL - inset;
     const corners: [number, number, number, number][] = [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]];
     for (const [width, color, alpha] of [[8, edge, 0.9], [4, core, 1]] as const) {
-      g.lineStyle(width * this.tilt.stroke, color, alpha);
+      g.lineStyle(width * this.tilt.stroke * k, color, alpha);
       for (const [cx, cy, dx, dy] of corners) {
         g.beginPath();
         g.moveTo(cx + dx * arm, cy);

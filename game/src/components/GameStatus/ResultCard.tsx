@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { playClick } from '../../sound';
 import styles from './GameStatus.module.css';
 import { RevealProvider, swallowNextClick, useReveal } from './reveal';
@@ -38,19 +38,47 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
     swallowNextClick();
     reveal.skip();
   };
+  // Focus moves to the result when the card opens, so a keyboard or screen reader player starts
+  // there and not at the top of the page (keyboard audit). The headline is read first.
+  // The card is not aria-modal: on phones the Moves and chat drawer opens above it and must stay reachable.
+  const card = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Not while the player is typing (match chat): the card waits for them.
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+    // Not from behind a dialog that is still open (Settings, a promotion, the leave check).
+    if ([...document.querySelectorAll('[aria-modal="true"]')].some(el => !card.current?.contains(el))) return;
+    headlineRef.current?.focus({ preventScroll: true });
+  }, []);
+  // Escape tucks the card away like See board; it never starts a game. A dialog inside the card
+  // (Report player) handles its own keys.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const inner = (event.target as Element).closest('[role="dialog"]');
+    if (inner !== card.current) return;
+    // A key skips the entrance, as a tap does, so nothing still hidden can be pressed.
+    if (playing) reveal.skip();
+    // With the phone drawer open over the card, Escape closes the drawer (MatchDrawer).
+    if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[data-drawer="open"]')) return;
+    event.preventDefault();
+    onSeeBoard();
+  };
   return (
     <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? skipTap : undefined}>
       <div
         className={styles.overlayCard}
+        ref={card}
         role="dialog"
         aria-labelledby="game-result"
+        aria-describedby="game-result-sub"
+        onKeyDown={onKeyDown}
         data-result-card=""
         data-reveal={playing ? 'on' : undefined}
       >
         <RevealProvider value={reveal}>
         <div className={`${styles.overlayEmoji} ${styles.revealTitle}`} aria-hidden="true">{emoji}</div>
-        <div id="game-result" className={`${styles.overlayHeadline} ${styles.revealTitle}`}>{headline}</div>
-        <div className={`${styles.overlaySub} ${styles.revealTitle}`}>{sub}</div>
+        <div id="game-result" ref={headlineRef} tabIndex={-1} className={`${styles.overlayHeadline} ${styles.revealTitle}`}>{headline}</div>
+        <div id="game-result-sub" className={`${styles.overlaySub} ${styles.revealTitle}`}>{sub}</div>
         {children}
         <button className={styles.newGameBtn} onClick={onAction}>
           {actionLabel}
