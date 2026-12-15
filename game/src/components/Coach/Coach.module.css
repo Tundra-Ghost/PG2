@@ -318,7 +318,7 @@
 
 .tabs {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
   margin-bottom: 0.7rem;
 }
 
@@ -1058,14 +1058,17 @@
   /* Each tab is as wide as its name plus an even share of the rest, so a longer name
      ("Tactics") gets more room than "More" (#1079). */
   .tabs {
-    gap: 0.3rem;
+    /* 8px between tabs (tap audit). */
+    gap: 0.5rem;
   }
 
   .tab,
   .tabOn {
     flex: 1 1 auto;
-    min-width: 0;
-    padding: 0.4rem 0.3rem;
+    /* Never under a 44px tap target, even the short "More" at 320. */
+    min-width: 44px;
+    /* Slimmer sides keep the text clear of the edge with the 8px gaps, even with More's "New" dot. */
+    padding: 0.4rem 0.25rem;
     white-space: nowrap;
   }
 
@@ -1098,12 +1101,24 @@
   }
 }
 
-/* 320px phones: five short tab names need a slightly smaller size. */
-@media (max-width: 340px) {
+/* Narrow screens for the text size: five names and 8px gaps don't fit one row, so two even rows,
+   three then two (#1270). In em, so it follows the browser's text size: 352px at normal text,
+   440px at 125% and 528px at 150%. */
+@media (max-width: 22em) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
   .tab,
   .tabOn {
+    grid-column: span 2;
     font-size: 0.82rem;
     padding: 0.4rem 0.15rem;
+  }
+
+  .tabs > :nth-child(n + 4) {
+    grid-column: span 3;
   }
 }
 
