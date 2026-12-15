@@ -539,7 +539,7 @@
 .wholeName {
   flex: 1 1 0;
   /* Never narrower than its longest word. */
-  min-width: min-content;
+  min-width: min(min-content, 100%);
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.9rem;
@@ -552,7 +552,7 @@
   /* A full tap target even when it only says "Use". */
   min-width: 2.75rem;
   /* Right-aligned when it wraps under the name. */
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0 0.55rem;
 }
 
@@ -865,7 +865,7 @@
 
 /* A card with a Style or Quirk open and nothing picked (the level-up list's "Later"). */
 .newPick {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0.1rem 0.45rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
