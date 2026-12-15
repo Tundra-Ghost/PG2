@@ -64,7 +64,9 @@
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
-  color: rgba(171, 202, 237, 0.9);
+  /* Opaque and lighter: the see-through blue read at 4.1:1 where the panel's gradient is lightest.
+     #e3eefa there is above 6:1. */
+  color: #e3eefa;
 }
 
 .composerInput {
