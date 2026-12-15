@@ -1,0 +1,555 @@
+
+## menu @320: 11 targets, 0 small, 0 tight
+
+## menu-more @320: 10 targets, 0 small, 0 tight
+
+## settings-account @320: ERR locator.click: Timeout 8000ms exceeded.
+
+## settings-audio @320: ERR locator.click: Timeout 8000ms exceeded.
+
+## settings-display @320: 32 targets, 4 small, 21 tight
+  SMALL 40x22 (box 40x22) button "[in] Show coordinates Rank and file labe" at 262,273
+  SMALL 40x22 (box 40x22) button "[in] 3D board (beta) Tilt the board and " at 262,360
+  SMALL 40x22 (box 40x22) button "[in] Show opponents' skins Online games " at 262,3491
+  SMALL 40x22 (box 40x22) button "[in] Park menu Off shows the plain list " at 262,3569
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+  GAP Engraved The original pieces, drawn like | Tournament Plain white and black pieces : 6px
+  GAP Tournament Plain white and black pieces  | Full Pigeon Set The whole flock. Each pi: 6px
+  GAP Full Pigeon Set The whole flock. Each pi | Crayon Set Wren drew every piece in cray: 6px
+  GAP Crayon Set Wren drew every piece in cray | Clockwork Set Wind-up pieces from the Cl: 6px
+  GAP Clockwork Set Wind-up pieces from the Cl | Fungal Set Grown, not carved, in the Old: 6px
+  GAP Fungal Set Grown, not carved, in the Old | House Parchment The White Court, inked o: 6px
+  GAP House Parchment The White Court, inked o | ASCII Set Every piece is typed out in ch: 6px
+  GAP ASCII Set Every piece is typed out in ch | Pigeon Set Pixel pigeons who breathe, ho: 6px
+  GAP Harbour Blue and white, like the rest of | Walnut A worn wooden club board.: 6px
+  GAP Walnut A worn wooden club board. | Park Bench Green and cream, for games in: 6px
+  GAP Park Bench Green and cream, for games in | Wren's Playroom Drawing paper and a peac: 6px
+  GAP Wren's Playroom Drawing paper and a peac | The Glasshouse A mossy frame and damp sl: 6px
+  GAP The Glasshouse A mossy frame and damp sl | Hall of Mirrors A silver frame, slate an: 6px
+  GAP Hall of Mirrors A silver frame, slate an | Terminal A dark grid with faint green ch: 6px
+  GAP Glide The piece slides to its square. No | Feather Trail A few feathers drift up wh: 6px
+  GAP Feather Trail A few feathers drift up wh | Landing Ripple A ring spreads out where : 6px
+  GAP Landing Ripple A ring spreads out where  | Typed Trail Characters print along the p: 6px
+
+## settings-gameplay @320: 14 targets, 7 small, 4 tight
+  SMALL 40x22 (box 40x22) button "[in] Show legal move hints Dots and ring" at 262,273
+  SMALL 40x22 (box 40x22) button "[in] Auto-queen on promotion Skip the ch" at 262,360
+  SMALL 40x22 (box 40x22) button "[in] Upgraded cards Bring the Trinkets o" at 262,485
+  SMALL 40x22 (box 40x22) button "[in] Turn alerts Sign in to get turn ale" at 262,601
+  SMALL 40x22 (box 40x22) button "[in] Coach nudges In bot games, the Pige" at 262,688
+  SMALL 40x22 (box 40x22) button "[in] Confirm before resign Show a prompt" at 262,843
+  SMALL 40x22 (box 40x22) button "[in] Post-game surveys A short optional " at 262,921
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## settings-accessibility @320: 10 targets, 3 small, 4 tight
+  SMALL 40x22 (box 40x22) button "[in] High contrast pieces Stronger outli" at 262,436
+  SMALL 40x22 (box 40x22) button "[in] Reduce motion Turn off board and me" at 262,514
+  SMALL 40x22 (box 40x22) button "[in] Subtitles Show subtitles" at 262,582
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## settings-feedback @320: 13 targets, 3 small, 4 tight
+  SMALL 90x34 (box 90x34) button "BUG" at 18,256
+  SMALL 90x34 (box 90x34) button "IDEA" at 115,256
+  SMALL 90x34 (box 90x34) button "OTHER" at 213,256
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## coach @320: 19 targets, 1 small, 13 tight
+  SMALL 42x44 (box 42x44) button "More" at 251,290
+  GAP School | Basics: 5px
+  GAP Basics | Tactics: 5px
+  GAP Tactics | Cards: 5px
+  GAP Cards | More: 5px
+  GAP M1 What a modifier is 1 min , not starte | M2 The draft 2 min ✓ , done: 6px
+  GAP M2 The draft 2 min ✓ , done | M3 Curses 2 min , not started: 6px
+  GAP M3 Curses 2 min , not started | M4 Shared and Owner 2 min , not started: 6px
+  GAP M4 Shared and Owner 2 min , not started | M5 Board Mutations 2 min , not started: 6px
+  GAP M5 Board Mutations 2 min , not started | M6 Abilities 1 min , not started: 6px
+  GAP M6 Abilities 1 min , not started | M7 Fog of War 2 min , not started: 6px
+  GAP M7 Fog of War 2 min , not started | M8 Asymmetric Armies 2 min , not started: 6px
+  GAP M8 Asymmetric Armies 2 min , not started | M9 Reading a match 1 min ✓ , done: 6px
+  GAP M9 Reading a match 1 min ✓ , done | M10 Graduation: Chickvs Chick 8 min ✓ , : 6px
+
+## puzzles @320: 12 targets, 0 small, 0 tight
+
+## puzzle-editor @320: 99 targets, 64 small, 133 tight
+  SMALL 36x36 (box 36x36) button "a8" at 15,322
+  SMALL 36x36 (box 36x36) button "b8" at 51,322
+  SMALL 36x36 (box 36x36) button "c8" at 88,322
+  SMALL 36x36 (box 36x36) button "d8" at 124,322
+  SMALL 36x36 (box 36x36) button "e8 black king" at 160,322
+  SMALL 36x36 (box 36x36) button "f8" at 196,322
+  SMALL 36x36 (box 36x36) button "g8" at 233,322
+  SMALL 36x36 (box 36x36) button "h8" at 269,322
+  SMALL 36x36 (box 36x36) button "a7" at 15,359
+  SMALL 36x36 (box 36x36) button "b7" at 51,359
+  SMALL 36x36 (box 36x36) button "c7" at 88,359
+  SMALL 36x36 (box 36x36) button "d7" at 124,359
+  SMALL 36x36 (box 36x36) button "e7" at 160,359
+  SMALL 36x36 (box 36x36) button "f7" at 196,359
+  SMALL 36x36 (box 36x36) button "g7" at 233,359
+  SMALL 36x36 (box 36x36) button "h7" at 269,359
+  SMALL 36x36 (box 36x36) button "a6" at 15,395
+  SMALL 36x36 (box 36x36) button "b6" at 51,395
+  SMALL 36x36 (box 36x36) button "c6" at 88,395
+  SMALL 36x36 (box 36x36) button "d6" at 124,395
+  SMALL 36x36 (box 36x36) button "e6" at 160,395
+  SMALL 36x36 (box 36x36) button "f6" at 196,395
+  SMALL 36x36 (box 36x36) button "g6" at 233,395
+  SMALL 36x36 (box 36x36) button "h6" at 269,395
+  SMALL 36x36 (box 36x36) button "a5" at 15,431
+  SMALL 36x36 (box 36x36) button "b5" at 51,431
+  SMALL 36x36 (box 36x36) button "c5" at 88,431
+  SMALL 36x36 (box 36x36) button "d5" at 124,431
+  SMALL 36x36 (box 36x36) button "e5" at 160,431
+  SMALL 36x36 (box 36x36) button "f5" at 196,431
+  SMALL 36x36 (box 36x36) button "g5" at 233,431
+  SMALL 36x36 (box 36x36) button "h5" at 269,431
+  SMALL 36x36 (box 36x36) button "a4" at 15,467
+  SMALL 36x36 (box 36x36) button "b4" at 51,467
+  SMALL 36x36 (box 36x36) button "c4" at 88,467
+  SMALL 36x36 (box 36x36) button "d4" at 124,467
+  SMALL 36x36 (box 36x36) button "e4" at 160,467
+  SMALL 36x36 (box 36x36) button "f4" at 196,467
+  SMALL 36x36 (box 36x36) button "g4" at 233,467
+  SMALL 36x36 (box 36x36) button "h4" at 269,467
+  SMALL 36x36 (box 36x36) button "a3" at 15,504
+  SMALL 36x36 (box 36x36) button "b3" at 51,504
+  SMALL 36x36 (box 36x36) button "c3" at 88,504
+  SMALL 36x36 (box 36x36) button "d3" at 124,504
+  SMALL 36x36 (box 36x36) button "e3" at 160,504
+  SMALL 36x36 (box 36x36) button "f3" at 196,504
+  SMALL 36x36 (box 36x36) button "g3" at 233,504
+  SMALL 36x36 (box 36x36) button "h3" at 269,504
+  SMALL 36x36 (box 36x36) button "a2" at 15,540
+  SMALL 36x36 (box 36x36) button "b2" at 51,540
+  SMALL 36x36 (box 36x36) button "c2" at 88,540
+  SMALL 36x36 (box 36x36) button "d2" at 124,540
+  SMALL 36x36 (box 36x36) button "e2" at 160,540
+  SMALL 36x36 (box 36x36) button "f2" at 196,540
+  SMALL 36x36 (box 36x36) button "g2" at 233,540
+  SMALL 36x36 (box 36x36) button "h2" at 269,540
+  SMALL 36x36 (box 36x36) button "a1" at 15,576
+  SMALL 36x36 (box 36x36) button "b1" at 51,576
+  SMALL 36x36 (box 36x36) button "c1" at 88,576
+  SMALL 36x36 (box 36x36) button "d1" at 124,576
+  SMALL 36x36 (box 36x36) button "e1 white king" at 160,576
+  SMALL 36x36 (box 36x36) button "f1" at 196,576
+  SMALL 36x36 (box 36x36) button "g1" at 233,576
+  SMALL 36x36 (box 36x36) button "h1" at 269,576
+  GAP White king | White queen: 2px
+  GAP White queen | White rook: 2px
+  GAP White rook | White bishop: 2px
+  GAP White bishop | White knight: 2px
+  GAP White knight | White pawn: 2px
+  GAP Black king | Black queen: 2px
+  GAP Black queen | Black rook: 2px
+  GAP Black rook | Black bishop: 2px
+  GAP Black bishop | Black knight: 2px
+  GAP Black knight | Black pawn: 2px
+  GAP Eraser | Clear: 6px
+  GAP Clear | Start position: 6px
+  GAP Edit shape | Full: 6px
+  GAP Edit shape | 6×6: 6px
+  GAP Full | 6×6: 6px
+  GAP Full | Cross: 6px
+  GAP 6×6 | Diamond: 6px
+  GAP Cross | Diamond: 6px
+  GAP a8 | b8: 0px
+  GAP a8 | a7: 0px
+  GAP b8 | c8: 0px
+  GAP b8 | b7: 0px
+  GAP c8 | d8: 0px
+  GAP c8 | c7: 0px
+  GAP d8 | e8 black king: 0px
+
+## skins @320: 35 targets, 0 small, 9 tight
+  GAP Harbour Blue and white, like the rest of | Walnut A worn wooden club board.: 6px
+  GAP Walnut A worn wooden club board. | Park Bench Green and cream, for games in: 6px
+  GAP Park Bench Green and cream, for games in | Wren's Playroom Drawing paper and a peac: 6px
+  GAP Wren's Playroom Drawing paper and a peac | The Glasshouse A mossy frame and damp sl: 6px
+  GAP The Glasshouse A mossy frame and damp sl | Hall of Mirrors A silver frame, slate an: 6px
+  GAP Hall of Mirrors A silver frame, slate an | Terminal A dark grid with faint green ch: 6px
+  GAP Glide The piece slides to its square. No | Feather Trail A few feathers drift up wh: 6px
+  GAP Feather Trail A few feathers drift up wh | Landing Ripple A ring spreads out where : 6px
+  GAP Landing Ripple A ring spreads out where  | Typed Trail Characters print along the p: 6px
+
+## scrapbook @320: 5 targets, 0 small, 0 tight
+
+## vault @320: 117 targets, 6 small, 7 tight
+  SMALL 129x38 (box 129x38) button "All" at 28,314
+  SMALL 129x38 (box 129x38) button "Board" at 163,314
+  SMALL 129x38 (box 129x38) button "Cursed" at 28,358
+  SMALL 129x38 (box 129x38) button "Abilities" at 163,358
+  SMALL 129x38 (box 129x38) button "Fog" at 28,402
+  SMALL 129x38 (box 129x38) button "Army" at 163,402
+  GAP All | Board: 6px
+  GAP All | Cursed: 6px
+  GAP Board | Abilities: 6px
+  GAP Cursed | Abilities: 6px
+  GAP Cursed | Fog: 6px
+  GAP Abilities | Army: 6px
+  GAP Fog | Army: 6px
+
+## roadmap @320: 3 targets, 0 small, 0 tight
+
+## opponents @320: 16 targets, 0 small, 3 tight
+  GAP Bullet 1+0 | Blitz 3+2: 6px
+  GAP Blitz 3+2 | Rapid 10+5: 6px
+  GAP Rapid 10+5 | Untimed No clock: 6px
+
+## draft @320: 836 targets, 0 small, 448 tight
+  GAP Show cards I can't afford | All: 6px
+  GAP All | Board: 6px
+  GAP Board | Cursed: 6px
+  GAP Cursed | Abilities: 6px
+  GAP Abilities | Fog: 6px
+  GAP Fog | Army: 6px
+  GAP Army | Favorites: 6px
+  GAP Favorites | Show upcoming: 6px
+  GAP The Cordyceptic Spread Infection spreads | Draft The Cordyceptic Spread: 6px
+  GAP The Floor Is Lava Four lava squares move | Draft The Floor Is Lava: 6px
+  GAP Vent Tiles Hidden vents fling pieces acr | Draft Vent Tiles: 6px
+  GAP Winter Is Coming To Your Pieces Pieces e | Draft Winter Is Coming: 6px
+  GAP Favorite Winter Is Coming | Settings: 3px
+  GAP The Storm Closes In A storm eats the boa | Draft The Storm Closes In: 6px
+  GAP Draft The Storm Closes In | Back to bot select: 4px
+  GAP Draft The Storm Closes In | Search modifiers: 6px
+  GAP Draft The Storm Closes In | Favorites first: 6px
+  GAP This Is My Swamp The four centre squares | Draft This Is My Swamp: 6px
+  GAP Draft This Is My Swamp | Egg's draft: Waiting, 0 picks. Show it.: 4px
+  GAP Draft This Is My Swamp | Settings: 4px
+  GAP Draft This Is My Swamp | Favorites first: 6px
+  GAP Gravitational Anomaly Don't Think About  | Draft Gravitational Anomaly: 6px
+  GAP Bandersnatch Protocol Your moves on one  | Draft Bandersnatch Protocol: 6px
+  GAP The Birds Hitchcock Mode A flock lands o | Draft The Birds: 6px
+  GAP The Birds Hitchcock Mode A flock lands o | Your draft: 0 picks, 8 points left: 4px
+
+## match @320: 72 targets, 64 small, 1 tight
+  SMALL 31x31 (box 31x31) div "a8, black rook" at 37,141
+  SMALL 31x31 (box 31x31) div "b8, black knight" at 68,141
+  SMALL 31x31 (box 31x31) div "c8, black bishop" at 99,141
+  SMALL 31x31 (box 31x31) div "d8, black queen" at 129,141
+  SMALL 31x31 (box 31x31) div "e8, black king" at 160,141
+  SMALL 31x31 (box 31x31) div "f8, black bishop" at 191,141
+  SMALL 31x31 (box 31x31) div "g8, black knight" at 222,141
+  SMALL 31x31 (box 31x31) div "h8, black rook" at 252,141
+  SMALL 31x31 (box 31x31) div "a7, black pawn" at 37,171
+  SMALL 31x31 (box 31x31) div "b7, black pawn" at 68,171
+  SMALL 31x31 (box 31x31) div "c7, black pawn" at 99,171
+  SMALL 31x31 (box 31x31) div "d7, black pawn" at 129,171
+  SMALL 31x31 (box 31x31) div "e7, black pawn" at 160,171
+  SMALL 31x31 (box 31x31) div "f7, black pawn" at 191,171
+  SMALL 31x31 (box 31x31) div "g7, black pawn" at 222,171
+  SMALL 31x31 (box 31x31) div "h7, black pawn" at 252,171
+  SMALL 31x31 (box 31x31) div "a6, empty" at 37,202
+  SMALL 31x31 (box 31x31) div "b6, empty" at 68,202
+  SMALL 31x31 (box 31x31) div "c6, empty" at 99,202
+  SMALL 31x31 (box 31x31) div "d6, empty" at 129,202
+  SMALL 31x31 (box 31x31) div "e6, empty" at 160,202
+  SMALL 31x31 (box 31x31) div "f6, empty" at 191,202
+  SMALL 31x31 (box 31x31) div "g6, empty" at 222,202
+  SMALL 31x31 (box 31x31) div "h6, empty" at 252,202
+  SMALL 31x31 (box 31x31) div "a5, empty" at 37,233
+  SMALL 31x31 (box 31x31) div "b5, empty" at 68,233
+  SMALL 31x31 (box 31x31) div "c5, empty" at 99,233
+  SMALL 31x31 (box 31x31) div "d5, empty" at 129,233
+  SMALL 31x31 (box 31x31) div "e5, empty" at 160,233
+  SMALL 31x31 (box 31x31) div "f5, empty" at 191,233
+  SMALL 31x31 (box 31x31) div "g5, empty" at 222,233
+  SMALL 31x31 (box 31x31) div "h5, empty" at 252,233
+  SMALL 31x31 (box 31x31) div "a4, empty" at 37,264
+  SMALL 31x31 (box 31x31) div "b4, empty" at 68,264
+  SMALL 31x31 (box 31x31) div "c4, empty" at 99,264
+  SMALL 31x31 (box 31x31) div "d4, empty" at 129,264
+  SMALL 31x31 (box 31x31) div "e4, empty" at 160,264
+  SMALL 31x31 (box 31x31) div "f4, empty" at 191,264
+  SMALL 31x31 (box 31x31) div "g4, empty" at 222,264
+  SMALL 31x31 (box 31x31) div "h4, empty" at 252,264
+  SMALL 31x31 (box 31x31) div "a3, empty" at 37,294
+  SMALL 31x31 (box 31x31) div "b3, empty" at 68,294
+  SMALL 31x31 (box 31x31) div "c3, empty" at 99,294
+  SMALL 31x31 (box 31x31) div "d3, empty" at 129,294
+  SMALL 31x31 (box 31x31) div "e3, empty" at 160,294
+  SMALL 31x31 (box 31x31) div "f3, empty" at 191,294
+  SMALL 31x31 (box 31x31) div "g3, empty" at 222,294
+  SMALL 31x31 (box 31x31) div "h3, empty" at 252,294
+  SMALL 31x31 (box 31x31) div "a2, white pawn" at 37,325
+  SMALL 31x31 (box 31x31) div "b2, white pawn" at 68,325
+  SMALL 31x31 (box 31x31) div "c2, white pawn" at 99,325
+  SMALL 31x31 (box 31x31) div "d2, white pawn" at 129,325
+  SMALL 31x31 (box 31x31) div "e2, white pawn" at 160,325
+  SMALL 31x31 (box 31x31) div "f2, white pawn" at 191,325
+  SMALL 31x31 (box 31x31) div "g2, white pawn" at 222,325
+  SMALL 31x31 (box 31x31) div "h2, white pawn" at 252,325
+  SMALL 31x31 (box 31x31) div "a1, white rook" at 37,356
+  SMALL 31x31 (box 31x31) div "b1, white knight" at 68,356
+  SMALL 31x31 (box 31x31) div "c1, white bishop" at 99,356
+  SMALL 31x31 (box 31x31) div "d1, white queen" at 129,356
+  SMALL 31x31 (box 31x31) div "e1, white king" at 160,356
+  SMALL 31x31 (box 31x31) div "f1, white bishop" at 191,356
+  SMALL 31x31 (box 31x31) div "g1, white knight" at 222,356
+  SMALL 31x31 (box 31x31) div "h1, white rook" at 252,356
+  GAP Player banner | No moves yet.. Open Moves and chat.: 7px
+
+## menu @390: 11 targets, 0 small, 0 tight
+
+## menu-more @390: 10 targets, 0 small, 0 tight
+
+## settings-account @390: 14 targets, 2 small, 4 tight
+  SMALL 107x40 (box 107x40) button "Create an account" at 80,577
+  SMALL 103x40 (box 103x40) button "Forgot password?" at 207,577
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## settings-audio @390: 11 targets, 2 small, 4 tight
+  SMALL 40x22 (box 40x22) button "[in] Music Menu and in-game ambient trac" at 332,589
+  SMALL 40x22 (box 40x22) button "[in] Sound effects Move, capture, and ca" at 332,726
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## settings-display @390: 32 targets, 4 small, 21 tight
+  SMALL 40x22 (box 40x22) button "[in] Show coordinates Rank and file labe" at 332,288
+  SMALL 40x22 (box 40x22) button "[in] 3D board (beta) Tilt the board and " at 332,356
+  SMALL 40x22 (box 40x22) button "[in] Show opponents' skins Online games " at 332,2697
+  SMALL 40x22 (box 40x22) button "[in] Park menu Off shows the plain list " at 332,2774
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+  GAP Engraved The original pieces, drawn like | Tournament Plain white and black pieces : 6px
+  GAP Tournament Plain white and black pieces  | Full Pigeon Set The whole flock. Each pi: 6px
+  GAP Full Pigeon Set The whole flock. Each pi | Crayon Set Wren drew every piece in cray: 6px
+  GAP Crayon Set Wren drew every piece in cray | Clockwork Set Wind-up pieces from the Cl: 6px
+  GAP Clockwork Set Wind-up pieces from the Cl | Fungal Set Grown, not carved, in the Old: 6px
+  GAP Fungal Set Grown, not carved, in the Old | House Parchment The White Court, inked o: 6px
+  GAP House Parchment The White Court, inked o | ASCII Set Every piece is typed out in ch: 6px
+  GAP ASCII Set Every piece is typed out in ch | Pigeon Set Pixel pigeons who breathe, ho: 6px
+  GAP Harbour Blue and white, like the rest of | Walnut A worn wooden club board.: 6px
+  GAP Walnut A worn wooden club board. | Park Bench Green and cream, for games in: 6px
+  GAP Park Bench Green and cream, for games in | Wren's Playroom Drawing paper and a peac: 6px
+  GAP Wren's Playroom Drawing paper and a peac | The Glasshouse A mossy frame and damp sl: 6px
+  GAP The Glasshouse A mossy frame and damp sl | Hall of Mirrors A silver frame, slate an: 6px
+  GAP Hall of Mirrors A silver frame, slate an | Terminal A dark grid with faint green ch: 6px
+  GAP Glide The piece slides to its square. No | Feather Trail A few feathers drift up wh: 6px
+  GAP Feather Trail A few feathers drift up wh | Landing Ripple A ring spreads out where : 6px
+  GAP Landing Ripple A ring spreads out where  | Typed Trail Characters print along the p: 6px
+
+## settings-gameplay @390: 14 targets, 7 small, 4 tight
+  SMALL 40x22 (box 40x22) button "[in] Show legal move hints Dots and ring" at 332,288
+  SMALL 40x22 (box 40x22) button "[in] Auto-queen on promotion Skip the ch" at 332,356
+  SMALL 40x22 (box 40x22) button "[in] Upgraded cards Bring the Trinkets o" at 332,453
+  SMALL 40x22 (box 40x22) button "[in] Turn alerts Sign in to get turn ale" at 332,549
+  SMALL 40x22 (box 40x22) button "[in] Coach nudges In bot games, the Pige" at 332,627
+  SMALL 40x22 (box 40x22) button "[in] Confirm before resign Show a prompt" at 332,772
+  SMALL 40x22 (box 40x22) button "[in] Post-game surveys A short optional " at 332,850
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## settings-accessibility @390: 10 targets, 3 small, 4 tight
+  SMALL 40x22 (box 40x22) button "[in] High contrast pieces Stronger outli" at 332,631
+  SMALL 40x22 (box 40x22) button "[in] Reduce motion Turn off board and me" at 332,699
+  SMALL 40x22 (box 40x22) button "[in] Subtitles Show subtitles" at 332,767
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## settings-feedback @390: 13 targets, 3 small, 4 tight
+  SMALL 113x34 (box 113x34) button "BUG" at 18,280
+  SMALL 113x34 (box 113x34) button "IDEA" at 139,280
+  SMALL 113x34 (box 113x34) button "OTHER" at 259,280
+  GAP Account | Audio: 0px
+  GAP Audio | Display: 0px
+  GAP Gameplay | Accessibility: 0px
+  GAP Accessibility | Feedback: 0px
+
+## coach @390: 19 targets, 0 small, 13 tight
+  GAP School | Basics: 5px
+  GAP Basics | Tactics: 5px
+  GAP Tactics | Cards: 5px
+  GAP Cards | More: 5px
+  GAP M1 What a modifier is 1 min , not starte | M2 The draft 2 min ✓ , done: 6px
+  GAP M2 The draft 2 min ✓ , done | M3 Curses 2 min , not started: 6px
+  GAP M3 Curses 2 min , not started | M4 Shared and Owner 2 min , not started: 6px
+  GAP M4 Shared and Owner 2 min , not started | M5 Board Mutations 2 min , not started: 6px
+  GAP M5 Board Mutations 2 min , not started | M6 Abilities 1 min , not started: 6px
+  GAP M6 Abilities 1 min , not started | M7 Fog of War 2 min , not started: 6px
+  GAP M7 Fog of War 2 min , not started | M8 Asymmetric Armies 2 min , not started: 6px
+  GAP M8 Asymmetric Armies 2 min , not started | M9 Reading a match 1 min ✓ , done: 6px
+  GAP M9 Reading a match 1 min ✓ , done | M10 Graduation: Chickvs Chick 8 min ✓ , : 6px
+
+## puzzles @390: 12 targets, 0 small, 0 tight
+
+## puzzle-editor @390: 99 targets, 0 small, 134 tight
+  GAP White king | White queen: 6px
+  GAP White queen | White rook: 6px
+  GAP White rook | White bishop: 6px
+  GAP White bishop | White knight: 6px
+  GAP White knight | White pawn: 6px
+  GAP Black king | Black queen: 6px
+  GAP Black queen | Black rook: 6px
+  GAP Black rook | Black bishop: 6px
+  GAP Black bishop | Black knight: 6px
+  GAP Black knight | Black pawn: 6px
+  GAP Eraser | Clear: 6px
+  GAP Clear | Start position: 6px
+  GAP Edit shape | Full: 6px
+  GAP Edit shape | 6×6: 6px
+  GAP Edit shape | Cross: 6px
+  GAP Edit shape | Diamond: 6px
+  GAP Full | 6×6: 6px
+  GAP 6×6 | Cross: 6px
+  GAP Cross | Diamond: 6px
+  GAP a8 | b8: 0px
+  GAP a8 | a7: 0px
+  GAP b8 | c8: 0px
+  GAP b8 | b7: 0px
+  GAP c8 | d8: 0px
+  GAP c8 | c7: 0px
+
+## skins @390: 35 targets, 0 small, 9 tight
+  GAP Harbour Blue and white, like the rest of | Walnut A worn wooden club board.: 6px
+  GAP Walnut A worn wooden club board. | Park Bench Green and cream, for games in: 6px
+  GAP Park Bench Green and cream, for games in | Wren's Playroom Drawing paper and a peac: 6px
+  GAP Wren's Playroom Drawing paper and a peac | The Glasshouse A mossy frame and damp sl: 6px
+  GAP The Glasshouse A mossy frame and damp sl | Hall of Mirrors A silver frame, slate an: 6px
+  GAP Hall of Mirrors A silver frame, slate an | Terminal A dark grid with faint green ch: 6px
+  GAP Glide The piece slides to its square. No | Feather Trail A few feathers drift up wh: 6px
+  GAP Feather Trail A few feathers drift up wh | Landing Ripple A ring spreads out where : 6px
+  GAP Landing Ripple A ring spreads out where  | Typed Trail Characters print along the p: 6px
+
+## scrapbook @390: 5 targets, 0 small, 0 tight
+
+## vault @390: 116 targets, 6 small, 7 tight
+  SMALL 164x38 (box 164x38) button "All" at 28,314
+  SMALL 164x38 (box 164x38) button "Board" at 198,314
+  SMALL 164x38 (box 164x38) button "Cursed" at 28,358
+  SMALL 164x38 (box 164x38) button "Abilities" at 198,358
+  SMALL 164x38 (box 164x38) button "Fog" at 28,402
+  SMALL 164x38 (box 164x38) button "Army" at 198,402
+  GAP All | Board: 6px
+  GAP All | Cursed: 6px
+  GAP Board | Abilities: 6px
+  GAP Cursed | Abilities: 6px
+  GAP Cursed | Fog: 6px
+  GAP Abilities | Army: 6px
+  GAP Fog | Army: 6px
+
+## roadmap @390: 3 targets, 0 small, 0 tight
+
+## opponents @390: 16 targets, 0 small, 3 tight
+  GAP Bullet 1+0 | Blitz 3+2: 6px
+  GAP Blitz 3+2 | Rapid 10+5: 6px
+  GAP Rapid 10+5 | Untimed No clock: 6px
+
+## draft @390: 704 targets, 0 small, 401 tight
+  GAP Show cards I can't afford | All: 6px
+  GAP All | Board: 6px
+  GAP Board | Cursed: 6px
+  GAP Cursed | Abilities: 6px
+  GAP Abilities | Fog: 6px
+  GAP Fog | Army: 6px
+  GAP Army | Favorites: 6px
+  GAP Favorites | Show upcoming: 6px
+  GAP The Cordyceptic Spread Infection spreads | Draft The Cordyceptic Spread: 6px
+  GAP The Floor Is Lava Four lava squares move | Draft The Floor Is Lava: 6px
+  GAP Vent Tiles Hidden vents fling pieces acr | Draft Vent Tiles: 6px
+  GAP Winter Is Coming To Your Pieces Pieces e | Draft Winter Is Coming: 6px
+  GAP The Storm Closes In A storm eats the boa | Draft The Storm Closes In: 6px
+  GAP The Storm Closes In A storm eats the boa | All: 5px
+  GAP Favorite The Storm Closes In | Random: 3px
+  GAP Favorite The Storm Closes In | All: 5px
+  GAP This Is My Swamp The four centre squares | Draft This Is My Swamp: 6px
+  GAP This Is My Swamp The four centre squares | Random: 4px
+  GAP Favorite This Is My Swamp | Start match: 1px
+  GAP Favorite This Is My Swamp | Board: 1px
+  GAP Gravitational Anomaly Don't Think About  | Draft Gravitational Anomaly: 6px
+  GAP Bandersnatch Protocol Your moves on one  | Draft Bandersnatch Protocol: 6px
+  GAP The Birds Hitchcock Mode A flock lands o | Draft The Birds: 6px
+  GAP The Birds Hitchcock Mode A flock lands o | All: 5px
+  GAP The Factory Must Grow The two middle ran | Draft The Factory Must Grow: 6px
+
+## match @390: 71 targets, 64 small, 1 tight
+  SMALL 43x43 (box 42x42) div "a8, black rook" at 27,141
+  SMALL 43x43 (box 42x42) div "b8, black knight" at 69,141
+  SMALL 43x43 (box 42x42) div "c8, black bishop" at 111,141
+  SMALL 43x43 (box 42x42) div "d8, black queen" at 153,141
+  SMALL 43x43 (box 42x42) div "e8, black king" at 195,141
+  SMALL 43x43 (box 42x42) div "f8, black bishop" at 237,141
+  SMALL 43x43 (box 42x42) div "g8, black knight" at 279,141
+  SMALL 43x43 (box 42x42) div "h8, black rook" at 321,141
+  SMALL 43x43 (box 42x42) div "a7, black pawn" at 27,183
+  SMALL 43x43 (box 42x42) div "b7, black pawn" at 69,183
+  SMALL 43x43 (box 42x42) div "c7, black pawn" at 111,183
+  SMALL 43x43 (box 42x42) div "d7, black pawn" at 153,183
+  SMALL 43x43 (box 42x42) div "e7, black pawn" at 195,183
+  SMALL 43x43 (box 42x42) div "f7, black pawn" at 237,183
+  SMALL 43x43 (box 42x42) div "g7, black pawn" at 279,183
+  SMALL 43x43 (box 42x42) div "h7, black pawn" at 321,183
+  SMALL 43x43 (box 42x42) div "a6, empty" at 27,225
+  SMALL 43x43 (box 42x42) div "b6, empty" at 69,225
+  SMALL 43x43 (box 42x42) div "c6, empty" at 111,225
+  SMALL 43x43 (box 42x42) div "d6, empty" at 153,225
+  SMALL 43x43 (box 42x42) div "e6, empty" at 195,225
+  SMALL 43x43 (box 42x42) div "f6, empty" at 237,225
+  SMALL 43x43 (box 42x42) div "g6, empty" at 279,225
+  SMALL 43x43 (box 42x42) div "h6, empty" at 321,225
+  SMALL 43x43 (box 42x42) div "a5, empty" at 27,267
+  SMALL 43x43 (box 42x42) div "b5, empty" at 69,267
+  SMALL 43x43 (box 42x42) div "c5, empty" at 111,267
+  SMALL 43x43 (box 42x42) div "d5, empty" at 153,267
+  SMALL 43x43 (box 42x42) div "e5, empty" at 195,267
+  SMALL 43x43 (box 42x42) div "f5, empty" at 237,267
+  SMALL 43x43 (box 42x42) div "g5, empty" at 279,267
+  SMALL 43x43 (box 42x42) div "h5, empty" at 321,267
+  SMALL 43x43 (box 42x42) div "a4, empty" at 27,309
+  SMALL 43x43 (box 42x42) div "b4, empty" at 69,309
+  SMALL 43x43 (box 42x42) div "c4, empty" at 111,309
+  SMALL 43x43 (box 42x42) div "d4, empty" at 153,309
+  SMALL 43x43 (box 42x42) div "e4, empty" at 195,309
+  SMALL 43x43 (box 42x42) div "f4, empty" at 237,309
+  SMALL 43x43 (box 42x42) div "g4, empty" at 279,309
+  SMALL 43x43 (box 42x42) div "h4, empty" at 321,309
+  SMALL 43x43 (box 42x42) div "a3, empty" at 27,351
+  SMALL 43x43 (box 42x42) div "b3, empty" at 69,351
+  SMALL 43x43 (box 42x42) div "c3, empty" at 111,351
+  SMALL 43x43 (box 42x42) div "d3, empty" at 153,351
+  SMALL 43x43 (box 42x42) div "e3, empty" at 195,351
+  SMALL 43x43 (box 42x42) div "f3, empty" at 237,351
+  SMALL 43x43 (box 42x42) div "g3, empty" at 279,351
+  SMALL 43x43 (box 42x42) div "h3, empty" at 321,351
+  SMALL 43x43 (box 42x42) div "a2, white pawn" at 27,393
+  SMALL 43x43 (box 42x42) div "b2, white pawn" at 69,393
+  SMALL 43x43 (box 42x42) div "c2, white pawn" at 111,393
+  SMALL 43x43 (box 42x42) div "d2, white pawn" at 153,393
+  SMALL 43x43 (box 42x42) div "e2, white pawn" at 195,393
+  SMALL 43x43 (box 42x42) div "f2, white pawn" at 237,393
+  SMALL 43x43 (box 42x42) div "g2, white pawn" at 279,393
+  SMALL 43x43 (box 42x42) div "h2, white pawn" at 321,393
+  SMALL 43x43 (box 42x42) div "a1, white rook" at 27,435
+  SMALL 43x43 (box 42x42) div "b1, white knight" at 69,435
+  SMALL 43x43 (box 42x42) div "c1, white bishop" at 111,435
+  SMALL 43x43 (box 42x42) div "d1, white queen" at 153,435
+  SMALL 43x43 (box 42x42) div "e1, white king" at 195,435
+  SMALL 43x43 (box 42x42) div "f1, white bishop" at 237,435
+  SMALL 43x43 (box 42x42) div "g1, white knight" at 279,435
+  SMALL 43x43 (box 42x42) div "h1, white rook" at 321,435
+  GAP Player banner | No moves yet.. Open Moves and chat.: 7px
