@@ -1,4 +1,5 @@
 import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
+import { EDGE_A_SCENARIOS } from './devScenariosEdgeA';
 
 /**
  * Dev builds only (App.tsx loads this only when `import.meta.env.DEV`): playtest set-ups for
@@ -10,6 +11,8 @@ import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
  *                                 that is the 2nd and last drop, then no more Tokens this game.
  *   ?devScenario=storm-warning    The Storm Closes In: warnings on the corner rooks, two knights
  *                                 and two empty edge squares, to check how a warning reads.
+ *
+ * More in devScenariosEdgeA.ts: edge cases of the 14 Dec 2026 rule changes.
  */
 export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
@@ -92,6 +95,7 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
     ],
     done: 'Storm warnings shown.',
   },
+  ...EDGE_A_SCENARIOS,
 };
 
 /** The scenario named in the address (`?devScenario=<id>`), or null. */
