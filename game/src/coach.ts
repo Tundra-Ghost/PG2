@@ -101,6 +101,14 @@ export function needsPlacement(save: ProgressionSave, legacy = readLegacyTutoria
   return save.coach.placement === null && legacy === null && !asked;
 }
 
+/**
+ * The lesson the Coach opens straight away after the first question (first-time audit): a
+ * player who does not know how the pieces move starts on the first Basics lesson, not the list.
+ */
+export function placementLesson(answer: 'yes' | 'little' | 'no' | 'skip'): string | null {
+  return answer === 'no' ? 'B1' : null;
+}
+
 const HANDOFF_KEY = 'pg2-coach-handoff-due';
 
 /** A graduation finished and the hand-off has not played yet. Kept across a reload; shown on the menu. */

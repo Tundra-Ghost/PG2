@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   coachText,
   taskLine,
+  walkingState,
   judgeAction,
   playAction,
   showMe,
@@ -142,7 +143,9 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
       return;
     }
     setRemark(null);
-    const mine = playAction(run.state, action);
+    const played = playAction(run.state, action);
+    // A Kings-only stage (B1) is not a draw here, so the step buzzes and shows like any move.
+    const mine = played && walkingState(stage, played);
     if (verdict.done) {
       // A goal met by Chick's reply (a draw by repetition): show the player's move first, then the reply.
       if (mine && verdict.run.state.moveHistory.length > mine.moveHistory.length) {
@@ -194,7 +197,8 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   function showMove() {
     const shownMove = showMe(stage, run);
     if (!shownMove || busy) return;
-    const after = playAction(shownMove.before.state, shownMove.action);
+    const played = playAction(shownMove.before.state, shownMove.action);
+    const after = played && walkingState(stage, played);
     if (!after) return;
     playClick();
     setBusy(true);
