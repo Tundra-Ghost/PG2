@@ -35,6 +35,7 @@ export default function AchievementsScreen({ owner, progress, session, pins, onT
   // Unlocked since the last visit: they stamp in once (newMoment.ts).
   const newIds = useNewAchievements(owner, progress.unlocked);
   const done = visible.filter(def => progress.unlocked[def.id]).length;
+  const saved = savedLine(session);
 
   return (
     <div className={`${styles.root} park-screen`}>
@@ -50,7 +51,7 @@ export default function AchievementsScreen({ owner, progress, session, pins, onT
         </ParkTopBar>
         <p className={styles.lede}>
           {done} of {visible.length} unlocked.
-          {savedLine(session) && ` ${savedLine(session)}`}
+          {saved && ` ${saved}`}
         </p>
         <span
           className={`${styles.bar} ${styles.totalBar}`}
