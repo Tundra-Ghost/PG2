@@ -54,6 +54,7 @@ import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
 import { alertSupport, enableTurnAlerts, fetchTurnAlertKey, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from './components/MatchDrawer/MatchDrawer';
+import { latestCardEvent } from './components/ModifierPanel/firedCards';
 import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
@@ -3505,7 +3506,7 @@ export default function App() {
           </div>
 
           <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.setOpen(true)} />
-          <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
+          <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} cardEvent={latestCardEvent(gameState)} />
           <DialogueStage entry={boardDialogue(pendingDialogue, gameState.status)} onDismiss={handleDialogueDismiss} raised={drawer.open} />
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro

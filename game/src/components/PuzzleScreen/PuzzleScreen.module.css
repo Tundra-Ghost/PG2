@@ -28,6 +28,12 @@
   filter: drop-shadow(0 3px 0 rgb(42 22 8 / 0.25));
 }
 .primaryButton { grid-area: new; }
+/* Large browser text on a phone (19.9em is 318px at the default size): the picture is decoration,
+   so it steps aside and the title gets the whole width instead of splitting "Puzzle / s". */
+@media (max-width: 19.9em) {
+  .header { grid-template-areas: 'back back' 'heading heading' 'new new'; }
+  .art { display: none; }
+}
 
 .button,
 .primaryButton {
