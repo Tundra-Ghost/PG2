@@ -84,3 +84,11 @@ describe('Scrapbook with new finds (#1161)', () => {
     expect(open([notice('item:no-such-item', 'item')], at('boards'))).toMatch(/>Boards<\/h2>/);
   });
 });
+
+describe('Scrapbook saved line', () => {
+  it('asks to sign in only when signed out, never while the session is checked', () => {
+    expect(render(0)).toContain('Sign in to keep it on every device.');
+    const checking = renderToStaticMarkup(createElement(Scrapbook, { save: emptyProgression(), owned, session: 'checking', onChange: noop, onBack: noop, page: 0 }));
+    expect(checking).not.toContain('Sign in');
+  });
+});

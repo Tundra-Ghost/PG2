@@ -32,3 +32,13 @@ describe('Skins page', () => {
     expect(renderToStaticMarkup(createElement(SkinsPanel, {}))).not.toContain('Open the Skins page');
   });
 });
+
+describe('Skins saved line', () => {
+  const lede = (session: 'signedOut' | 'checking') =>
+    renderToStaticMarkup(createElement(SkinsScreen, { save: emptyProgression(), owned: { 'pieces:classic': '' }, session, onChange: noop, onBack: noop }));
+
+  it('asks to sign in only when signed out, never while the session is checked', () => {
+    expect(lede('signedOut')).toContain('Sign in to keep it on every device.');
+    expect(lede('checking')).not.toContain('Sign in');
+  });
+});
