@@ -70,6 +70,28 @@
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
+  position: relative;
+}
+
+/* "Skip to cards": off screen until the keyboard reaches it, then a chip over the search row. */
+.skipLink {
+  position: absolute;
+  top: 0;
+  z-index: 5;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--ui-gold);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  /* Off screen by position, not transform: the park buttons' press style owns transform. */
+  left: -200vw;
+}
+.toolbar .skipLink:focus-visible {
+  left: 0;
 }
 
 .searchRow {

@@ -63,6 +63,14 @@
   font-size: 0.72rem;
   cursor: pointer;
   transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+  position: relative;
+}
+
+/* A 44 px target around the small square (keyboard audit). */
+.collapseBtn::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
 }
 
 .collapseBtn:hover {

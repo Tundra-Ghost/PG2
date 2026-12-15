@@ -87,6 +87,12 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const reads = stage.goals.find(goal => goal.type === 'read');
 
   useEffect(() => () => timers.current.forEach(id => window.clearTimeout(id)), []);
+  // Start (or Next into a task) removes the button that had focus: the board takes it, so the
+  // keyboard player can move a piece straight away (keyboard audit).
+  useEffect(() => {
+    if (phase.kind !== 'task' || document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>('main [data-square][tabindex="0"]')?.focus({ preventScroll: true });
+  }, [phase.kind]);
   // The same holds with Reduce Motion: the board jumps instead of sliding, but a shown move
   // stays on screen long enough to read (section 7.2).
   const later = (ms: number, fn: () => void) => {
