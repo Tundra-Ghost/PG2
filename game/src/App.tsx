@@ -2101,6 +2101,11 @@ export default function App() {
   // unless another tab is playing it: then this one says so and waits.
   const [storyElsewhere, setStoryElsewhere] = useState(false);
   const [storyRetry, setStoryRetry] = useState(0);
+  // Opening the Story starts the map's handwriting font now, while the game code loads, for players the
+  // idle preload skipped (Save-Data, or a link straight to the Story). TowerMap re-measures when it lands.
+  useEffect(() => {
+    if (screen === 'story') void warmHandFont();
+  }, [screen]);
   useEffect(() => {
     if (screen !== 'story' || !rt || storyMatch) return;
     if (!rt.savedStoryMatchId()) {

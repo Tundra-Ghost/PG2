@@ -6,7 +6,6 @@ import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
 import { isDirection, replyLines } from '../../story/replyLines';
 import { loadSettings } from '../../settings';
-import { warmHandFont } from '../../lazyScreens';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -454,8 +453,6 @@ const NO_SERVER = "Couldn't reach the server, so this run counts on this device 
 
 export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf, quirkMenu, onPickQuirk }: StoryScreenProps) {
   coachLessonsDone = coachLessons;
-  // The map's handwriting font, before the map shows (lazyScreens.ts warmHandFont).
-  useEffect(() => void warmHandFont(), []);
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
   /** The save this tab wrote last, so its own quick second tap is never taken for another tab's change. */
