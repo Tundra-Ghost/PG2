@@ -34,3 +34,15 @@ describe('the first question is asked once per browser', () => {
     expect(readCoachMatch()).toBeNull();
   });
 });
+
+describe('the first question opens the right place (first-time audit)', () => {
+  it('"No" opens the first Basics lesson directly; the other answers open the list or nothing', async () => {
+    const { placementLesson } = await import('./coach');
+    const { getLesson } = await import('@pigeon-chess/game-core');
+    expect(placementLesson('no')).toBe('B1');
+    expect(getLesson('B1')?.track).toBe('basics');
+    expect(placementLesson('yes')).toBeNull();
+    expect(placementLesson('little')).toBeNull();
+    expect(placementLesson('skip')).toBeNull();
+  });
+});

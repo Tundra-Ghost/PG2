@@ -121,7 +121,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachDot, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachDot, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, placementLesson, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -2509,7 +2509,8 @@ export default function App() {
         choices={[
           { label: 'Yes, I play chess', primary: true, onPick: () => { coach.place('yes'); setScreen('coach'); } },
           { label: 'A little', onPick: () => { coach.place('little'); setScreen('coach'); } },
-          { label: 'No', onPick: () => { coach.place('no'); setScreen('coach'); } },
+          // A new player goes straight into the first lesson (first-time audit), not the lesson list.
+          { label: 'No', onPick: () => { coach.place('no'); setCoachStart(placementLesson('no')); setScreen('coach'); } },
           { label: 'Skip, let me play', onPick: () => coach.place('skip') },
         ]}
       />
