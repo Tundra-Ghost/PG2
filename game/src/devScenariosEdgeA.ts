@@ -55,12 +55,12 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
         ],
         cardState: { [MODIFIER_IDS.winterIsComing]: { cooldowns: { f3: 2 } } },
         lines: ['Dev scenario. Your knight on f3 is frozen by Winter Is Coming.', 'Move the knight on c3 to b5. Its twin on f3 would echo to g5, but it is frozen.'],
-        goalText: 'Knight c3 to b5: no echo, and the feed says why.',
+        goalText: 'Knight c3 to b5: no echo, and the card events say why.',
         goals: [{ type: 'play', moves: ['c3b5'] }],
         solution: ['c3b5'],
         hint: 'c3',
         wrongLine: 'Move the knight from c3 to b5.',
-        praise: 'No echo: the frozen knight stays on f3, and the feed says it cannot echo.',
+        praise: 'No echo: the frozen knight stays on f3, and the card events say it cannot echo.',
         strict: true,
         replies: ['e8d8'],
       },
@@ -85,7 +85,7 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
           [MODIFIER_IDS.ventTiles]: { clearTiles: ['isVent', 'ventOpen'], tiles: { d5: { ventOpen: true } } },
         },
         lines: ['Dev scenario. The open vent on d5 leads to e4, where your knight stands.', 'Move your King twice. After your first move Chick sends its rook into the vent, and it lands on your knight.'],
-        goalText: 'King to a2, then to a3. Watch the vent and your Tokens.',
+        goalText: 'King to a2, then to a3. Watch the vent and the card events.',
         goals: [{ type: 'play', moves: ['a2a3'] }],
         solution: ['a1a2', 'a2a3'],
         hint: 'a1',
@@ -106,7 +106,7 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
     stages: [
       {
         // Gerald (seed 3) sits on the rook on a1. Your Spoiler has fired: this move owes a mark.
-        // Chick's chance starts at 0, so its Spoiler stays quiet and the feed shows only yours.
+        // Chick's chance starts at 0, so its Spoiler stays quiet and only yours shows in the card events.
         fen: '6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -',
         seed: 3,
         cards: [

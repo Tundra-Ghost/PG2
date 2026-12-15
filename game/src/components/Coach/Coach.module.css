@@ -263,6 +263,11 @@
   border-radius: 8px;
 }
 
+/* Dev scenarios: one card event per line. */
+.devEvent {
+  margin: 0.2rem 0 0;
+}
+
 /* M2: the draft. On phones the coach stays in view at the bottom, over the card list. */
 @media (max-width: 899px) {
   .draftBoard ~ .sheet {

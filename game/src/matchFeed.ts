@@ -67,3 +67,13 @@ export function pickBannerEvent(
   const important = fresh.filter(event => !LOW_PRIORITY_EVENT_IDS.has(event.modifierId));
   return important[important.length - 1] ?? fresh[fresh.length - 1];
 }
+
+/**
+ * Dev scenarios (#1244): the card lines of a lesson's game so far, oldest first, as the match feed
+ * words them, with the sides named White and Black. The lesson player has no feed of its own.
+ */
+export function cardEventLines(state: { eventHistory: { type: string; title: string; message?: string }[] }): string[] {
+  return state.eventHistory
+    .filter(event => event.type === 'modifier' && event.message)
+    .map(event => `${event.title}: ${formatEventMessage(event.message!, 'White', 'Black')}`);
+}
