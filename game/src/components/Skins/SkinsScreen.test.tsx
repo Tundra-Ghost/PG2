@@ -9,7 +9,7 @@ const noop = () => {};
 
 describe('Skins page', () => {
   const html = renderToStaticMarkup(
-    createElement(SkinsScreen, { save: emptyProgression(), owned: { 'pieces:classic': '', 'pieces:tournament': '' }, signedIn: false, onChange: noop, onBack: noop, onScrapbook: noop }),
+    createElement(SkinsScreen, { save: emptyProgression(), owned: { 'pieces:classic': '', 'pieces:tournament': '' }, session: 'signedOut', onChange: noop, onBack: noop, onScrapbook: noop }),
   );
 
   it('has whole sets, a picker per piece, the looks and the pigeon', () => {
@@ -30,5 +30,15 @@ describe('Skins page', () => {
     expect(settings).toContain('id="skins-pieces"');
     expect(settings).toContain('Open the Skins page');
     expect(renderToStaticMarkup(createElement(SkinsPanel, {}))).not.toContain('Open the Skins page');
+  });
+});
+
+describe('Skins saved line', () => {
+  const lede = (session: 'signedOut' | 'checking') =>
+    renderToStaticMarkup(createElement(SkinsScreen, { save: emptyProgression(), owned: { 'pieces:classic': '' }, session, onChange: noop, onBack: noop }));
+
+  it('asks to sign in only when signed out, never while the session is checked', () => {
+    expect(lede('signedOut')).toContain('Sign in to keep it on every device.');
+    expect(lede('checking')).not.toContain('Sign in');
   });
 });

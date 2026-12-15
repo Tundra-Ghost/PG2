@@ -3033,7 +3033,7 @@ export default function App() {
             newHere={unlockNotices.newHere('scrapbook')}
             save={progression.save}
             owned={progression.owned}
-            signedIn={Boolean(account.account)}
+            session={account.session}
             onChange={progression.update}
             onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
             page={scrapbookPage}
@@ -3059,7 +3059,7 @@ export default function App() {
             newHere={unlockNotices.newHere('skins')}
             save={progression.save}
             owned={progression.owned}
-            signedIn={Boolean(account.account)}
+            session={account.session}
             onChange={progression.update}
             focusPigeon={skinsFrom === 'profile'}
             onScrapbook={() => {

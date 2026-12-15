@@ -16,6 +16,8 @@ import { StylePreview, previewLook } from './StylePreview';
 import { GOLD_MASTERY } from '../../skins/cardLooks';
 import { clearNewPick, readNewPicks } from '../../newPicks';
 import { ModifierIcon, ShopIcon } from '../ModifierIcon/ModifierIcon';
+import type { SessionState } from '../../online/useAccount';
+import { savedLine } from '../../online/savedLine';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -23,7 +25,8 @@ interface ScrapbookProps {
   newHere?: readonly UnlockNotice[];
   save: ProgressionSave;
   owned: Record<string, string>;
-  signedIn: boolean;
+  /** Where the saved session stands: the sign-in line shows only once the player is known to be signed out. */
+  session: SessionState;
   onChange: (change: (save: ProgressionSave) => ProgressionSave) => void;
   onBack: () => void;
   /** Opens the Skins page, where found looks are put on. */
@@ -324,7 +327,8 @@ function CardsTab({ save, owned, onChange, focusCard, newCards }: Pick<Scrapbook
  * blank slots and hints for the rest (docs/progression.md section 2). Looks are put on
  * in Skins; the Card Mastery page still sockets Trinkets.
  */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null, newHere = [] }: ScrapbookProps) {
+export default function Scrapbook({ save, owned, session, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null, newHere = [] }: ScrapbookProps) {
+  const saved = savedLine(session, 'it');
   // From the level-up list: open on Card Mastery.
   // The Napkin Album page joins once a Story Napkin has been played.
   const [album] = useState<NapkinAlbum>(() => readNapkinAlbum());
@@ -405,7 +409,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
         <h1 className={styles.title}>Scrapbook</h1>
         <NewHere notices={newHere} note={newHere.some(n => n.kind === 'style' || n.kind === 'quirk') ? 'Styles and Quirks live on Card Mastery.' : undefined} />
         <p className={styles.lede}>
-          {found} of {total} found. {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
+          {found} of {total} found.{saved && ` ${saved}`}
           {onSkins && ' Put looks on in Skins.'}
         </p>
         <nav className={styles.pager} aria-label="Scrapbook pages">
