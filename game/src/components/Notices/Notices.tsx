@@ -79,6 +79,8 @@ export default function Notices({ challenges, showChallenge, onAccept, onDecline
     // Only when that button left the page and focus fell to the page itself.
     if (!was || was.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
     focused.current = null;
+    // Keyboard players only (main.tsx marks a key press): a tap or click needs no focus moved.
+    if (!document.documentElement.hasAttribute('data-keyboard')) return;
     region.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   });
 
