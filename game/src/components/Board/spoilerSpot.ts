@@ -28,3 +28,15 @@ export function spoilerSpot(room: { below: number; left: number; right: number }
   if (space >= SIDE_MIN) return { place: side, width: Math.min(SIDE_MAX, Math.floor(space)) };
   return { place: 'over' };
 }
+
+/**
+ * Px to move a bar centred on the board so it stays inside the part of the screen the board shows
+ * (`from` to `to`, e.g. 2v1's zoomed half view), with 8 px to spare. 0 when it already fits.
+ */
+export function spoilerShift(boardCentre: number, barWidth: number, from: number, to: number): number {
+  const half = barWidth / 2;
+  const lo = from + 8 + half;
+  const hi = to - 8 - half;
+  if (lo > hi) return (from + to) / 2 - boardCentre;
+  return Math.min(Math.max(boardCentre, lo), hi) - boardCentre;
+}

@@ -41,7 +41,7 @@ import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { webglAvailable } from '../Board3D/webgl';
 import { PlaceholderPieces } from './placeholderPieces';
-import { spoilerSpot, type SpoilerSpot } from './spoilerSpot';
+import { spoilerShift, spoilerSpot, type SpoilerSpot } from './spoilerSpot';
 import { board3dRequested, snapTilt, storedBoard3d, START_VIEW, tiltBoxRatio, tiltPresets, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -331,7 +331,7 @@ export default function Board({
   const [pendingSpoiler, setPendingSpoiler] = useState<{ move: Move; preview: GameState } | null>(null);
   // Where the Spoiler bar sits: measured when it opens and on resize, so it is on screen and off the board.
   const spoilerBarRef = useRef<HTMLDivElement>(null);
-  const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number } } | null>(null);
+  const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number }; shift: number; maxW: number } | null>(null);
   useLayoutEffect(() => {
     if (!pendingSpoiler) return;
     const place = () => {
@@ -344,10 +344,24 @@ export default function Board({
       // On phones the drawer's bar is pinned to the bottom of the screen: the room ends at its top.
       const dock = document.querySelector<HTMLElement>('[data-match-drawer]');
       const floor = dock && getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : window.innerHeight;
-      const room = { below: floor - f.bottom, left: f.left, right: window.innerWidth - f.right };
+      // The part of the screen the board really shows: 2v1's zoomed half view clips its sides.
+      let visL = 0;
+      let visR = window.innerWidth;
+      for (let el = frame.parentElement; el; el = el.parentElement) {
+        if (getComputedStyle(el).overflowX === 'visible') continue;
+        const r = el.getBoundingClientRect();
+        visL = Math.max(visL, r.left);
+        visR = Math.min(visR, r.right);
+      }
+      const room = { below: floor - f.bottom, left: f.left - visL, right: visR - f.right };
+      // Under or over the board the bar is centred on the board; keep it inside the shown part.
+      const maxW = Math.max(0, visR - visL - 16);
+      const barW = Math.min(bar.offsetWidth, maxW);
+      const centre = b.left + b.width / 2;
+      const shift = spoilerShift(centre, barW, visL, visR);
       // Its real height when it sits under the board (the text wraps on a phone); beside it, a fair guess.
       const height = bar.dataset.place === 'below' || !bar.dataset.place ? bar.offsetHeight : 80;
-      setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 } });
+      setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 }, shift, maxW });
     };
     place();
     window.addEventListener('resize', place);
@@ -1389,6 +1403,8 @@ export default function Board({
                   '--spoiler-left': `${spoilerPlace.gaps.left}px`,
                   '--spoiler-right': `${spoilerPlace.gaps.right}px`,
                   '--spoiler-width': `${spoilerPlace.spot.width ?? 220}px`,
+                  '--spoiler-shift': `${Math.round(spoilerPlace.shift)}px`,
+                  '--spoiler-max': `${Math.round(spoilerPlace.maxW)}px`,
                 } as CSSProperties) : undefined}
               >
                 <span>Spoiler Alert: tap the piece you will move next.</span>

@@ -538,8 +538,9 @@
   align-items: center;
   gap: 0.6rem;
   width: max-content;
-  max-width: calc(100% - 16px);
-  transform: translateX(-50%);
+  /* Centred on the board, moved (and narrowed) to stay inside what the screen shows (2v1's half view). */
+  max-width: min(calc(100% - 16px), var(--spoiler-max, 100vw));
+  transform: translateX(calc(-50% + var(--spoiler-shift, 0px)));
   padding: 0.4rem 0.5rem 0.4rem 0.8rem;
   border: 1px solid rgba(71, 136, 209, 0.7);
   border-radius: 8px;
