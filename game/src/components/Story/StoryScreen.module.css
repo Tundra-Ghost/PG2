@@ -450,6 +450,7 @@
 .quirkPicker .quirkBadge,
 .quirkPicker .quirkBadgeEmpty {
   width: auto;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0.16rem 0.65rem;
   border: 8px solid transparent;

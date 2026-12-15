@@ -1374,3 +1374,8 @@ details.rules p {
     scroll-padding-inline-start: 0;
   }
 }
+
+/* The sort picker sits in a fixed-height toolbar: its label stays on one line and ends in "…". */
+.sortPicker :global(.park-picker-value) {
+  white-space: nowrap;
+}
