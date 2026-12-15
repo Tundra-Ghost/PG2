@@ -369,7 +369,7 @@ export default function ModifierPanel({
       </header>
 
       {collapsed ? (
-        <div className={styles.collapsedBody}>
+        <div key="collapsed" className={styles.collapsedBody}>
           <span className={styles.collapsedCount}>{total}</span>
           <span className={styles.collapsedLabel}>mods</span>
           {total > 0 && (
@@ -381,11 +381,12 @@ export default function ModifierPanel({
           )}
         </div>
       ) : expandedMod ? (
-        <div className={`${styles.body} ${styles.bodyExpanded}`}>
+        <div key="card" className={`${styles.body} ${styles.bodyExpanded}`}>
           <ExpandedCard mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} quirks={quirksOnCard(state, expandedMod.id)} playerColor={playerColor} onCollapse={() => setExpandedKey(null)} />
         </div>
       ) : (
-        <div className={styles.body}>
+        // Keyed, so collapse, expand and opening a card each mount fresh content, which fades in once.
+        <div key="list" className={styles.body}>
           {sections.map(section => (
             <SectionCompact quirkLine={quirkLine}
               key={section.title}
