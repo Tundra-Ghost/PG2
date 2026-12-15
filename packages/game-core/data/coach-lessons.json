@@ -549,7 +549,7 @@
       "done": "Keep him safe. You can lose any other piece, but never him.",
       "stages": [
         {
-          "fen": "7k/p7/8/8/8/8/7P/4K3 w - -",
+          "fen": "4k3/8/8/8/8/8/8/4K3 w - -",
           "lines": [
             "This is a chessboard. 64 squares. White moves first. You are White.",
             "This is your King. He moves one square, any way.",
@@ -576,11 +576,7 @@
           ],
           "hint": "e1",
           "maxMoves": 3,
-          "replies": [
-            "a7a6",
-            "a6a5",
-            "a5a4"
-          ],
+          "chickStill": true,
           "wrongLine": "One step at a time. Again from the start.",
           "praise": "One step, then another. Kings are patient."
         }

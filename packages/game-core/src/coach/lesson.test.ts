@@ -315,3 +315,18 @@ describe('coach pointing (owner note 7)', () => {
     }
   });
 });
+
+describe('B1 The board and the King (first-time audit)', () => {
+  it('has only the two Kings, and nothing but your King moves while you walk', () => {
+    const stage = (getLesson('B1') as BoardLesson).stages[0];
+    const run = startStage(stage);
+    expect([...run.state.pieces.values()].map(p => p.type).sort()).toEqual(['king', 'king']);
+    const first = play(stage, run, 'e1e2');
+    expect(first.kind).not.toBe('wrong');
+    const after = (first as { run: typeof run }).run.state;
+    expect(after.pieces.get('e8')?.type).toBe('king');
+    expect(after.turn).toBe('white');
+    const second = play(stage, (first as { run: typeof run }).run, 'e2e3');
+    expect(second).toMatchObject({ kind: 'ok', done: true });
+  });
+});
