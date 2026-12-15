@@ -64,6 +64,7 @@
 
 .heroNumber {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding: 0.6rem 0.3rem;
   background: var(--ui-surface);
@@ -146,8 +147,8 @@
   min-width: 0;
 }
 
-/* A value wraps between words only, so a number never splits ("132,4" / "56"); a long one
-   ("4,950 W, 3,600 L, 450 D") takes the rest of the row and wraps at its spaces. */
+/* A value wraps between words first, so a number that fits stays whole ("132,4" / "56" before);
+   a long one ("4,950 W, 3,600 L, 450 D") takes the rest of the row and wraps at its spaces. */
 .row dd {
   flex: 0 1 auto;
   min-width: 0;
@@ -229,14 +230,14 @@
   color: var(--ui-parchment);
 }
 
-/* Phones: a record or first stacks its name or value under its label, so a long player name
-   gets the whole width instead of a sliver beside the label. */
+/* Phones: a first stacks the player's name under its label, so a long name gets the whole
+   width instead of a sliver beside it. Personal records (short values) keep one row. */
 @media (max-width: 480px) {
-  .record {
+  .firsts .record {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .record .recordValue {
+  .firsts .recordValue {
     text-align: left;
   }
 }
