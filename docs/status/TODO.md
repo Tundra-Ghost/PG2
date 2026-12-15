@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 14 Dec 2026. The manager keeps this file current.
+Last updated: 15 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -38,16 +38,21 @@ Last updated: 14 Dec 2026. The manager keeps this file current.
 Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
 
 - **Polish push (owner, 9 Dec):** heavy UI/UX, graphics and animation work. Sessions stop on usage limits now and then; the manager restarts them at each check-in.
-- **Builder 96:** "Draw declined" message for online matches (#1206).
-- **Graphic artist 2:** puzzle editor fixes from its audit (buttons, wording, pickers, board frame).
-- **Builder 97:** balance recheck of Hatoful Gambit, Traitor, Conscientious Objector and Bandersnatch after their rule fixes.
-- **Playtester:** Spoiler Alert v2 in bot and online games; next round to include a phone draw offer when the opponent holds cards.
-- **Graphic artist 1, Animator, Builder 98:** standing by.
+- **All sessions:** standing by for the next playtest round. Sessions stop on usage limits now and then; the manager restarts them at each check-in.
 - **Owner to confirm:** Recalculating v2 allows picking a fake dot on purpose to pass (manager ruling, 14 Dec).
 - **Data analyst, when active:** count fake-dot passes per player per game; revisit Recalculating's curse if the average goes above 3. Note that think time after a pass includes the passer's thinking.
 - When 2v1 gets Quirks: reserve the ability bar's room for Quirk-only sides (see closed PR 957), with a screenshot test.
 - Watch with real-player data: Camouflage, Shell Game, Retaliatory Swipe, Roll For Initiative, Peer Pressure.
 - Turn alert testing waits on your VAPID keys (item 10 above).
+
+### Done 15 Dec
+
+- New players: a "New here? / Learn to play" sign on the Coach in the park; "No" to the first question opens the first lesson; the first lesson shows only the two Kings and says what to tap; the weekly card waits until the first match; the level-up line says what the next level gives.
+- Matches: a "Key" toggle folds long legends on phones; New game always asks before leaving an unfinished game; no empty Modifiers tab; 44 px tabs and result links; the board never moves for a draw offer on phones; "Draw declined" messages; Spoiler chips fit one line; the Spoiler marking bar never covers the board.
+- Look: draft cards and the rules sheet in the parchment palette; draft screen and puzzle editor fit small phones; the 3D board shows storm, vent and lava markers clearly.
+- Keyboard and screen readers: focus moves to each screen's heading; the result card takes focus; clear focus rings on text fields; one Tab stop per draft card with a skip link; clearer contrast in the move list.
+- Rules: Traitor rules version 4 (back in balance at 40%); Ctrl+Z keeps the move list in step with the board.
+- Testing: dev-only scenarios for the edge cases of the 14 Dec rule changes; all pass.
 
 ### Done 14 Dec
 
