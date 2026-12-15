@@ -80,13 +80,18 @@ describe('The Roost stat cards (#1059)', () => {
 
   it('count finished games, so a started match never shows as a game with 0/0/0', () => {
     const html = stats(started);
-    expect(html).toContain('No games finished yet.');
-    expect(html).toContain('No quick play games finished yet.');
+    // Nothing finished: one empty card, not a box per mode.
+    expect(html).toContain('No games finished yet. Finish a game and your stats show here.');
+    expect(html).not.toContain('No quick play games finished yet.');
     expect(html).not.toContain('Wins 0');
+    // One finished game brings the per-mode boxes back.
+    const one = { ...profile, stats: { modes: { ...profile.stats.modes, quick: { gamesPlayed: 3, wins: 1, losses: 0, draws: 0 } } } };
+    expect(stats(one)).toContain('No Story matches finished yet.');
   });
 
   it('show Story as a real mode, never "coming soon"', () => {
-    const html = stats(profile);
+    const one = { ...profile, stats: { modes: { ...profile.stats.modes, quick: { gamesPlayed: 1, wins: 1, losses: 0, draws: 0 } } } };
+    const html = stats(one);
     expect(html).not.toContain('coming soon');
     expect(html).toContain('No Story matches finished yet.');
     const story = { ...profile, stats: { modes: { ...profile.stats.modes, story: { gamesPlayed: 4, wins: 2, losses: 1, draws: 0 } } } };

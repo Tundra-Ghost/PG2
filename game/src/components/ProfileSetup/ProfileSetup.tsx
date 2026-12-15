@@ -37,7 +37,7 @@ import PlayerStats from '../PlayerStats/PlayerStats';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModRulesSheet, catStyle } from '../ModCard/ModCard';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
-import { BackButton } from '../ParkUI/ParkUI';
+import { BackButton, ParkEmpty } from '../ParkUI/ParkUI';
 
 /** A most-played modifier: icon and name. A tap opens its full rules. */
 function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
@@ -598,6 +598,8 @@ export default function ProfileSetup({
             )}
 
             {activeTab === 'stats' && (() => {
+              // No games on this device: one empty card, not four boxes that each say so.
+              const deviceEmpty = finishedGames(totalStats) === 0;
               const deviceCards = (
                 <div className={styles.panelGrid}>
                   <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
@@ -611,13 +613,20 @@ export default function ProfileSetup({
                   signedIn={serverStats.signedIn}
                   session={serverStats.session}
                   onRetrySession={serverStats.onRetrySession}
+                  deviceEmpty={deviceEmpty}
                   deviceStats={
-                    <>
-                      <h3 className={styles.deviceHeading}>On this device</h3>
-                      {deviceCards}
-                    </>
+                    deviceEmpty ? (
+                      <ParkEmpty>No games finished yet. Finish a game and your stats show here.</ParkEmpty>
+                    ) : (
+                      <>
+                        <h3 className={styles.deviceHeading}>On this device</h3>
+                        {deviceCards}
+                      </>
+                    )
                   }
                 />
+              ) : deviceEmpty ? (
+                <ParkEmpty>No games finished yet. Finish a game and your stats show here.</ParkEmpty>
               ) : (
                 deviceCards
               );

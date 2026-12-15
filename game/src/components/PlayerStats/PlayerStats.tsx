@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GAME_RECORD_KEYS, RECORD_LABELS, type PersonalRecordKey, type StatKind, type StatsVisibility } from '../../gameCoreLite';
 import { fetchOwnStats, fetchRecordsBoard, saveStatsVisibility, type RecordsBoard } from '../../online/stats';
 import { Picker, type PickerOption } from '../ParkUI/Picker';
+import { ParkEmpty } from '../ParkUI/ParkUI';
 import {
   KIND_LABELS,
   SECTION_TITLES,
@@ -45,11 +46,14 @@ type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; val
 export default function PlayerStats({
   signedIn,
   deviceStats,
+  deviceEmpty = false,
   session = signedIn ? 'signedIn' : 'signedOut',
   onRetrySession = () => undefined,
 }: {
   signedIn: boolean;
   deviceStats?: ReactNode;
+  /** This device has no finished games, so deviceStats is an empty card. */
+  deviceEmpty?: boolean;
   /** Where the saved session stands; only `signedOut` asks the player to sign in (#1017). */
   session?: SessionState;
   onRetrySession?: () => void;
@@ -181,7 +185,7 @@ export default function PlayerStats({
       {tabs}
       {mine.state === 'loading' && <Skeleton label="Loading your stats" shape="tiles" count={6} />}
       {mine.state === 'error' && <LoadError what="Your stats" onRetry={() => setMineTry(n => n + 1)} />}
-      {stats && stats.all.games === 0 && <p className={styles.note}>No games counted yet. Finish a game and your stats start here.</p>}
+      {stats && stats.all.games === 0 && <ParkEmpty>No games counted yet. Finish a game and your stats start here.</ParkEmpty>}
       {stats && stats.all.games > 0 && (
         <>
           <div className={styles.hero}>
@@ -268,7 +272,8 @@ export default function PlayerStats({
           <p className={styles.note} aria-live="polite">{saving ?? 'You always see all of your own stats.'}</p>
         </article>
       )}
-      {deviceStats}
+      {/* One empty card is enough: the account's says it when this device has nothing either. */}
+      {!(deviceEmpty && stats?.all.games === 0) && deviceStats}
     </section>
   );
 }
@@ -278,6 +283,7 @@ function RecordsPage({ board }: { board: RecordsBoard }) {
   return (
     <>
       <p className={styles.note}>Records come from online games between players. Bots, guests and games left to expire do not count. Tower firsts come from checked Story runs.</p>
+      {records.length === 0 && <ParkEmpty>No records yet. Play online games against other players to set them.</ParkEmpty>}
       <article className={styles.card}>
         <h3 className={styles.cardTitle}>Firsts</h3>
         {board.firsts.length === 0 ? (
@@ -311,7 +317,6 @@ function RecordsPage({ board }: { board: RecordsBoard }) {
           </article>
         ))}
       </div>
-      {records.length === 0 && <p className={styles.note}>No records yet. Play online games against other players to set them.</p>}
     </>
   );
 }
