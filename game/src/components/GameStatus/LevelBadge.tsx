@@ -13,6 +13,9 @@ export const LEVEL_SPARKLE_MS = 420;
 /** The sparkle starts after the drop (GameStatus.module.css); the badge's show ends with it. */
 export const LEVEL_SPARKLE_AT_MS = 1300;
 export const LEVEL_BADGE_END_MS = LEVEL_SPARKLE_AT_MS + LEVEL_SPARKLE_MS;
+/** The line under "Level N!" (what the level gave, or what is next) rises in once the badge has landed, under the sparkle. */
+export const LEVEL_NOTE_AT_MS = 1400;
+export const LEVEL_NOTE_MS = 200;
 
 /**
  * "Level 5!" on the result card when this match raised the player's level (levelMoment.ts): a navy
