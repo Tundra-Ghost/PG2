@@ -410,7 +410,7 @@
 .top > * { pointer-events: auto; }
 /* One wooden board of controls: segments share their edges. */
 .cluster { display: flex; align-items: stretch; filter: drop-shadow(0 2px 0 #2a1608); }
-.cluster .plank { border-radius: 0; box-shadow: none; min-height: 44px; font-size: 14px; padding: 0 12px; }
+.cluster .plank { border-radius: 0; box-shadow: none; min-height: 44px; font-size: 0.875rem; padding: 0 12px; }
 .cluster > * + * { margin-left: -2px; }
 .cluster > :first-child { border-radius: 4px 0 0 4px; }
 .cluster > :last-child { border-radius: 0 4px 4px 0; }
@@ -428,14 +428,14 @@
 }
 .title {
   margin: 0; padding: 6px 16px;
-  font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 4vw, 40px); line-height: 1.1;
+  font-family: var(--font-display); font-weight: 900; font-size: clamp(min(1.375rem, 27.5px), 4vw, max(40px, min(2.5rem, 50px))); line-height: 1.1;
   text-align: center; letter-spacing: 0.01em;
   text-shadow: 2px 2px 0 #2a1608;
 }
 .plank {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; min-width: 44px; padding: 0 14px;
-  font: 700 15px/1 var(--font-body);
+  font: 700 0.9375rem/1 var(--font-body);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -450,7 +450,7 @@ a.plank { text-decoration: none; }
   position: absolute; top: calc(100% - 6px); left: 50%; transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px;
-  font: 700 15px/1.1 var(--font-body);
+  font: 700 0.9375rem/1.1 var(--font-body);
   white-space: nowrap;
 }
 .o_belltower .sign, .o_clocktower .sign { top: auto; bottom: 22%; }
@@ -469,13 +469,13 @@ a.plank { text-decoration: none; }
   padding: 5px 12px 6px;
   animation: newHereBob calc(4s * var(--motion-scale, 1)) ease-in-out infinite;
 }
-.newHereTitle { font: 900 16px/1.1 var(--font-display); }
-.newHereSub { font: 600 12px/1.2 var(--font-body); color: #ffe6b3; }
+.newHereTitle { font: 900 1rem/1.1 var(--font-display); }
+.newHereSub { font: 600 0.75rem/1.2 var(--font-body); color: #ffe6b3; }
 /* Desktop size only in the desktop layout: not portrait, not a short phone on its side. */
 @media (min-aspect-ratio: 4/5) and (min-height: 501px) {
   .sign.newHereSign { padding: 6px 16px 7px; }
-  .newHereTitle { font-size: 18px; }
-  .newHereSub { font-size: 13px; }
+  .newHereTitle { font-size: 1.125rem; }
+  .newHereSub { font-size: 0.8125rem; }
 }
 /* `translate`, not `transform`: the sign's own centring transform differs by layout, and this
    adds to it instead of replacing it. */
@@ -492,25 +492,26 @@ a.plank { text-decoration: none; }
 .o_bench .sign { top: 80%; }
 /* Play is the main way in (#975): the phone dock's blue, bigger than the other signs, so a new player
    finds it at once on a wide screen too. Cream on this blue is 7.6:1. */
-.o_bench .sign { --wood: #1f5590; padding: 8px 24px; font-size: 21px; letter-spacing: 0.02em; }
+.o_bench .sign { --wood: #1f5590; padding: 8px 24px; font-size: min(1.3125rem, 26.25px); letter-spacing: 0.02em; }
 /* Short landscape screens: still blue and a step bigger, but it must stay on screen. */
 @media (max-height: 500px) {
-  .o_bench .sign { padding: 5px 16px; font-size: 17px; }
+  .o_bench .sign { padding: 5px 16px; font-size: min(1.0625rem, 21.25px); }
 }
 .badge {
-  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
-  background: #b83228; color: #fff8f0; text-shadow: none; font: 500 12px/20px var(--font-body);
+  /* Grows with the text up to 125%, like the signs, and the pill grows around the number. */
+  min-width: min(1.25rem, 25px); height: min(1.25rem, 25px); padding: 0 0.375rem; border-radius: min(0.625rem, 12.5px);
+  background: #b83228; color: #fff8f0; text-shadow: none; font: 500 min(0.75rem, 15px)/min(1.25rem, 25px) var(--font-body);
 }
 
 .dock { display: none; }
 .name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-.resume { min-height: 40px; font-size: 14px; }
+.resume { min-height: 40px; font-size: 0.875rem; }
 /* Modifier of the Week: a small paper pennant under the sign post. Wins with the card earn more Mastery this week. */
 .weekly {
   display: inline-flex; align-items: center; gap: 8px;
   /* Keeps at least 8px clear of the control board above (gear-overlap-check). */
   margin-top: 4px;
-  min-height: 44px; max-width: min(92vw, 320px);
+  min-height: 44px; max-width: min(92vw, 20rem);
   padding: 4px 12px 4px 6px;
   border: 2px solid #2a1608; border-radius: 6px;
   background: #fbf1dc;
@@ -528,7 +529,7 @@ a.plank { text-decoration: none; }
 .weeklyIcon { flex: none; color: #6e4220; }
 .weeklyText { display: flex; flex-direction: column; min-width: 0; }
 .weeklyKicker {
-  font: 700 10px/1.2 var(--font-mono);
+  font: 700 0.625rem/1.2 var(--font-mono);
   letter-spacing: 0.1em; text-transform: uppercase;
   color: #6e4220;
 }
@@ -536,12 +537,13 @@ a.plank { text-decoration: none; }
 .weeklyKicker { white-space: nowrap; }
 /* Narrow phones (#1130): the long label wraps "MASTERY" onto a line of its own at 320, so the
    short one shows instead. The full sentence stays in the button's label and tooltip. */
-@media (max-width: 374px) {
+/* In em, so large browser text gets the short label too: 23.375em is 374px at 100%. */
+@media (max-width: 23.375em) {
   .kickerLong { display: none; }
   .kickerShort { display: inline; }
 }
 .weeklyName {
-  font: 700 15px/1.2 var(--font-body);
+  font: 700 0.9375rem/1.2 var(--font-body);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .srOnly {
@@ -622,7 +624,8 @@ a.plank { text-decoration: none; }
   .pecker { left: 27%; bottom: 12%; width: 40px; }
 
   /* Signs grow with the art on bigger screens, never under 14px. */
-  .sign { font-size: clamp(14px, calc(var(--s) * 8), 18px); padding: 5px 8px; }
+  /* Grows with the browser text size, then stops (about 112% on the smallest scene, 125% on larger ones): any larger and the signs cover the art. */
+  .sign { font-size: clamp(min(0.875rem, 15.75px), calc(var(--s) * 8), max(18px, min(1.125rem, 22.5px))); padding: 5px 8px; }
   /* Play, Story and Online live in the dock; their objects are scenery here (see the end of this file). */
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
@@ -635,9 +638,9 @@ a.plank { text-decoration: none; }
     background: var(--hedge) repeat-x 50% 100% / auto 100%;
     image-rendering: pixelated; filter: var(--park-tint);
   }
-  .dockSign { position: relative; min-height: 52px; font-size: 16px; }
+  .dockSign { position: relative; min-height: 52px; font-size: 1rem; }
   .dockSign:first-child { --wood: #1f5590; }
-  .title { min-width: 0; font-size: clamp(17px, 5.6vw, 22px); padding: 6px 10px; }
+  .title { min-width: 0; font-size: clamp(min(1.0625rem, 21.25px), 5.6vw, max(22px, min(1.375rem, 27.5px))); padding: 6px 10px; }
   .top { gap: 6px; padding-top: calc(10px + env(safe-area-inset-top)); }
   .cluster .plank { padding: 0 10px; }
   .name { max-width: 10ch; }
@@ -645,7 +648,7 @@ a.plank { text-decoration: none; }
 
 /* ── Short landscape (phones on their side): one top row, smaller title ── */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
-  .title { font-size: 22px; padding: 4px 12px; }
+  .title { font-size: min(1.375rem, 27.5px); padding: 4px 12px; }
   .top {
     flex-direction: row; justify-content: center; gap: 12px;
     padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
@@ -727,7 +730,7 @@ a.plank { text-decoration: none; }
   border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge);
   box-shadow: 0 2px 0 rgb(27 26 34 / 0.5);
   color: #fff4dc; text-shadow: 1px 1px 0 var(--edge);
-  font: 700 13px/1.15 var(--font-body);
+  font: 700 0.8125rem/1.15 var(--font-body);
 }
 /* The tails: darker folds that peek out below each end, cut with a notch. */
 .ribbon::before, .ribbon::after {
@@ -742,7 +745,7 @@ a.plank { text-decoration: none; }
 @media (hover: hover) { .me:hover .name { text-decoration: underline; text-underline-offset: 3px; } }
 @media (max-aspect-ratio: 4/5) {
   .badgeArt { width: 52px; height: 52px; }
-  .ribbon { padding: 2px 6px 3px; font-size: 12px; }
+  .ribbon { padding: 2px 6px 3px; font-size: 0.75rem; }
 }
 /* Phones on their side and small windows: just the badge. The top row needs the room. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
@@ -806,8 +809,8 @@ a.plank { text-decoration: none; }
 }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.sheetTitle { margin: 0; font: 900 22px/1.1 var(--font-display); color: #2e1c0c; }
-.sheetClose { font-size: 14px; }
+.sheetTitle { margin: 0; font: 900 1.375rem/1.1 var(--font-display); color: #2e1c0c; }
+.sheetClose { font-size: 0.875rem; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .tile {
   display: flex; align-items: center; gap: 10px;
@@ -815,13 +818,13 @@ a.plank { text-decoration: none; }
   border: 2px solid rgb(110 66 32 / 0.45); border-radius: 6px;
   background: #fffaf0; color: #2e1c0c;
   box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
-  font: 700 15px/1.15 var(--font-body); text-align: left;
+  font: 700 0.9375rem/1.15 var(--font-body); text-align: left;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .tile .icon { color: #6e4220; }
 /* A group's label in the sheet, like the section labels on the menu screens. */
 .sheetGroup {
-  margin: 14px 0 8px; font: 500 12px/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;
+  margin: 14px 0 8px; font: 500 0.75rem/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;
   color: #6e4220;
 }
 .sheetBody > .sheetGroup:first-child { margin-top: 4px; }
@@ -831,7 +834,7 @@ a.plank { text-decoration: none; }
   width: 100%; min-height: 48px; margin-top: 12px; padding: 8px 12px;
   border: 0; border-top: 1px solid rgb(110 66 32 / 0.3); border-radius: 0;
   background: none; color: #4a2a12;
-  font: 600 15px/1.15 var(--font-body); text-align: left;
+  font: 600 0.9375rem/1.15 var(--font-body); text-align: left;
   text-decoration: underline; text-underline-offset: 3px;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
@@ -839,10 +842,10 @@ a.plank { text-decoration: none; }
 /* Narrow phones: a little less padding so the longest names stay on one line. */
 @media (max-width: 380px) {
   .tiles { gap: 8px; }
-  .tile { gap: 8px; padding: 8px 10px; font-size: 14px; }
+  .tile { gap: 8px; padding: 8px 10px; font-size: 0.875rem; }
 }
 @media (max-width: 340px) {
-  .tile { gap: 6px; padding: 8px; font-size: 13px; }
+  .tile { gap: 6px; padding: 8px; font-size: 0.8125rem; }
 }
 /* Short screens (a phone on its side, or with the keyboard bar): every tile must show without
    scrolling, so the two groups run together in one grid. The labels stay for screen readers. */
@@ -890,6 +893,9 @@ a.plank { text-decoration: none; }
   .root .obj:not(.docked) { display: flex; flex-direction: column; align-items: center; }
   .root .obj:not(.docked) .sign { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin: -4px 0 0; transform: none; }
   .root .obj:not(.docked)::before { display: none; }
+  /* Friends' coop sits at the left edge: as browser text grows, its sign moves right by the extra
+     size so it stays on screen, up to 12px. (1rem - 16px) is 0 at the default size, so nothing moves then. */
+  .root .o_coop:not(.docked) .sign { translate: min(calc((1rem - 16px) * 1.5), 12px) 0; }
   .root .obj.phoneMore { display: none; }
 }
 
@@ -897,8 +903,8 @@ a.plank { text-decoration: none; }
    "New here?" sign gets smaller to stay clear of both. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
   .sign.newHereSign { padding: 3px 8px 4px; }
-  .newHereTitle { font-size: 14px; }
-  .newHereSub { font-size: 11px; }
+  .newHereTitle { font-size: 0.875rem; }
+  .newHereSub { font-size: 0.6875rem; }
   .o_coach:has(.newHereSign) { --l: 32%; }
 }
 /* The smallest phones on their side: one line, "New here?". The button's name still says the rest. */
