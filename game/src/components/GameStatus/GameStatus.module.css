@@ -907,7 +907,8 @@
    would grow the card and move the board on a scrolled page. Still read out by the status span.
    Same breakpoints as the ticker (MatchDrawer.module.css): shown again on landscape phones. */
 @media (max-width: 720px) {
-  .centerStatus.inTicker {
+  .centerStatus.inTicker,
+  .srOnly.inTicker {
     display: none;
   }
 }
@@ -915,5 +916,9 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .centerStatus.inTicker {
     display: flex;
+  }
+
+  .srOnly.inTicker {
+    display: inline;
   }
 }

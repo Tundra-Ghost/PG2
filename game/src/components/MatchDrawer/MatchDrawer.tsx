@@ -88,9 +88,14 @@ export function drawerFit({ viewport, boardBottom, bar, max }: { viewport: numbe
 /** One fixed-height line under the board: the latest move or event. */
 export function MatchTicker({ line, onOpen }: { line: string; onOpen: () => void }) {
   return (
-    <button type="button" className={styles.ticker} onClick={onOpen} aria-label={`${line}. Open Moves and chat.`}>
-      <span key={line} className={styles.tickerText} aria-live="polite">{line}</span>
-    </button>
+    <>
+      <button type="button" className={styles.ticker} onClick={onOpen} aria-label={`${line}. Open Moves and chat.`}>
+        <span key={line} className={styles.tickerText} aria-hidden="true">{line}</span>
+      </button>
+      {/* The read-out: one steady live region beside the button, not inside it, so each new line
+          is announced. The visible line above is remounted per line for its slide-in. */}
+      <span className={styles.tickerLive} role="status">{line}</span>
+    </>
   );
 }
 
