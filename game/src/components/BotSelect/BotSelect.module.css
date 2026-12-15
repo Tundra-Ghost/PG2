@@ -380,7 +380,8 @@
 }
 
 /* Narrow for the text size (#large-text audit): 19.5em follows the browser's text size, so it
-   matches 320 and 390 phones from 125% up and no phone at normal text. Nothing may run off the
+   matches 320 to 390 phones from 125% up; at normal text only screens under 312px (a 280px
+   fold cover screen). Nothing may run off the
    side: the title gets its own line, the chip rows wrap, and a bot card puts its text under the
    portrait instead of squeezing it into a narrow column. */
 @media (max-width: 19.5em) {
@@ -392,11 +393,14 @@
   .title { font-size: 1.5rem; line-height: 1.1; overflow-wrap: anywhere; }
   .sub { letter-spacing: 0.04em; }
 
-  .modeRow { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+  /* Wrapping chips; a chip left alone on a row stretches to the full width. */
+  .modeRow { display: flex; flex-wrap: wrap; }
+  .modeRow > * { flex: 1 1 7.5rem; }
   .clockRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modeBtn { overflow-wrap: anywhere; }
 
   .card { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.75rem; }
-  .cardPlay { margin-left: auto; }
+  .cardPlay,
+  .badge { margin-left: auto; }
   .cardBody { order: 3; flex-basis: 100%; }
 }
