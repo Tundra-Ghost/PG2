@@ -889,3 +889,12 @@
 
 :global(body.reduce-motion) .levelBadgeDrop,
 :global(body.reduce-motion) .levelBadgeDrop .levelSparkle { animation: none; }
+
+/* Phones in portrait (#1234): a declined draw is already on the Moves and chat ticker. A second
+   row here would grow the card and move the board on a scrolled page. Still read out by the
+   status span. */
+@media (max-width: 720px) and (min-height: 521px) {
+  .centerStatus.inTicker {
+    display: none;
+  }
+}

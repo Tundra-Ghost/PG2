@@ -16,6 +16,8 @@ interface GameStatusProps {
   state: GameState;
   onNewGame: () => void;
   infoMessage?: string | null;
+  /** The message is also on the Moves and chat ticker: phones in portrait don't add a row for it (#1234). */
+  infoInTicker?: boolean;
   /** Label for the restart button. Online play uses it to leave the room. */
   actionLabel?: string;
   /** Extra match controls shown next to the action button (online resign / draw). */
@@ -70,6 +72,7 @@ export default function GameStatus({
   state,
   onNewGame,
   infoMessage,
+  infoInTicker = false,
   actionLabel = 'New game',
   controls,
   sides,
@@ -193,7 +196,7 @@ export default function GameStatus({
           phones too: the ticker's own live line is remounted per line, so it is not a sure read. */}
       <span className={styles.srOnly} role="status">{!isOver ? infoMessage ?? '' : ''}</span>
       {!isOver && (
-        <div className={styles.centerStatus}>
+        <div className={infoMessage && infoInTicker ? `${styles.centerStatus} ${styles.inTicker}` : styles.centerStatus}>
           {infoMessage ? (
             <span className={styles.infoPill}>{infoMessage}</span>
           ) : (
