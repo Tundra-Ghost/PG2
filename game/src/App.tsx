@@ -87,7 +87,7 @@ import {
   type MatchMode,
 } from './profile';
 import styles from './App.module.css';
-import { preloadAfterIdle } from './lazyScreens';
+import { preloadAfterIdle, warmHandFont } from './lazyScreens';
 import { toastKey } from './toastKeys';
 import VsIntro, { vsIntroMs } from './components/VsIntro/VsIntro';
 import { pigeonAvatarSrc } from './components/PigeonAvatar/pigeonAvatarSrc';
@@ -117,7 +117,7 @@ const ParkMenu = lazy(loadParkMenu);
 if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
-preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles, loadProfileSetup]);
+preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles, loadProfileSetup, warmHandFont]);
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
@@ -2101,6 +2101,11 @@ export default function App() {
   // unless another tab is playing it: then this one says so and waits.
   const [storyElsewhere, setStoryElsewhere] = useState(false);
   const [storyRetry, setStoryRetry] = useState(0);
+  // Opening the Story starts the map's handwriting font now, while the game code loads, for players the
+  // idle preload skipped (Save-Data, or a link straight to the Story). TowerMap re-measures when it lands.
+  useEffect(() => {
+    if (screen === 'story') void warmHandFont();
+  }, [screen]);
   useEffect(() => {
     if (screen !== 'story' || !rt || storyMatch) return;
     if (!rt.savedStoryMatchId()) {
