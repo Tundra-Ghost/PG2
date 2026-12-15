@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVE_BEATS_MS, isCaptureRemoval, newSpoilerMarks, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS, HEAVY_FLASH_MS, HEAVY_POP, isHeavyCapture } from './moveFeel';
+import { shownLook } from '../Board/boardView';
 
 describe('everyday move beats', () => {
   it('each stays under 250 ms at Normal speed', () => {
@@ -73,5 +74,14 @@ describe('heavy capture', () => {
     expect(HEAVY_POP).toBeGreaterThan(1.12);
     expect(HEAVY_POP).toBeLessThan(1.3);
     expect(HEAVY_FLASH_MS).toBeLessThan(250);
+  });
+});
+
+describe('heavy capture never gives a disguise away', () => {
+  const queen = { id: 'b-q', type: 'queen', color: 'black' } as unknown as Parameters<typeof shownLook>[0]['piece'];
+  it('is quiet for a Queen under a Shell Game cup or a Masquerade mask', () => {
+    expect(isHeavyCapture(shownLook({ piece: queen, cup: 'enemy' }) ?? undefined)).toBe(false);
+    expect(isHeavyCapture(shownLook({ piece: queen, masked: true }) ?? undefined)).toBe(false);
+    expect(isHeavyCapture(shownLook({ piece: queen }) ?? undefined)).toBe(true);
   });
 });

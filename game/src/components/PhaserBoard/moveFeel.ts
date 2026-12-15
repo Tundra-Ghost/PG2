@@ -22,7 +22,11 @@ export const REFUSE_EDGE_FADE_MS = 160;
  */
 export const HEAVY_POP = 1.22;
 export const HEAVY_FLASH_MS = 220;
-/** The piece types that get the heavy capture, as the viewer sees them (a disguise counts as what it shows). */
+/**
+ * The piece types that get the heavy capture, as the viewer sees them (a disguise counts as what it
+ * shows: a Shell Game cup or a Masquerade mask is never heavy). Only the plain Queen and Rook (an
+ * Amazon is drawn as a Queen) for now; card pieces such as the Chancellor or Cannon are a design call.
+ */
 export function isHeavyCapture(shown: string | undefined): boolean {
   return shown === 'queen' || shown === 'rook';
 }

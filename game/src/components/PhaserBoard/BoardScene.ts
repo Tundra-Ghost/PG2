@@ -1944,7 +1944,12 @@ export class BoardScene extends Phaser.Scene {
     const side = taken ? this.takenSides.get(sprite) : undefined;
     // A Queen or Rook taken: a soft gold flash on its square and a wider puff (and below, a bigger pop).
     const heavy = !!side && isHeavyCapture(side.shown);
-    if (heavy) this.playHeavyFlash(sprite.x, sprite.y);
+    if (heavy) {
+      // On its square, even if it was being dragged or was still sliding when it was taken.
+      const at = this.spriteSquares.get(sprite);
+      if (at === undefined) this.playHeavyFlash(sprite.x, sprite.y);
+      else this.playHeavyFlash((at % this.columns) * CELL + CELL / 2, Math.floor(at / this.columns) * CELL + CELL / 2);
+    }
     if (this.spriteSheets.has(sprite.texture.key)) {
       // Pigeon Set: the pigeon flinches and fades; taken, a few feathers puff up, else a little dust.
       this.playSprite(sprite, 'hit');
@@ -1977,8 +1982,8 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /**
-   * A Queen or Rook taken: a soft gold flash on its square, under the pieces (so it never covers the
-   * piece that took it, or a check's red), fading out once. 220 ms, scaled by Animation Speed.
+   * A Queen or Rook taken: a soft gold flash on its square, under the pieces, so it never covers the
+   * piece that took it. Fades out once. 220 ms, scaled by Animation Speed.
    */
   private playHeavyFlash(cx: number, cy: number) {
     const flash = this.add.graphics().setDepth(DEPTH.pulse).setPosition(cx, cy);
