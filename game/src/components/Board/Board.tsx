@@ -41,7 +41,7 @@ import type { BoardScene } from '../PhaserBoard/BoardScene';
 import type { Board3DProps, Picker3D } from '../Board3D/Board3D';
 import { webglAvailable } from '../Board3D/webgl';
 import { PlaceholderPieces } from './placeholderPieces';
-import { spoilerSpot, type SpoilerSpot } from './spoilerSpot';
+import { spoilerShift, spoilerSpot, type SpoilerSpot } from './spoilerSpot';
 import { board3dRequested, snapTilt, storedBoard3d, START_VIEW, tiltBoxRatio, tiltPresets, type View3D } from '../Board3D/board3dMath';
 
 /** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
@@ -331,9 +331,15 @@ export default function Board({
   const [pendingSpoiler, setPendingSpoiler] = useState<{ move: Move; preview: GameState } | null>(null);
   // Where the Spoiler bar sits: measured when it opens and on resize, so it is on screen and off the board.
   const spoilerBarRef = useRef<HTMLDivElement>(null);
-  const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number } } | null>(null);
+  /** The bar's height under the board, last measured there; each place is chosen from this same height. */
+  const spoilerHeight = useRef(80);
+  const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number }; shift: number; maxW: number } | null>(null);
   useLayoutEffect(() => {
-    if (!pendingSpoiler) return;
+    // Each open starts from the default layout, so the first measure is of the bar under the board.
+    if (!pendingSpoiler) {
+      setSpoilerPlace(null);
+      return;
+    }
     const place = () => {
       const bar = spoilerBarRef.current;
       const board = bar?.parentElement;
@@ -344,10 +350,30 @@ export default function Board({
       // On phones the drawer's bar is pinned to the bottom of the screen: the room ends at its top.
       const dock = document.querySelector<HTMLElement>('[data-match-drawer]');
       const floor = dock && getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : window.innerHeight;
-      const room = { below: floor - f.bottom, left: f.left, right: window.innerWidth - f.right };
-      // Its real height when it sits under the board (the text wraps on a phone); beside it, a fair guess.
-      const height = bar.dataset.place === 'below' || !bar.dataset.place ? bar.offsetHeight : 80;
-      setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 } });
+      // The part of the screen the board really shows: 2v1's zoomed half view clips its sides.
+      let visL = 0;
+      let visR = window.innerWidth;
+      for (let el = frame.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (getComputedStyle(el).overflowX === 'visible') continue;
+        // The inside of its border, so a scroll container's scrollbar is not counted as room.
+        const left = el.getBoundingClientRect().left + el.clientLeft;
+        visL = Math.max(visL, left);
+        visR = Math.min(visR, left + el.clientWidth);
+      }
+      const room = { below: floor - f.bottom, left: f.left - visL, right: visR - f.right };
+      // Under or over the board the bar is centred on the board; keep it inside the shown part.
+      const maxW = Math.max(0, visR - visL - 32);
+      const barW = Math.min(bar.offsetWidth, maxW);
+      // 2v1's half view pans the board (a transform); the bar moves back by the same amount
+      // (--pan-undo in the CSS), so it is placed against the board as it sits unpanned.
+      const panUndo = parseFloat(getComputedStyle(bar).getPropertyValue('--pan-undo')) || 0;
+      const centre = b.left + panUndo + b.width / 2;
+      const shift = spoilerShift(centre, barW, visL, visR);
+      // Its height under the board (the text wraps on a phone), measured when it sits there and kept,
+      // so a move beside the board (a different height) never flips the choice back and forth.
+      if (bar.dataset.place === 'below' || !bar.dataset.place) spoilerHeight.current = bar.offsetHeight;
+      const height = spoilerHeight.current;
+      setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 }, shift, maxW });
     };
     place();
     window.addEventListener('resize', place);
@@ -355,6 +381,8 @@ export default function Board({
     const frame = spoilerBarRef.current?.parentElement?.closest<HTMLElement>('.pc-board');
     const watch = frame && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
     if (frame) watch?.observe(frame);
+    // And the bar itself: its width settles after the first measure caps it.
+    if (spoilerBarRef.current) watch?.observe(spoilerBarRef.current);
     return () => {
       window.removeEventListener('resize', place);
       watch?.disconnect();
@@ -1389,6 +1417,8 @@ export default function Board({
                   '--spoiler-left': `${spoilerPlace.gaps.left}px`,
                   '--spoiler-right': `${spoilerPlace.gaps.right}px`,
                   '--spoiler-width': `${spoilerPlace.spot.width ?? 220}px`,
+                  '--spoiler-shift': `${Math.round(spoilerPlace.shift)}px`,
+                  '--spoiler-max': `${Math.round(spoilerPlace.maxW)}px`,
                 } as CSSProperties) : undefined}
               >
                 <span>Spoiler Alert: tap the piece you will move next.</span>
