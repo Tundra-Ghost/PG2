@@ -1,4 +1,5 @@
 import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
+import { EDGE_B_SCENARIOS } from './devScenariosEdgeB';
 
 /**
  * Dev builds only (App.tsx loads this only when `import.meta.env.DEV`): playtest set-ups for
@@ -92,6 +93,7 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
     ],
     done: 'Storm warnings shown.',
   },
+  ...EDGE_B_SCENARIOS,
 };
 
 /** The scenario named in the address (`?devScenario=<id>`), or null. */
