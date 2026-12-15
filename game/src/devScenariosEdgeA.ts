@@ -105,24 +105,26 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
     kind: 'board',
     stages: [
       {
-        // Gerald (seed 3) sits on the rook on a1. Your Spoiler has fired: this move owes a mark.
-        // Chick's chance starts at 0, so its Spoiler stays quiet and only yours shows in the card events.
+        // Gerald (seed 5) sits on the rook on a1. Your chance is 100%, so your Spoiler fires as the stage
+        // starts ("White marks a piece." in the card events) and this move owes a mark. Chick's chance
+        // starts at 0 and, with this seed, never fires; White's later 10% roll misses too, so the card
+        // events show one "marks a piece" line (the tests check both: recheck them if the seed changes).
         fen: '6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -',
-        seed: 3,
+        seed: 5,
         cards: [
           { id: MODIFIER_IDS.spoilerAlert, owner: 'white' },
           { id: MODIFIER_IDS.gerald, owner: 'white' },
         ],
         cardState: {
-          [MODIFIER_IDS.spoilerAlert]: { state: { roll: { chance: { white: 10, black: 0 }, due: { white: true }, rolledTurn: { white: 1 } } } },
+          [MODIFIER_IDS.spoilerAlert]: { state: { roll: { chance: { white: 100, black: 0 } } } },
         },
-        lines: ['Dev scenario. Your Spoiler has fired, and Gerald sits on your rook on a1.', 'Shoo Gerald: that passes your turn. You still owe the mark, so your next move marks a piece.'],
+        lines: ['Dev scenario. Your Spoiler has fired (see the card events), and Gerald sits on your rook on a1.', 'Shoo Gerald: that passes your turn. You still owe the mark, so your next move marks a piece.'],
         goalText: 'Shoo Gerald, push g2 to g3 and mark the rook on e1, then move that rook.',
         goals: [{ type: 'shoo' }, { type: 'play', moves: ['e1e2'] }],
         solution: ['shoo', 'g2g3>e1', 'e1e2'],
         hint: 'a1',
         wrongLine: 'Shoo Gerald first, then push g2 to g3 and mark the rook on e1, then move it.',
-        praise: 'The pass kept the Spoiler owed, the mark came with your next move, and the rook kept the promise.',
+        praise: 'The pass kept the Spoiler owed: one "marks a piece" line, the ring on the e1 rook after g3, and the rook kept the promise.',
         strict: true,
         replies: ['h7h6', 'h6h5'],
       },
