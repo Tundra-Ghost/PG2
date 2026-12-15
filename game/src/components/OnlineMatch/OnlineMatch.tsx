@@ -757,6 +757,7 @@ export default function OnlineMatch({
                   : undefined
               }
               infoMessage={opponentAway ? 'Opponent disconnected.' : declineNotice}
+              infoInTicker={!opponentAway && declineNotice !== null}
               resultNote={ratingResultText(room.kind, room.ratingChange?.[myColor] ?? null, room.ratings?.[myColor] ?? null, {
                 failed: room.ratingFailed,
                 stalled: ratingStalled,

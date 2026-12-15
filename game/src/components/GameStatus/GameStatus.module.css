@@ -902,3 +902,18 @@
 :global(body.reduce-motion) .levelBadgeDrop,
 :global(body.reduce-motion) .levelBadgeDrop .levelSparkle,
 :global(body.reduce-motion) .levelBadgeDrop .levelBadgeNote { animation: none; }
+
+/* Phones (#1234): a declined draw is already on the Moves and chat ticker. A second row here
+   would grow the card and move the board on a scrolled page. Still read out by the status span.
+   Same breakpoints as the ticker (MatchDrawer.module.css): shown again on landscape phones. */
+@media (max-width: 720px) {
+  .centerStatus.inTicker {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .centerStatus.inTicker {
+    display: flex;
+  }
+}
