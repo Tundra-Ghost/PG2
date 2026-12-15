@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
-import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS, newSpoilerMarks, TAP_LIFT_MS, TAP_SETTLE_MS, tapLiftLook } from './moveFeel';
+import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS, newSpoilerMarks, TAP_LIFT_MS, TAP_SETTLE_MS, tapLiftLook, HEAVY_FLASH_MS, HEAVY_POP, isHeavyCapture } from './moveFeel';
 import { SPRITES } from '../../characters';
 import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -1111,7 +1111,7 @@ export class BoardScene extends Phaser.Scene {
           this.pieceSprites.set(piece.id, sprite);
         }
         mount = sprite;
-        this.takenSides.set(sprite, { color: piece.color, pieces: side.pieces });
+        this.takenSides.set(sprite, { color: piece.color, pieces: side.pieces, shown });
         const held = this.held;
         const holding = held && held.pieceId === piece.id && held.square === view.square
           && (held.until === undefined || Date.now() < held.until);
@@ -2044,10 +2044,18 @@ export class BoardScene extends Phaser.Scene {
     }
     this.lastRemoved = { x: sprite.x, y: sprite.y, at: this.time.now };
     const side = taken ? this.takenSides.get(sprite) : undefined;
+    // A Queen or Rook taken: a soft gold flash on its square and a wider puff (and below, a bigger pop).
+    const heavy = !!side && isHeavyCapture(side.shown);
+    if (heavy) {
+      // On its square, even if it was being dragged or was still sliding when it was taken.
+      const at = this.spriteSquares.get(sprite);
+      if (at === undefined) this.playHeavyFlash(sprite.x, sprite.y);
+      else this.playHeavyFlash((at % this.columns) * CELL + CELL / 2, Math.floor(at / this.columns) * CELL + CELL / 2);
+    }
     if (this.spriteSheets.has(sprite.texture.key)) {
       // Pigeon Set: the pigeon flinches and fades; taken, a few feathers puff up, else a little dust.
       this.playSprite(sprite, 'hit');
-      if (side) this.playFeatherPuff(sprite.x, sprite.y, side.color, side.pieces);
+      if (side) this.playFeatherPuff(sprite.x, sprite.y, side.color, side.pieces, heavy);
       else this.playDust(sprite.x, sprite.y);
       sprite.setDepth(DEPTH.pieces - 0.1);
       this.tweens.add({ targets: sprite, alpha: 0, delay: HIT_MS * 0.45, duration: HIT_MS * 0.55, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
@@ -2063,14 +2071,33 @@ export class BoardScene extends Phaser.Scene {
     }
     // Every other set: taken, a quick pop and a tiny feather puff; either way it shrinks and fades.
     sprite.setDepth(DEPTH.pieces - 0.1);
-    if (side) this.playFeatherPuff(sprite.x, sprite.y, side.color, side.pieces);
+    if (side) this.playFeatherPuff(sprite.x, sprite.y, side.color, side.pieces, heavy);
     const sx = sprite.scaleX;
     const sy = sprite.scaleY;
     const fade = { alpha: 0, scaleX: sx * 0.6, scaleY: sy * 0.6, duration: REMOVE_MS, ease: 'Quad.easeIn' };
+    const pop = heavy ? HEAVY_POP : 1.12;
     this.tweens.chain({
       targets: sprite,
-      tweens: side ? [{ scaleX: sx * 1.12, scaleY: sy * 1.12, duration: CAPTURE_POP_MS, ease: 'Quad.easeOut' }, fade] : [fade],
+      tweens: side ? [{ scaleX: sx * pop, scaleY: sy * pop, duration: CAPTURE_POP_MS, ease: 'Quad.easeOut' }, fade] : [fade],
       onComplete: () => sprite.destroy(),
+    });
+  }
+
+  /**
+   * A Queen or Rook taken: a soft gold flash on its square, under the pieces, so it never covers the
+   * piece that took it. Fades out once. 220 ms, scaled by Animation Speed.
+   */
+  private playHeavyFlash(cx: number, cy: number) {
+    const flash = this.add.graphics().setDepth(DEPTH.pulse).setPosition(cx, cy);
+    flash.fillStyle(0xf0c040, 0.55).fillRect(-CELL / 2, -CELL / 2, CELL, CELL);
+    flash.setAlpha(0);
+    this.tweens.chain({
+      targets: flash,
+      tweens: [
+        { alpha: 1, duration: HEAVY_FLASH_MS * 0.25, ease: 'Quad.easeOut' },
+        { alpha: 0, duration: HEAVY_FLASH_MS * 0.75, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => flash.destroy(),
     });
   }
 
@@ -2079,11 +2106,13 @@ export class BoardScene extends Phaser.Scene {
    * Over the taken piece and under the one that takes it, 220 ms, scaled by Animation Speed (the scene's time scale). Never with
    * Reduce Motion (removeSprite returns first).
    */
-  private playFeatherPuff(x: number, y: number, color: Color, pieceSet: string) {
+  private playFeatherPuff(x: number, y: number, color: Color, pieceSet: string, heavy = false) {
     const palette = piecePaletteFor(pieceSet, color);
     const fill = Phaser.Display.Color.HexStringToColor(palette.fill).color;
     const edge = Phaser.Display.Color.HexStringToColor(palette.stroke).color;
     const puff: [number, number, number][] = [[-0.42, -0.2, -50], [0.42, -0.24, 45], [0.04, -0.46, 10]];
+    // A Queen or Rook: three more, lower and wider.
+    if (heavy) puff.push([-0.5, 0.22, -110], [0.5, 0.18, 105], [-0.12, 0.44, 170]);
     for (const [dx, dy, angle] of puff) {
       // Over the taken piece, under the piece that takes it.
       const g = this.add.graphics().setDepth(DEPTH.pieces - 0.05).setPosition(x, y).setAngle(angle).setScale(0.8);
@@ -2128,7 +2157,7 @@ export class BoardScene extends Phaser.Scene {
   /** Pigeon Set: the side (east or west) each pigeon last moved towards, or null for up, down and diagonals. */
   private spriteSides = new WeakMap<Phaser.GameObjects.Image, Side | null>();
   /** The side each piece sprite was last shown as, so a taken piece's feather puff takes its colours. */
-  private takenSides = new WeakMap<Phaser.GameObjects.Image, { color: Color; pieces: string }>();
+  private takenSides = new WeakMap<Phaser.GameObjects.Image, { color: Color; pieces: string; shown?: string }>();
   /** Pigeon Set: the screen square (index in the views) each pigeon was last drawn on. */
   private spriteSquares = new WeakMap<Phaser.GameObjects.Image, number>();
   /** Rare types' sheets already asked for (texture keys). */
