@@ -543,11 +543,17 @@ function lostPiece(before: GameState, after: GameState): boolean {
  * the board is only for walking, so that draw is ignored.
  */
 function keepWalking(stage: LessonStage, run: StageRun): StageRun {
-  if (!stage.chickStill || run.state.status !== 'draw' || run.state.drawReason !== 'insufficient') return run;
-  const state = cloneState(run.state);
-  state.status = 'active';
-  delete state.drawReason;
-  return { ...run, state };
+  const state = walkingState(stage, run.state);
+  return state === run.state ? run : { ...run, state };
+}
+
+/** The board after a step on a Kings-only stage, without the draw (see keepWalking). The board shows this. */
+export function walkingState(stage: LessonStage, state: GameState): GameState {
+  if (!stage.chickStill || state.status !== 'draw' || state.drawReason !== 'insufficient') return state;
+  const next = cloneState(state);
+  next.status = 'active';
+  delete next.drawReason;
+  return next;
 }
 
 /** Plays Chick's turns until it is the player's turn again (cards can skip or repeat turns). */

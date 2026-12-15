@@ -19,6 +19,7 @@ import {
   type BoardLesson,
   type LessonStage,
   type StageRun,
+  walkingState,
 } from './lesson';
 import { LESSON_SUMMARIES } from './save';
 
@@ -328,5 +329,32 @@ describe('B1 The board and the King (first-time audit)', () => {
     expect(after.turn).toBe('white');
     const second = play(stage, (first as { run: typeof run }).run, 'e2e3');
     expect(second).toMatchObject({ kind: 'ok', done: true });
+  });
+});
+
+describe('B1 wrong-path reset (first-time audit)', () => {
+  it('a long walk resets to the start, still with two Kings and an active game', () => {
+    const stage = (getLesson('B1') as BoardLesson).stages[0];
+    let run = startStage(stage);
+    let verdict = play(stage, run, 'e1d1');
+    for (const text of ['d1d2', 'd2c3']) {
+      if (verdict.kind === 'wrong') break;
+      run = (verdict as { run: StageRun }).run;
+      verdict = play(stage, run, text);
+    }
+    expect(verdict.kind).toBe('wrong');
+    const back = (verdict as { run: StageRun }).run.state;
+    expect(back.status).toBe('active');
+    expect(back.pieces.get('e1')?.type).toBe('king');
+    expect(back.pieces.get('e8')?.type).toBe('king');
+  });
+
+  it('the board shows a step without the Kings-only draw', () => {
+    const stage = (getLesson('B1') as BoardLesson).stages[0];
+    const run = startStage(stage);
+    const action = parseAction(run.state, 'e1e2')!;
+    const step = walkingState(stage, chessEngine.applyMove(run.state, { from: 'e1', to: 'e2', playerColor: 'white' }));
+    expect(action).not.toBeNull();
+    expect(step.status).toBe('active');
   });
 });
