@@ -156,6 +156,12 @@ import { usePopupWhenFree, useResultMomentHeld } from './components/GameStatus/r
 
 
 /** Where the game lives, read once: "/play/" on the site. */
+/** The h1 of the screen on show: one in a main landmark first, never a loading placeholder's or `skip`. */
+function screenHeading(skip: Element | null = null): HTMLElement | undefined {
+  const all = [...document.querySelectorAll<HTMLElement>('h1')].filter(h => h !== skip && !h.closest('[aria-busy="true"]'));
+  return all.find(h => h.closest('main')) ?? all[0];
+}
+
 const BASE = appBase(window.location.pathname);
 
 /** The address the page opened on. */
@@ -281,7 +287,7 @@ export default function App() {
   /** The old screen's h1 when a change starts: it can stay on the page a moment while the new screen loads. */
   const headingBeforeChange = useRef<Element | null>(null);
   const setScreen = useCallback((to: Screen) => {
-    headingBeforeChange.current = document.querySelector('main h1, h1');
+    headingBeforeChange.current = screenHeading() ?? null;
     const from = targetScreen.current;
     targetScreen.current = to;
     const direction = navDirection(from, to, settingsUnder.current);
@@ -799,7 +805,8 @@ export default function App() {
   useEffect(() => {
     const from = focusedScreen.current;
     focusedScreen.current = screen;
-    if (from === null || from === screen || screen === 'settings' || from === 'settings') return;
+    // Closing Settings onto the screen under it keeps that screen's focus; a screen opened from Settings gets the heading.
+    if (from === null || from === screen || screen === 'settings' || (from === 'settings' && screen === prevScreenRef.current)) return;
     // The button that changed the screen, and the old h1, can stay on the page while the old screen leaves.
     const before = document.activeElement;
     const oldHeading = headingBeforeChange.current;
@@ -810,10 +817,10 @@ export default function App() {
       const placed = active && active !== document.body && active.isConnected;
       // Something on the new screen took focus.
       if (placed && active !== before) return;
-      const heading = [...document.querySelectorAll<HTMLElement>('main h1, h1')].find(h => h !== oldHeading);
+      const heading = screenHeading(oldHeading);
       if (placed || !heading) {
         // Wait for the old screen to leave, or for a split-off screen to arrive.
-        if (++frames < 90) frame = requestAnimationFrame(place);
+        if (++frames < 180) frame = requestAnimationFrame(place);
         return;
       }
       if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;

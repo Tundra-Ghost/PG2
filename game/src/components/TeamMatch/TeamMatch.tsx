@@ -588,6 +588,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
         ) : null;
       })()}
       <main className={`${appStyles.main} ${styles.main}`}>
+        <h1 className={appStyles.srOnly}>Two against one match</h1>
         <div className={styles.friends}>
           {friends.map(friend => (
             <div key={friend.seat} className={`on-dark ${styles.friend} ${friend.out ? styles.out : ''}`} data-seat={friend.seat}>

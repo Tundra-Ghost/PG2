@@ -8,9 +8,10 @@ const noop = () => {};
 describe('ResultCard', () => {
   const html = renderToStaticMarkup(createElement(ResultCard, { emoji: '🏆', headline: 'You win', sub: 'by checkmate', actionLabel: 'New game', onAction: noop, onSeeBoard: noop }));
 
-  it('is a modal dialog named by its headline and described by its subtitle', () => {
+  it('is a dialog named by its headline and described by its subtitle', () => {
     expect(html).toContain('role="dialog"');
-    expect(html).toContain('aria-modal="true"');
+    // Not modal: the phone drawer opens above it.
+    expect(html).not.toContain('aria-modal');
     expect(html).toContain('aria-labelledby="game-result"');
     expect(html).toContain('aria-describedby="game-result-sub"');
     expect(html).toMatch(/id="game-result-sub"[^>]*>by checkmate</);

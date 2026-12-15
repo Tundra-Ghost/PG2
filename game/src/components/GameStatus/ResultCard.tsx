@@ -40,36 +40,28 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
   };
   // Focus moves to the result when the card opens, so a keyboard or screen reader player starts
   // there and not at the top of the page (keyboard audit). The headline is read first.
+  // The card is not aria-modal: on phones the Moves and chat drawer opens above it and must stay reachable.
   const card = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Not while the player is typing (match chat): the card waits for them.
     const active = document.activeElement;
     if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+    // Not from behind a dialog that is still open (Settings, a promotion, the leave check).
+    if ([...document.querySelectorAll('[aria-modal="true"]')].some(el => !card.current?.contains(el))) return;
     headlineRef.current?.focus({ preventScroll: true });
   }, []);
-  // Tab stays inside the card while it is open. Escape tucks it away like See board; it never starts a game.
+  // Escape tucks the card away like See board; it never starts a game. A dialog inside the card
+  // (Report player) handles its own keys.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onSeeBoard();
-      return;
-    }
-    if (event.key !== 'Tab' || !card.current) return;
-    const stops = [...card.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
-      .filter(el => el.getClientRects().length > 0);
-    if (stops.length === 0) return;
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === headlineRef.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    const inner = (event.target as Element).closest('[role="dialog"]');
+    if (inner !== card.current) return;
+    // A key skips the entrance, as a tap does, so nothing still hidden can be pressed.
+    if (playing) reveal.skip();
+    // With the phone drawer open over the card, Escape closes the drawer (MatchDrawer).
+    if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[data-drawer="open"]')) return;
+    event.preventDefault();
+    onSeeBoard();
   };
   return (
     <div className={fixed ? `${styles.overlay} ${styles.overlayFixed}` : styles.overlay} onPointerDownCapture={playing ? skipTap : undefined}>
@@ -77,7 +69,6 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
         className={styles.overlayCard}
         ref={card}
         role="dialog"
-        aria-modal="true"
         aria-labelledby="game-result"
         aria-describedby="game-result-sub"
         onKeyDown={onKeyDown}
