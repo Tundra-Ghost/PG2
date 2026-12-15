@@ -331,6 +331,8 @@ export default function Board({
   const [pendingSpoiler, setPendingSpoiler] = useState<{ move: Move; preview: GameState } | null>(null);
   // Where the Spoiler bar sits: measured when it opens and on resize, so it is on screen and off the board.
   const spoilerBarRef = useRef<HTMLDivElement>(null);
+  /** The bar's height under the board, last measured there; each place is chosen from this same height. */
+  const spoilerHeight = useRef(80);
   const [spoilerPlace, setSpoilerPlace] = useState<{ spot: SpoilerSpot; gaps: { below: number; left: number; right: number }; shift: number; maxW: number } | null>(null);
   useLayoutEffect(() => {
     // Each open starts from the default layout, so the first measure is of the bar under the board.
@@ -367,8 +369,10 @@ export default function Board({
       const panUndo = parseFloat(getComputedStyle(bar).getPropertyValue('--pan-undo')) || 0;
       const centre = b.left + panUndo + b.width / 2;
       const shift = spoilerShift(centre, barW, visL, visR);
-      // Its real height when it sits under the board (the text wraps on a phone); beside it, a fair guess.
-      const height = bar.dataset.place === 'below' || !bar.dataset.place ? bar.offsetHeight : 80;
+      // Its height under the board (the text wraps on a phone), measured when it sits there and kept,
+      // so a move beside the board (a different height) never flips the choice back and forth.
+      if (bar.dataset.place === 'below' || !bar.dataset.place) spoilerHeight.current = bar.offsetHeight;
+      const height = spoilerHeight.current;
       setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 }, shift, maxW });
     };
     place();
