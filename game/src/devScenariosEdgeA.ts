@@ -107,7 +107,8 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
       {
         // Gerald (seed 5) sits on the rook on a1. Your chance is 100%, so your Spoiler fires as the stage
         // starts ("White marks a piece." in the card events) and this move owes a mark. Chick's chance
-        // starts at 0, so its Spoiler stays quiet.
+        // starts at 0 and, with this seed, never fires; White's later 10% roll misses too, so the card
+        // events show one "marks a piece" line (the tests check both: recheck them if the seed changes).
         fen: '6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -',
         seed: 5,
         cards: [

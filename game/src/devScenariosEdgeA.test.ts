@@ -56,6 +56,8 @@ describe('dev scenarios: edge cases of the 14 Dec 2026 rule changes', () => {
     const passed = solve(stage, 1);
     const owed = (run: StageRun) => (run.state.modifierState[MODIFIER_IDS.spoilerAlert] as { roll?: { due?: { white?: boolean } } }).roll?.due?.white;
     expect(owed(passed)).toBe(true);
+    // The pass did not roll again: White's last roll is still the one from turn 1.
+    expect((passed.state.modifierState[MODIFIER_IDS.spoilerAlert] as { roll?: { rolledTurn?: { white?: number } } }).roll?.rolledTurn?.white).toBe(1);
     const marked = solve(stage, 2);
     // The rook on e1 is marked: another piece (one Gerald is not on) is refused, by Spoiler Alert.
     expect((marked.state.modifierState[MODIFIER_IDS.spoilerAlert] as { white?: string }).white).toBe('white-rook-e1');
@@ -66,7 +68,7 @@ describe('dev scenarios: edge cases of the 14 Dec 2026 rule changes', () => {
     expect(at(run, 'e2')?.type).toBe('rook');
     // Only White's Spoiler shows in the feed.
     expect(run.state.eventHistory.filter(event => event.modifierId === MODIFIER_IDS.spoilerAlert && event.color === 'black')).toHaveLength(0);
-    // White fired once: the pass did not roll again.
+    // With seed 5 White's later 10% roll misses, so the praise's "one 'marks a piece' line" holds.
     expect(run.state.eventHistory.filter(event => event.modifierId === MODIFIER_IDS.spoilerAlert && event.color === 'white')).toHaveLength(1);
   });
 
