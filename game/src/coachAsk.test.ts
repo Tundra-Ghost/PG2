@@ -51,23 +51,23 @@ describe('the "New here?" tag shows until the first lesson or match (first-time 
   it('a fresh save with no games shows it; a done lesson or a finished match hides it for good', async () => {
     const { showNewHere } = await import('./coach');
     const fresh = emptyProgression();
-    expect(showNewHere(fresh, 0)).toBe(true);
-    expect(showNewHere(fresh, 1)).toBe(false);
+    expect(showNewHere(fresh, false)).toBe(true);
+    expect(showNewHere(fresh, true)).toBe(false);
     const learned = { ...fresh, coach: { ...fresh.coach, lessons: { B1: { state: 'done' as const, at: '2026-12-15' } } } };
-    expect(showNewHere(learned as ProgressionSave, 0)).toBe(false);
+    expect(showNewHere(learned as ProgressionSave, false)).toBe(false);
     const skipped = { ...fresh, coach: { ...fresh.coach, lessons: { B1: { state: 'skipped' as const, at: '2026-12-15' } } } };
-    expect(showNewHere(skipped as ProgressionSave, 0)).toBe(true);
+    expect(showNewHere(skipped as ProgressionSave, false)).toBe(true);
     // A signed-in player on a new device: no local stats, but the synced Mastery history has games.
     const veteran = { ...fresh, mastery: { ...fresh.mastery, recentGames: ['g1'] } };
-    expect(showNewHere(veteran as ProgressionSave, 0)).toBe(false);
+    expect(showNewHere(veteran as ProgressionSave, false)).toBe(false);
   });
 
   it('a match that was started but not finished does not count', async () => {
-    const { getFinishedTotal, ensureProfile } = await import('./profile');
+    const { hasFinishedAMatch, ensureProfile } = await import('./profile');
     const profile = ensureProfile();
     profile.stats.modes.quick.gamesPlayed = 1;
-    expect(getFinishedTotal(profile)).toBe(0);
+    expect(hasFinishedAMatch(profile)).toBe(false);
     profile.stats.modes.quick.losses = 1;
-    expect(getFinishedTotal(profile)).toBe(1);
+    expect(hasFinishedAMatch(profile)).toBe(true);
   });
 });

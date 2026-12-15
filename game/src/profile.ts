@@ -568,12 +568,6 @@ export function finishedGames(stats: ModeStats): number {
   return stats.wins + stats.losses + stats.draws;
 }
 
-/** Matches that ended, over every mode. */
-export function getFinishedTotal(profile: LocalProfile): number {
-  const { story, quick, online } = profile.stats.modes;
-  return finishedGames(story) + finishedGames(quick) + finishedGames(online);
-}
-
 /**
  * Counts the achievement system reads from this profile's stats, so the first
  * 8 achievements keep the progress players had before #275.

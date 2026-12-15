@@ -95,6 +95,11 @@ describe('Park "New here?" wiring (first-time audit)', () => {
     expect(coach).not.toContain(' new</span>');
   });
 
+  it('names the Coach "New here? Learn to play" while the player is new, and plain Coach after', () => {
+    expect(render({}, { newHere: true, onNewHere: noop })).toContain('aria-label="New here? Learn to play. Opens the Coach."');
+    expect(render({}, { newHere: false })).not.toContain('New here?');
+  });
+
   it('shows the dot again once the player is no longer new', () => {
     const html = render({}, { newHere: false, coachDot: true });
     const at = html.indexOf('>Coach');

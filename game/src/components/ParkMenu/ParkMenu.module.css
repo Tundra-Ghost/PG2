@@ -459,6 +459,31 @@ a.plank { text-decoration: none; }
   content: ''; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -4px; height: 10px;
   border-radius: 50%; background: rgb(10 14 8 / 0.45);
 }
+/* A new player's Coach sign (newHere): "New here?" over "Learn to play", the same wood sign, with
+   a slow bob so the eye finds it. Translate only; still under Reduce Motion (first-time audit). */
+.newHereSign {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 12px 6px;
+  animation: newHereBob calc(4s * var(--motion-scale, 1)) ease-in-out infinite;
+}
+.newHereTitle { font: 900 16px/1.1 var(--font-display); }
+.newHereSub { font: 600 12px/1.2 var(--font-body); color: #ffe6b3; }
+@media (min-width: 761px) {
+  .newHereSign { padding: 6px 16px 7px; }
+  .newHereTitle { font-size: 18px; }
+  .newHereSub { font-size: 13px; }
+}
+/* `translate`, not `transform`: the sign's own centring transform differs by layout, and this
+   adds to it instead of replacing it. */
+@keyframes newHereBob {
+  0%, 60%, 100% { translate: 0 0; }
+  30% { translate: 0 -3px; }
+}
+@media (prefers-reduced-motion: reduce) { .newHereSign { animation: none; } }
+:global(body.reduce-motion) .newHereSign { animation: none; }
+
 /* The bench art has open ground under it; tuck Play's sign closer. */
 .o_bench .sign { top: 80%; }
 /* Play is the main way in (#975): the phone dock's blue, bigger than the other signs, so a new player
