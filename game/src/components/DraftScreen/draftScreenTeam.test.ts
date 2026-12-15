@@ -62,3 +62,18 @@ describe('2v1 draft on the shared draft screen', () => {
     expect(render('player')).not.toContain('>Random<');
   });
 });
+
+describe('draft cards and the keyboard', () => {
+  const html = render('player');
+
+  it('makes each card one Tab stop, with its star and pick button reached by arrow keys', () => {
+    expect(html).toMatch(/<button[^>]*tabindex="-1"[^>]*aria-label="Favorite /);
+    expect(html).toMatch(/<button[^>]*class="[^"]*quickBtn[^"]*"[^>]*tabindex="-1"/);
+    expect(html).toContain('aria-describedby="draft-card-keys"');
+    expect(html.match(/id="draft-card-keys"/g)).toHaveLength(1);
+  });
+
+  it('offers Skip to cards', () => {
+    expect(html).toContain('>Skip to cards</button>');
+  });
+});

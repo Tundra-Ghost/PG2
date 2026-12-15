@@ -150,6 +150,8 @@ export default function BotSelect({
                   }}
                   disabled={!bot.available}
                   aria-disabled={!bot.available}
+                  // One clear sentence per part; the text alone runs together in some screen readers.
+                  aria-label={`${bot.name}. Difficulty: ${DIFFICULTY_WORDS[Math.min(Math.max(bot.difficulty, 1), 4) - 1]}. ${bot.tagline}. ${bot.description}${bot.available ? '' : ' Coming soon.'}`}
                 >
                   <span className={styles.cardIcon} aria-hidden="true">
                     {bot.sprite ? <img src={bot.sprite} alt="" className={styles.cardSprite} /> : bot.icon}
