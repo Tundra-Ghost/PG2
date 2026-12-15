@@ -48,14 +48,21 @@ describe('dev scenarios: edge cases of the 14 Dec 2026 rule changes', () => {
 
   it('spoiler-pass: the pass keeps the Spoiler owed, the next move marks, and the mark binds', () => {
     const stage = DEV_SCENARIOS['spoiler-pass'].stages[0];
+    // Gerald starts on the a1 rook, as the scenario says.
+    expect(startStage(stage).state.pieces.get('a1')?.cooldowns[MODIFIER_IDS.gerald] ?? 0).toBeGreaterThan(0);
     const passed = solve(stage, 1);
     const owed = (run: StageRun) => (run.state.modifierState[MODIFIER_IDS.spoilerAlert] as { roll?: { due?: { white?: boolean } } }).roll?.due?.white;
     expect(owed(passed)).toBe(true);
     const marked = solve(stage, 2);
-    // The rook on e1 is marked: any other piece is refused.
-    expect(chessEngine.validateMove(marked.state, { from: 'f2', to: 'f3', playerColor: 'white' }).valid).toBe(false);
+    // The rook on e1 is marked: another piece (one Gerald is not on) is refused, by Spoiler Alert.
+    expect((marked.state.modifierState[MODIFIER_IDS.spoilerAlert] as { white?: string }).white).toBe('white-rook-e1');
+    const other = chessEngine.validateMove(marked.state, { from: 'a1', to: 'a2', playerColor: 'white' });
+    expect(other.valid).toBe(false);
+    expect(other.reason).toMatch(/Spoiler Alert/);
     const run = solve(stage);
     expect(at(run, 'e2')?.type).toBe('rook');
+    // Only White's Spoiler shows in the feed.
+    expect(run.state.eventHistory.filter(event => event.modifierId === MODIFIER_IDS.spoilerAlert && event.color === 'black')).toHaveLength(0);
   });
 
   it('reads each from the address', () => {

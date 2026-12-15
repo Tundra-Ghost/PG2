@@ -106,6 +106,7 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
     stages: [
       {
         // Gerald (seed 3) sits on the rook on a1. Your Spoiler has fired: this move owes a mark.
+        // Chick's chance starts at 0, so its Spoiler stays quiet and the feed shows only yours.
         fen: '6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -',
         seed: 3,
         cards: [
@@ -113,7 +114,7 @@ export const EDGE_A_SCENARIOS: Record<string, BoardLesson> = {
           { id: MODIFIER_IDS.gerald, owner: 'white' },
         ],
         cardState: {
-          [MODIFIER_IDS.spoilerAlert]: { state: { roll: { chance: { white: 10, black: 10 }, due: { white: true }, rolledTurn: { white: 1 } } } },
+          [MODIFIER_IDS.spoilerAlert]: { state: { roll: { chance: { white: 10, black: 0 }, due: { white: true }, rolledTurn: { white: 1 } } } },
         },
         lines: ['Dev scenario. Your Spoiler has fired, and Gerald sits on your rook on a1.', 'Shoo Gerald: that passes your turn. You still owe the mark, so your next move marks a piece.'],
         goalText: 'Shoo Gerald, push g2 to g3 and mark the rook on e1, then move that rook.',
