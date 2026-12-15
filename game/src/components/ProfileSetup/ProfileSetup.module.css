@@ -131,6 +131,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .heroTop {
@@ -141,6 +142,9 @@
 }
 
 .heroName {
+  /* A 20-character name with no spaces still breaks inside the card (full-profile audit). */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.6vw, 2.4rem);
   color: rgba(206, 222, 241, 0.96);
@@ -636,7 +640,8 @@
   }
 
   .heroCard {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a long name or a row of chips never widens the card past the screen. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .avatarImage,

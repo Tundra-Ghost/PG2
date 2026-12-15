@@ -283,7 +283,7 @@ function RecordsPage({ board }: { board: RecordsBoard }) {
         {board.firsts.length === 0 ? (
           <p className={styles.note}>Nobody has done a first yet. It could be you.</p>
         ) : (
-          <ul className={styles.records}>
+          <ul className={`${styles.records} ${styles.firsts}`}>
             {board.firsts.map(first => (
               <li key={first.key} className={styles.record}>
                 <span className={styles.recordName}>{firstLabel(first.key)}</span>
