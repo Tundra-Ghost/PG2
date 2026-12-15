@@ -795,7 +795,7 @@ export default function ProfileSetup({
           </section>
         </div>
       </div>
-      {rulesCard && <ModRulesSheet card={rulesCard} onClose={() => setRulesId(null)} />}
+      {rulesCard && <ModRulesSheet card={rulesCard} onClose={() => setRulesId(null)} parchment={parkSkin} />}
     </div>
   );
 }

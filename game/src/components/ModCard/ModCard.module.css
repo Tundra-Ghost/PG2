@@ -15,10 +15,36 @@
   background: var(--card-base, #f6f9fd);
   border: 1px solid var(--card-edge, rgb(31 85 144 / 0.2));
   border-radius: 14px;
-  box-shadow: 0 1px 0 rgb(16 37 66 / 0.06), 0 4px 14px rgb(16 37 66 / 0.07);
+  box-shadow: var(--card-shadow, 0 1px 0 rgb(16 37 66 / 0.06), 0 4px 14px rgb(16 37 66 / 0.07));
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+/* The park palette (audit 6): a cream card with a wood edge, ink text and a wood cost pill,
+   for the screens that wear the park skin (the draft, the vault, Story, their rules sheets).
+   The category band, art tint and category pill keep the card's own colour. */
+.parchment {
+  --card-base: #fffaf0;
+  --card-edge: rgb(110 66 32 / 0.4);
+  --card-cost: #6e4220;
+  --card-tag: rgb(110 66 32 / 0.1);
+  --card-edge-hover: #6e4220;
+  --card-muted: #f3eadb;
+  --card-accent: #6e4220;
+  --card-veil: rgb(247 236 212 / 0.7);
+  --card-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
+  --card-shadow-hover: 0 2px 0 rgb(42 22 8 / 0.18), 0 6px 16px rgb(42 22 8 / 0.16);
+  --card-badge-shadow: 0 1px 0 rgb(42 22 8 / 0.35);
+  --card-sheet-shadow: 0 24px 64px rgb(42 22 8 / 0.4);
+}
+/* Literal park values, not tokens. Two classes, so the ink beats .card's and .sheet's own; the
+   draft's detail sheet (its own sheet class) gets it from the plain .parchment below. */
+.card.parchment,
+.sheet.parchment,
+.parchment {
+  --card-ink: #2e1c0c;
+  --card-soft: #5a4128;
 }
 
 /* Category band along the top edge. */
@@ -40,7 +66,7 @@
 }
 
 .card:focus-visible {
-  outline: 3px solid #2a64a8;
+  outline: 3px solid var(--focus-ring, #2a64a8);
   outline-offset: 2px;
 }
 
@@ -171,7 +197,7 @@
 .costCorner .badge {
   padding: 2px 7px;
   font-size: 12px;
-  box-shadow: 0 1px 0 rgb(17 32 50 / 0.35);
+  box-shadow: var(--card-badge-shadow, 0 1px 0 rgb(17 32 50 / 0.35));
 }
 
 .refund {
@@ -205,13 +231,13 @@
 /* Picked by you: the frame takes the category colour. */
 .mine {
   border: 2px solid var(--cat);
-  background: color-mix(in srgb, var(--cat) 9%, #f6f9fd);
+  background: color-mix(in srgb, var(--cat) 9%, var(--card-base, #f6f9fd));
 }
 
 /* Not draftable: quieter frame and icon, text keeps its contrast. */
 .muted {
   border-style: dashed;
-  background: #eef3f9;
+  background: var(--card-muted, #eef3f9);
   box-shadow: none;
 }
 
@@ -229,7 +255,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgb(231 238 245 / 0.7);
+  background: var(--card-veil, rgb(231 238 245 / 0.7));
   backdrop-filter: blur(3px);
 }
 
@@ -245,11 +271,11 @@
   gap: 0.75rem;
   padding: 1.3rem;
   color: var(--card-ink);
-  background: #f6f9fd;
-  border: 1px solid rgb(31 85 144 / 0.3);
+  background: var(--card-base, #f6f9fd);
+  border: 1px solid var(--card-edge, rgb(31 85 144 / 0.3));
   border-top: 5px solid var(--cat);
   border-radius: 16px;
-  box-shadow: 0 24px 64px rgb(16 37 66 / 0.45);
+  box-shadow: var(--card-sheet-shadow, 0 24px 64px rgb(16 37 66 / 0.45));
 }
 
 .head {
@@ -300,7 +326,7 @@
   font-size: 0.66rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #1f5590;
+  color: var(--card-accent, #1f5590);
 }
 
 .sheetText {
@@ -316,7 +342,7 @@
   font-style: italic;
   font-size: 0.92rem;
   line-height: 1.5;
-  color: #3d5470;
+  color: var(--card-soft, #3d5470);
 }
 
 .close {
@@ -326,9 +352,9 @@
   font-size: 0.7rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #1f5590;
+  color: var(--card-accent, #1f5590);
   background: transparent;
-  border: 1px solid rgb(31 85 144 / 0.45);
+  border: 1px solid var(--card-edge-hover, rgb(31 85 144 / 0.45));
   border-radius: 10px;
   cursor: pointer;
 }
@@ -339,7 +365,7 @@
   font-size: 0.66rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #3d5470;
+  color: var(--card-soft, #3d5470);
 }
 
 /* The flavor half of the name ("The Berserker"), one small line under it. */
