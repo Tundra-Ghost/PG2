@@ -53,6 +53,9 @@ Owner away until about 21 Dec. All pending questions approved to the manager's r
 - Keyboard and screen readers: focus moves to each screen's heading; the result card takes focus; clear focus rings on text fields; one Tab stop per draft card with a skip link; clearer contrast in the move list.
 - Rules: Traitor rules version 4 (back in balance at 40%); Ctrl+Z keeps the move list in step with the board.
 - Testing: dev-only scenarios for the edge cases of the 14 Dec rule changes; all pass.
+- Phones: long names wrap on the Roost, Stats, Friends, Replays and Ongoing games, and Accept and Decline never go off screen; page titles get their own row at 320; stat numbers never split.
+- Settings: volume sliders have 44 px touch targets, and a swipe that starts on one scrolls without changing the volume; sliders and the replay scrubber show a focus ring.
+- Playtest round 25: nothing new found.
 
 ### Done 14 Dec
 
