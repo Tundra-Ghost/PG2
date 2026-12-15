@@ -216,22 +216,39 @@
 }
 
 /* ── Volume slider ─────────────────────────────────── */
+/* A 44px tall hit area (#1263): the input is the tap target, the 3px track and the thumb are drawn
+   inside it, so the look stays slim. */
 .slider {
   width: 110px;
   flex-shrink: 0;
   -webkit-appearance: none;
   appearance: none;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.slider::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 2px;
   background: rgb(var(--gold-rgb) / 0.18);
-  outline: none;
-  cursor: pointer;
+}
+
+.slider::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(var(--gold-rgb) / 0.18);
 }
 
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
+  /* Centred on the 3px track. */
+  margin-top: -7.5px;
   border-radius: 50%;
   background: var(--ui-gold);
   cursor: pointer;
@@ -240,8 +257,8 @@
 }
 
 .slider::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--ui-gold);
   cursor: pointer;
