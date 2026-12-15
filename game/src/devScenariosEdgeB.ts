@@ -116,7 +116,8 @@ export const EDGE_B_SCENARIOS: Record<string, BoardLesson> = {
         solution: ['a3d3'],
         hint: 'a3',
         wrongLine: 'Move the rook from a3 to d3.',
-        praise: 'The vent jammed: a circle piece cannot be captured, so the rook stays on d3 and the knight on e6.',
+        // A jam is silent (no card event), so the praise says what the board shows (#1250).
+        praise: 'The rook stayed on d3 and the knight on e6: the jump would have taken a piece inside the circle, so the vent jammed. A jam adds no card event.',
         strict: true,
         replies: ['h8g8'],
       },
