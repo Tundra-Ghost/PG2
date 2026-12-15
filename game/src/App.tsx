@@ -3465,8 +3465,7 @@ export default function App() {
           {...(leaveAsk === 'new'
             ? {
                 heading: 'Start a new game?',
-                // Only a signed-in or named profile records the game; without one it just ends.
-                text: profile ? 'This game isn’t finished. It will count as a loss.' : 'This game isn’t finished.',
+                text: 'This game isn’t finished. It will count as a loss.',
                 leaveLabel: 'New game',
               }
             : {})}

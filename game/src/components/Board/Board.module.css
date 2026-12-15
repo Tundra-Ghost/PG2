@@ -235,14 +235,27 @@
 }
 
 .legendMeasure {
+  /* Only phone portrait folds, so only there is it laid out (LEGEND_FOLD_QUERY in legendFold.ts). */
+  display: none;
   position: absolute;
   inset: 0 0.5rem auto;
-  display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.25rem 0.85rem;
   visibility: hidden;
   pointer-events: none;
+}
+
+@media (max-width: 720px) and (min-height: 521px) {
+  .legendMeasure {
+    display: flex;
+  }
+
+  /* The copy can be taller than a folded legend; clipping keeps it from adding hidden overflow
+     (it is still measured at full height). */
+  .legend {
+    overflow: clip;
+  }
 }
 
 /* Phones, three lines or more: the key folds behind this button. Light on the dark frame. */

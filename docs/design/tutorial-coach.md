@@ -123,7 +123,7 @@ These open when the player first meets the system, and the Coach on the Park map
 
 Instead of tips, the coach may offer a lesson once, at the right moment. One line, with **Show me** and **No thanks**. Nudges happen only in offline bot games, never in online, ranked, timed or Story games.
 
-- First time a fog card is in a draft: "Fog is tricky. One minute?" → M7.
+- The first match with a fog card, on its first turn before any move: "Fog is tricky. One minute?" → M7.
 - First time the player is in check and has spent over 30 seconds: "Stuck? There are three ways out." → B7.
 - Each nudge shows once per player. A setting turns them all off.
 

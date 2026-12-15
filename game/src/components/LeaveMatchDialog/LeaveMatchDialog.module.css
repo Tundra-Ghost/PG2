@@ -46,13 +46,16 @@
    quiet one. Also used by Ongoing games (Abandon) and the turn-alerts ask (Turn on). */
 .stay {
   composes: park-main from global;
-  min-width: 128px;
+  flex: 1 1 140px;
+  max-width: 200px;
   padding: 0 1.1rem;
 }
 
+/* The same basis, so stacked on a narrow card the two buttons are the same width. */
 .leave {
   composes: park-quiet from global;
-  min-width: 128px;
+  flex: 1 1 140px;
+  max-width: 200px;
   padding: 0 1.1rem;
 }
 

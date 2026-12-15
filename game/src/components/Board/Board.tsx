@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, type ComponentType, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { LEGEND_FOLD_QUERY, legendFolds } from './legendFold';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, getWinner, isMoveHidden, pieceSetFor } from '@pigeon-chess/game-core';
@@ -1237,16 +1237,22 @@ export default function Board({
   const legendMeasure = useRef<HTMLDivElement>(null);
   const [legendTall, setLegendTall] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
-  useEffect(() => {
+  // Before paint, so the legend never shows unfolded for a frame and then jumps to the Key button.
+  // Runs after every render too: new legend rows are measured before paint, not a frame later by the observer.
+  const checkLegend = () => {
+    const el = legendMeasure.current;
+    if (!el) return;
+    const item = el.firstElementChild as HTMLElement | null;
+    const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+    const phone = window.matchMedia?.(LEGEND_FOLD_QUERY)?.matches === true;
+    setLegendTall(legendFolds(el.offsetHeight, item?.offsetHeight ?? 0, gap, phone));
+  };
+  useLayoutEffect(checkLegend);
+  useLayoutEffect(() => {
     const el = legendMeasure.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const phone = window.matchMedia?.(LEGEND_FOLD_QUERY);
-    const check = () => {
-      const item = el.firstElementChild as HTMLElement | null;
-      const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
-      setLegendTall(legendFolds(el.offsetHeight, item?.offsetHeight ?? 0, gap, phone?.matches === true));
-    };
-    check();
+    const check = () => checkLegend();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     phone?.addEventListener?.('change', check);
@@ -1590,7 +1596,11 @@ export default function Board({
                 aria-expanded={legendOpen}
                 onClick={() => setLegendOpen(open => !open)}
               >
-                {legendOpen ? 'Hide key' : `Key · ${markerLegend.length} marker${markerLegend.length === 1 ? '' : 's'}`}
+                {legendOpen
+                  ? 'Hide key'
+                  : markerLegend.length > 0
+                    ? `Key · ${markerLegend.length} marker${markerLegend.length === 1 ? '' : 's'}`
+                    : 'Key'}
               </button>
             )}
             {!legendFolded && (
