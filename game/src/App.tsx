@@ -2766,7 +2766,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         {sharedStatus === REPLAY_LOADING ? (
-          <LoadingScreen title="Replay" line="Finding that replay…" />
+          <LoadingScreen title="Replay" line="Finding that replay…" server />
         ) : (
           <SharedReplayStatus
             message={sharedStatus}

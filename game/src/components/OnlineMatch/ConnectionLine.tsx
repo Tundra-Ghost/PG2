@@ -8,7 +8,7 @@ import styles from './OnlineMatch.module.css';
  */
 export function ConnectionLine({ connection, onRetry }: { connection: 'connecting' | 'online' | 'offline'; onRetry: () => void }) {
   if (connection === 'online') return <ConnectionStatus state="online" />;
-  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} />;
+  if (connection === 'connecting') return <Skeleton label="Connecting to the game server" shape="lines" count={2} server />;
   return (
     <>
       <LoadError what="The game server" message="Can't reach the game server right now." onRetry={onRetry} />
