@@ -449,7 +449,9 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
           ) : page.id === 'napkins' ? (
             <NapkinAlbumPage album={album} />
           ) : (
-            <ul className={styles.grid}>
+            // Keyed by page: each page's cards are its own, so an item on two pages (a Mythic Story
+            // find) is not carried across a turn and counted as a jump.
+            <ul key={page.id} className={styles.grid}>
               {pageItems(page, owned).map(view => (
                 <ItemCard key={view.item.id} view={view} held={held[view.item.id]} onSkins={onSkins} isNew={newItems.has(view.item.id)} />
               ))}

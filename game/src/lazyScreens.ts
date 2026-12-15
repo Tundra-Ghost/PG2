@@ -26,3 +26,13 @@ export function preloadAfterIdle(loaders: Loader[]): void {
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start, { once: true });
 }
+
+/**
+ * Fetches the Story maps' handwriting font (Patrick Hand, --font-hand) ahead of time. It loads with
+ * font-display swap and the map is the first place it is used, so without this the floor labels
+ * drew in the fallback face and re-wrapped when it arrived, moving the whole map (layout shift).
+ */
+export function warmHandFont(): Promise<unknown> {
+  if (typeof document === 'undefined' || !document.fonts?.load) return Promise.resolve();
+  return document.fonts.load('16px "Patrick Hand"').catch(() => undefined);
+}

@@ -87,7 +87,7 @@ import {
   type MatchMode,
 } from './profile';
 import styles from './App.module.css';
-import { preloadAfterIdle } from './lazyScreens';
+import { preloadAfterIdle, warmHandFont } from './lazyScreens';
 import { toastKey } from './toastKeys';
 import VsIntro, { vsIntroMs } from './components/VsIntro/VsIntro';
 import { pigeonAvatarSrc } from './components/PigeonAvatar/pigeonAvatarSrc';
@@ -117,7 +117,7 @@ const ParkMenu = lazy(loadParkMenu);
 if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
-preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles, loadProfileSetup]);
+preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles, loadProfileSetup, warmHandFont]);
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
