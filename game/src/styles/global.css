@@ -85,7 +85,8 @@ body {
   background: var(--ui-bg-dark);
   color: var(--ui-parchment);
   font-family: var(--font-body);
-  font-size: 16px;
+  /* 1rem, not 16px: text follows the player's browser text size. */
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
