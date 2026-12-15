@@ -28,6 +28,15 @@ describe('asking before leaving a match', () => {
     expect(shouldAskBeforeLeaving({ ...base, confirmResign: false, state: afterOneMove() })).toBe(false);
   });
 
+  it('New game always asks before ending an unfinished game, whatever the setting or profile', () => {
+    const state = afterOneMove();
+    expect(shouldAskBeforeLeaving({ ...base, confirmResign: false, state, always: true })).toBe(true);
+    expect(shouldAskBeforeLeaving({ ...base, hasProfile: false, state, always: true })).toBe(true);
+    // Nothing to lose: not before your first move, and not once the game is over.
+    expect(shouldAskBeforeLeaving({ ...base, confirmResign: false, state: chessEngine.getInitialState(), always: true })).toBe(false);
+    expect(shouldAskBeforeLeaving({ ...base, state: { ...state, status: 'checkmate' }, always: true })).toBe(false);
+  });
+
   it('as Black, the bot moving first is not your move: no ask until you answer it', () => {
     const botMoved = afterOneMove();
     expect(shouldAskBeforeLeaving({ ...base, state: botMoved, you: 'black' })).toBe(false);
