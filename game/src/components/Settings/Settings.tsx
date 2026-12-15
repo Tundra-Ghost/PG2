@@ -84,6 +84,9 @@ function VolumeSlider({
   disabled?: boolean;
   onChange: (v: number) => void;
 }) {
+  // The 44px hit area (#1263): a touch jumps the thumb to the finger at once. If the touch turns
+  // into a vertical scroll, the browser cancels the pointer, and the volume goes back.
+  const atDown = useRef<number | null>(null);
   return (
     <div className={`${styles.row} ${disabled ? styles.rowDisabled : ''}`}>
       <div className={styles.rowBody}>
@@ -98,6 +101,12 @@ function VolumeSlider({
         value={value}
         disabled={disabled}
         className={styles.slider}
+        onPointerDown={() => { atDown.current = value; }}
+        onPointerUp={() => { atDown.current = null; }}
+        onPointerCancel={() => {
+          if (atDown.current !== null && atDown.current !== value) onChange(atDown.current);
+          atDown.current = null;
+        }}
         onChange={e => onChange(Number(e.target.value))}
       />
     </div>
