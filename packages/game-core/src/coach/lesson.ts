@@ -11,7 +11,7 @@
  */
 import lessonsJson from '../../data/coach-lessons.json';
 import { chessEngine } from '../engine/ChessEngine';
-import { cloneState, positionKey } from '../engine/gameLoop';
+import { cloneState, passTurn, positionKey } from '../engine/gameLoop';
 import { getHiddenPieceIds, getVisibleSquares } from '../engine/visibility';
 import { getWinner } from '../engine/result';
 import type { Color, GameState, Move, PieceType, Square } from '../engine/types';
@@ -101,6 +101,8 @@ export interface LessonStage {
   keepPieces?: boolean;
   /** Chick's scripted moves, in order. */
   replies?: string[];
+  /** Chick passes instead of moving, so nothing on the board moves but the player's piece (B1). */
+  chickStill?: boolean;
   /** Tried in order when a scripted reply is not legal. */
   fallback?: string[];
   /** Lines for particular wrong moves. */
@@ -390,6 +392,10 @@ function legalMoves(state: GameState): Move[] {
  */
 export function chickReply(state: GameState, stage: LessonStage, index: number): GameState {
   if (state.status !== 'active' || state.turn !== CHICK) return state;
+  if (stage.chickStill) {
+    const passed = passTurn(state);
+    if (passed !== state) return passed;
+  }
   const tries = [stage.replies?.[index], ...(stage.fallback ?? [])].filter((text): text is string => Boolean(text));
   for (const text of tries) {
     const action = parseAction(state, text);
@@ -532,6 +538,24 @@ function lostPiece(before: GameState, after: GameState): boolean {
   return piecesOf(before, PLAYER).some(piece => !ids.has(piece.id) && piece.type !== 'king');
 }
 
+/**
+ * A Kings-only stage (B1, chickStill) is a draw by insufficient material in a real game. Here
+ * the board is only for walking, so that draw is ignored.
+ */
+function keepWalking(stage: LessonStage, run: StageRun): StageRun {
+  const state = walkingState(stage, run.state);
+  return state === run.state ? run : { ...run, state };
+}
+
+/** The board after a step on a Kings-only stage, without the draw (see keepWalking). The board shows this. */
+export function walkingState(stage: LessonStage, state: GameState): GameState {
+  if (!stage.chickStill || state.status !== 'draw' || state.drawReason !== 'insufficient') return state;
+  const next = cloneState(state);
+  next.status = 'active';
+  delete next.drawReason;
+  return next;
+}
+
 /** Plays Chick's turns until it is the player's turn again (cards can skip or repeat turns). */
 function playChick(stage: LessonStage, run: StageRun): StageRun {
   let { state, replies } = run;
@@ -580,8 +604,9 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
     const chicks = undone.length - mine;
     next = { ...next, played: [...run.played.slice(0, Math.max(0, run.played.length - mine)), text], replies: Math.max(0, run.replies - chicks) };
   }
+  next = keepWalking(stage, next);
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
-  next = playChick(stage, next);
+  next = keepWalking(stage, playChick(stage, next));
   if (stage.keepPieces && lostPiece(run.state, next.state)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
   if (next.state.status === 'draw' && next.state.drawReason === 'stalemate' && next.state.turn === CHICK) return wrong('Stalemate: Chick has no move but is not in check. That is a draw. Try again.', true);
