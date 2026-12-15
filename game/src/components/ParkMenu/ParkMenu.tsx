@@ -103,12 +103,12 @@ const RIBBON_MAX = 240;
 /** Clears the right tail (10px) and leaves 8px before the title. */
 const RIBBON_GAP = 18;
 
-/** True when the pigeon will draw an earned frame. An unknown or retired frame id draws none, so the default shows. */
 /** What a tap on the Coach opens: the first lesson while the player is new, else the Coach. */
 export function coachTarget(props: Pick<ParkMenuProps, 'newHere' | 'onNewHere' | 'onTutorial'>): () => void {
   return props.newHere && props.onNewHere ? props.onNewHere : props.onTutorial;
 }
 
+/** True when the pigeon will draw an earned frame. An unknown or retired frame id draws none, so the default shows. */
 export function hasFrame(pigeon: Partial<Record<string, string>>): boolean {
   return pigeonLayers(pigeon).some(layer => layer.slot === 'frame');
 }
