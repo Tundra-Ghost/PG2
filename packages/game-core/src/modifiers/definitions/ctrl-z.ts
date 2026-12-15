@@ -102,8 +102,8 @@ export const ctrlZDef: ModifierDefinition = {
     const undo = read(state);
     const mine = undo[color] ?? {};
     if (!affectsColor(state, ID, color) || mine.used) return state;
-    // Same turn again (a reload), or straight after our own turn (an extra turn, or the
-    // other side's turn was skipped): still the same round, so keep the saves.
+    // Same turn again (a reload), or straight after our own turn (an extra turn): still the
+    // same round, so keep the saves. A skipped enemy turn adds 2 to turnNumber, so it takes a new save.
     const at = mine.current?.turnNumber;
     if (at !== undefined && state.turnNumber - at <= 1) return state;
     const side: SideUndo = { current: toWire(bare(state)), ...(mine.current ? { snapshot: mine.current } : {}) };
@@ -122,9 +122,9 @@ export const ctrlZDef: ModifierDefinition = {
     for (const color of ['white', 'black'] as Color[]) {
       const side = undo[color];
       if (!side?.current || side.current.turnNumber !== state.turnNumber) continue;
-      const saved = fromWire(side.current);
-      if (saved.moveHistory.length !== state.moveHistory.length - 1) continue;
-      next[color] = { ...side, current: toWire({ ...saved, moveHistory: state.moveHistory }) };
+      // The wire save keeps moveHistory as is, so patch it there: no board rebuild on each move.
+      if (side.current.moveHistory.length !== state.moveHistory.length - 1) continue;
+      next[color] = { ...side, current: { ...side.current, moveHistory: state.moveHistory } };
       changed = true;
     }
     return changed ? { ...state, modifierState: { ...state.modifierState, [ID]: next } } : state;
