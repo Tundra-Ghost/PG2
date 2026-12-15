@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chessEngine,
   judgeAction,
   MODIFIER_IDS,
   parseAction,
@@ -31,6 +32,16 @@ describe('dev scenarios, rule edge cases part B', () => {
     expect(Object.keys(EDGE_B_SCENARIOS).every(id => id in DEV_SCENARIOS)).toBe(true);
   });
 
+  it('every stage starts legal: neither King in check (#1244)', () => {
+    for (const [id, lesson] of Object.entries(EDGE_B_SCENARIOS)) {
+      for (const [index, stage] of lesson.stages.entries()) {
+        const start = startStage(stage).state;
+        expect(chessEngine.isInCheck(start, 'black'), `${id} stage ${index + 1}`).toBe(false);
+        expect(chessEngine.isInCheck(start, 'white'), `${id} stage ${index + 1}`).toBe(false);
+      }
+    }
+  });
+
   it('traitor-check-twice: the first hesitation restarts the search, the second ends the curse', () => {
     const [first, second] = EDGE_B_SCENARIOS['traitor-check-twice'].stages;
     const one = solve(first!);
@@ -54,6 +65,9 @@ describe('dev scenarios, rule edge cases part B', () => {
   it('vent-crop-circle: the jump into the circle jams, so the rook and the knight both stay', () => {
     const stage = EDGE_B_SCENARIOS['vent-crop-circle'].stages[0]!;
     const start = startStage(stage).state;
+    // A legal start: neither King in check (#1244).
+    expect(chessEngine.isInCheck(start, 'black')).toBe(false);
+    expect(chessEngine.isInCheck(start, 'white')).toBe(false);
     expect(start.tiles.get('d3')?.ventOpen).toBe(true);
     expect(start.tiles.get('e6')?.cropCircle).toBe('active');
     const run = solve(stage);

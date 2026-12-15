@@ -96,7 +96,8 @@ export const EDGE_B_SCENARIOS: Record<string, BoardLesson> = {
       {
         // The open vent on d3 throws a piece to e6. The circle covers d4 to f6, and the black
         // knight on e6 stands inside it, so the jump would capture a circle piece: it jams.
-        fen: 'k7/8/4n3/8/8/R7/8/7K w - -',
+        // Black's King sits on h8, off the rook's file and rank.
+        fen: '7k/8/4n3/8/8/R7/8/K7 w - -',
         round: 9,
         cards: [
           { id: MODIFIER_IDS.ventTiles, owner: null },
@@ -117,7 +118,7 @@ export const EDGE_B_SCENARIOS: Record<string, BoardLesson> = {
         wrongLine: 'Move the rook from a3 to d3.',
         praise: 'The vent jammed: a circle piece cannot be captured, so the rook stays on d3 and the knight on e6.',
         strict: true,
-        replies: ['a8b8'],
+        replies: ['h8g8'],
       },
     ],
     done: 'Crop Circles: the vent jump jammed.',
