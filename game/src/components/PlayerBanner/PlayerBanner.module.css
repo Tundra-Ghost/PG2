@@ -438,3 +438,29 @@
     padding-right: 0.6rem;
   }
 }
+
+/* Landscape phones with large text (the em height follows the browser's text size, so this
+   never matches at normal size): the clock beside the name left the name about 25px. The name,
+   the role and the clock each get their own line. */
+@media (orientation: landscape) and (max-height: 20em) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'name'
+      'role'
+      'badge';
+  }
+
+  .role {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clockSlot {
+    justify-self: start;
+    /* Clear of the role line, with room for the clock's ring. */
+    margin-top: 0.5rem;
+  }
+}
