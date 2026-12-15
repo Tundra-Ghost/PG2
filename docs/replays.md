@@ -69,3 +69,4 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | I Hereby Declare (MOD-C001) | 2 | 14 Dec 2026 | An enemy ability is refused only when a piece it moves, pulls or drops lands on or crosses the line. |
 | Bandersnatch Protocol (MOD-A008) | 3 | 14 Dec 2026 | The echo must be legal under every other card, or there is none. Demands, a touched piece and a Spoiler mark do not bind it. It runs after every other card's post-move clean-up. |
 | Crop Circles (MOD-A019) | 2 | 14 Dec 2026 | A Vent jump never captures a piece inside an active circle. |
+| Ctrl+Z (MOD-C015) | 2 | 14 Dec 2026 | After an undo the move list matches the board. Before, the opponent's reply before the undone round dropped out of the list (the board kept it), so cards that count moves could count one short. |

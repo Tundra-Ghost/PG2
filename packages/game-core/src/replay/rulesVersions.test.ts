@@ -566,3 +566,26 @@ describe('14 Dec 2026: Spoiler Alert marks only when a Spoiler fires (rules vers
     expect(marked(currentRules([SPOILER]))).toBeLessThan(20);
   });
 });
+
+describe('14 Dec 2026: Ctrl+Z keeps the move list in step with the board (rules version 2)', () => {
+  const UNDO = MODIFIER_IDS.ctrlZ;
+  const change = RULE_CHANGES.find(c => c.card === UNDO && c.version === 2)!;
+
+  it('lists the change at version 2; a game from before it plays version 1', () => {
+    expect(latestRulesVersion(UNDO)).toBe(2);
+    expect(rulesAt([UNDO], new Date(Date.parse(change.since) - 60_000).toISOString())).toEqual({ [UNDO]: 1 });
+    expect(rulesAt([UNDO], change.since)).toEqual({ [UNDO]: 2 });
+  });
+
+  it('a replayed version 1 game undoes to a short list; today the list matches the board', () => {
+    const undoAfterTwoRounds = (rules: Record<string, number> | undefined) => {
+      let state = startReplayState('g', 77, [UNDO], [], {}, undefined, rules);
+      for (const [from, to, color] of [['e2', 'e4', 'white'], ['e7', 'e5', 'black'], ['g1', 'f3', 'white'], ['b8', 'c6', 'black']] as const) {
+        state = applyReplayAction(state, { t: 'move', move: move(from, to, color) })!;
+      }
+      return applyReplayAction(state, { t: 'undo' });
+    };
+    expect(undoAfterTwoRounds({ [UNDO]: 1 })?.moveHistory).toHaveLength(1);
+    expect(undoAfterTwoRounds(currentRules([UNDO]))?.moveHistory).toHaveLength(2);
+  });
+});

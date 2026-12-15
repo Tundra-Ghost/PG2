@@ -47,6 +47,29 @@ describe('MOD-C015 Ctrl+Z', () => {
     expect(ctrlZBlocker(later)).toMatch(/used up/);
   });
 
+  it('after an undo the move list matches the board: the reply before the undone round stays (#1220)', () => {
+    const play = (rules?: Record<string, number>) => {
+      const base = chessEngine.activateDraftModifiers(makeEmptyState(PIECES()), [{ id: ID, sourceColor: 'white' }]);
+      if (rules) base.rules = rules;
+      let state = chessEngine.beginTurn(base);
+      state = chessEngine.applyMove(state, move('a1', 'a5', 'white'));
+      state = chessEngine.applyMove(state, move('b8', 'c6', 'black'));
+      state = chessEngine.applyMove(state, move('a5', 'a4', 'white'));
+      state = chessEngine.applyMove(state, move('c6', 'b8', 'black'));
+      return ctrlZ(state);
+    };
+    const undone = play();
+    // Back to the start of White's second turn: a5 and c6 on the board, and both in the list.
+    expect(undone.turn).toBe('white');
+    expect(undone.pieces.get('a5')).toMatchObject({ type: 'rook' });
+    expect(undone.pieces.get('c6')).toMatchObject({ type: 'knight' });
+    expect(undone.moveHistory.map(r => `${r.move.from}${r.move.to}`)).toEqual(['a1a5', 'b8c6']);
+    // Rules version 1 (old replays) dropped the reply from the list.
+    const old = play({ [ID]: 1 });
+    expect(old.pieces.get('c6')).toMatchObject({ type: 'knight' });
+    expect(old.moveHistory.map(r => `${r.move.from}${r.move.to}`)).toEqual(['a1a5']);
+  });
+
   it('keeps the seed: the same moves bring the same random events', () => {
     const lava = [{ id: MODIFIER_IDS.floorIsLava, sourceColor: 'black' as const }];
     let state = start(PIECES(), lava);
