@@ -89,6 +89,8 @@ export interface LessonStage {
   points?: Square[][];
   /** The goal, one line above the board. */
   goalText: string;
+  /** What the Coach says once Start is tapped: the task, in words for the hand ({Tap}). Defaults to the last talk line. */
+  task?: string;
   /** Every goal must be met. */
   goals: CoachGoal[];
   /** The player's moves that solve it. Used by Show me and the tests. */
@@ -671,6 +673,14 @@ export function linePoints(stage: LessonStage, line: number, run: StageRun): Squ
     for (const mark of goalMarks(stage, run)) if ((mark.kind === 'star' && stars) || (mark.kind === 'crumb' && crumbs)) found.add(mark.square);
   }
   return [...found];
+}
+
+/**
+ * The Coach's line while the player works on a step: its task when it names one (first-time
+ * audit, B1), or else the last talk line, which is usually the how-to ("{Tap} the pawn...").
+ */
+export function taskLine(step: { task?: string; lines: string[] }): string {
+  return step.task ?? step.lines[step.lines.length - 1];
 }
 
 /** Fills `{tap}` and `{hold}` for a phone or a mouse. */

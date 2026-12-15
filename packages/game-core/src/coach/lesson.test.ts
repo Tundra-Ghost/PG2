@@ -15,6 +15,7 @@ import {
   parseAction,
   showMe,
   startStage,
+  taskLine,
   tickRead,
   type BoardLesson,
   type LessonStage,
@@ -356,5 +357,16 @@ describe('B1 wrong-path reset (first-time audit)', () => {
     const step = walkingState(stage, chessEngine.applyMove(run.state, { from: 'e1', to: 'e2', playerColor: 'white' }));
     expect(action).not.toBeNull();
     expect(step.status).toBe('active');
+  });
+});
+
+describe('the task line after Start (first-time audit)', () => {
+  it('B1 says the task in words for the hand; other stages keep their last talk line', () => {
+    const b1 = (getLesson('B1') as BoardLesson).stages[0];
+    expect(coachText(taskLine(b1), true)).toBe('Tap your King, then a square next to him.');
+    expect(coachText(taskLine(b1), false)).toBe('Click your King, then a square next to him.');
+    for (const { name, stage } of stages) if (!stage.task) expect(taskLine(stage), name).toBe(stage.lines[stage.lines.length - 1]);
+    const m5 = (getLesson('M5') as BoardLesson).stages[0];
+    expect(taskLine(m5)).toMatch(/\{Hold\}/);
   });
 });

@@ -563,6 +563,7 @@
             []
           ],
           "goalText": "Walk your King to the star on e3.",
+          "task": "{Tap} your King, then a square next to him.",
           "goals": [
             {
               "type": "reach",
