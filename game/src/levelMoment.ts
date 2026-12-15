@@ -27,9 +27,11 @@ const listeners = new Set<() => void>();
 export function noteLevel(key: string, before: LocalProfile | null | undefined, after: LocalProfile): void {
   const level = levelRaised(before, after);
   if (level === null) return;
+  const note = levelUpNote(level, getProfileXp(after), before ? getProfileLevel(before) : level - 1);
   // Recording can run twice for one match (a React state update in StrictMode): the same note again changes nothing.
-  if (latest?.key === key && latest.level === level) return;
-  latest = { key, level, note: levelUpNote(level, getProfileXp(after)) };
+  // Achievement XP can land later at the same level: the XP line then updates.
+  if (latest?.key === key && latest.level === level && latest.note === note) return;
+  latest = { key, level, note };
   try {
     localStorage.setItem(ROOST_PULSE_KEY, String(level));
   } catch {
@@ -78,6 +80,11 @@ export function takeRoostPulse(): boolean {
   } catch {
     return false;
   }
+}
+
+/** The note stored for this match (`key`), as useLevelUpNote reads it. */
+export function levelNoteFor(key: string): string | null {
+  return latest?.key === key ? latest.note : null;
 }
 
 /** Tests only. */
