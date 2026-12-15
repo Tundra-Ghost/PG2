@@ -459,6 +459,35 @@ a.plank { text-decoration: none; }
   content: ''; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -4px; height: 10px;
   border-radius: 50%; background: rgb(10 14 8 / 0.45);
 }
+/* A new player's Coach sign (newHere): "New here?" over "Learn to play", the same wood sign, with
+   a slow bob so the eye finds it. Translate only; still under Reduce Motion (first-time audit). */
+/* `.sign.newHereSign`: beats the portrait phone rule that sets every sign's padding. */
+.sign.newHereSign {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 12px 6px;
+  animation: newHereBob calc(4s * var(--motion-scale, 1)) ease-in-out infinite;
+}
+.newHereTitle { font: 900 16px/1.1 var(--font-display); }
+.newHereSub { font: 600 12px/1.2 var(--font-body); color: #ffe6b3; }
+/* Desktop size only in the desktop layout: not portrait, not a short phone on its side. */
+@media (min-aspect-ratio: 4/5) and (min-height: 501px) {
+  .sign.newHereSign { padding: 6px 16px 7px; }
+  .newHereTitle { font-size: 18px; }
+  .newHereSub { font-size: 13px; }
+}
+/* `translate`, not `transform`: the sign's own centring transform differs by layout, and this
+   adds to it instead of replacing it. */
+@keyframes newHereBob {
+  0%, 60%, 100% { translate: 0 0; }
+  30% { translate: 0 -3px; }
+}
+@media (prefers-reduced-motion: reduce) { .sign.newHereSign { animation: none; } }
+:global(body.reduce-motion) .sign.newHereSign { animation: none; }
+/* It holds with the rest of the park when Settings or More covers it, or the tab is hidden (parkPause.ts). */
+.paused .sign.newHereSign { animation-play-state: paused; }
+
 /* The bench art has open ground under it; tuck Play's sign closer. */
 .o_bench .sign { top: 80%; }
 /* Play is the main way in (#975): the phone dock's blue, bigger than the other signs, so a new player
@@ -639,6 +668,8 @@ a.plank { text-decoration: none; }
   .o_notice { z-index: 5; }
   .o_coop { --b: 33%; }
   .o_coach { --l: 33%; }
+  /* 31%: the two-line "New here?" sign is wider than "Coach" and must clear the Puzzles sign. */
+  .o_coach:has(.newHereSign) { --l: 31%; }
   /* The stall stands over the stump, so its sign wins the tap where the two boxes meet. */
   .o_stall { --b: 33%; z-index: 4; }
   /* Under the stall, a little smaller, with its sign below it on the hedge. */
@@ -860,4 +891,18 @@ a.plank { text-decoration: none; }
   .root .obj:not(.docked) .sign { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin: -4px 0 0; transform: none; }
   .root .obj:not(.docked)::before { display: none; }
   .root .obj.phoneMore { display: none; }
+}
+
+/* Narrow phones on their side: the Coach stands between Play and Puzzles, so the two-line
+   "New here?" sign gets smaller to stay clear of both. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
+  .sign.newHereSign { padding: 3px 8px 4px; }
+  .newHereTitle { font-size: 14px; }
+  .newHereSub { font-size: 11px; }
+  .o_coach:has(.newHereSign) { --l: 32%; }
+}
+/* The smallest phones on their side: one line, "New here?". The button's name still says the rest. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 660px) {
+  .newHereSub { display: none; }
+  .o_coach:has(.newHereSign) { --l: 30.5%; }
 }

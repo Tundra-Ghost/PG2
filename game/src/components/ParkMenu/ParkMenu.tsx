@@ -45,6 +45,10 @@ export interface ParkMenuProps {
   onTutorial: () => void;
   /** A new Coach lesson is open: a dot on his sign. */
   coachDot?: boolean;
+  /** A first-time player: the Coach's sign reads "New here? / Learn to play" and bobs gently, and
+      tapping him opens the first lesson (onNewHere). */
+  newHere?: boolean;
+  onNewHere?: () => void;
   /** Places with a new unlock the player has not looked at yet (unlocks.ts): a dot on each. */
   newDots?: ReadonlySet<'skins' | 'scrapbook' | 'story' | 'profile' | 'coach'>;
   /** Guests only: opens the account form. */
@@ -76,6 +80,10 @@ interface ParkObject {
   badge?: number;
   /** Something new inside: a small dot with no number. */
   dot?: boolean;
+  /** A sign with more than its label (the Coach's "New here?"), and the button's name for it. */
+  signContent?: ReactNode;
+  ariaLabel?: string;
+  signClass?: string;
 }
 
 /** The "something new" dot, with words for screen readers. */
@@ -94,6 +102,11 @@ const RIBBON_MIN = 9;
 const RIBBON_MAX = 240;
 /** Clears the right tail (10px) and leaves 8px before the title. */
 const RIBBON_GAP = 18;
+
+/** What a tap on the Coach opens: the first lesson while the player is new, else the Coach. */
+export function coachTarget(props: Pick<ParkMenuProps, 'newHere' | 'onNewHere' | 'onTutorial'>): () => void {
+  return props.newHere && props.onNewHere ? props.onNewHere : props.onTutorial;
+}
 
 /** True when the pigeon will draw an earned frame. An unknown or retired frame id draws none, so the default shows. */
 export function hasFrame(pigeon: Partial<Record<string, string>>): boolean {
@@ -264,8 +277,21 @@ export default function ParkMenu(props: ParkMenuProps) {
           </span>
         </span>
       ),
-      action: go(props.onTutorial),
-      badge: props.coachDot || props.newDots?.has('coach') ? 1 : 0,
+      action: go(coachTarget(props)),
+      // The "New here?" sign is the "new" mark while it shows, so the red dot waits.
+      badge: !props.newHere && (props.coachDot || props.newDots?.has('coach')) ? 1 : 0,
+      ...(props.newHere
+        ? {
+            signContent: (
+              <>
+                <span className={styles.newHereTitle}>New here?</span>
+                <span className={styles.newHereSub}>Learn to play</span>
+              </>
+            ),
+            ariaLabel: 'New here? Learn to play. Opens the Coach.',
+            signClass: styles.newHereSign,
+          }
+        : {}),
     },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false), phoneMore: true },
   ];
@@ -350,10 +376,11 @@ export default function ParkMenu(props: ParkMenuProps) {
           tabIndex={docked && o.dock ? -1 : undefined}
           aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
+          aria-label={o.ariaLabel}
         >
           {o.art}
-          <span className={styles.sign}>
-            {o.label}
+          <span className={o.signClass ? `${styles.sign} ${o.signClass}` : styles.sign}>
+            {o.signContent ?? o.label}
             {o.badge ? <span className={styles.badge}>
                 {o.id === 'coach' ? '' : o.badge}
                 <span className={styles.srOnly}> new</span>
