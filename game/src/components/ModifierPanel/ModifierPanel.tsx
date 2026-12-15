@@ -19,7 +19,7 @@ import { playClick } from '../../sound';
 import styles from './ModifierPanel.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon, ShopIcon } from '../ModifierIcon/ModifierIcon';
-import { blip, cardFired, firedCards, type FiredCard } from './firedCards';
+import { blip, cardFired, eventMark, firedSince, type FiredCard } from './firedCards';
 
 interface ModifierPanelProps {
   state: GameState;
@@ -156,8 +156,10 @@ function CompactCard({
   const flair = level ? masteryFlair(mod.id, level) : null;
   const style = styleId ? getStyle(styleId) : undefined;
   const ref = useRef<HTMLButtonElement>(null);
+  // Only a new event after it mounted: a list mounting again (expand, closing a card) stays still.
+  const firedAtMount = useRef(fired);
   useEffect(() => {
-    if (fired) blip(ref.current, mod.color ?? 'rgb(240 192 64 / 0.8)');
+    if (fired && fired !== firedAtMount.current) blip(ref.current, mod.color ?? 'rgb(240 192 64 / 0.8)', 1.015, true);
   }, [fired, mod.color]);
   return (
     <button
@@ -302,7 +304,7 @@ function SectionCompact({
               quirkLine={quirkLine(mod.id, mod.sourceColor)}
               styleId={mod.sourceColor ? cardStyles?.[mod.sourceColor]?.[mod.id] : undefined}
               onExpand={() => onExpand(modKey(mod))}
-              fired={cardFired(fired.cards, mod.id, mod.sourceColor) ? fired.token : undefined}
+              fired={cardFired(fired.cards, mod) ? fired.token : undefined}
             />
           ))}
         </div>
@@ -323,14 +325,13 @@ export default function ModifierPanel({
 }: ModifierPanelProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   // A card that makes an event blips (its row, or the count when collapsed), once per new batch.
-  const events = state.eventHistory;
-  const seen = useRef(events.length);
+  const seen = useRef(eventMark(state));
   const [fired, setFired] = useState<{ token: number; cards: FiredCard[] }>({ token: 0, cards: [] });
   useEffect(() => {
-    const cards = firedCards(events, seen.current);
-    seen.current = events.length;
+    const cards = firedSince(state, seen.current);
+    seen.current = eventMark(state);
     if (cards.length) setFired(f => ({ token: f.token + 1, cards }));
-  }, [events]);
+  }, [state.id, state.eventHistory]); // eslint-disable-line react-hooks/exhaustive-deps
   const countRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (fired.token && collapsed) blip(countRef.current, 'transparent', 1.18);

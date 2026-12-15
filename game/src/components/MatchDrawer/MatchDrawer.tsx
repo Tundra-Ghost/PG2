@@ -110,12 +110,12 @@ interface MatchDrawerBarProps {
   drawer: MatchDrawerState;
   /** Modifier count, or undefined when this match has no modifier panel. No tab when it is 0. */
   modifierCount?: number;
-  /** How many modifier events this match has had. A new one blips the Modifiers tab once. */
-  modifierEvents?: number;
+  /** The newest event a card in play made (firedCards.ts latestCardEvent). A newer one blips the Modifiers tab once. */
+  cardEvent?: { game: string; event: string | null; index: number };
 }
 
 /** The bar pinned to the bottom of the screen. Rides up with the panel when it opens. */
-export function MatchDrawerBar({ drawer, modifierCount, modifierEvents = 0 }: MatchDrawerBarProps) {
+export function MatchDrawerBar({ drawer, modifierCount, cardEvent }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { open, tab, unread, select, setOpen, setTab } = drawer;
@@ -130,16 +130,22 @@ export function MatchDrawerBar({ drawer, modifierCount, modifierEvents = 0 }: Ma
   // Reduce Motion it shows a still dot instead, until the Modifiers panel is opened. Already open
   // on it: the card's own row blips there.
   const modTab = useRef<HTMLButtonElement>(null);
-  const seenEvents = useRef(modifierEvents);
+  const seenEvent = useRef(cardEvent);
   const [eventDot, setEventDot] = useState(false);
   const onModifiers = open && tab === 'modifiers';
   useEffect(() => {
-    const fresh = modifierEvents > seenEvents.current;
-    seenEvents.current = modifierEvents;
-    if (!fresh || onModifiers) return;
+    const before = seenEvent.current;
+    seenEvent.current = cardEvent;
+    // Another game (new, loaded): start clean.
+    if (!before || !cardEvent || before.game !== cardEvent.game) {
+      setEventDot(false);
+      return;
+    }
+    // Only a newer event, not the same one again or an undo.
+    if (cardEvent.index <= before.index || onModifiers) return;
     if (prefersCalm()) setEventDot(true);
-    else blip(modTab.current, 'rgb(200 151 58 / 0.9)', 1.06);
-  }, [modifierEvents]); // eslint-disable-line react-hooks/exhaustive-deps
+    else blip(modTab.current, 'rgb(31 77 135 / 0.85)', 1.06);
+  }, [cardEvent?.game, cardEvent?.event, cardEvent?.index]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (onModifiers) setEventDot(false);
   }, [onModifiers]);
@@ -273,7 +279,11 @@ export function MatchDrawerBar({ drawer, modifierCount, modifierEvents = 0 }: Ma
               onClick={() => select('modifiers')}
             >
               Modifiers ({modifierCount})
-              {eventDot && <span className={styles.eventDot} aria-hidden="true" />}
+              {eventDot && (
+                <span className={styles.eventDot}>
+                  <span className={styles.srOnly}>, new card events</span>
+                </span>
+              )}
             </button>
           )}
         </div>

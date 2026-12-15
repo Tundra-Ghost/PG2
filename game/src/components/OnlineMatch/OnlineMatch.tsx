@@ -7,6 +7,7 @@ import { menuTrackFor, setMusic } from '../../music';
 import { battleTrack, isTense, useMatchMusic } from '../../useMatchMusic';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
+import { latestCardEvent } from '../ModifierPanel/firedCards';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
 import VsIntro from '../VsIntro/VsIntro';
 import type { AppSettings } from '../../settings';
@@ -664,7 +665,7 @@ export default function OnlineMatch({
             onOpen={() => drawer.setOpen(true)}
             announce={declineLine}
           />
-          <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} modifierEvents={state.eventHistory.length} />
+          <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} cardEvent={latestCardEvent(state)} />
           <DialogueStage entry={dialogue.current} onDismiss={dialogue.dismiss} raised={drawer.open} />
           {room.kind === 'ranked' && state.moveHistory.length === 0 && (
             <VsIntro
