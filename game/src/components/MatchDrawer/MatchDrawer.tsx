@@ -41,7 +41,7 @@ export function useMatchDrawer(chatEntries: MatchChatEntry[]) {
     if (next) setUnread(0);
   }, []);
 
-  return { open, tab, unread, select, setOpen: setOpenAndClear };
+  return { open, tab, unread, select, setOpen: setOpenAndClear, setTab };
 }
 
 export type MatchDrawerState = ReturnType<typeof useMatchDrawer>;
@@ -96,7 +96,7 @@ export function MatchTicker({ line, onOpen }: { line: string; onOpen: () => void
 
 interface MatchDrawerBarProps {
   drawer: MatchDrawerState;
-  /** Modifier count, or undefined when this match has no modifier panel. */
+  /** Modifier count, or undefined when this match has no modifier panel. No tab when it is 0. */
   modifierCount?: number;
 }
 
@@ -104,7 +104,13 @@ interface MatchDrawerBarProps {
 export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const { open, tab, unread, select, setOpen } = drawer;
+  const { open, tab, unread, select, setOpen, setTab } = drawer;
+  // No Modifiers tab when there are none: a panel left on it (from an earlier modifier game, or a
+  // boss rule that removed the last card) goes back to Moves and chat, so a tab is always lit.
+  const hasModifiers = modifierCount !== undefined && modifierCount > 0;
+  useEffect(() => {
+    if (tab === 'modifiers' && !hasModifiers) setTab('feed');
+  }, [tab, hasModifiers, setTab]);
 
   // Phones (#1122): the board's size leaves a fixed allowance for everything else, so a taller
   // legend or status row pushed New Game under this bar. When the match opens, shrink the board by
@@ -221,7 +227,8 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
             Moves and chat
             {unread > 0 && <span className={styles.badge} aria-label={`${unread} unread`}>{unread}</span>}
           </button>
-          {modifierCount !== undefined && (
+          {/* No tab for an empty panel: a standard game has no modifiers to show (first-time audit). */}
+          {hasModifiers && (
             <button
               type="button"
               role="tab"
