@@ -341,12 +341,24 @@ export default function Board({
       if (!bar || !board || !frame) return;
       const b = board.getBoundingClientRect();
       const f = frame.getBoundingClientRect();
-      const room = { below: window.innerHeight - f.bottom, left: f.left, right: window.innerWidth - f.right };
-      setSpoilerPlace({ spot: spoilerSpot(room, 64), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 } });
+      // On phones the drawer's bar is pinned to the bottom of the screen: the room ends at its top.
+      const dock = document.querySelector<HTMLElement>('[data-match-drawer]');
+      const floor = dock && getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : window.innerHeight;
+      const room = { below: floor - f.bottom, left: f.left, right: window.innerWidth - f.right };
+      // Its real height when it sits under the board (the text wraps on a phone); beside it, a fair guess.
+      const height = bar.dataset.place === 'below' || !bar.dataset.place ? bar.offsetHeight : 80;
+      setSpoilerPlace({ spot: spoilerSpot(room, Math.max(56, height)), gaps: { below: f.bottom - b.bottom + 6, left: b.left - f.left + 10, right: f.right - b.right + 10 } });
     };
     place();
     window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
+    // The frame can change size without a window resize (a 3D tilt, a folding legend).
+    const frame = spoilerBarRef.current?.parentElement?.closest<HTMLElement>('.pc-board');
+    const watch = frame && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    if (frame) watch?.observe(frame);
+    return () => {
+      window.removeEventListener('resize', place);
+      watch?.disconnect();
+    };
   }, [pendingSpoiler]);
   // The Spoiler Alert step is not a popup: it must not pause the Speedrun clock.
   const boardPopupOpen = pendingPromotion !== null || pendingDrop !== null;
