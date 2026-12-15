@@ -104,8 +104,8 @@
 
 .search {
   flex: 0 1 260px;
-  /* Never a stub (large text on desktop squeezed it to 65px); 7em is about 100px at normal text,
-     less than it ever gets there. */
+  /* Never a stub (large text on desktop squeezed it to 65px). 7em is about 100px at normal text;
+     it only ever lifts a squeezed search (961 to 1024px wide, a portrait tablet), which is better. */
   min-width: 7em;
   min-height: 44px;
   padding: 0.55rem 0.8rem;
@@ -1325,8 +1325,9 @@ details.rules p {
 }
 
 /* ── Large text (large-text audit) ─────────────────────────────────────────
-   These em queries follow the browser's text size, so they never change a phone at normal text
-   (19.5em is 312px wide, 18em is 288px tall at 100%). */
+   These em queries follow the browser's text size. At normal text they only match screens under
+   312px wide or 288px tall (a small phone on its side with the browser bars), where the same
+   layouts also work. */
 
 /* Narrow for the text: the search box and the sort menu each get a full row, so the search is
    never a stub; one card a row; and the pick count gets its own row in the bottom bar. */
@@ -1336,9 +1337,14 @@ details.rules p {
   .sortPicker { flex: 1 1 100%; width: auto; }
   /* One card a row: two would leave each name too narrow to fit a long word. */
   .grid { grid-template-columns: minmax(0, 1fr); }
-  /* The pick count gets its own row above Random and Start match. */
+  /* The pick count gets its own row; Random and Start match share the row under it. */
   .actionBar { flex-wrap: wrap; }
   .picksBtn { flex: 1 1 100%; }
+  .actionBar > button:not(.picksBtn) { flex: 1 1 0; min-width: 0; margin-left: 0; white-space: normal; }
+  /* As on short screens: the meter shows the budget; the exact number is in the bar's label. */
+  .barLeft { display: none; }
+  /* The header scrolls away, so with the bottom bar it never covers the cards. */
+  .topBar { position: static; }
 }
 
 /* Landscape with large text: the one-row card strip cut every card's name off. The screen goes
@@ -1360,4 +1366,11 @@ details.rules p {
     scroll-snap-type: none;
   }
   .cardWrap > .card { overflow: visible; }
+  /* Short windows wider than 960px keep the summary column; it fits the screen and scrolls. */
+  .side { max-height: 100dvh; }
+  /* The strip's room for the tour card is not needed in rows. */
+  :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
+    padding-inline-start: 0;
+    scroll-padding-inline-start: 0;
+  }
 }

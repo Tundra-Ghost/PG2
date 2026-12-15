@@ -139,9 +139,6 @@
   font-weight: 700;
   line-height: 1.18;
   color: var(--card-ink);
-  /* A long word in a narrow card hyphenates at a syllable where the browser can (phones can);
-     breaking anywhere stays as the fallback, so a word never widens the card. */
-  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
