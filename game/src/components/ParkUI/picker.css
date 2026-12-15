@@ -66,7 +66,8 @@
      (never split mid-word), as it did before. */
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 0.35rem 0;
+  /* In em, so a small-text picker (the Quirk pill) keeps its 44px tap area. */
+  padding: 0.35em 0;
 }
 .park-picker-value.is-placeholder { color: #5a4128; font-weight: 500; }
 
