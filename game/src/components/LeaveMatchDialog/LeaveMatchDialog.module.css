@@ -42,29 +42,29 @@
   flex-wrap: wrap;
 }
 
-.stay,
-.leave {
-  min-height: 44px;
-  min-width: 128px;
-  padding: 0 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
+/* The shared tiers, sentence case in the body font: staying is the blue main button, leaving the
+   quiet one. Also used by Ongoing games (Abandon) and the turn-alerts ask (Turn on). */
 .stay {
-  background: var(--ui-gold);
-  color: #ffffff;
-  border: 2px solid var(--ui-gold);
+  composes: park-main from global;
+  flex: 1 1 140px;
+  max-width: 200px;
+  padding: 0 1.1rem;
 }
 
+/* The same basis, so stacked on a narrow card the two buttons are the same width. */
 .leave {
-  background: transparent;
-  color: var(--ui-chaos);
-  border: 2px solid var(--ui-chaos);
+  composes: park-quiet from global;
+  flex: 1 1 140px;
+  max-width: 200px;
+  padding: 0 1.1rem;
+}
+
+/* park-main gets its hover from the park screens; these dialogs sit over matches and menus too. */
+@media (hover: hover) {
+  .stay:hover {
+    filter: var(--hover-filter);
+    box-shadow: var(--hover-shadow), 0 2px 0 var(--park-wood-dark);
+  }
 }
 
 .stay:focus-visible,

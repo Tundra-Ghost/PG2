@@ -1163,8 +1163,6 @@ export default function App() {
 
   /** Saves the bot draft as it changes. */
   function handleDraftChange(draft: DraftSnapshot) {
-    // First time a fog card is in a draft: the coach offers M7 (section 4.4).
-    if ([...draft.playerIds, ...draft.botIds].some(id => ALL_MODIFIERS.find(card => card.id === id)?.category === 'D')) offerNudge('fog', settings.gameClock !== 'untimed');
     if (!saveId || !selectedBot) return;
     recordEvicted(saveGame({
       v: SAVE_VERSION,
@@ -1510,6 +1508,8 @@ export default function App() {
       state: gameState,
       recordedIds: recordedCompletionIds.current,
       ...(vsBot ? { you: playerSide } : {}),
+      // New game throws the unfinished game away, so it always asks (first-time player audit, 9).
+      always: way === 'new',
     });
     if (!ask) return false;
     setLeaveAsk(way);
@@ -1705,6 +1705,16 @@ export default function App() {
   // In check for over 30 seconds: the coach offers the check lesson once (section 4.4).
   const lastNotation = gameState.moveHistory[gameState.moveHistory.length - 1]?.notation ?? '';
   // Not while another dialog is open (leaving, a promotion choice): the timer starts again after it.
+  // First match with a fog card: the coach offers M7 (section 4.4) on the match's first turn, before
+  // any move. Not in the draft, where the prompt covered Start match (first-time player audit, 7).
+  const fogMatch = screen === 'game' && gameState.status === 'active' && gameState.moveHistory.length === 0
+    && gameState.activeModifiers.some(mod => ALL_MODIFIERS.find(card => card.id === mod.id)?.category === 'D');
+  useEffect(() => {
+    if (fogMatch) offerNudge('fog', clockControl !== 'untimed');
+    // offerNudge reads the latest settings and only offers once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fogMatch, gameState.id]);
+
   const stuckInCheck = screen === 'game' && gameState.status === 'active' && gameState.turn === playerSide && /[+]$/.test(lastNotation) && leaveAsk === null && !boardPopup;
   useEffect(() => {
     if (!stuckInCheck) return;
@@ -3452,7 +3462,19 @@ export default function App() {
           )}
         </section>
       </main>
-      {leaveAsk && <LeaveMatchDialog onLeave={() => { playClick(); confirmLeave(); }} onStay={closeLeaveAsk} />}
+      {leaveAsk && (
+        <LeaveMatchDialog
+          onLeave={() => { playClick(); confirmLeave(); }}
+          onStay={closeLeaveAsk}
+          {...(leaveAsk === 'new'
+            ? {
+                heading: 'Start a new game?',
+                text: 'This game isn’t finished. It will count as a loss.',
+                leaveLabel: 'New game',
+              }
+            : {})}
+        />
+      )}
 
       {settingsOverlay}
       {surveyOverlay}
