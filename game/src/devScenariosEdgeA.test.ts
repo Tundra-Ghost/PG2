@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, judgeAction, MODIFIER_IDS, parseAction, startStage, type LessonStage, type StageRun } from '@pigeon-chess/game-core';
 import { DEV_SCENARIOS, devScenarioFromUrl } from './devScenarios';
+import { cardEventLines } from './matchFeed';
 import { EDGE_A_SCENARIOS } from './devScenariosEdgeA';
 
 /** Plays the solution, Chick's replies included; `upTo` stops after that many actions. */
@@ -50,6 +51,8 @@ describe('dev scenarios: edge cases of the 14 Dec 2026 rule changes', () => {
     const stage = DEV_SCENARIOS['spoiler-pass'].stages[0];
     // Gerald starts on the a1 rook, as the scenario says.
     expect(startStage(stage).state.pieces.get('a1')?.cooldowns[MODIFIER_IDS.gerald] ?? 0).toBeGreaterThan(0);
+    // The Spoiler really fires as the stage starts, so the card events show it.
+    expect(cardEventLines(startStage(stage).state)).toEqual(['Spoiler Alert: White marks a piece.']);
     const passed = solve(stage, 1);
     const owed = (run: StageRun) => (run.state.modifierState[MODIFIER_IDS.spoilerAlert] as { roll?: { due?: { white?: boolean } } }).roll?.due?.white;
     expect(owed(passed)).toBe(true);
@@ -63,6 +66,8 @@ describe('dev scenarios: edge cases of the 14 Dec 2026 rule changes', () => {
     expect(at(run, 'e2')?.type).toBe('rook');
     // Only White's Spoiler shows in the feed.
     expect(run.state.eventHistory.filter(event => event.modifierId === MODIFIER_IDS.spoilerAlert && event.color === 'black')).toHaveLength(0);
+    // White fired once: the pass did not roll again.
+    expect(run.state.eventHistory.filter(event => event.modifierId === MODIFIER_IDS.spoilerAlert && event.color === 'white')).toHaveLength(1);
   });
 
   it('reads each from the address', () => {
