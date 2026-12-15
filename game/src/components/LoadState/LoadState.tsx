@@ -21,14 +21,75 @@ interface SkeletonProps {
   shape?: SkeletonShape;
   /** How many lines, rows or tiles. */
   count?: number;
+  /** Waits on the game server, which may be asleep: after a few seconds, say so on screen. */
+  server?: boolean;
 }
 
 /** Widths for text lines, so a block looks like text, not a ladder. */
 const LINE_WIDTHS = ['92%', '78%', '85%', '64%', '88%', '70%'];
 
-export function Skeleton({ label, shape = 'lines', count = 3 }: SkeletonProps) {
-  const items = Array.from({ length: count }, (_, i) => i);
+/** How long a server wait runs before the screen says the server may be waking. */
+export const WAKING_NOTE_DELAY_MS = 3000;
+
+export const WAKING_NOTE_TEXT = 'Waking the game server. This can take up to a minute.';
+
+/** How much of the delay is left, given when the wait began. */
+export function wakingDelayLeft(now: number, since: number, delayMs: number): number {
+  return Math.max(0, delayMs - (now - since));
+}
+
+/**
+ * When the current server wait began. Shared by every WakingNote, so a skeleton that hands over
+ * to another (Friends: the account check, then the list) keeps counting instead of starting again.
+ * It clears a moment after the last note goes away.
+ */
+let waitSince: number | null = null;
+let notesShown = 0;
+let clearWait: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * The visible line under a wait on the game server. A sleeping server can take up to a minute
+ * to wake, and bars alone look stuck. It appears after a few seconds, so a quick load never
+ * shows it, and says the same words on every screen.
+ */
+export function WakingNote({
+  delayMs = WAKING_NOTE_DELAY_MS,
+  className,
+  textClassName,
+}: {
+  delayMs?: number;
+  /** Extra class for the status line. */
+  className?: string;
+  /** Class for the words inside it, e.g. a backing that should not show while it is empty. */
+  textClassName?: string;
+}) {
+  const [shown, setShown] = useState(
+    () => delayMs <= 0 || (waitSince !== null && wakingDelayLeft(Date.now(), waitSince, delayMs) === 0),
+  );
+  useEffect(() => {
+    notesShown += 1;
+    clearTimeout(clearWait);
+    if (waitSince === null) waitSince = Date.now();
+    const timer = shown ? undefined : setTimeout(() => setShown(true), wakingDelayLeft(Date.now(), waitSince, delayMs));
+    return () => {
+      clearTimeout(timer);
+      notesShown -= 1;
+      if (notesShown === 0) clearWait = setTimeout(() => { if (notesShown === 0) waitSince = null; }, 1000);
+    };
+    // Starts once per note: `shown` only goes from false to true, which needs no new timer.
+  }, [delayMs]);
+  // The status region stays in the page (never display: none) and gets its words once,
+  // so a screen reader reads them once.
   return (
+    <p className={`${styles.waking} load-waking${className ? ` ${className}` : ''}`} role="status">
+      {shown && <span className={textClassName}>{WAKING_NOTE_TEXT}</span>}
+    </p>
+  );
+}
+
+export function Skeleton({ label, shape = 'lines', count = 3, server = false }: SkeletonProps) {
+  const items = Array.from({ length: count }, (_, i) => i);
+  const bars = (
     <div className={`${styles.skeleton} load-skeleton`} role="status" aria-live="polite">
       <span className={styles.hidden}>{label}…</span>
       {shape === 'lines' &&
@@ -50,6 +111,13 @@ export function Skeleton({ label, shape = 'lines', count = 3 }: SkeletonProps) {
           ))}
         </span>
       )}
+    </div>
+  );
+  if (!server) return bars;
+  return (
+    <div className={styles.serverWait}>
+      {bars}
+      <WakingNote />
     </div>
   );
 }

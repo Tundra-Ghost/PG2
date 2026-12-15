@@ -2,7 +2,9 @@
 .root {
   min-height: 100vh;
   display: flex;
-  align-items: center;
+  /* Starts at the top like Friends and Ongoing games, so a short loading or error card does not
+     sit mid-screen and then jump up when the lobby arrives. */
+  align-items: flex-start;
   justify-content: center;
   padding: 2rem 1rem;
   background-color: var(--ui-surface-2);
@@ -575,7 +577,6 @@
 /* Desktop: the shared menu panel width and top gutter (#977, global.css). */
 @media (min-width: 1024px) {
   .root {
-    align-items: flex-start;
     padding-top: var(--menu-panel-top);
   }
 

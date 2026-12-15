@@ -6,24 +6,36 @@ import { useNewAchievements } from '../NewHere/newMoment';
 import AchievementTracker from './AchievementTracker';
 import styles from './Achievements.module.css';
 import { ParkTopBar } from '../ParkUI/ParkUI';
+import type { SessionState } from '../../online/useAccount';
 
 interface AchievementsScreenProps {
   /** Whose "seen" list the new stamps compare with (the account, or guest). */
   owner: string;
   progress: AchievementProgress;
-  /** Signed in: progress is saved on the account. */
-  signedIn: boolean;
+  /** Where the saved session stands: the sign-in line shows only once the player is known to be signed out. */
+  session: SessionState;
   pins: string[];
   onTogglePin: (id: string) => void;
   onBack: () => void;
 }
 
+/**
+ * Where progress is kept, as a sentence after the count. Says nothing while the session is still
+ * being checked or the server can't be reached, so a signed-in player is never told to sign in.
+ */
+export function savedLine(session: SessionState): string {
+  if (session === 'signedIn') return 'Saved on your account.';
+  if (session === 'signedOut') return 'Saved on this device. Sign in to keep them on every device.';
+  return '';
+}
+
 /** Every achievement, by section, with progress bars and up to 3 tracked (#275). */
-export default function AchievementsScreen({ owner, progress, signedIn, pins, onTogglePin, onBack }: AchievementsScreenProps) {
+export default function AchievementsScreen({ owner, progress, session, pins, onTogglePin, onBack }: AchievementsScreenProps) {
   const visible = visibleAchievements();
   // Unlocked since the last visit: they stamp in once (newMoment.ts).
   const newIds = useNewAchievements(owner, progress.unlocked);
   const done = visible.filter(def => progress.unlocked[def.id]).length;
+  const saved = savedLine(session);
 
   return (
     <div className={`${styles.root} park-screen`}>
@@ -38,8 +50,8 @@ export default function AchievementsScreen({ owner, progress, signedIn, pins, on
           <h1 className={styles.title}>Achievements</h1>
         </ParkTopBar>
         <p className={styles.lede}>
-          {done} of {visible.length} unlocked.{' '}
-          {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep them on every device.'}
+          {done} of {visible.length} unlocked.
+          {saved && ` ${saved}`}
         </p>
         <span
           className={`${styles.bar} ${styles.totalBar}`}

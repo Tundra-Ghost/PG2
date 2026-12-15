@@ -3,6 +3,7 @@ import pigeonPeck from '../../assets/park/pigeon-peck.webp';
 import styles from './LoadingScreen.module.css';
 import { BackButton } from '../ParkUI/ParkUI';
 import { playClick } from '../../sound';
+import { WakingNote } from '../LoadState/LoadState';
 
 interface LoadingScreenProps {
   /** The wood sign: the screen's name. */
@@ -13,6 +14,8 @@ interface LoadingScreenProps {
   delay?: number;
   /** A way out when the wait depends on the server. */
   onBack?: () => void;
+  /** Waits on the game server: after a few seconds, says it may be waking. */
+  server?: boolean;
 }
 
 /**
@@ -20,7 +23,7 @@ interface LoadingScreenProps {
  * The pigeon stands still with Reduce Motion (the game's setting or the system's).
  * The app's first paint uses a plain HTML copy of this in index.html.
  */
-export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 300, onBack }: LoadingScreenProps) {
+export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 300, onBack, server = false }: LoadingScreenProps) {
   const [shown, setShown] = useState(delay <= 0);
   useEffect(() => {
     if (delay <= 0) return;
@@ -32,16 +35,20 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
       {shown && onBack && (
         <BackButton className={styles.back} onClick={() => { playClick(); onBack(); }} />
       )}
-      {/* The live region is always there, and holds only the sign and line (not Back), so a
-          screen reader reads just those when they appear. */}
-      <div className={styles.inner} role="status">
-        {shown && (
-          <>
-            <span className={styles.bird} style={{ '--peck': `url(${pigeonPeck})` } as CSSProperties} aria-hidden="true" />
-            <p className={styles.title}>{title}</p>
-            <p className={styles.line}>{line}</p>
-          </>
-        )}
+      <div className={styles.inner}>
+        {/* The live region is always there, and holds only the sign and line (not Back), so a
+            screen reader reads just those when they appear. */}
+        <div className={styles.sign} role="status">
+          {shown && (
+            <>
+              <span className={styles.bird} style={{ '--peck': `url(${pigeonPeck})` } as CSSProperties} aria-hidden="true" />
+              <p className={styles.title}>{title}</p>
+              <p className={styles.line}>{line}</p>
+            </>
+          )}
+        </div>
+        {/* Its own status region, beside the sign's, so it is read once when it appears. */}
+        {server && <WakingNote className={styles.waking} textClassName={styles.line} />}
       </div>
     </div>
   );
