@@ -35,4 +35,12 @@ describe('modifier card data', () => {
 
     expect(mismatched).toEqual([]);
   });
+
+  it('counts The Cordyceptic Spread in rounds on both halves of its rules sheet', () => {
+    // The code infects every 5 rounds (10 plies); the card once said "turns" (playtest round 24).
+    const card = ALL_MODIFIERS.find(c => c.id === 'MOD-A001');
+    expect(card?.description).toMatch(/every 5 rounds/i);
+    expect(card?.prototypeRules).toMatch(/every 5 rounds/i);
+    expect(card?.description).not.toMatch(/\bturns?\b/i);
+  });
 });
