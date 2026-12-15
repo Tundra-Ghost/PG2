@@ -527,12 +527,13 @@
   }
 }
 
-/* MOD-D019 Spoiler Alert: the mark step after picking a move. It sits just above the board, over
-   the banner there, so it never covers a square or a rank label and the board never moves (3D audit). */
+/* MOD-D019 Spoiler Alert: the mark step after picking a move. It sits just under the board, over
+   the status line and your own banner there, so it never covers a square or a coordinate and the
+   board never moves (3D audit). Not above: a boss's Treaty buttons and 2v1's view buttons live there. */
 .spoilerBar {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
+  top: calc(100% + 6px);
   z-index: 7;
   display: flex;
   align-items: center;
@@ -551,6 +552,29 @@
   box-shadow: 0 4px 14px rgba(16, 37, 66, 0.2);
   /* Taps go through to the pieces under the bar; only Cancel takes them. */
   pointer-events: none;
+}
+
+/* With the flat board's file letters under it, the bar clears that row too. */
+div:has(> .coordRowBottom) .spoilerBar {
+  top: calc(100% + 30px);
+}
+
+/* Wide screens (1000 px and up) and landscape phones: the board fills the height, so under it is
+   off screen. The bar sits to the board's left instead, over the column there. */
+@media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) {
+  .spoilerBar,
+  div:has(> .coordRowBottom) .spoilerBar {
+    top: 8px;
+    left: auto;
+    /* Clear of the board's frame and rank labels. */
+    right: calc(100% + 28px);
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+    width: min(220px, 26vw);
+    max-width: none;
+    padding: 0.5rem 0.6rem;
+  }
 }
 
 .spoilerCancel {
