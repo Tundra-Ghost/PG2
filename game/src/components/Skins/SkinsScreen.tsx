@@ -8,12 +8,15 @@ import AvatarEditor from '../Scrapbook/AvatarEditor';
 import SkinsPanel from '../Settings/SkinsPanel';
 import styles from '../Scrapbook/Scrapbook.module.css';
 import skin from './SkinsScreen.module.css';
+import type { SessionState } from '../../online/useAccount';
+import { savedLine } from '../../online/savedLine';
 import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface SkinsScreenProps {
   save: ProgressionSave;
   owned: Record<string, string>;
-  signedIn: boolean;
+  /** Where the saved session stands: the sign-in line shows only once the player is known to be signed out. */
+  session: SessionState;
   onChange: (change: (save: ProgressionSave) => ProgressionSave) => void;
   onBack: () => void;
   /** Opens the Scrapbook, where everything found is listed. */
@@ -28,7 +31,8 @@ interface SkinsScreenProps {
  * Skins (the bread stall): where you change your look. Piece sets (whole or mixed),
  * boards, move effects, Gerald and your pigeon. Ownership is checked again by the server.
  */
-export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, onScrapbook, focusPigeon, newHere = [] }: SkinsScreenProps) {
+export default function SkinsScreen({ save, owned, session, onChange, onBack, onScrapbook, focusPigeon, newHere = [] }: SkinsScreenProps) {
+  const saved = savedLine(session, 'it');
   // Item ids ("board:playroom") that just arrived, for the tags on their tiles.
   const newIds = new Set(newHere.map(n => n.key.replace(/^item:/, '')));
   useEffect(() => {
@@ -47,8 +51,8 @@ export default function SkinsScreen({ save, owned, signedIn, onChange, onBack, o
         <h1 className={styles.title}>Skins</h1>
         <NewHere notices={newHere} />
         <p className={styles.lede}>
-          Change how your pieces, board and pigeon look. Looks only: nothing here changes the rules.{' '}
-          {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
+          Change how your pieces, board and pigeon look. Looks only: nothing here changes the rules.
+          {saved && ` ${saved}`}
         </p>
         {onScrapbook && (
           <button

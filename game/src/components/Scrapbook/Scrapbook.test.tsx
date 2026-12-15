@@ -9,7 +9,7 @@ import { SCRAPBOOK_PAGES, pageItems } from './scrapbookView';
 const noop = () => {};
 const owned = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 const render = (page: number, onSkins?: () => void) =>
-  renderToStaticMarkup(createElement(Scrapbook, { save: emptyProgression(), owned, signedIn: false, onChange: noop, onBack: noop, onSkins, page }));
+  renderToStaticMarkup(createElement(Scrapbook, { save: emptyProgression(), owned, session: 'signedOut', onChange: noop, onBack: noop, onSkins, page }));
 const at = (id: string) => SCRAPBOOK_PAGES.findIndex(p => p.id === id);
 
 describe('Scrapbook log', () => {
@@ -40,7 +40,7 @@ describe('Scrapbook log', () => {
     const [found, locked] = pageItems(page, {}).map(v => v.item.id);
     expect(locked).toBeDefined();
     const html = renderToStaticMarkup(
-      createElement(Scrapbook, { save: emptyProgression(), owned: { ...owned, [found]: '' }, signedIn: false, onChange: noop, onBack: noop, page: at('mythics') }),
+      createElement(Scrapbook, { save: emptyProgression(), owned: { ...owned, [found]: '' }, session: 'signedOut', onChange: noop, onBack: noop, page: at('mythics') }),
     );
     expect(html.match(/mythicShine/g)).toHaveLength(1);
     expect(render(at('mythics'))).not.toMatch(/mythicShine/);
@@ -63,7 +63,7 @@ describe('Scrapbook with new finds (#1161)', () => {
       createElement(Scrapbook, {
         save: emptyProgression(),
         owned: { ...owned, [trinket.id]: '2026-12-14', [board.id]: '2026-12-14' },
-        signedIn: false, onChange: noop, onBack: noop, page, newHere,
+        session: 'signedOut', onChange: noop, onBack: noop, page, newHere,
       }),
     );
 

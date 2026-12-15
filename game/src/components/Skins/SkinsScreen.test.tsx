@@ -9,7 +9,7 @@ const noop = () => {};
 
 describe('Skins page', () => {
   const html = renderToStaticMarkup(
-    createElement(SkinsScreen, { save: emptyProgression(), owned: { 'pieces:classic': '', 'pieces:tournament': '' }, signedIn: false, onChange: noop, onBack: noop, onScrapbook: noop }),
+    createElement(SkinsScreen, { save: emptyProgression(), owned: { 'pieces:classic': '', 'pieces:tournament': '' }, session: 'signedOut', onChange: noop, onBack: noop, onScrapbook: noop }),
   );
 
   it('has whole sets, a picker per piece, the looks and the pigeon', () => {
