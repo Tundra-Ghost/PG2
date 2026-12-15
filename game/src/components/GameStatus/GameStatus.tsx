@@ -113,6 +113,11 @@ export default function GameStatus({
   gameId.current = state.id;
   useEffect(() => setShareNote(''), [state.id]);
   useEffect(() => setSeeBoard(false), [state.id]);
+  // See board leaves focus on Show result, so the keyboard is never dropped to the page (keyboard audit).
+  const showResultRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (seeBoard && document.activeElement === document.body) showResultRef.current?.focus({ preventScroll: true });
+  }, [seeBoard]);
   // The win, lose or draw splash plays once when a game ends while this screen is open.
   // A game that was already over when the screen opened goes straight to the result card.
   const wasOver = useRef(isOver);
@@ -297,6 +302,7 @@ export default function GameStatus({
         <div className={styles.resultActions}>
           <button
             type="button"
+            ref={showResultRef}
             className={styles.newGameBtnSmall}
             onClick={() => {
               playClick();

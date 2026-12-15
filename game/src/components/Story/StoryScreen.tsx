@@ -1529,7 +1529,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
   }
 
   return (
-    <div className={`${styles.root} park-screen`}>
+    <main className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
         {/* The gear sits in the panel's top row, so it never floats over the panel on a phone (#818). */}
         <div className={styles.topRow}>
@@ -1659,7 +1659,7 @@ export default function StoryScreen({ newHere = [], onPlayMatch, onBack, signedI
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

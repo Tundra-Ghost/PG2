@@ -155,6 +155,12 @@ import { devToastId, friendListUpdate } from './friendAchievements';
 import { usePopupWhenFree, useResultMomentHeld } from './components/GameStatus/resultHold';
 
 
+/** The h1 of the screen on show: one in a main landmark first, never a loading placeholder's or `skip`. */
+function screenHeading(skip: Element | null = null): HTMLElement | undefined {
+  const all = [...document.querySelectorAll<HTMLElement>('h1')].filter(h => h !== skip && !h.closest('[aria-busy="true"]'));
+  return all.find(h => h.closest('main')) ?? all[0];
+}
+
 /** Where the game lives, read once: "/play/" on the site. */
 const BASE = appBase(window.location.pathname);
 
@@ -278,7 +284,10 @@ export default function App() {
    * Changes the screen. Between menus the panels lift in, or sink out going Back
    * (screenTransition.ts); otherwise, or under Reduce Motion, it is a plain change.
    */
+  /** The old screen's h1 when a change starts: it can stay on the page a moment while the new screen loads. */
+  const headingBeforeChange = useRef<Element | null>(null);
   const setScreen = useCallback((to: Screen) => {
+    headingBeforeChange.current = screenHeading() ?? null;
     const from = targetScreen.current;
     targetScreen.current = to;
     const direction = navDirection(from, to, settingsUnder.current);
@@ -787,6 +796,38 @@ export default function App() {
     if (replace) window.history.replaceState(entry, '', path);
     else window.history.pushState(entry, '', path);
     settingsPushed.current = screen === 'settings' && !replace;
+  }, [screen]);
+
+  // A new screen puts focus on its h1, so a screen reader says where you are and Tab starts at the
+  // top (keyboard audit). A screen that places focus itself (Story, a dialog) keeps it. Settings is an
+  // overlay that handles its own focus, and closing it must not pull focus off a match in play.
+  const focusedScreen = useRef<Screen | null>(null);
+  useEffect(() => {
+    const from = focusedScreen.current;
+    focusedScreen.current = screen;
+    // Closing Settings onto the screen under it keeps that screen's focus; a screen opened from Settings gets the heading.
+    if (from === null || from === screen || screen === 'settings' || (from === 'settings' && screen === prevScreenRef.current)) return;
+    // The button that changed the screen, and the old h1, can stay on the page while the old screen leaves.
+    const before = document.activeElement;
+    const oldHeading = headingBeforeChange.current;
+    let frames = 0;
+    let frame = 0;
+    const place = () => {
+      const active = document.activeElement;
+      const placed = active && active !== document.body && active.isConnected;
+      // Something on the new screen took focus.
+      if (placed && active !== before) return;
+      const heading = screenHeading(oldHeading);
+      if (placed || !heading) {
+        // Wait for the old screen to leave, or for a split-off screen to arrive.
+        if (++frames < 180) frame = requestAnimationFrame(place);
+        return;
+      }
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    };
+    frame = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(frame);
   }, [screen]);
 
   useEffect(() => {
@@ -3260,6 +3301,7 @@ export default function App() {
       <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings} />
 
       <main className={styles.main}>
+        <h1 className={styles.srOnly}>{storyMatch ? `Story match against ${opponentName}` : `Match against ${opponentName}`}</h1>
         <section className={styles.matchHud} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
           <div className={styles.bannerRow}>
             <div className={styles.selfSlot}>

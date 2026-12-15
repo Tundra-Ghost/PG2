@@ -61,7 +61,7 @@ export default function BotSelect({
   onColorChange,
 }: BotSelectProps) {
   return (
-    <div className={`${styles.root} menu-theme park-screen`}>
+    <main className={`${styles.root} menu-theme park-screen`}>
       <div className={styles.scroll}>
         <div className={`park-panel ${styles.content}`}>
           <header className={styles.header}>
@@ -73,7 +73,7 @@ export default function BotSelect({
               }}
             />
             <div className={styles.heading}>
-              <h2 className={styles.title}>Choose opponent</h2>
+              <h1 className={styles.title}>Choose opponent</h1>
               <p className={styles.sub}>{subtitle}</p>
             </div>
             {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead. */}
@@ -177,6 +177,6 @@ export default function BotSelect({
           </ul>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
