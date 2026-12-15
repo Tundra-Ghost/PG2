@@ -461,7 +461,8 @@ a.plank { text-decoration: none; }
 }
 /* A new player's Coach sign (newHere): "New here?" over "Learn to play", the same wood sign, with
    a slow bob so the eye finds it. Translate only; still under Reduce Motion (first-time audit). */
-.newHereSign {
+/* `.sign.newHereSign`: beats the portrait phone rule that sets every sign's padding. */
+.sign.newHereSign {
   display: grid;
   justify-items: center;
   gap: 1px;
@@ -471,7 +472,7 @@ a.plank { text-decoration: none; }
 .newHereTitle { font: 900 16px/1.1 var(--font-display); }
 .newHereSub { font: 600 12px/1.2 var(--font-body); color: #ffe6b3; }
 @media (min-width: 761px) {
-  .newHereSign { padding: 6px 16px 7px; }
+  .sign.newHereSign { padding: 6px 16px 7px; }
   .newHereTitle { font-size: 18px; }
   .newHereSub { font-size: 13px; }
 }
@@ -481,8 +482,10 @@ a.plank { text-decoration: none; }
   0%, 60%, 100% { translate: 0 0; }
   30% { translate: 0 -3px; }
 }
-@media (prefers-reduced-motion: reduce) { .newHereSign { animation: none; } }
-:global(body.reduce-motion) .newHereSign { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sign.newHereSign { animation: none; } }
+:global(body.reduce-motion) .sign.newHereSign { animation: none; }
+/* It holds with the rest of the park when Settings or More covers it, or the tab is hidden (parkPause.ts). */
+.paused .sign.newHereSign { animation-play-state: paused; }
 
 /* The bench art has open ground under it; tuck Play's sign closer. */
 .o_bench .sign { top: 80%; }

@@ -45,8 +45,8 @@ export interface ParkMenuProps {
   onTutorial: () => void;
   /** A new Coach lesson is open: a dot on his sign. */
   coachDot?: boolean;
-  /** A brand-new player: the Coach's sign reads "New here? / Learn to play" and bobs gently, and
-      the Coach's dot steps aside. The caller decides when (first-time audit). */
+  /** A first-time player: the Coach's sign reads "New here? / Learn to play" and bobs gently, and
+      tapping him opens the first lesson (onNewHere). */
   newHere?: boolean;
   onNewHere?: () => void;
   /** Places with a new unlock the player has not looked at yet (unlocks.ts): a dot on each. */
@@ -273,6 +273,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         </span>
       ),
       action: go(props.newHere && props.onNewHere ? props.onNewHere : props.onTutorial),
+      // The "New here?" sign is the "new" mark while it shows, so the red dot waits.
       badge: !props.newHere && (props.coachDot || props.newDots?.has('coach')) ? 1 : 0,
       ...(props.newHere
         ? {
