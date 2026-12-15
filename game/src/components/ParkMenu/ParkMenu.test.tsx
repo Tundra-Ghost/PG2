@@ -89,7 +89,7 @@ describe('Park menu player card', () => {
 
 describe('Park "New here?" wiring (first-time audit)', () => {
   it('hides the Coach red dot while the player is new', () => {
-    const html = render({}, { newHere: true, onNewHere: noop, coachDot: true });
+    const html = render({}, { newHere: true, onNewHere: noop, coachDot: true, newDots: new Set(['coach']) });
     const at = html.indexOf('aria-label="New here? Learn to play. Opens the Coach."');
     expect(at).toBeGreaterThan(-1);
     const coach = html.slice(at, html.indexOf('</button>', at));

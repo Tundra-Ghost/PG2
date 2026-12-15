@@ -83,7 +83,7 @@ import {
   recordProfileOnlineMatch,
   setProfileElo,
   type LocalProfile,
-  getTotalGames,
+  getFinishedTotal,
   type MatchMode,
 } from './profile';
 import styles from './App.module.css';
@@ -2630,7 +2630,7 @@ export default function App() {
               onTutorial={() => setScreen('coach')}
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
-              newHere={saveSettled && showNewHere(progression.save, getTotalGames(profile))}
+              newHere={saveSettled && !needsPlacement(progression.save) && showNewHere(progression.save, getFinishedTotal(profile))}
               onNewHere={() => {
                 // How to play: "No" and "A little" start at B1; everyone else lands on School.
                 if (suggestedTrack(progression.save.coach) === 'basics') setCoachStart('B1');
