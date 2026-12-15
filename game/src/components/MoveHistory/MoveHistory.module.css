@@ -64,8 +64,8 @@
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
-  /* Opaque and lighter: the see-through blue read at 4.1:1 where the panel's gradient is lightest.
-     #e3eefa there is above 6:1. */
+  /* Opaque and lighter: the see-through blue read at about 3.2:1 where the panel's gradient is
+     lightest. #e3eefa on this chip is about 5:1 there. */
   color: #e3eefa;
 }
 
@@ -278,7 +278,7 @@
   font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(171, 202, 237, 0.9);
+  color: #c9dcf2; /* opaque: 5.4:1 or more on the whole panel */
 }
 
 .entryDetail {
@@ -286,7 +286,7 @@
   font-size: 0.6875rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(171, 202, 237, 0.9);
+  color: #c9dcf2; /* opaque: 5.4:1 or more on the whole panel */
 }
 
 .bubble {
@@ -353,7 +353,7 @@
   font-family: var(--font-body);
   font-style: italic;
   font-size: 0.78rem;
-  color: rgba(171, 202, 237, 0.9);
+  color: #c9dcf2; /* opaque: 5.4:1 or more on the whole panel */
   text-align: center;
   padding: 2rem 0.5rem;
   margin: 0;
