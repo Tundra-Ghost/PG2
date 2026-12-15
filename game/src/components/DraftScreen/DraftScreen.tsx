@@ -461,22 +461,27 @@ export default function DraftScreen({
     setDetailId(null);
   }
 
-  /** The one-tap Draft button under each card. It calls the same pick as the details sheet.
-   *  When it can't be used it stays focusable (aria-disabled) and says why underneath. */
   /** The card list, for Skip to cards. */
   const gridRef = useRef<HTMLElement>(null);
   /** Each card is one Tab stop. Arrow keys move between the card, its Favorite star and its Draft button. */
   function moveInCard(event: KeyboardEvent<HTMLDivElement>) {
+    // Alt+Left and the like stay the browser's (Back, Forward).
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button')];
     const at = buttons.indexOf(document.activeElement as HTMLElement);
     if (at < 0) return;
     const next = buttons[at + step];
+    // At either end the key does what it did before (the phone grid scrolls sideways).
+    if (!next) return;
     event.preventDefault();
-    next?.focus();
+    next.focus();
   }
 
+  /** The one-tap Draft button under each card. It calls the same pick as the details sheet.
+   *  It is reached with the arrow keys from its card. When it can't be used it stays reachable
+   *  (aria-disabled) and says why underneath. */
   function quickPick(card: ModifierCard) {
     const own = sideIds.includes(card.id);
     const reason = own ? null : blockerFor(card);
@@ -903,7 +908,7 @@ export default function DraftScreen({
           )}
         </aside>
         <main ref={gridRef} className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
-          <span id="draft-card-keys" className={styles.srOnly}>Arrow keys reach Favorite and Draft.</span>
+          <span id="draft-card-keys" className={styles.srOnly}>Arrow keys reach the star and the pick button.</span>
           {rankedOut && (
             <details className={styles.rankedOut}>
               <summary>{rankedOut.summary}</summary>
