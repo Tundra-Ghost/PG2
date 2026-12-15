@@ -19,6 +19,23 @@ export const REFUSE_EDGE_FADE_MS = 160;
 /** Promotion: the new piece grows a little and settles; the gold flash lasts a touch longer. */
 export const PROMOTE_MS = 220;
 export const PROMOTE_FLASH_MS = 240;
+/** A tapped piece lifts (grows and rises a little, less than a drag)... */
+export const TAP_LIFT_MS = 120;
+/** ...and settles when it is put down on the same square. */
+export const TAP_SETTLE_MS = 100;
+/** Its size at the top of the lift, as a share of its resting size. A drag lifts to 1.15. */
+export const TAP_LIFT = 1.08;
+/** How far it rises at the top of the lift, in scene px (drawn by the sprite's origin). */
+export const TAP_RISE = 5;
+
+/**
+ * How a tapped piece looks `k` of the way up its lift (0 resting, 1 lifted): its drawn size, and
+ * the vertical origin that draws it TAP_RISE * k higher while its x and y stay on the square.
+ */
+export function tapLiftLook(k: number, restPx: number): { size: number; originY: number } {
+  const size = restPx * (1 + (TAP_LIFT - 1) * k);
+  return { size, originY: 0.5 + (TAP_RISE * k) / size };
+}
 
 /**
  * Recalculating… (rules v2): a picked fake dot fizzles, the piece shakes "nope", then the turn
@@ -60,6 +77,8 @@ export const MOVE_BEATS_MS: Record<string, number> = {
   refuseEdge: REFUSE_EDGE_WAIT_MS + REFUSE_EDGE_FADE_MS,
   promote: PROMOTE_MS,
   promoteFlash: PROMOTE_FLASH_MS,
+  tapLift: TAP_LIFT_MS,
+  tapSettle: TAP_SETTLE_MS,
 };
 
 /** The parts of a square's view that tell a capture from a piece just going out of sight. */
