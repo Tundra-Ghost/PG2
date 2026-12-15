@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
-import { LoadError, Skeleton } from '../LoadState/LoadState';
+import { LoadError, Skeleton, WAKING_NOTE_TEXT } from '../LoadState/LoadState';
 import ExportSave from './ExportSave';
 import ResetProgress from './ResetProgress';
 import AchievementFeedRow from './AchievementFeedRow';
@@ -658,7 +658,7 @@ export default function AccountPanel({
       {info && <p className={styles.accountNote} role="status">{info}</p>}
       {controls.waking && (
         <p className={styles.accountNote} role="status">
-          The game server is waking up. This can take up to 30 seconds. You can fill in the form now.
+          {WAKING_NOTE_TEXT} You can fill in the form now.
         </p>
       )}
       <button type="submit" className={styles.accountPrimary} disabled={busy}>
