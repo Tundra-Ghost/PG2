@@ -841,6 +841,16 @@
   line-height: 1.05;
 }
 
+/* What the level gives: the title it opened, the next one, or the XP to the next level. */
+.levelBadgeNote {
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: #fff4dc;
+}
+
 /* The sparkle: a soft band of light that crosses the badge once. */
 .levelSparkle {
   position: absolute;
