@@ -42,6 +42,8 @@ export const modCardClass = {
   row: styles.row,
   mine: styles.mine,
   muted: styles.muted,
+  /** The park palette: cream, wood and ink (park-skinned screens). */
+  parchment: styles.parchment,
   /** Phones: a shorter tall card, so two rows of the draft grid fit on screen. */
   compact: styles.compact,
 };
@@ -141,10 +143,10 @@ export function ModRulesSheet({ card, onClose }: { card: ModifierCard; onClose: 
   }, []);
   const summary = getModifierSummary(card.id);
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={`${styles.backdrop} ${styles.parchment}`} onClick={onClose}>
       <div
         ref={sheetRef}
-        className={styles.sheet}
+        className={`${styles.sheet} ${styles.parchment}`}
         style={catStyle(card.category)}
         role="dialog"
         aria-modal="true"

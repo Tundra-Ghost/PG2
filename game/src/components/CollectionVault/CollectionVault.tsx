@@ -50,7 +50,7 @@ function VaultCard({
   return (
     <button
       type="button"
-      className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${implemented ? '' : styles.cardDesign}`}
+      className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.parchment} ${styles.card} ${implemented ? '' : styles.cardDesign}`}
       style={catStyle(card.category)}
       onClick={() => {
         playClick();

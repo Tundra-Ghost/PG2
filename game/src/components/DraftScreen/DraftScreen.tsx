@@ -945,7 +945,7 @@ export default function DraftScreen({
               <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties} onKeyDown={moveInCard}>
                 <button
                   aria-describedby="draft-card-keys"
-                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? (mine ? styles.pressLift : styles.flipped) : ''} ${unpicked.has(card.id) ? styles.pressDrop : ''} ${blocked ? modCardClass.muted : ''}`}
+                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${modCardClass.parchment} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? (mine ? styles.pressLift : styles.flipped) : ''} ${unpicked.has(card.id) ? styles.pressDrop : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
                     playCardFlip();
@@ -1050,7 +1050,7 @@ export default function DraftScreen({
         <div className={styles.sheetBackdrop} onClick={() => setDetailId(null)}>
           <div
             ref={detailSheet}
-            className={`${styles.sheet} ${styles.detail}`}
+            className={`${styles.sheet} ${styles.detail} ${modCardClass.parchment}`}
             style={{ '--cat': CATEGORY_COLORS[detailCard.category] } as CSSProperties}
             role="dialog"
             aria-modal="true"
