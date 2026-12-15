@@ -48,7 +48,7 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
           )}
         </div>
         {/* Its own status region, beside the sign's, so it is read once when it appears. */}
-        {server && <WakingNote textClassName={styles.line} />}
+        {server && <WakingNote className={styles.waking} textClassName={styles.line} />}
       </div>
     </div>
   );

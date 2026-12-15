@@ -48,3 +48,11 @@
   font: 500 16px var(--font-body, system-ui, sans-serif); color: #f4ead2;
   background: rgb(27 36 51 / 0.75);
 }
+/* Out of the flow under the sign, so the sign sits where the plain HTML copy puts it and does
+   not move when the words arrive. */
+.inner > .waking {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(28rem, calc(100vw - 32px)); margin: 14px 0 0;
+}
+/* .inner is scaled 1.5 on desktop, so the room it may take is scaled down to match. */
+@media (min-width: 900px) and (min-height: 600px) { .inner > .waking { max-width: min(28rem, calc((100vw - 32px) / 1.5)); } }
