@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVE_BEATS_MS, isCaptureRemoval, newSpoilerMarks, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS } from './moveFeel';
+import { MOVE_BEATS_MS, isCaptureRemoval, newSpoilerMarks, FAKE_DOT_BEAT_MS, fakeDotBeatMs, fakeDotSqueeze, FIZZLE_POP_MS, FIZZLE_SWELL_MS, NOPE_AT_MS, NOPE_MS, HEAVY_FLASH_MS, HEAVY_POP, isHeavyCapture } from './moveFeel';
 
 describe('everyday move beats', () => {
   it('each stays under 250 ms at Normal speed', () => {
@@ -60,5 +60,18 @@ describe('newSpoilerMarks (a new Spoiler Alert mark rings once)', () => {
 
   it('does not ring on the first picture', () => {
     expect(newSpoilerMarks(null, ['e2'])).toEqual([]);
+  });
+});
+
+describe('heavy capture', () => {
+  it('is for a Queen or Rook only, as the viewer sees it', () => {
+    expect(isHeavyCapture('queen')).toBe(true);
+    expect(isHeavyCapture('rook')).toBe(true);
+    for (const t of ['pawn', 'knight', 'bishop', 'king', undefined]) expect(isHeavyCapture(t)).toBe(false);
+  });
+  it('pops bigger than an everyday capture, and its flash stays short', () => {
+    expect(HEAVY_POP).toBeGreaterThan(1.12);
+    expect(HEAVY_POP).toBeLessThan(1.3);
+    expect(HEAVY_FLASH_MS).toBeLessThan(250);
   });
 });

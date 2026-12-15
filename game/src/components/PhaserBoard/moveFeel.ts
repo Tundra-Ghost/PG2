@@ -16,6 +16,16 @@ export const REFUSE_MS = 220;
 /** The red edge on the square it could not reach: waits, then fades. */
 export const REFUSE_EDGE_WAIT_MS = 60;
 export const REFUSE_EDGE_FADE_MS = 160;
+/**
+ * A Queen or Rook taken weighs more: a bigger pop, a wider puff of feathers, and a soft gold flash
+ * on its square, under the pieces. The board itself never moves.
+ */
+export const HEAVY_POP = 1.22;
+export const HEAVY_FLASH_MS = 220;
+/** The piece types that get the heavy capture, as the viewer sees them (a disguise counts as what it shows). */
+export function isHeavyCapture(shown: string | undefined): boolean {
+  return shown === 'queen' || shown === 'rook';
+}
 /** Promotion: the new piece grows a little and settles; the gold flash lasts a touch longer. */
 export const PROMOTE_MS = 220;
 export const PROMOTE_FLASH_MS = 240;
@@ -60,6 +70,7 @@ export const MOVE_BEATS_MS: Record<string, number> = {
   refuseEdge: REFUSE_EDGE_WAIT_MS + REFUSE_EDGE_FADE_MS,
   promote: PROMOTE_MS,
   promoteFlash: PROMOTE_FLASH_MS,
+  heavyFlash: HEAVY_FLASH_MS,
 };
 
 /** The parts of a square's view that tell a capture from a piece just going out of sight. */
