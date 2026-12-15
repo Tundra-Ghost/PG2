@@ -659,3 +659,11 @@ export function viktorRank(profile: Pick<LocalProfile, 'unlockedAchievements'> |
   if (profile.unlockedAchievements?.ach_tower_5) return 'World Champion';
   return (owned ?? ownedTitleItems(profile)).has('title:world_champion') ? 'World Champion' : 'Grandmaster';
 }
+
+/** Whether the player has finished at least one match. Until then the park keeps first-visit things
+    simple: no Modifier of the Week ribbon (first-time audit). */
+export function hasFinishedAMatch(profile: Pick<LocalProfile, 'stats' | 'matchHistory'> | null | undefined): boolean {
+  if (!profile) return false;
+  if (profile.matchHistory.length > 0) return true;
+  return Object.values(profile.stats.modes).some(mode => mode.wins + mode.losses + mode.draws > 0);
+}
