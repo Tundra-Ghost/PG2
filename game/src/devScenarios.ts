@@ -1,5 +1,6 @@
 import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
 import { EDGE_A_SCENARIOS } from './devScenariosEdgeA';
+import { EDGE_B_SCENARIOS } from './devScenariosEdgeB';
 
 /**
  * Dev builds only (App.tsx loads this only when `import.meta.env.DEV`): playtest set-ups for
@@ -13,6 +14,7 @@ import { EDGE_A_SCENARIOS } from './devScenariosEdgeA';
  *                                 and two empty edge squares, to check how a warning reads.
  *
  * More in devScenariosEdgeA.ts: edge cases of the 14 Dec 2026 rule changes.
+ * More in devScenariosEdgeB.ts: edge cases of the 14 Dec 2026 rule changes, part B.
  */
 export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
@@ -96,6 +98,7 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
     done: 'Storm warnings shown.',
   },
   ...EDGE_A_SCENARIOS,
+  ...EDGE_B_SCENARIOS,
 };
 
 /** The scenario named in the address (`?devScenario=<id>`), or null. */
