@@ -258,9 +258,9 @@
   outline-offset: 2px;
 }
 
+/* Firefox: a box-shadow ring, which it draws on the thumb for sure (outline there is not certain). */
 .slider:focus-visible::-moz-range-thumb {
-  outline: 3px solid var(--focus-ring, var(--ui-gold));
-  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--park-cream), 0 0 0 5px var(--focus-ring, var(--ui-gold));
 }
 
 .slider:disabled {
