@@ -3080,7 +3080,7 @@ export default function App() {
         <AchievementsScreen
           owner={account.account?.id ?? account.account?.username ?? 'guest'}
           progress={achievements.progress}
-          signedIn={Boolean(account.account)}
+          session={account.session}
           pins={achievementPins}
           onTogglePin={toggleAchievementPin}
           onBack={() => setScreen(achievementsBackTo)}
