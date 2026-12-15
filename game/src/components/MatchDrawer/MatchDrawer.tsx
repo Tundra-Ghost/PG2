@@ -96,7 +96,7 @@ export function MatchTicker({ line, onOpen }: { line: string; onOpen: () => void
 
 interface MatchDrawerBarProps {
   drawer: MatchDrawerState;
-  /** Modifier count, or undefined when this match has no modifier panel. */
+  /** Modifier count, or undefined when this match has no modifier panel. No tab when it is 0. */
   modifierCount?: number;
 }
 
@@ -221,7 +221,8 @@ export function MatchDrawerBar({ drawer, modifierCount }: MatchDrawerBarProps) {
             Moves and chat
             {unread > 0 && <span className={styles.badge} aria-label={`${unread} unread`}>{unread}</span>}
           </button>
-          {modifierCount !== undefined && (
+          {/* No tab for an empty panel: a standard game has no modifiers to show (first-time audit). */}
+          {modifierCount !== undefined && modifierCount > 0 && (
             <button
               type="button"
               role="tab"

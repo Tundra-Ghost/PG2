@@ -1164,16 +1164,27 @@
   color: #2c6a2f;
 }
 
-/* Narrow phones: a lesson's Back shows just the arrow, so the lesson title has room. The word
-   stays for screen readers. */
+/* Narrow phones: Back keeps its word, like every other screen, and the lesson title gets a row of
+   its own under the buttons, so it still has room (first-time audit). */
 @media (max-width: 420px) {
-  .topBar :global(.park-back-label) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .topBar {
+    row-gap: 0.35rem;
+  }
+
+  .topBar .lessonTitle {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  /* Skip (or its spacer) and the gear keep their own columns on the first row. */
+  .topBar > :nth-child(3) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .topBar > :last-child {
+    grid-column: 4;
+    grid-row: 1;
   }
 }
 
