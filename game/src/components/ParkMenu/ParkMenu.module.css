@@ -484,6 +484,8 @@ a.plank { text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sign.newHereSign { animation: none; } }
 :global(body.reduce-motion) .sign.newHereSign { animation: none; }
+/* It holds with the rest of the park when Settings or More covers it, or the tab is hidden (parkPause.ts). */
+.paused .sign.newHereSign { animation-play-state: paused; }
 
 /* The bench art has open ground under it; tuck Play's sign closer. */
 .o_bench .sign { top: 80%; }
