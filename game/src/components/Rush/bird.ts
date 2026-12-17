@@ -25,6 +25,7 @@ const sections = [
 // One continuous skin facing the park's camera arc. Each atlas coordinate belongs
 // to exactly one triangle interior. Overlapping bill, throat and wing meshes
 // would each project a second copy of the same markings when seen obliquely.
+const steps = 80;
 export function pigeonSkin(dark: boolean) {
   const positions: number[] = [],
     uv: number[] = [],
@@ -33,7 +34,7 @@ export function pigeonSkin(dark: boolean) {
     faces: number[] = [];
   const sign = dark ? -1 : 1;
   const { smoothstep, lerp } = T.MathUtils;
-  const steps = 80;
+
   for (let j = 0; j <= steps; j++) {
     const y = (j * 887) / steps;
     const row = Math.max(
@@ -78,6 +79,25 @@ export function pigeonSkin(dark: boolean) {
   return geometry;
 }
 
+// Barycentric location of a clasp on the original chest triangles. This
+// part of the skin is bound entirely to the base, away from the wing.
+export function claspAt(skin: T.BufferGeometry, dark: boolean) {
+  const u = ((dark ? 712 : 699) * steps) / 882;
+  const v = ((dark ? 387 : 401) * steps) / 887;
+  const i = Math.floor(u),
+    j = Math.floor(v),
+    a = u - i,
+    b = v - j;
+  const stride = steps + 1,
+    k = i + j * stride;
+  const position = skin.getAttribute('position');
+  const at = (index: number) => new T.Vector3().fromBufferAttribute(position, index);
+  return at(k)
+    .multiplyScalar(1 - Math.max(a, b))
+    .addScaledVector(at(k + (a > b ? 1 : stride)), Math.abs(a - b))
+    .addScaledVector(at(k + stride + 1), Math.min(a, b));
+}
+
 export function bird(world: T.Scene, dark: boolean, invalidate: () => void) {
   const body = new T.Group();
   const sign = dark ? -1 : 1;
@@ -112,7 +132,10 @@ export function bird(world: T.Scene, dark: boolean, invalidate: () => void) {
   bill.position.set((sign * (778 - headX)) / 230, (235 - 184) / 230, -0.08);
   wing.position.set(-sign * 0.24, 0.9, 0.71);
   head.add(bill);
-  base.add(head, wing);
+  const clasp = new T.Object3D();
+  clasp.position.copy(claspAt(mesh.geometry, dark));
+  clasp.position.z += 0.026;
+  base.add(head, wing, clasp);
   mesh.add(base);
   mesh.bind(new T.Skeleton([base, head, bill, wing]));
   body.add(mesh);
@@ -137,6 +160,7 @@ export function bird(world: T.Scene, dark: boolean, invalidate: () => void) {
       return data[pixel + 1] < Math.max(data[pixel], data[pixel + 2]) * 1.25 + 45;
     },
     body,
+    clasp,
     animate(t: number, calm: boolean, angle = 0, glance = 0, pitch = 0) {
       const talk = calm || t > 0.82 ? 0 : Math.abs(Math.sin((t * Math.PI) / 0.205));
       body.rotation.y = sign * angle;

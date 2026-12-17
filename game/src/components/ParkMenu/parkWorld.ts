@@ -6,6 +6,7 @@ import maple from '../../assets/parkday/maple.webp';
 import parkUrl from '../../assets/parkday/park.webp';
 import marbleUrl from '../../assets/boards/marble.webp';
 import { parkTable, contactShadows } from './parkFurniture';
+import { mapleCanopy } from './mapleCanopy';
 import { bird } from '../Rush/bird';
 
 // World units are roughly one chess square. Batch static park furniture by material.
@@ -139,6 +140,7 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     sprite.scale.setScalar(r);
     sprite.position.set(x, y, z);
     stars.add(sprite);
+    return sprite;
   }
 
   glowAt(0, 0.66, 0.22, 2.3, glow);
@@ -164,30 +166,50 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     spell.add(halo);
   }
   scene.add(spell);
-  const trails = new T.Group();
-  for (let i = 0; i < 5; i++) {
+  // The knight is suspended between two rival spells. A call strikes
+  // one side of the balance, briefly turning the light toward its owner.
+  const cords = [];
+  for (let i = 0; i < 3; i++) {
     const path = new T.CatmullRomCurve3(
       Array.from({ length: 38 }, (_, j) => {
         const u = j / 37,
-          a = u * 9 + i * 1.25;
+          twist = u * 9 + (i * Math.PI * 2) / 3;
+        const width = Math.sin(u * Math.PI);
         return new T.Vector3(
-          -2.5 + u * 2.52,
-          1.33 + 0.44 * Math.sin(u * Math.PI) + Math.sin(a) * 0.14,
-          0.93 - u + 0.22 * Math.cos(a),
+          u * 2.4,
+          width * (0.21 + 0.135 * Math.sin(twist)),
+          width * 0.16 * Math.cos(twist),
         );
       }),
     );
-    const trail = new T.Mesh(new T.TubeGeometry(path, 42, i === 0 ? 0.016 : 0.008, 5, false), hot);
-    trails.add(trail);
+    cords.push(new T.TubeGeometry(path, 42, i === 0 ? 0.016 : 0.009, 5, false));
   }
-  scene.add(trails);
-  const leaves = new T.InstancedMesh(
-    new T.SphereGeometry(1, 6, 4),
-    new T.MeshPhongMaterial({ color: red ? 0xbc180b : night ? 0xc42770 : 0xd9951b }),
-    58,
-  );
-  scene.add(leaves);
-  const leaf = new T.Object3D();
+  const cord = mergeGeometries(cords);
+  cords.forEach((c) => c.dispose());
+  const trails = birds.map(({ clasp }, i) => {
+    const tint = i ? glow : 0xffbe51;
+    const gem = new T.Mesh(
+      new T.OctahedronGeometry(0.061),
+      new T.MeshPhongMaterial({
+        color: tint,
+        emissive: tint,
+        emissiveIntensity: 0.28,
+        flatShading: true,
+        shininess: 85,
+        specular: 0xfff0d4,
+      }),
+    );
+    gem.scale.set(0.74, 1, 0.54);
+    clasp.add(gem);
+    const flare = glowAt(0, 0, 0, 0.58, tint);
+    const silk = hot.clone();
+    silk.color.setHex(tint);
+    const mesh = new T.Mesh(cord, silk);
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+    return { mesh, gem, flare };
+  });
+  const drift = mapleCanopy(scene, sky);
 
   const motes = new T.BufferGeometry();
   motes.setAttribute(
@@ -247,25 +269,50 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
       knight.rotation.z = 0.13 * Math.cos(t);
       spell.rotation.y = t * 1.6;
       sparks.rotation.y = -t * 1.16;
-      trails.rotation.z = Math.sin(t * 2) * 0.046;
-      for (let i = 0; i < leaves.count; i++) {
-        const q = t * 0.69 + i * 29;
-        leaf.position.set(
-          8 * Math.cos(i * 16) + 0.8 * Math.sin(q),
-          6 - ((t * (0.49 + (i % 3) * 0.12) + i * 2.34) % 9),
-          -5 + Math.cos(i * 33) * 7,
+      const heart = knight.position.y + 0.52;
+      trails.forEach(({ mesh, gem, flare }, i) => {
+        const a = t * 1.83 + i * 2.2;
+        const wave = focus === i ? pulse : 0;
+        const roll = Math.sin(a) * 0.6 + wave * 0.51;
+        const cos = Math.cos(roll),
+          sin = Math.sin(roll);
+        gem.getWorldPosition(flare.position);
+        const pin = flare.position;
+        // A shear keeps both ends on their moving anchors. Only the middle
+        // of the braid winds in the air, no new tube allocations per frame.
+        mesh.matrix.set(
+          pin.x / 2.4,
+          0,
+          0,
+          0,
+          (pin.y - heart) / 2.4,
+          cos,
+          -sin,
+          heart,
+          pin.z / 2.4,
+          sin,
+          cos,
+          0,
+          0,
+          0,
+          0,
+          1,
         );
-        leaf.rotation.set(q, q * 1.5, q * 0.71);
-        leaf.scale.set(0.067, 0.019, 0.128);
-        leaf.updateMatrix();
-        leaves.setMatrixAt(i, leaf.matrix);
-      }
-      leaves.instanceMatrix.needsUpdate = true;
+        mesh.matrixWorldNeedsUpdate = true;
+        mesh.material.opacity = 0.58 + 0.11 * Math.cos(a) + wave * 0.31;
+        gem.material.emissiveIntensity = 0.36 + wave * 1.8;
+        flare.material.opacity = 0.38 + wave * 0.6;
+        flare.scale.setScalar(0.57 + wave * 0.79);
+      });
+      drift(t, x, pulse * (focus ? 1 : -1));
+      magic.color.copy(hot.color);
+      if (focus === 0) magic.color.lerp(trails[0].mesh.material.color, pulse);
       magic.intensity = 10 + 3 * Math.cos(4 * t) + pulse * 9;
     },
     dispose() {
       scene.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.Points) {
+          if (o instanceof T.InstancedMesh) o.dispose();
           o.geometry.dispose();
           o.material.dispose();
         }
