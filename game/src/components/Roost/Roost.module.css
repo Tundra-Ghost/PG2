@@ -1289,3 +1289,267 @@
     padding: 5px;
   }
 }
+
+/* Portrait phones. Keep mission, board and turn decisions in one column.
+   Put secondary controls last, so a long explanation never buries Pass. */
+@media (orientation: portrait) and (max-width: 980px), (max-width: 509px) {
+  .root[data-phase='fight'] .header {
+    min-height: 50px;
+    height: auto;
+    padding-block: 3px;
+    gap: 5px;
+  }
+  .root[data-phase='fight'] .header strong {
+    font-size: clamp(13px, 3.8vw, 19px);
+  }
+  .combat {
+    grid-template-areas:
+      'mission mission'
+      'turn turn'
+      'board board'
+      'meter meter'
+      'commands commands'
+      'hand tools';
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    width: min(100%, 760px);
+    margin-inline: auto;
+    padding: 0 clamp(6px, 2vw, 14px) max(8px, env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  .combat .right,
+  .combat .left,
+  .combat .table {
+    display: contents;
+  }
+  .combat .turn {
+    grid-area: turn;
+    min-height: 38px;
+    padding: 0 10px;
+    width: 100%;
+  }
+  .combat .table .arena {
+    grid-area: board;
+    height: min(89vw, 49dvh, max(242px, calc(100dvh - 410px)));
+  }
+  .combat .meter {
+    grid-area: meter;
+    padding: 7px 11px 3px;
+    font-size: 15px;
+  }
+  .combat .bar {
+    margin-top: 5px;
+    height: 5px;
+  }
+  .combat .meter .recapLink {
+    min-height: 39px;
+    padding: 4px 0;
+    font-size: 15px;
+  }
+  .combat .left > .tools {
+    grid-area: tools;
+  }
+  .combat .left .tools button {
+    flex: none;
+    font-size: 15px;
+    padding-inline: 9px;
+  }
+  .combat .right .handButton {
+    grid-area: hand;
+    padding: 4px;
+    gap: 4px;
+    line-height: 1.1;
+    min-height: 44px;
+    font-size: 15px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .combat .right .commands {
+    grid-area: commands;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    display: grid;
+    grid-template-columns: minmax(0, auto) 1fr auto;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .combat .commands > .power {
+    grid-area: 1 / 1;
+    padding: 5px 8px;
+    font-size: 16px;
+  }
+  .combat .commands > p {
+    grid-area: 1 / 2;
+    align-self: center;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .combat .commands > button:last-child:not(.tools button) {
+    grid-area: 1 / 3;
+    padding: 4px 10px;
+  }
+  .combat .commands .tools {
+    grid-area: 2 / 1 / 3 / -1;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 5px;
+  }
+  .combat .commands .tools:empty {
+    display: none;
+  }
+  .combat .commands .tools button {
+    padding: 4px;
+    font-size: 15px;
+    gap: 5px;
+    min-width: 0;
+  }
+  .combat .cardHelp {
+    font-size: 13px;
+  }
+  .combat .left .tools {
+    gap: 5px;
+  }
+  .combat .left .tools button:last-child {
+    color: #ebbaa6;
+  }
+}
+@media (orientation: portrait) and (max-height: 720px), (max-width: 370px) {
+  .combat .left .tools button:not(:last-child) svg,
+  .combat .commands > button:last-child svg {
+    display: none;
+  }
+  .combat .commands > .power {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  .combat .right .commands p {
+    font-size: 14px;
+  }
+  .combat .right .commands > button:last-child:not(.tools button) {
+    padding-inline: 8px;
+  }
+  .combat {
+    gap: 4px;
+  }
+  .combat .meter {
+    padding: 5px 9px 1px;
+  }
+}
+
+.combat .firstTip {
+  color: #e3d6bd;
+  font-weight: 500;
+  line-height: 1.32;
+}
+.events div:first-of-type {
+  color: #ffdea3;
+}
+.combat .turn[data-extra='true'] {
+  border-color: #7fdccb;
+  box-shadow:
+    var(--shadow),
+    inset 0 0 22px #278e7829;
+}
+.turn .speaker,
+.faceUp {
+  display: none;
+}
+.shorthand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+@media (orientation: portrait) and (min-height: 690px) and (max-width: 980px) {
+  .combat .turn {
+    padding: 3px 10px 3px 5px;
+    gap: 8px;
+  }
+  .combat .turn .speaker {
+    display: block;
+    width: 38px;
+    aspect-ratio: 1;
+    background: #090c14;
+    border: 1px solid #b58956;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .combat .turn b {
+    margin-right: auto;
+  }
+}
+@media (orientation: portrait) and (min-height: 765px) and (max-width: 980px) {
+  .combat {
+    grid-template-columns: 100%;
+    grid-template-areas: 'mission' 'turn' 'board' 'meter' 'commands' 'hand' 'tools';
+  }
+  .combat .left .tools button {
+    flex: 1;
+  }
+  .combat .left .tools button:last-child {
+    flex: none;
+  }
+  .combat .table .arena {
+    height: min(88vw, 48dvh, max(265px, calc(100dvh - 493px)));
+  }
+}
+@media (orientation: portrait) and (min-height: 765px) and (max-width: 980px),
+  (min-width: 981px) and (min-height: 820px) {
+  .combat .right .handButton {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .combat .handButton .shorthand {
+    display: none;
+  }
+  .faceUp {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .faceUp > span {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid #c09558;
+    border-radius: 7px;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    min-height: clamp(54px, 7.5dvh, 80px);
+    padding: 4px;
+    font-size: 14px;
+    text-shadow: 0 1px 3px #000;
+    line-height: 1.03;
+    background: #111425;
+  }
+  .faceUp > span > span,
+  .faceUp > span::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .faceUp > span::after {
+    content: '';
+    background: linear-gradient(transparent 7%, #05081045 35%, #050810d9 67%, #020610fa);
+  }
+  .faceUp small {
+    grid-column: 1/-1;
+    line-height: 1.15;
+    letter-spacing: 0.1em;
+    font-size: 13px;
+  }
+}
+@media (min-width: 981px) and (min-height: 820px) and (max-width: 1280px) {
+  .faceUp > span {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}

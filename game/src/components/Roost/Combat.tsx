@@ -10,7 +10,8 @@ import { prefersCalm } from '../../settings';
 import { ArenaQuality } from './ArenaQuality';
 import { stop, note } from './campaign';
 import { challenges } from './winter';
-import { combos } from './winterRules';
+import { combos, modifiers } from './winterRules';
+import { illustration } from '../ModCard/illustration';
 import { FieldGuide } from './Recap';
 import { lastLoss, lossSummary, square, threats, label } from './scouting';
 import { scout, lesson } from './ArenaScout';
@@ -252,10 +253,15 @@ export function Combat({
             : b.phase === 'lost'
               ? 'Table lost'
               : b.bonus
-                ? 'Extra action'
-                : 'Your move');
+                ? 1 + b.bonus + ' actions left'
+                : b.volley
+                  ? 'Extra action · last move'
+                  : 'Your move');
   const status = (
-    <div className={s.turn} aria-live="polite">
+    <div className={s.turn} aria-live="polite" data-extra={own && !!(b.bonus || b.volley)}>
+      <span className={s.speaker} aria-hidden="true" key={b.phase}>
+        <Portrait id={b.phase === 'enemy' ? (b.spec.fugitive ? 5 : 8 + d) : r.hero} />
+      </span>
       {preview && unit ? (
         <b className={readout.prompt}>
           {pinned === null ? 'Tap a move to preview' : 'Tap ' + square(b, pinned) + ' again to play'}
@@ -299,9 +305,13 @@ export function Combat({
         </div>
         <div className={s.events}>
           <small>Table events</small>
-          {b.log.slice(-7).map((item, i) => (
-            <div key={i}>{item}</div>
-          ))}
+          {!b.log.length && <p className={s.firstTip}>{briefing.lesson}</p>}
+          {b.log
+            .slice(-7)
+            .reverse()
+            .map((item, i) => (
+              <div key={i}>{item}</div>
+            ))}
         </div>
         <div className={s.player}>
           <div>
@@ -323,7 +333,7 @@ export function Combat({
             {angle === 0 ? 'Top' : angle === 35 ? 'Mid' : 'Low'}
           </button>
           <button aria-label="Battle log and rules" onClick={() => open('log')}>
-            <ScrollText size={17} /> Guide
+            <ScrollText size={17} /> Log
           </button>
           <button aria-label="Concede" onClick={() => open('quit')} disabled={!own}>
             <Flag size={18} />
@@ -436,10 +446,21 @@ export function Combat({
         <MissionCard b={b} briefing={briefing} bonus={challenge?.task} open={() => open('mission')} />
         {b.rules && (
           <button className={s.handButton} aria-label="Active modifiers" onClick={() => open('hand')}>
-            {b.rules.map((id) => (
-              <SigilIcon id={id} key={id} />
-            ))}{' '}
-            {activeCombo?.name ?? 'Hand'}
+            <span className={s.shorthand}>
+              {b.rules.map((id) => (
+                <SigilIcon id={id} key={id} />
+              ))}
+              {activeCombo?.name ?? 'Hand'}
+            </span>
+            <span className={s.faceUp} aria-hidden="true">
+              {b.rules.map((id) => (
+                <span key={id}>
+                  <span style={illustration('MOD-' + modifiers[id][3])} />
+                  <b>{modifiers[id][0]}</b>
+                </span>
+              ))}
+              <small>{activeCombo ? 'Combo · ' + activeCombo.name : 'Active hand'} ›</small>
+            </span>
           </button>
         )}
         <div className={s.commands}>
@@ -489,7 +510,11 @@ export function Combat({
               );
             })}
           </div>
-          <button disabled={!enabled} onClick={() => resolve(tickTimeout(b))}>
+          <button
+            title={b.bonus ? 'End this turn and give up ' + (1 + b.bonus) + ' actions' : 'End your turn'}
+            disabled={!enabled}
+            onClick={() => resolve(tickTimeout(b))}
+          >
             <SkipForward size={16} />
             Pass
           </button>

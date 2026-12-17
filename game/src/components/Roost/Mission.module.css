@@ -170,3 +170,58 @@ button.card.card {
     display: none;
   }
 }
+@media (orientation: portrait) and (max-width: 980px), (max-width: 509px) {
+  button.card.card {
+    grid-area: mission;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'title guard' 'goal score';
+    gap: 3px 8px;
+    padding: 8px 11px;
+    align-items: center;
+  }
+  .card .name {
+    grid-area: title;
+    justify-content: start;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .card .guard {
+    grid-area: guard;
+    justify-self: end;
+    border: none;
+    padding: 0;
+    font-size: 14px;
+  }
+  .card strong {
+    grid-area: goal;
+    font-size: 16px;
+  }
+  .card .score {
+    grid-area: score;
+    justify-self: end;
+    font-size: 15px;
+    max-width: 33vw;
+    text-align: right;
+  }
+  .card .art {
+    opacity: 0.27;
+    mask-image: linear-gradient(100deg, #000, transparent);
+  }
+  .card .phase {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .card .flags {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  button.card.card {
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .card strong {
+    font-size: 15px;
+  }
+}

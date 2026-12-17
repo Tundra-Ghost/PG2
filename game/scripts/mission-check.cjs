@@ -77,6 +77,11 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('L
       if (goal === 'turf') {
         for (const [width, height] of [
           [320, 568],
+          [360, 740],
+          [393, 812],
+          [430, 932],
+          [768, 1024],
+          [1360, 840],
           [568, 320],
           [844, 390],
           [1330, 795],
@@ -85,6 +90,14 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('L
           await p.waitForTimeout(360);
           await widthOk();
           await shot('Flags-' + width);
+          if (width < height) {
+            for (const name of [/Wingbeat/, /^Pass$/, /Thunderclap/]) {
+              const button = p.getByRole('button', {name}).first();
+              const box = await button.boundingBox();
+              assert.ok(box.height >= 43 && box.y + box.height <= height + 1,
+                width + 'px: ' + name + ' outside the first screen ' + JSON.stringify(box));
+            }
+          }
           if (width > height && height < 575) {
             const arena = p.locator('[data-arena-grid]');
             const box = await arena.boundingBox();
