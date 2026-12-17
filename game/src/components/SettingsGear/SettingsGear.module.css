@@ -46,3 +46,35 @@
     transform: rotate(45deg);
   }
 }
+
+.opening {
+  inset: 0;
+  margin: auto;
+  background: linear-gradient(135deg, #232c43, #0a0e19);
+  border: 1px solid #b39861;
+  border-radius: 14px;
+  box-shadow: 0 14px 55px #000a;
+  padding: 16px;
+  color: #fff1cc;
+  font: 600 18px/1.25 'Barlow Condensed',sans-serif;
+}
+.opening[open] {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.opening::backdrop { background: #020716a8; }
+/* Skip the flash on cached opens, including for reduced motion. */
+.opening[open], .opening[open]::backdrop {
+  animation: reveal 1ms step-end 160ms backwards;
+}
+@keyframes reveal {from {opacity:0;} to {opacity:1;}}
+.opening button {
+  color: inherit;
+  font: inherit;
+  background: #101621;
+  border: 1px solid #ad8854;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+}

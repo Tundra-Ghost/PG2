@@ -42,7 +42,7 @@ import s from './Clubhouse.module.css';
 const Park = lazy(() => import('./ParkMenu'));
 const Tableau = lazy(() => import('./Tableau').catch(() => ({ default: () => <></> })));
 
-type Props = ParkMenuProps & { sound: boolean; toggleSound: () => void };
+type Props = ParkMenuProps & { covered?: boolean; sound: boolean; toggleSound: () => void };
 
 export default function Clubhouse(p: Props) {
   const [sky, changeSky] = useState(0);
@@ -77,7 +77,9 @@ export default function Clubhouse(p: Props) {
     <main
       className={s.home}
       data-sky={sky}
+      data-covered={p.covered || more || undefined}
       onPointerMove={(e) => {
+        if (p.covered || more) return;
         e.currentTarget.style.setProperty('--x', e.clientX + 'px');
         e.currentTarget.style.setProperty('--y', e.clientY + 'px');
       }}
@@ -86,7 +88,7 @@ export default function Clubhouse(p: Props) {
       <div className={s.scene} aria-hidden="true">
         <div className={s.table}>
           <Suspense fallback={null}>
-            <Tableau sky={sky} />
+            <Tableau sky={sky} paused={!!p.covered || more} />
           </Suspense>
         </div>
         {Array.from({ length: 32 }, (_, i) => (
@@ -193,6 +195,7 @@ export default function Clubhouse(p: Props) {
         <div className={s.scrim} onClick={() => show(false)}>
           <div
             data-park-sheet=""
+            data-park-covers=""
             role="dialog"
             aria-modal="true"
             aria-label="More"

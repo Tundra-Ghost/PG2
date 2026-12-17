@@ -648,3 +648,9 @@
 .scene:has([data-park-ready]) {
   background: none;
 }
+
+.home[data-covered] .scene i,
+.home[data-covered] button.spell,
+.home[data-covered] .play::after {
+  animation-play-state: paused;
+}

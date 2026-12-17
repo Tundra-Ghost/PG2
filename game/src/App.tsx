@@ -44,6 +44,7 @@ import { applySettings, loadSettings, saveSettings } from './settings';
 import { resolveBotColor } from './botColor';
 import { longThinkDelay } from './longThink';
 import { fetchWeeklyCard, localWeeklyCard, serverNowMs, type WeeklyCard } from './online/weeklyCard';
+import OpeningSettings from './components/SettingsGear/OpeningSettings';
 import { SettingsCorner } from './components/SettingsGear/SettingsGear';
 import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
@@ -2560,7 +2561,7 @@ export default function App() {
 
   const settingsLayer =
     screen === 'settings' ? (
-      <Suspense fallback={null}>
+      <Suspense fallback={<OpeningSettings close={closeSettings} />}>
         <SettingsScreen
           settings={settings}
           onSave={handleSettingsSave}
@@ -2691,6 +2692,7 @@ export default function App() {
         {showPark ? (
           <Suspense fallback={<ParkFallback onList={() => setListMenu(true)} />}>
             <ParkMenu
+              covered={screen === 'settings' || !!profileViewer}
               sound={settings.bgmEnabled || settings.sfxEnabled}
               toggleSound={() => {
                 const enabled = !(settings.bgmEnabled || settings.sfxEnabled);

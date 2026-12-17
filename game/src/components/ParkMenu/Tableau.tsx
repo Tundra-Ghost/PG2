@@ -1,11 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import * as T from 'three';
 import { prefersCalm } from '../../settings';
 import { webglAvailable } from '../Board3D/webgl';
 import { parkWorld } from './parkWorld';
 import { coo } from '../../sfx';
 
-export default function Tableau({ sky }: { sky: number }) {
+export default function Tableau({ sky, paused }: { sky: number; paused: boolean }) {
+  // Opening a sheet should not rebuild the world or reset a manually aimed camera.
+  const covered = useRef(paused);
+  const resync = useRef<() => void>();
+  useLayoutEffect(() => {
+    covered.current = paused;
+    resync.current?.();
+  }, [paused]);
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current;
@@ -130,7 +137,25 @@ export default function Tableau({ sky }: { sky: number }) {
     canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
       if (drag?.pointer === e.pointerId) drag = undefined;
     };
-    const t0 = performance.now();
+    let t0 = performance.now();
+    let stopped: number | undefined;
+    function sync() {
+      if (covered.current || document.hidden) {
+        if (stopped === undefined) stopped = performance.now();
+        cancelAnimationFrame(id);
+        drag = undefined;
+      } else if (stopped !== undefined) {
+        const gap = performance.now() - stopped;
+        t0 += gap;
+        last += gap;
+        tapped += gap;
+        stopped = undefined;
+        dirty = true;
+        id = requestAnimationFrame(frame);
+      }
+    }
+    resync.current = sync;
+    document.addEventListener('visibilitychange', sync);
     function frame(ms: number) {
       id = requestAnimationFrame(frame);
       if (suspended || !park.ready() || document.hidden || (!dirty && (calm || ms - last < (slow ? 360 : 33))))
@@ -161,9 +186,12 @@ export default function Tableau({ sky }: { sky: number }) {
         canvas.dataset.parkReady = '';
       }
     }
-    frame(t0);
+    sync();
+    if (stopped === undefined) frame(t0);
     return () => {
       cancelAnimationFrame(id);
+      resync.current = undefined;
+      document.removeEventListener('visibilitychange', sync);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', restored);
       resize.disconnect();
