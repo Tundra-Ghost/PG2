@@ -7,14 +7,23 @@ import {
   type Square,
 } from '@pigeon-chess/game-core';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
-import { checkAdvice, failureReason, liveGoal, recentLava, starterHint } from './puzzleNotes';
+import {
+  openingMove,
+  debrief,
+  defenderLine,
+  checkAdvice,
+  failureReason,
+  liveGoal,
+  recentLava,
+  starterHint,
+} from './puzzleNotes';
 
 function move(state: GameState, from: Square, to: Square) {
   expect(chessEngine.getLegalMoves(state, from)).toContain(to);
   return chessEngine.applyMove(state, { from, to, playerColor: state.turn });
 }
-const hot = STARTER_PUZZLES.find((p) => p.id === 'starter-hot-floor')!;
-const fork = STARTER_PUZZLES.find((p) => p.id === 'starter-royal-fork')!;
+const hot = STARTER_PUZZLES.find(p => p.id === 'starter-hot-floor')!;
+const fork = STARTER_PUZZLES.find(p => p.id === 'starter-royal-fork')!;
 
 describe('Puzzle advice', () => {
   it('follows the original target after the queen takes the rook on e8', () => {
@@ -51,5 +60,32 @@ describe('Puzzle advice', () => {
       expect(starterHint(puzzle.id, start, start)).toBeTruthy();
       expect(starterHint(null, start, start)).toBeUndefined();
     }
+  });
+});
+
+describe('Workshop practice', () => {
+  it('only reveals moves that are legal and solve or set up the authored objective', () => {
+    for (const puzzle of STARTER_PUZZLES) {
+      const line = openingMove(puzzle.id);
+      if (puzzle === hot) {
+        expect(line).toBeUndefined();
+        continue;
+      }
+      const [from, to] = line!.match(/[a-h][1-8]/g) as Square[];
+      const start = buildPuzzleState(puzzle);
+      const after = move(start, from, to);
+      if (puzzle === fork) {
+        expect(chessEngine.isInCheck(after, 'black')).toBe(true);
+        expect(debrief(puzzle.id, after)).toContain('e7');
+      } else expect(getPuzzleProgress(puzzle, start, after).status).toBe('solved');
+    }
+    expect(openingMove(null)).toBeUndefined();
+  });
+  it('uses the real reply and withholds it for hidden records or edited copies', () => {
+    const after = move(move(buildPuzzleState(fork), 'e1', 'e8'), 'c8', 'e8');
+    expect(defenderLine(fork.id, after)).toBe('Black moved the queen from c8 to e8.');
+    expect(defenderLine(null, after)).toBeUndefined();
+    const masked = { ...after, moveHistory: [{ ...after.moveHistory[1], hidden: true }] };
+    expect(defenderLine(fork.id, masked)).toBeUndefined();
   });
 });

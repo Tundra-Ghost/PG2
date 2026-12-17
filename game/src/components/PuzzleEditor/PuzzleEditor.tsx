@@ -1,6 +1,6 @@
 import { drafts } from '../../puzzles/workingCopies';
-import { Check, Copy, Play, Save, Undo2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Play, Save, Undo2, Redo2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, useReducer, type MouseEvent } from 'react';
 import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
@@ -23,8 +23,11 @@ import PieceArt from '../Piece/PieceArt';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './PuzzleEditor.module.css';
 import { Picker } from '../ParkUI/Picker';
-import { ParkTopBar } from '../ParkUI/ParkUI';
-import { mateInOne } from './mateInOne';
+import { BackButton } from '../ParkUI/ParkUI';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
+import { nextFocus } from '../Board/keyboard';
+import { begin, revise, startingPosition } from './workbench';
+import { mateInOne } from '../../puzzles/mateInOne';
 import { readPuzzles } from '../../puzzles/puzzleStore';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
@@ -49,7 +52,10 @@ const ALL_SQUARES = RANKS.flatMap(rank => FILES.map(file => `${file}${rank}` as 
 
 /** Distance from the board centre on each axis, 0.5 for the middle four squares. */
 function offCentre(square: Square): [number, number] {
-  return [Math.abs(FILES.indexOf(square[0] as (typeof FILES)[number]) - 3.5), Math.abs(Number(square[1]) - 4.5)];
+  return [
+    Math.abs(FILES.indexOf(square[0] as (typeof FILES)[number]) - 3.5),
+    Math.abs(Number(square[1]) - 4.5),
+  ];
 }
 
 const SHAPES: { label: string; closed: (square: Square) => boolean }[] = [
@@ -59,16 +65,8 @@ const SHAPES: { label: string; closed: (square: Square) => boolean }[] = [
   { label: 'Diamond', closed: sq => offCentre(sq)[0] + offCentre(sq)[1] > 5 },
 ];
 
-const START_ROW: PieceType[] = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
-
-function startPieces(): Puzzle['pieces'] {
-  return FILES.flatMap((file, i) => [
-    { square: `${file}1` as Square, type: START_ROW[i], color: 'white' as const },
-    { square: `${file}2` as Square, type: 'pawn' as const, color: 'white' as const },
-    { square: `${file}7` as Square, type: 'pawn' as const, color: 'black' as const },
-    { square: `${file}8` as Square, type: START_ROW[i], color: 'black' as const },
-  ]);
-}
+const pages = ['Pieces', 'Shape', 'Details', 'Goal', 'Cards'] as const;
+type Page = (typeof pages)[number];
 
 function goalLimit(goal: PuzzleGoal): number {
   return goal.type === 'survive' ? goal.rounds : goal.moves;
@@ -88,7 +86,11 @@ interface PuzzleEditorProps {
 }
 
 export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBack }: PuzzleEditorProps) {
-  const [puzzle, setPuzzle] = useState<Puzzle>(initial);
+  const [{ current: puzzle, past, future }, dispatch] = useReducer(revise, initial, begin);
+  const [page, setPage] = useState<Page>('Pieces');
+  const board = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  const lastTool = useRef<HTMLButtonElement | null>(null);
   const [tool, setTool] = useState<Tool>({ kind: 'piece', type: 'queen', color: 'white' });
   const [saved, setSaved] = useState<Puzzle | null>(recovered ? null : initial);
   const dirty = saved !== puzzle;
@@ -97,8 +99,6 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
     if (dirty) setTemporary(!drafts.keep(puzzle));
     else drafts.discard(puzzle.id);
   }, [dirty, puzzle]);
-  // Keep whole immutable snapshots so a board-shape change can also restore removed pieces.
-  const [history, setHistory] = useState<Puzzle[]>([]);
   const [focusSquare, setFocusSquare] = useState<Square>('a8');
   // A new puzzle, or a copy of a starter, is not in the store yet: it offers Save until saved once.
   const [stored, setStored] = useState(() => readPuzzles().some(p => p.id === initial.id));
@@ -108,7 +108,7 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
 
   const problems = useMemo(() => validatePuzzle(puzzle), [puzzle]);
   const mate = useMemo(
-    () => problems.length ? undefined : mateInOne(puzzle),
+    () => (problems.length ? undefined : mateInOne(puzzle)),
     [problems.length, puzzle.pieces, puzzle.toMove, puzzle.closed, puzzle.goal, puzzle.modifiers],
   );
   const playableMods = useMemo(() => {
@@ -120,20 +120,35 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
   const closedSet = useMemo(() => new Set(puzzle.closed), [puzzle.closed]);
 
   function update(change: Partial<Puzzle>) {
-    setPuzzle(prev => ({ ...prev, ...change }));
-    setHistory(previous => [...previous.slice(-49), puzzle]);
+    dispatch(change);
     setNotice(null);
   }
 
-  function undo() {
-    const previous = history[history.length - 1];
-    if (!previous) return;
+  function travel(direction: 'undo' | 'redo') {
+    if (!(direction === 'undo' ? past : future).length) return;
     playClick();
-    setHistory(history.slice(0, -1));
-    setPuzzle(previous);
+    dispatch(direction);
     setNotice(null);
-    if (tool.kind === 'target' && previous.goal.type !== 'capture') {
-      setTool({ kind: 'piece', type: 'queen', color: previous.toMove });
+    if (tool.kind === 'target') setTool({ kind: 'piece', type: 'queen', color: puzzle.toMove });
+  }
+
+  function pick(next: Tool, event: MouseEvent<HTMLButtonElement>) {
+    setNotice(null);
+    setTool(next);
+    lastTool.current = event.currentTarget;
+    // Keep the entire board in reach on short phones. Keyboard activation
+    // skips the rest of the palette and Escape gets back to that exact tool.
+    if (event.detail === 0)
+      board.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+    board.current?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function changePage(next: Page) {
+    playClick();
+    setPage(next);
+    setNotice(null);
+    if (tool.kind === 'shape' || tool.kind === 'target') {
+      setTool({ kind: 'piece', type: 'queen', color: puzzle.toMove });
     }
   }
 
@@ -179,8 +194,21 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
       return;
     }
     // One king per side: placing a king moves it.
-    const kept = tool.type === 'king' ? rest.filter(p => !(p.type === 'king' && p.color === tool.color)) : rest;
-    update({ pieces: [...kept, { square, type: tool.type, color: tool.color }] });
+    const kept =
+      tool.type === 'king' ? rest.filter(p => !(p.type === 'king' && p.color === tool.color)) : rest;
+    const pieces = [...kept, { square, type: tool.type, color: tool.color }];
+    // If a draft had no valid capture target, completing the position
+    // should also complete the goal. Never replace a valid choice.
+    const picked = target && pieceAt.get(target);
+    if (
+      puzzle.goal.type === 'capture' &&
+      tool.color !== puzzle.toMove &&
+      tool.type !== 'king' &&
+      (!picked || picked.color === puzzle.toMove || picked.type === 'king')
+    ) {
+      update({ pieces, goal: { ...puzzle.goal, target: square } });
+      setNotice('Capture target set to ' + square + '. Change it under Goal.');
+    } else update({ pieces });
   }
 
   function setGoalType(type: PuzzleGoal['type']) {
@@ -193,7 +221,11 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
     else {
       const enemy = puzzle.pieces.find(p => p.color !== puzzle.toMove && p.type !== 'king');
       update({ goal: { type, moves: limit, target: enemy?.square ?? 'd5' } });
-      if (!enemy) setTool({ kind: 'target' });
+      if (!enemy) {
+        setPage('Pieces');
+        setTool({ kind: 'piece', type: 'rook', color: puzzle.toMove === 'white' ? 'black' : 'white' });
+        setNotice('Place an enemy piece to set the capture target.');
+      }
     }
   }
 
@@ -226,7 +258,9 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
     // The header says "Saved" now; the notice only adds the draft case.
     setNotice(problems.length ? 'Saved as a draft. Fix the problems below to play it.' : null);
     // The Save button gives way to the "Saved" note: keep the keyboard on the next step.
-    requestAnimationFrame(() => (testButton.current && !testButton.current.disabled ? testButton.current : copyButton.current)?.focus());
+    requestAnimationFrame(() =>
+      (testButton.current && !testButton.current.disabled ? testButton.current : copyButton.current)?.focus(),
+    );
   }
 
   function back() {
@@ -240,24 +274,41 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
   const verb = usePointerVerb();
   const toolLabel =
     tool.kind === 'shape'
-      ? `${verb} squares to close or open them. Closed squares are off the board.`
+      ? `${verb} squares to close or open them. Closed squares are out.`
       : tool.kind === 'target'
-      ? `${verb} the enemy piece to capture.`
-      : tool.kind === 'erase'
-        ? `${verb} a piece to remove it.`
-        : `${verb} a square to place a ${tool.color} ${PIECE_NAMES[tool.type]?.toLowerCase()}. ${verb} it again to remove it.`;
+        ? `${verb} the enemy piece to capture.`
+        : tool.kind === 'erase'
+          ? `${verb} a piece to remove it.`
+          : `${tool.color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[tool.type]?.toLowerCase()} · ${verb.toLowerCase()} to place, again to remove.`;
 
   return (
-    <div className={`${styles.root} menu-theme park-screen`}>
+    <div
+      className={`${styles.root} menu-theme park-screen`}
+      onKeyDown={event => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+        if (
+          (event.target as HTMLElement).closest('input, textarea, select, [contenteditable], [role=dialog]')
+        )
+          return;
+        const key = event.key.toLowerCase();
+        if (key !== 'z' && key !== 'y') return;
+        event.preventDefault();
+        travel(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+      }}
+    >
       <header className={`park-panel ${styles.header}`}>
-        <ParkTopBar onBack={back} className={styles.topBar} />
-        <div>
+        <BackButton onClick={back} aria-label="Back" />
+        <div className={styles.headline}>
           <span className={styles.kicker}>Puzzle creator</span>
-          <h1 className={styles.title}>{puzzle.title || 'Untitled puzzle'}</h1>
+          <h1 tabIndex={-1} data-workshop-heading className={styles.title}>
+            {puzzle.title || 'Untitled puzzle'}
+          </h1>
           <p className={styles.goalLine}>{describeGoal(puzzle)}</p>
           {dirty && (temporary || saved === null) && (
             <p role="status" className={styles.goalLine}>
-              {temporary ? 'Storage blocked. Copy your code before reloading.' : 'Unsaved edit recovered. Save to keep it.'}
+              {temporary
+                ? 'Storage blocked. Copy your code before reloading.'
+                : 'Unsaved edit recovered. Save to keep it.'}
             </p>
           )}
         </div>
@@ -276,6 +327,7 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
           </button>
           <button
             ref={testButton}
+            data-editor-test
             type="button"
             className={styles.primaryButton}
             disabled={problems.length > 0}
@@ -288,139 +340,223 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
             <Play size={16} aria-hidden /> Test
           </button>
         </div>
+        <SettingsGear inline />
       </header>
-      {notice && <p className={styles.notice} role="status">{notice}</p>}
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
 
-      <main className={styles.layout}>
-        <section className={`park-panel ${styles.palette}`} aria-label="Pieces">
-          <h2 className={styles.sectionTitle}>Pieces</h2>
-          {(['white', 'black'] as const).map(color => (
-            <div key={color} className={`${styles.paletteRow} ${color === 'black' ? styles.paletteRowBlack : ''}`}>
-              {PUZZLE_PIECE_TYPES.map(type => {
-                const active = tool.kind === 'piece' && tool.type === type && tool.color === color;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    className={`${styles.paletteButton} ${active ? styles.active : ''}`}
-                    aria-pressed={active}
-                    aria-label={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]?.toLowerCase()}`}
-                    title={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]}`}
-                    onClick={() => setTool({ kind: 'piece', type, color })}
-                  >
-                    <PieceArt type={type} color={color} className={styles.paletteArt} />
-                  </button>
-                );
-              })}
-            </div>
+      <main className={styles.layout} data-page={page}>
+        <div ref={tools} className={styles.pages} role="group" aria-label="Editing tools">
+          {pages.map(item => (
+            <button key={item} type="button" aria-pressed={item === page} onClick={() => changePage(item)}>
+              {item}
+            </button>
           ))}
-          <div className={styles.paletteTools}>
-            <button
-              type="button"
-              className={`${styles.toolButton} ${tool.kind === 'erase' ? styles.active : ''}`}
-              aria-pressed={tool.kind === 'erase'}
-              onClick={() => setTool({ kind: 'erase' })}
-            >
-              Eraser
-            </button>
-            <button type="button" className={styles.toolButton} onClick={() => update({ pieces: [] })}>
-              Clear
-            </button>
-            <button type="button" className={styles.toolButton} onClick={() => update({ pieces: startPieces() })}>
-              Start position
-            </button>
-          </div>
-
-          <h2 className={`${styles.sectionTitle} ${styles.shapeTitle}`}>Board shape</h2>
-          <button
-            type="button"
-            className={`${styles.toolButton} ${styles.shapeEdit} ${tool.kind === 'shape' ? styles.active : ''}`}
-            aria-pressed={tool.kind === 'shape'}
-            onClick={() => setTool(tool.kind === 'shape' ? { kind: 'piece', type: 'queen', color: puzzle.toMove } : { kind: 'shape' })}
-          >
-            {tool.kind === 'shape' ? 'Done editing shape' : 'Edit shape'}
-          </button>
-          <div className={styles.shapeRow}>
-            {SHAPES.map(shape => (
+        </div>
+        <section className={`park-panel ${styles.palette}`} aria-label="Pieces">
+          <div className={styles.pieces}>
+            <h2 className={styles.sectionTitle}>Pieces</h2>
+            {(['white', 'black'] as const).map(color => (
+              <div
+                key={color}
+                className={`${styles.paletteRow} ${color === 'black' ? styles.paletteRowBlack : ''}`}
+              >
+                {PUZZLE_PIECE_TYPES.map(type => {
+                  const active = tool.kind === 'piece' && tool.type === type && tool.color === color;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      className={`${styles.paletteButton} ${active ? styles.active : ''}`}
+                      aria-pressed={active}
+                      aria-label={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]?.toLowerCase()}`}
+                      title={`${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]}`}
+                      onClick={event => pick({ kind: 'piece', type, color }, event)}
+                    >
+                      <PieceArt type={type} color={color} className={styles.paletteArt} />
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            <div className={styles.paletteTools}>
               <button
-                key={shape.label}
+                type="button"
+                className={`${styles.toolButton} ${tool.kind === 'erase' ? styles.active : ''}`}
+                aria-pressed={tool.kind === 'erase'}
+                onClick={event => pick({ kind: 'erase' }, event)}
+              >
+                Eraser
+              </button>
+              <button type="button" className={styles.toolButton} onClick={() => update({ pieces: [] })}>
+                Clear
+              </button>
+              <button
                 type="button"
                 className={styles.toolButton}
-                onClick={() => setClosed(ALL_SQUARES.filter(shape.closed))}
+                onClick={() => {
+                  update(startingPosition());
+                  if (puzzle.closed.length) setNotice('Restored all 64 squares for the starting position.');
+                }}
               >
-                {shape.label}
+                Start position
               </button>
-            ))}
+            </div>
           </div>
-          <p className={styles.hint}>{64 - puzzle.closed.length} of 64 squares open.</p>
+          <div className={styles.shape}>
+            <h2 className={`${styles.sectionTitle} ${styles.shapeTitle}`}>Board shape</h2>
+            <button
+              type="button"
+              className={`${styles.toolButton} ${styles.shapeEdit} ${tool.kind === 'shape' ? styles.active : ''}`}
+              aria-pressed={tool.kind === 'shape'}
+              onClick={event =>
+                tool.kind === 'shape' ? changePage('Pieces') : pick({ kind: 'shape' }, event)
+              }
+            >
+              {tool.kind === 'shape' ? 'Done editing shape' : 'Edit shape'}
+            </button>
+            <div className={styles.shapeRow}>
+              {SHAPES.map(shape => (
+                <button
+                  key={shape.label}
+                  type="button"
+                  className={styles.toolButton}
+                  onClick={() => setClosed(ALL_SQUARES.filter(shape.closed))}
+                >
+                  {shape.label}
+                </button>
+              ))}
+            </div>
+            <p className={styles.hint}>
+              {64 - puzzle.closed.length} of 64 squares open. Closing a square removes its piece. Undo brings
+              it back.
+            </p>
+          </div>
         </section>
 
         <section className={styles.boardWrap} aria-label="Puzzle board">
           <div className={styles.toolBar}>
             <span role="status">{toolLabel}</span>
-            <button className={styles.secondaryButton} type="button" onClick={undo} disabled={!history.length}>
-              <Undo2 size={16} aria-hidden /> Undo
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              disabled={!past.length}
+              aria-label="Undo"
+              aria-keyshortcuts="Control+z Meta+z"
+              title="Undo"
+              onClick={() => travel('undo')}
+            >
+              <Undo2 size={19} aria-hidden />
+            </button>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              disabled={!future.length}
+              aria-label="Redo"
+              aria-keyshortcuts="Control+Shift+z Meta+Shift+z Control+y"
+              title="Redo"
+              onClick={() => travel('redo')}
+            >
+              <Redo2 size={19} aria-hidden />
             </button>
           </div>
           {/* The same outer frame as the Test board: files above and below, ranks either side (Editor audit). */}
           <div className={styles.boardFrame}>
-          <div className={`${styles.coordRow} ${styles.coordTop}`} aria-hidden="true">
-            {FILES.map(file => <span key={file}>{file}</span>)}
+            <div className={`${styles.coordRow} ${styles.coordTop}`} aria-hidden="true">
+              {FILES.map(file => (
+                <span key={file}>{file}</span>
+              ))}
+            </div>
+            <div className={`${styles.coordCol} ${styles.coordLeft}`} aria-hidden="true">
+              {RANKS.map(rank => (
+                <span key={rank}>{rank}</span>
+              ))}
+            </div>
+            <div
+              ref={board}
+              className={styles.board}
+              role="group"
+              aria-label="Arrow keys move between squares. Enter or Space applies the current tool. Escape returns to the tools."
+            >
+              {RANKS.map((rank, r) =>
+                FILES.map((file, f) => {
+                  const square = `${file}${rank}` as Square;
+                  const piece = pieceAt.get(square);
+                  const dark = (r + f) % 2 === 1;
+                  const isClosed = closedSet.has(square);
+                  return (
+                    <button
+                      key={square}
+                      type="button"
+                      className={[
+                        styles.square,
+                        dark ? styles.dark : styles.light,
+                        isClosed ? styles.closed : '',
+                        tool.kind === 'shape' ? styles.shaping : '',
+                        square === target ? styles.target : '',
+                      ].join(' ')}
+                      aria-label={
+                        isClosed
+                          ? `${square} closed`
+                          : piece
+                            ? `${square} ${piece.color} ${piece.type}`
+                            : square
+                      }
+                      tabIndex={focusSquare === square ? 0 : -1}
+                      onFocus={() => setFocusSquare(square)}
+                      onKeyDown={event => {
+                        if (event.altKey || event.metaKey || event.ctrlKey) return;
+                        if (event.key === 'Escape') {
+                          event.preventDefault();
+                          const last = lastTool.current;
+                          const fallback =
+                            tools.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+                          (last?.offsetWidth
+                            ? last
+                            : fallback?.offsetWidth
+                              ? fallback
+                              : testButton.current
+                          )?.focus();
+                          return;
+                        }
+                        const next = nextFocus(square, event.key, FILES, RANKS);
+                        if (!next) return;
+                        event.preventDefault();
+                        const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
+                        buttons?.[ALL_SQUARES.indexOf(next)]?.focus();
+                      }}
+                      onClick={() => handleSquare(square)}
+                      onContextMenu={event => {
+                        event.preventDefault();
+                        if (piece) update({ pieces: puzzle.pieces.filter(p => p.square !== square) });
+                      }}
+                    >
+                      {piece && (
+                        <PieceArt type={piece.type} color={piece.color} className={styles.squareArt} />
+                      )}
+                    </button>
+                  );
+                }),
+              )}
+            </div>
+            <div className={`${styles.coordCol} ${styles.coordRight}`} aria-hidden="true">
+              {RANKS.map(rank => (
+                <span key={rank}>{rank}</span>
+              ))}
+            </div>
+            <div className={`${styles.coordRow} ${styles.coordBottom}`} aria-hidden="true">
+              {FILES.map(file => (
+                <span key={file}>{file}</span>
+              ))}
+            </div>
           </div>
-          <div className={`${styles.coordCol} ${styles.coordLeft}`} aria-hidden="true">
-            {RANKS.map(rank => <span key={rank}>{rank}</span>)}
-          </div>
-          <div className={styles.board} role="group" aria-label="Arrow keys move between squares. Enter or Space applies the current tool.">
-            {RANKS.map((rank, r) =>
-              FILES.map((file, f) => {
-                const square = `${file}${rank}` as Square;
-                const piece = pieceAt.get(square);
-                const dark = (r + f) % 2 === 1;
-                const isClosed = closedSet.has(square);
-                return (
-                  <button
-                    key={square}
-                    type="button"
-                    className={[
-                      styles.square,
-                      dark ? styles.dark : styles.light,
-                      isClosed ? styles.closed : '',
-                      tool.kind === 'shape' ? styles.shaping : '',
-                      square === target ? styles.target : '',
-                    ].join(' ')}
-                    aria-label={isClosed ? `${square} closed` : piece ? `${square} ${piece.color} ${piece.type}` : square}
-                    tabIndex={focusSquare === square ? 0 : -1}
-                    onFocus={() => setFocusSquare(square)}
-                    onKeyDown={event => {
-                      if (event.altKey || event.metaKey || event.ctrlKey) return;
-                      const col = f + Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
-                      const row = r + Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
-                      if (col === f && row === r) return;
-                      event.preventDefault();
-                      if (col < 0 || col > 7 || row < 0 || row > 7) return;
-                      const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
-                      buttons?.[row * 8 + col]?.focus();
-                    }}
-                    onClick={() => handleSquare(square)}
-                    onContextMenu={event => {
-                      event.preventDefault();
-                      if (piece) update({ pieces: puzzle.pieces.filter(p => p.square !== square) });
-                    }}
-                  >
-                    {piece && <PieceArt type={piece.type} color={piece.color} className={styles.squareArt} />}
-                  </button>
-                );
-              }),
-            )}
-          </div>
-          <div className={`${styles.coordCol} ${styles.coordRight}`} aria-hidden="true">
-            {RANKS.map(rank => <span key={rank}>{rank}</span>)}
-          </div>
-          <div className={`${styles.coordRow} ${styles.coordBottom}`} aria-hidden="true">
-            {FILES.map(file => <span key={file}>{file}</span>)}
-          </div>
-          </div>
-          <div className={problems.length ? styles.problems : mate === false ? styles.draft : styles.ready} role="status">
+          <div
+            className={problems.length ? styles.problems : mate === false ? styles.draft : styles.ready}
+            role="status"
+          >
             {problems.length ? (
               <>
                 <strong>Before testing</strong>
@@ -434,9 +570,8 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
               <>
                 <strong>No checkmate in one yet.</strong>{' '}
                 {puzzle.pieces.length === 2
-                  ? 'Add an attacking piece such as a rook or queen.'
-                  : 'Move a piece or allow more moves.'}{' '}
-                You can still test and save this draft.
+                  ? 'Add a rook or queen.'
+                  : 'Try another position or allow more moves.'}{' '}
               </>
             ) : (
               <strong>{mate ? 'Verified · Checkmate in one' : 'Ready to test'}</strong>
@@ -445,179 +580,192 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
         </section>
 
         <section className={`park-panel ${styles.settings}`} aria-label="Puzzle settings">
-          <h2 className={styles.sectionTitle}>Details</h2>
-          <label className={styles.field}>
-            <span>Title</span>
-            <input
-              value={puzzle.title}
-              maxLength={60}
-              onChange={event => update({ title: event.target.value })}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Author</span>
-            <input
-              value={puzzle.author}
-              maxLength={30}
-              placeholder="Your name"
-              onChange={event => update({ author: event.target.value })}
-            />
-          </label>
-          <div className={styles.field}>
-            <span>Difficulty</span>
-            <div className={styles.segmented}>
-              {PUZZLE_DIFFICULTIES.map(d => (
-                <button
-                  key={d.id}
-                  type="button"
-                  className={puzzle.difficulty === d.id ? styles.active : ''}
-                  aria-pressed={puzzle.difficulty === d.id}
-                  onClick={() => update({ difficulty: d.id })}
-                >
-                  {d.label}
-                </button>
-              ))}
+          <div className={styles.details}>
+            <h2 className={styles.sectionTitle}>Details</h2>
+            <label className={styles.field}>
+              <span>Title</span>
+              <input
+                value={puzzle.title}
+                maxLength={60}
+                onChange={event => update({ title: event.target.value })}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Author</span>
+              <input
+                value={puzzle.author}
+                maxLength={30}
+                placeholder="Your name"
+                onChange={event => update({ author: event.target.value })}
+              />
+            </label>
+            <div className={styles.field}>
+              <span>Difficulty</span>
+              <div className={styles.segmented}>
+                {PUZZLE_DIFFICULTIES.map(d => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={puzzle.difficulty === d.id ? styles.active : ''}
+                    aria-pressed={puzzle.difficulty === d.id}
+                    onClick={() => update({ difficulty: d.id })}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-
-          <h2 className={styles.sectionTitle}>Goal</h2>
-          <div className={styles.field}>
-            <span>Solver (moves first)</span>
-            <div className={styles.segmented}>
-              {(['white', 'black'] as const).map(color => (
-                <button
-                  key={color}
-                  type="button"
-                  className={puzzle.toMove === color ? styles.active : ''}
-                  aria-pressed={puzzle.toMove === color}
-                  onClick={() => update({ toMove: color })}
-                >
-                  {color === 'white' ? 'White' : 'Black'}
-                </button>
-              ))}
+          <div className={styles.goal}>
+            <h2 className={styles.sectionTitle}>Goal</h2>
+            <div className={styles.field}>
+              <span>Solver (moves first)</span>
+              <div className={styles.segmented}>
+                {(['white', 'black'] as const).map(color => (
+                  <button
+                    key={color}
+                    type="button"
+                    className={puzzle.toMove === color ? styles.active : ''}
+                    aria-pressed={puzzle.toMove === color}
+                    onClick={() => update({ toMove: color })}
+                  >
+                    {color === 'white' ? 'White' : 'Black'}
+                  </button>
+                ))}
+              </div>
             </div>
+            <div className={styles.goalRow}>
+              <Picker
+                tone="blue"
+                className={styles.field}
+                labelClassName={styles.pickerLabel}
+                label="Goal"
+                value={puzzle.goal.type}
+                onChange={setGoalType}
+                options={[
+                  { value: 'checkmate', label: 'Checkmate' },
+                  { value: 'capture', label: 'Capture a piece' },
+                  { value: 'survive', label: 'Survive' },
+                ]}
+              />
+              <Picker
+                tone="blue"
+                className={styles.field}
+                labelClassName={styles.pickerLabel}
+                label={puzzle.goal.type === 'survive' ? 'Rounds' : 'Within'}
+                value={String(goalLimit(puzzle.goal))}
+                onChange={v => update({ goal: withLimit(puzzle.goal, Number(v)) })}
+                options={Array.from({ length: MAX_PUZZLE_MOVES }, (_, i) => ({
+                  value: String(i + 1),
+                  label: String(i + 1),
+                }))}
+              />
+            </div>
+            {puzzle.goal.type === 'capture' && (
+              <button
+                type="button"
+                aria-pressed={tool.kind === 'target'}
+                className={`${styles.toolButton} ${tool.kind === 'target' ? styles.active : ''}`}
+                onClick={event => pick({ kind: 'target' }, event)}
+              >
+                {tool.kind === 'target'
+                  ? `${verb} the target on the board`
+                  : `Target: ${puzzle.goal.target} (change)`}
+              </button>
+            )}
           </div>
-          <div className={styles.goalRow}>
+          <div className={styles.cards}>
+            <h2 className={styles.sectionTitle}>Modifiers</h2>
+            {puzzle.modifiers.length === 0 && <p className={styles.hint}>No modifiers. Plain chess rules.</p>}
+            <ul className={styles.modList}>
+              {puzzle.modifiers.map(mod => {
+                const card = ALL_MODIFIERS.find(c => c.id === mod.id);
+                const shared = isSharedDraftModifier(mod.id);
+                return (
+                  <li
+                    key={mod.id}
+                    className={styles.modRow}
+                    style={
+                      {
+                        '--category-color': card ? CATEGORY_COLORS[card.category] : undefined,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <ModifierIcon id={mod.id} size={28} className={styles.modIcon} />
+                    <div className={styles.modText}>
+                      <strong>{card?.name ?? mod.id}</strong>
+                      <span>{card?.prototypeRules ?? card?.description}</span>
+                    </div>
+                    <div className={styles.modControls}>
+                      {shared ? (
+                        <span className={styles.sharedTag} title="Affects both sides">
+                          Shared
+                        </span>
+                      ) : (
+                        <div className={styles.segmented} aria-label="Who owns it">
+                          {(['white', 'black'] as const).map(color => (
+                            <button
+                              key={color}
+                              type="button"
+                              className={mod.owner === color ? styles.active : ''}
+                              aria-pressed={mod.owner === color}
+                              onClick={() =>
+                                update({
+                                  modifiers: puzzle.modifiers.map(m =>
+                                    m.id === mod.id ? { ...m, owner: color } : m,
+                                  ),
+                                })
+                              }
+                            >
+                              {color === 'white' ? 'White' : 'Black'}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.removeButton}
+                        aria-label={`Remove ${card?.name ?? mod.id}`}
+                        onClick={() => update({ modifiers: puzzle.modifiers.filter(m => m.id !== mod.id) })}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {puzzle.modifiers.length > 0 && (
+              <button
+                type="button"
+                className={styles.toolButton}
+                title="Changes where random modifiers start, like lava tiles and vents. Use Test to see the result."
+                onClick={() => update({ seed: Math.floor(Math.random() * 1_000_000) + 1 })}
+              >
+                Reroll random setup
+              </button>
+            )}
             <Picker
               tone="blue"
               className={styles.field}
               labelClassName={styles.pickerLabel}
-              label="Goal"
-              value={puzzle.goal.type}
-              onChange={setGoalType}
-              options={[
-                { value: 'checkmate', label: 'Checkmate' },
-                { value: 'capture', label: 'Capture a piece' },
-                { value: 'survive', label: 'Survive' },
-              ]}
-            />
-            <Picker
-              tone="blue"
-              className={styles.field}
-              labelClassName={styles.pickerLabel}
-              label={puzzle.goal.type === 'survive' ? 'Rounds' : 'Within'}
-              value={String(goalLimit(puzzle.goal))}
-              onChange={v => update({ goal: withLimit(puzzle.goal, Number(v)) })}
-              options={Array.from({ length: MAX_PUZZLE_MOVES }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+              label="Add a modifier"
+              value=""
+              placeholder="Choose…"
+              onChange={addModifier}
+              options={playableMods.map(card => {
+                const added = puzzle.modifiers.some(mod => mod.id === card.id);
+                return {
+                  value: card.id,
+                  label: card.name,
+                  description: card.categoryName,
+                  icon: <ModifierIcon id={card.id} size={24} />,
+                  disabled: added,
+                  disabledReason: added ? 'Already in this puzzle.' : undefined,
+                };
+              })}
             />
           </div>
-          {puzzle.goal.type === 'capture' && (
-            <button
-              type="button"
-              aria-pressed={tool.kind === 'target'}
-              className={`${styles.toolButton} ${tool.kind === 'target' ? styles.active : ''}`}
-              onClick={() => setTool({ kind: 'target' })}
-            >
-              {tool.kind === 'target' ? `${verb} the target on the board` : `Target: ${puzzle.goal.target} (change)`}
-            </button>
-          )}
-
-          <h2 className={styles.sectionTitle}>Modifiers</h2>
-          {puzzle.modifiers.length === 0 && <p className={styles.hint}>No modifiers. Plain chess rules.</p>}
-          <ul className={styles.modList}>
-            {puzzle.modifiers.map(mod => {
-              const card = ALL_MODIFIERS.find(c => c.id === mod.id);
-              const shared = isSharedDraftModifier(mod.id);
-              return (
-                <li
-                  key={mod.id}
-                  className={styles.modRow}
-                  style={{ '--category-color': card ? CATEGORY_COLORS[card.category] : undefined } as React.CSSProperties}
-                >
-                  <ModifierIcon id={mod.id} size={28} className={styles.modIcon} />
-                  <div className={styles.modText}>
-                    <strong>{card?.name ?? mod.id}</strong>
-                    <span>{card?.prototypeRules ?? card?.description}</span>
-                  </div>
-                  <div className={styles.modControls}>
-                    {shared ? (
-                      <span className={styles.sharedTag} title="Affects both sides">
-                        Shared
-                      </span>
-                    ) : (
-                      <div className={styles.segmented} aria-label="Who owns it">
-                        {(['white', 'black'] as const).map(color => (
-                          <button
-                            key={color}
-                            type="button"
-                            className={mod.owner === color ? styles.active : ''}
-                            aria-pressed={mod.owner === color}
-                            onClick={() =>
-                              update({
-                                modifiers: puzzle.modifiers.map(m => (m.id === mod.id ? { ...m, owner: color } : m)),
-                              })
-                            }
-                          >
-                            {color === 'white' ? 'White' : 'Black'}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.removeButton}
-                      aria-label={`Remove ${card?.name ?? mod.id}`}
-                      onClick={() => update({ modifiers: puzzle.modifiers.filter(m => m.id !== mod.id) })}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          {puzzle.modifiers.length > 0 && (
-            <button
-              type="button"
-              className={styles.toolButton}
-              title="Changes where random modifiers start, like lava tiles and vents. Use Test to see the result."
-              onClick={() => update({ seed: Math.floor(Math.random() * 1_000_000) + 1 })}
-            >
-              Reroll random setup
-            </button>
-          )}
-          <Picker
-            tone="blue"
-            className={styles.field}
-            labelClassName={styles.pickerLabel}
-            label="Add a modifier"
-            value=""
-            placeholder="Choose…"
-            onChange={addModifier}
-            options={playableMods.map(card => {
-              const added = puzzle.modifiers.some(mod => mod.id === card.id);
-              return {
-                value: card.id,
-                label: card.name,
-                description: card.categoryName,
-                icon: <ModifierIcon id={card.id} size={24} />,
-                disabled: added,
-                disabledReason: added ? 'Already in this puzzle.' : undefined,
-              };
-            })}
-          />
-
-
         </section>
       </main>
     </div>

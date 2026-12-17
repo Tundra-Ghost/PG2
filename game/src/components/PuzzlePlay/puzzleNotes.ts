@@ -40,7 +40,7 @@ export function liveGoal(puzzle: Puzzle, start: GameState, state: GameState): st
       return `${side} · Survive ${goal.rounds} round${goal.rounds === 1 ? '' : 's'}.`;
     case 'capture': {
       const id = start.pieces.get(goal.target)?.id;
-      const target = [...state.pieces.values()].find((p) => p.id === id);
+      const target = [...state.pieces.values()].find(p => p.id === id);
       if (
         !target ||
         isPieceHidden(state, target, toMove) ||
@@ -68,7 +68,7 @@ export function checkAdvice(puzzle: Puzzle, state: GameState): string | undefine
     return `Check! Move your ${state.pieces.get(from)!.type} from ${from} to ${to}.`;
   }
   if (escapes.length <= 3 && escapes.length > 0) {
-    return `Check! Try ${escapes.map((m) => m.from + ' → ' + m.to).join(' or ')}.`;
+    return `Check! Try ${escapes.map(m => m.from + ' → ' + m.to).join(' or ')}.`;
   }
   return 'Check! Move the king, block the attack or take the attacker.';
 }
@@ -99,9 +99,45 @@ export function failureReason(state: GameState, message: string): string {
 export function recentLava(state: GameState): string | undefined {
   // The defender replies quickly. Keep the last round's actual burn visible through that reply.
   const recent = state.eventHistory.filter(
-    (event) =>
+    event =>
       event.modifierId === 'MOD-A002' && event.title === 'Lava' && event.ply > state.moveHistory.length - 2,
   );
   if (!recent.length) return;
   return recent.map(({ message }) => message[0].toUpperCase() + message.slice(1)).join(' ');
+}
+
+/** A deliberate second reveal. These moves are only for the exact starting
+ * positions. Lava has several viable lines and a changing reply. */
+export function openingMove(id: string | null) {
+  switch (id) {
+    case 'starter-back-rank':
+      return 'Move the rook from a1 to a8.';
+    case 'starter-royal-fork':
+      return 'Jump the knight from d5 to e7 with check.';
+    case 'starter-small-world':
+      return 'Move the rook from g2 to g7.';
+  }
+}
+
+export function debrief(id: string | null, state: GameState) {
+  switch (id) {
+    case 'starter-back-rank':
+      return 'The rook controls the eighth rank. Black’s own pawns seal the three exits below it.';
+    case 'starter-small-world':
+      return 'The closed rim acts as the board edge. Your king covers b6 and c6 while the rook guards rank 7.';
+    case 'starter-royal-fork':
+      return state.moveHistory[0]?.move.to === 'e7'
+        ? 'From e7 the knight attacked king and queen together. Answering check cost Black the queen.'
+        : 'The objective follows the original queen, even if she changes squares.';
+    case 'starter-hot-floor':
+      return 'Each round counts after Black replies. A win or draw also gets your king through safely.';
+  }
+}
+
+/** The regular match log is not present on this table. Give the player a
+ * chance to read the reply without exposing cards that hide moves or pieces. */
+export function defenderLine(id: string | null, state: GameState) {
+  const last = state.moveHistory[state.moveHistory.length - 1];
+  if (!id || !last || last.hidden || last.move.playerColor !== 'black' || last.move.ability) return;
+  return 'Black moved the ' + last.pieceMoved.type + ' from ' + last.move.from + ' to ' + last.move.to + '.';
 }

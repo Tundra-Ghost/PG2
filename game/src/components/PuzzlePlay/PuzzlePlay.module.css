@@ -386,3 +386,120 @@
     font-size: 1.08rem;
   }
 }
+
+.reply,
+.lesson {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-left: 2px solid #ad8553;
+  font: 500 1rem/1.22 var(--font-body);
+  color: #ffdfb5;
+  background: #050a154f;
+}
+.lesson {
+  border-color: #7adaaf;
+  color: #d7ffed;
+}
+.hint button {
+  display: flex;
+  margin-top: 0.5rem;
+  font-size: 0.96rem;
+}
+.header h1:focus {
+  outline: none;
+}
+@media (max-width: 360px) {
+  .header > :global(.park-back) {
+    padding-inline: 7px;
+  }
+  .header > :global(.park-back) svg {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (min-height: 521px) {
+  .header {
+    padding: 8px;
+  }
+  .header .titleBlock {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 5px;
+    flex-wrap: wrap-reverse;
+  }
+  .titleBlock .title {
+    margin: 0;
+    font-size: 1.1rem;
+    order: -1;
+  }
+  .titleBlock .kicker {
+    font-size: 0.81rem;
+    letter-spacing: 0.04em;
+  }
+}
+@media (min-width: 540px) and (orientation: landscape) and (max-height: 520px) {
+  .root {
+    padding: max(6px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-right))
+      max(7px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+  }
+  .header {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    padding: 5px 8px;
+  }
+  .header .titleBlock {
+    grid-area: auto;
+  }
+  .header .title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .header .kicker {
+    white-space: nowrap;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header .restart {
+    grid-area: auto;
+  }
+  .header > [data-settings-gear] {
+    grid-area: auto;
+  }
+  .layout {
+    --land-board: min(
+      calc(100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+      calc(100vw - 303px)
+    );
+    margin-top: 7px;
+    max-width: none;
+    gap: 9px;
+    grid-template-columns: minmax(237px, 353px) auto;
+  }
+  .layout:has([data-board3d]:not([data-board3d-tilted])) {
+    --land-board: min(calc(100dvh - 121px), calc(100vw - 303px));
+  }
+  .layout .boardShell {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 7px;
+  }
+  .layout .goalPanel {
+    padding: 10px;
+    gap: 6px;
+  }
+  .goalPanel .goal {
+    font-size: 1.09rem;
+  }
+  .feedback,
+  .reply,
+  .lesson {
+    font-size: 0.94rem;
+  }
+  .modifiers {
+    grid-column: 1;
+  }
+}

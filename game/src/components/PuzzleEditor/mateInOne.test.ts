@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyPuzzle, validatePuzzle, type Puzzle } from '@pigeon-chess/game-core';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
-import { mateInOne } from './mateInOne';
+import { mateInOne } from '../../puzzles/mateInOne';
 
 describe('Editor mate-in-one check', () => {
   it('recognises two kings as an unfinished but still valid draft', () => {

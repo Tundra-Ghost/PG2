@@ -12,15 +12,27 @@ const { chromium } = require('playwright');
     const errors = [];
     page.on('pageerror', error => errors.push(error.stack || error.message));
     await page.addInitScript(() => {
-      localStorage.setItem('pg2-tutorial', 'done');
-      localStorage.setItem('pg2-settings', JSON.stringify({ board3d: false, coachNudges: false }));
+      for (const prefix of ['', 'winter-preview/']) {
+        localStorage.setItem(prefix + 'pg2-tutorial', 'done');
+        localStorage.setItem(
+          prefix + 'pg2-settings',
+          JSON.stringify({
+            board3d: false,
+            coachNudges: false,
+            sfxEnabled: false,
+            bgmEnabled: false,
+          }),
+        );
+      }
     });
     await page.goto(new URL('puzzles', process.env.BASE_URL || 'http://localhost:5173/').href);
     const action = name => page.getByRole('button', { name, exact: true }).first();
     const resize = async size => {
       await page.setViewportSize(size);
       // Wait until the browser delivers MediaQueryList changes and the next Phaser step.
-      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await page.evaluate(
+        () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
     };
     for (const size of [desktop, phone]) {
       await action('Play').tap();
