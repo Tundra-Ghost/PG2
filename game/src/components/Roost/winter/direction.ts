@@ -1,4 +1,10 @@
 export type Moment =
+  | 'berth'
+  | 'depth'
+  | 'listing'
+  | 'waterline'
+  | 'bridge'
+  | 'rations'
   | 'garden'
   | 'signal'
   | 'windfall'

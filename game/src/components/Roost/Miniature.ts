@@ -1,3 +1,5 @@
+import { berth, bridge } from './NightFerry';
+import { depth, waterline, rations } from './FerryDeck';
 import { graft } from './Graft';
 import { gates, shoots } from './Windfalls';
 import { conservatory, distress } from './Glasshouse';
@@ -269,6 +271,12 @@ function sweep() {
 }
 
 const moments: Record<Moment, () => Miniature> = {
+  berth: () => berth(),
+  listing: () => berth(true),
+  depth,
+  waterline,
+  bridge,
+  rations,
   garden: () => conservatory(),
   signal: distress,
   windfall: () => graft('drop'),

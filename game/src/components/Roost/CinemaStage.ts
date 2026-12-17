@@ -110,7 +110,20 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'shoots') {
+    if (shot.moment === 'berth' || shot.moment === 'listing' || shot.moment === 'bridge') {
+      h = Math.max(413, 538 / aspect);
+      y = -10;
+      pitch = shot.moment === 'listing' ? 0.47 - pan * 0.18 : 0.219 - pan * 0.176;
+      yaw = shot.moment === 'bridge' ? -0.49 - pan * 0.112 : pan * 0.29;
+    } else if (shot.moment === 'waterline') {
+      h = Math.max(h, 410);
+      y = -5;
+      pitch = 0.54 + pan * 0.54;
+    } else if (shot.moment === 'rations' || shot.moment === 'depth') {
+      h = Math.max(h, 388);
+      y = 6;
+      pitch = 0.17 - pan * 0.12;
+    } else if (shot.moment === 'shoots') {
       h = Math.max(h, 378);
       pitch = 0.77 - pan * 0.49;
       y = -68;
