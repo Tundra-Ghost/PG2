@@ -70,3 +70,14 @@ it('keeps the entire mystery playable in memory when storage is denied', () => {
   expect(isTemporary()).toBe(true);
   expect(mem.size).toBe(0);
 });
+
+it('files the late edition without touching saves or clearing unrelated papers', () => {
+  window.dispatchEvent(new Event('pigeon:extra'));
+  expect(discover('extra')).toBe(false);
+  for (const k of ['1:sunset', '1:sky', '2:future']) store.setItem('pigeon-chess:post:' + k, '1');
+  resetLocalProgress(store);
+  expect(store.getItem('pigeon-chess:post:1:sky')).toBeNull();
+  expect(store.getItem('pigeon-chess:post:1:sunset')).toBeNull();
+  expect(store.getItem('pigeon-chess:post:2:future')).toBe('1');
+  expect(discover('extra')).toBe(true);
+});

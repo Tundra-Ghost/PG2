@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Lightbulb, RotateCcw, Zap } from 'lucide-react';
 import { playRail } from '../../sfx';
-import { discover } from './finds';
+import { readSignal, storePage } from './waybill';
+import { discover, useFinds } from './finds';
 import { lead, ports, start, trace, tracks, turn } from './switchboard';
 import s from './Night.module.css';
 
@@ -9,7 +10,15 @@ const arms = ['M50 50V0', 'M50 50H100', 'M50 50V100', 'M50 50H0'];
 const tile = (i: number) => String.fromCharCode(65 + (i % 3)) + (1 + Math.floor(i / 3));
 
 export default function Switchyard({ next }: { next: () => void }) {
-  const [tiles, arrange] = useState(start);
+  const found = useFinds().has('signal');
+  const [tiles, setTiles] = useState(() => {
+    const current = readSignal(found ? tracks : start);
+    return !found && trace(current).solved ? start : current;
+  });
+  const arrange = (board: number[]) => {
+    setTiles(board);
+    storePage('signal', board);
+  };
   const [hint, peek] = useState(-1);
   const { live, signals, solved } = trace(tiles);
   const count = signals.slice(1).filter(Boolean).length;
@@ -84,9 +93,22 @@ export default function Switchyard({ next }: { next: () => void }) {
             : count + ' of 3 lamps lit. Turn the switches to carry power from the bolt to every lamp.'}
         </p>
         {solved ? (
-          <button className={s.action} onClick={next}>
-            Collect the mail
-          </button>
+          <>
+            <button className={s.action} onClick={next}>
+              Collect the mail
+            </button>
+            <div className={s.assist}>
+              <button
+                onClick={() => {
+                  arrange(start);
+                  peek(-1);
+                  playRail('point');
+                }}
+              >
+                <RotateCcw size={17} /> Replay circuit
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <div className={s.assist}>

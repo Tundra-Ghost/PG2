@@ -6,6 +6,7 @@ import { playPageTurn } from '../../sound';
 import { useFinds, isTemporary } from './finds';
 import { exposures, develop } from './exposures';
 import Courier from './Courier';
+import { readRoute } from './waybill';
 import Switchyard from './Switchyard';
 import s from './Night.module.css';
 import type { Subject } from '../ParkMenu/ParkLens';
@@ -184,7 +185,7 @@ export default function Station({ board, exit, camera, ready }: Props) {
                 <p>
                   {finds.has('fare')
                     ? 'Paid in full. A platform opens under the park.'
-                    : 'The fare is THIRTEEN. Find five seats under Legacy in Rule the Roost. Wake the birds, then turn the ticket over.'}
+                    : 'The fare is THIRTEEN. In Rule the Roost → Legacy, wake the five paper birds. Turn the dealer’s ticket over there.'}
                 </p>
               )}
               {finds.has('fare') && (
@@ -194,7 +195,11 @@ export default function Station({ board, exit, camera, ready }: Props) {
                 </button>
               )}
               <button className={s.action} onClick={() => to('courier')}>
-                {finds.has('mail') ? 'Replay the route' : 'Follow the courier'}
+                {readRoute().length > 1
+                  ? 'Resume delivery'
+                  : finds.has('mail')
+                    ? 'Replay the route'
+                    : 'Follow the courier'}
               </button>
             </div>
           )}
@@ -227,6 +232,12 @@ export default function Station({ board, exit, camera, ready }: Props) {
                       <p>{plate.letter}</p>
                     </article>
                   ))}
+              {finds.has('extra') && (
+                <article>
+                  <h3>Midnight edition</h3>
+                  <p>The courier has ink on both feet. Tomorrow’s news is still wet.</p>
+                </article>
+              )}
               {finds.has('cabinet') && (
                 <article>
                   <h3>Clockwork feather</h3>

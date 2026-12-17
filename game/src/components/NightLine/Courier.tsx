@@ -3,7 +3,8 @@ import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import { playRail } from '../../sfx';
 import { PiecePortrait } from '../Roost/PiecePortrait';
 import { address, hint, initial, itinerary, stamps } from './mail';
-import { discover, useFinds } from './finds';
+import { readRoute, storePage } from './waybill';
+import { discover } from './finds';
 import s from './Courier.module.css';
 
 const reach = {
@@ -15,14 +16,14 @@ const reach = {
 };
 
 export default function Courier({ back }: { back: () => void }) {
-  const finds = useFinds();
-  const [path, set] = useState(initial);
+  const [path, set] = useState(readRoute);
   const [tip, say] = useState('');
   const [highlight, point] = useState<number>();
   const { from, kind, remaining, legal, text, done } = itinerary(path);
   const move = (next: number[]) => {
     point(undefined);
     say('');
+    storePage('mail', itinerary(next).done ? initial : next);
     set(next);
   };
   function land(i: number) {
@@ -89,8 +90,8 @@ export default function Courier({ back }: { back: () => void }) {
         <h3>{done ? 'The missing fare' : 'Borrowed wings'}</h3>
         {done ? (
           <p>
-            Look for five seats in Rule the Roost → Legacy. Wake the birds, then stamp the fare on the back of
-            the ticket.
+            Leave the park for Rule the Roost → Legacy. Find the five seats and wake the paper birds. Stamp
+            the fare on the back of the dealer’s ticket.
           </p>
         ) : (
           <>
@@ -120,7 +121,7 @@ export default function Courier({ back }: { back: () => void }) {
             {done ? 'Replay' : 'Reset'}
           </button>
         </div>
-        <button onClick={back}>{finds.has('mail') ? 'Back to the ticket' : 'Read the letter'}</button>
+        <button onClick={back}>Back to Mail</button>
       </section>
     </div>
   );

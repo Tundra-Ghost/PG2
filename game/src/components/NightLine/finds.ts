@@ -1,5 +1,6 @@
 // Personal keepsakes. A single stamp never rewrites another tab's progress.
 // No pictures, player details, campaign data or visit history are stored here.
+import { clearPages } from './waybill';
 import { useSyncExternalStore } from 'react';
 import { registerLocalReset } from '../../accountReset';
 
@@ -19,6 +20,7 @@ const editions = [
   'encore',
   'nightline',
   'cabinet',
+  'extra',
 ] as const;
 export type Find = (typeof editions)[number];
 const prefix = 'pigeon-chess:found:1:';
@@ -62,12 +64,14 @@ export const isTemporary = () => temporary.size > 0;
 
 export function listenForFinds() {
   const encore = () => discover('encore');
+  const extra = () => discover('extra');
   const cabinet = () => discover('cabinet');
   const theatre = () => discover('nightline');
   function sync(e: StorageEvent) {
     if (!e.key || e.key.includes(prefix)) refresh();
   }
   window.addEventListener('pigeon:cabinet', cabinet);
+  window.addEventListener('pigeon:extra', extra);
   window.addEventListener('pigeon:encore', encore);
   window.addEventListener('pigeon:nightline', theatre);
   window.addEventListener('storage', sync);
@@ -75,11 +79,17 @@ export function listenForFinds() {
     for (const id of editions) store.removeItem(prefix + id);
     for (const mark of ['mirror', 'sand', 'thread', 'cup', 'post', 'die'])
       store.removeItem(prefix + 'shop-' + mark);
+    for (let i = store.length - 1; i >= 0; i--) {
+      const k = store.key(i);
+      if (k?.startsWith('pigeon-chess:post:1:')) store.removeItem(k);
+    }
+    clearPages();
     temporary.clear();
     refresh();
   });
   return () => {
     window.removeEventListener('pigeon:cabinet', cabinet);
+    window.removeEventListener('pigeon:extra', extra);
     window.removeEventListener('pigeon:encore', encore);
     window.removeEventListener('pigeon:nightline', theatre);
     window.removeEventListener('storage', sync);
