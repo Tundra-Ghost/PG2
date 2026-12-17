@@ -91,7 +91,7 @@ function trace(output, seed, pace, webgl) {
         assert.deepEqual(JSON.parse(oldValue), previous, 'Save changed outside normal play');
         assert.equal(r.mode, 'campaign');
         assert.equal(r.seed, seed);
-        assert.equal(r.hero, 0);
+        assert.equal(r.hero, initial.slots.campaign.hero);
         assert.ok(r.wins === old.wins || r.wins === old.wins + 1, 'Skipped or lost a win');
         assert.ok(r.elapsed >= old.elapsed, 'Clock regressed');
         assert.ok(a.meta.wins === r.wins, 'Guest career and run wins diverged');
