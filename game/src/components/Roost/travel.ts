@@ -190,6 +190,7 @@ const secret = z.union([z.literal(8), z.literal(9)]);
 const chapter = n(5);
 const path = n(2).array().max(12);
 const winter = z.strictObject({
+  itineraryVersion: z.literal(2).optional(),
   marketVersion: z.literal(2).optional(),
   bossVersion: z.literal(2).optional(),
   chargeReserved: z.boolean().optional(),

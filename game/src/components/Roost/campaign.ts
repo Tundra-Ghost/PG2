@@ -1,3 +1,4 @@
+import { itinerary } from './itinerary';
 import {
   remember,
   type RivalHistory,
@@ -154,6 +155,7 @@ export function fresh(
     ...(mode === 'campaign'
       ? {
           winter: {
+            itineraryVersion: 2 as const,
             marketVersion: 2 as const,
             bossVersion: 2 as const,
             route: [0, -1, 2, -1, 4, 5],
@@ -223,6 +225,9 @@ export function route(r: Run): Stop[][] {
     );
   }
   const wheel = sample(routes, tag, 8);
+  const forks = w?.itineraryVersion === 2
+    ? itinerary(r.chapter, wheel, sample(routes, tag + ':first', 8), sample(routes, tag + ':second', 8))
+    : undefined;
   const shops = sample(Object.keys(stops) as (keyof typeof stops)[], tag, 7);
   // One letter per rest row. The other lane always includes a chance
   // to sacrifice a bird before the end of each district.
@@ -248,14 +253,14 @@ export function route(r: Run): Stop[][] {
           ? w
             ? [services[shop++], 'mystery']
             : [shops[shop++], shops[shop++]]
-          : [wheel[fight % 8], wheel[(fight + 3) % 8]];
+          : (forks?.[fight] ?? [wheel[fight % 8], wheel[(fight + 3) % 8]]);
     if (pair[0] in goals) fight++;
-    if (!r.chapter && !i && r.mode === 'campaign') {
+    if (!forks && !r.chapter && !i && r.mode === 'campaign') {
       pair[0] = 'hunt';
       pair[1] = 'heist';
     }
     const challenge = w && (i === 3 || i === 9) ? r.chapter * 2 + Number(i === 9) : undefined;
-    if (challenge !== undefined) {
+    if (!forks && challenge !== undefined) {
       pair[1] = challenges[challenge].goal;
       if (pair[0] === pair[1]) pair[0] = wheel[(fight + 1) % 8];
     }

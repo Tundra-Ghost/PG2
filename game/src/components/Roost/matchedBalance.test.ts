@@ -267,6 +267,18 @@ function minutes(m: ReturnType<typeof runCampaign>) {
     deliberate: pace(16, 27, 14, 25, 6, 8, 12),
   };
 }
+run('itinerary', () => {
+  // Same profiles, gate choices, boss initiative and live market in both arms.
+  // Compare a player who always takes the left lane and one choosing by goal.
+  for (let seed = 4100; seed < 4132; seed++)
+    for (let hero = 0; hero < 8; hero++)
+      for (const player of ['guard', 'planned'] as const)
+        for (const version of ['original', 'fresh'] as const) {
+          const metrics = runCampaign(seed, hero, player, 'normal', 'unlimited', version);
+          const { aid, probes, ...m } = { ...metrics, ...minutes(metrics) };
+          console.log('ITINERARY', JSON.stringify({ seed, hero, player, version, ...m }));
+        }
+});
 run('journey', () => {
   const totals = new Summary();
   for (let seed = 4100; seed < 4132; seed++)

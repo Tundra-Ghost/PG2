@@ -109,6 +109,7 @@ export function runCampaign(
   player: Player,
   policy: Policy = 'normal',
   stock: 'single' | 'unlimited' | 'two' | 'premium' | 'one' = 'single',
+  itinerary: 'historical' | 'original' | 'fresh' = 'historical',
 ) {
   const planned = player === 'planned' || player === 'attack';
   const style = player === 'planned' ? 'guard' : player === 'attack' ? 'capture' : player;
@@ -116,10 +117,13 @@ export function runCampaign(
   // Hold the vault empty across all captains, including late unlocks.
   let meta = { ...blank(), feathers: 12, roster: [0, 1, 2, 3, 4, 5, 6, 7] };
   let r = fresh('campaign', hero, 0, seed, '2026-01-01', 0, meta);
-  // Always use the pre-cap market, then enforce each policy just once.
-  if (r.winter) delete r.winter.marketVersion;
-  // Keep historical policy comparisons on the original initiative rules.
-  if (r.winter) delete r.winter.bossVersion;
+  if (r.winter && itinerary !== 'fresh') delete r.winter.itineraryVersion;
+  if (itinerary === 'historical') {
+    // Use the pre-cap market, then enforce each policy just once.
+    if (r.winter) delete r.winter.marketVersion;
+    // Keep historical policy comparisons on the original initiative rules.
+    if (r.winter) delete r.winter.bossVersion;
+  }
   let retries = 0;
   const seen = new Set<string>();
   const aid = { heal: 0, blast: 0, power: 0, cost: 0, reachable: 0, affordable: 0, bossFirst: 0 };
