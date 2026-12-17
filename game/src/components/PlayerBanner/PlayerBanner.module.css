@@ -572,3 +572,120 @@
     flex-wrap: wrap;
   }
 }
+
+@media (max-width: 720px) and (min-height: 521px) and (max-height: 730px) {
+  :global([data-arena]) .card {
+    padding: 5px 7px;
+    min-height: 55px;
+    gap: 5px;
+  }
+  :global([data-arena]) .portraitFrame {
+    width: 32px;
+    height: 32px;
+  }
+  :global([data-arena]) .content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name name' 'badge streak';
+    gap: 3px;
+    text-align: left;
+    justify-items: start;
+  }
+  :global([data-arena]) .name {
+    font-size: 0.91rem;
+    max-width: 100%;
+  }
+  :global([data-arena]) .role {
+    display: none;
+  }
+  :global([data-arena]) .badge {
+    letter-spacing: 0;
+    font-size: 0.7rem;
+  }
+  :global([data-arena]) .withExtra:has(.extra:not(:empty)) .card {
+    padding-right: 48px;
+  }
+  :global([data-arena]) .extra {
+    right: 2px;
+  }
+}
+
+/* Keep the opponent's deck out of the clock and the portrait on every rail.
+   The chip remains a separate button for keyboard and touch. */
+@media (min-width: 721px) and (min-height: 521px) {
+  :global([data-arena]) .withExtraRight:has(.extra:not(:empty)) .card {
+    padding-left: 62px;
+  }
+  :global([data-arena]) .withExtraRight .extra {
+    left: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+@media (min-width: 980px) and (min-height: 600px) {
+  /* In a narrow side rail keep the control and portrait on the same side,
+     with enough width for the full clock. */
+  :global([data-arena]) .withExtraRight:has(.extra:not(:empty)) .card {
+    padding-left: 9px;
+    min-height: 112px;
+    gap: 12px;
+  }
+  :global([data-arena]) .withExtraRight:has(.extra:not(:empty)) .portraitFrame {
+    align-self: flex-start;
+    width: 46px;
+  }
+  :global([data-arena]) .withExtraRight .extra {
+    top: auto;
+    bottom: 6px;
+    transform: none;
+  }
+  :global([data-arena]) .card .nameRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  :global([data-arena]) .card .name {
+    max-width: 100%;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :global([data-arena]) .card.card {
+    padding: 5px;
+    gap: 4px;
+    min-height: 53px;
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  :global([data-arena]) .card .portraitFrame {
+    width: 36px;
+    height: 36px;
+  }
+  :global([data-arena]) .card .name {
+    font-size: 1rem;
+    max-width: 100%;
+  }
+  :global([data-arena]) .card .content {
+    gap: 3px;
+    grid-template-areas: 'name name' 'badge streak';
+    justify-items: start;
+  }
+  :global([data-arena]) .card .role {
+    display: none;
+  }
+  :global([data-arena]) .withExtra:has(.extra:not(:empty)) .card {
+    padding-right: 51px;
+  }
+  :global([data-arena]) .withExtra .extra {
+    position: absolute;
+    margin: 0;
+    top: 50%;
+    right: 3px;
+    transform: translateY(-50%);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  :global([data-arena]) .withExtra:has(.extra:not(:empty)) .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :global([data-arena]) .withExtra:has(.extra:not(:empty)) .portraitFrame {
+    display: none;
+  }
+}

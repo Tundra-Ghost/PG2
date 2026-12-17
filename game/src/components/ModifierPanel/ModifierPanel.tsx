@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Color, GameState, ModifierInstance } from '@pigeon-chess/game-core';
 import {
   ALL_MODIFIERS,
+  MODIFIER_IDS,
+  movesUntilLava,
+  isHistoryBlackout,
   CATEGORY_COLORS,
   CATEGORY_NAMES,
   masteryFlair,
@@ -25,6 +28,7 @@ import { blip, cardFired, eventMark, firedSince, type FiredCard } from './firedC
 interface ModifierPanelProps {
   state: GameState;
   collapsed?: boolean;
+  selection?: [string | null, (key: string | null) => void];
   onToggleCollapsed?: () => void;
   playerLabel?: string;
   opponentLabel?: string;
@@ -203,7 +207,9 @@ function ExpandedCard({
   quirks,
   playerColor,
   onCollapse,
+  state,
 }: {
+  state: GameState;
   trinkets: ReturnType<typeof trinketsOnCard>;
   quirks: ReturnType<typeof quirksOnCard>;
   playerColor: Color;
@@ -237,6 +243,13 @@ function ExpandedCard({
         </div>
       </div>
 
+      {mod.id === MODIFIER_IDS.floorIsLava && (
+        <div className={styles.advice}>
+          <strong>Lava shifts after {movesUntilLava(state) === 1 ? 'this move' : movesUntilLava(state) + ' moves'}.</strong>
+          <span>▲ Cracked tiles burn pieces. Kings survive.</span>
+          <span>△ A dashed tile is safe to occupy. Stay there when lava shifts and it goes elsewhere.</span>
+        </div>
+      )}
       {mod.description && (
         <p className={styles.expandedDescription}>{mod.description}</p>
       )}
@@ -289,7 +302,7 @@ function SectionCompact({
   onExpand: (key: string) => void;
 }) {
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-empty={mods.length === 0 || undefined}>
       <header className={styles.sectionHeader}>
         <span className={styles.sectionTitle}>{title}</span>
         <span className={styles.sectionCount}>{mods.length}</span>
@@ -316,9 +329,56 @@ function SectionCompact({
   );
 }
 
+/** Same cards, ownership and order as the drawer. An event lights its own
+ * card for a round without moving a button out from under the player's finger. */
+export function ModifierHand({
+  state, playerColor, onInspect,
+}: Pick<ModifierPanelProps, 'state' | 'playerColor'> & { onInspect(key: string): void }) {
+  const groups = bucketModifiers(state.activeModifiers);
+  const other = playerColor === 'white' ? 'black' : 'white';
+  const events: FiredCard[] = [];
+  const blackout = state.status === 'active' && isHistoryBlackout(state, playerColor);
+  for (let i = state.eventHistory.length - 1; !blackout && i >= 0; i--) {
+    const event = state.eventHistory[i];
+    if (event.ply < state.moveHistory.length - 1) break;
+    events.push({ id: event.modifierId, color: event.color ?? null, seat: event.seat ?? null });
+  }
+  return (
+    <div className={styles.hand} role="group" aria-label="Inspect active modifiers" data-modifier-hand>
+      {[...groups[playerColor], ...groups.both, ...groups[other]].map(mod => {
+        const side = getModifierDisplayBucket(mod);
+        const label = side === 'both' ? 'Shared' : side === playerColor ? 'Yours' : 'Theirs';
+        const name = modifierName(mod.id, mod.name);
+        const active = cardFired(events, mod);
+        const timer = mod.id === MODIFIER_IDS.floorIsLava ? lavaTiming(state) : null;
+        return (
+          <button
+            key={modKey(mod)}
+            type="button"
+            aria-label={['Inspect ' + name, label, timer, active && 'just activated'].filter(Boolean).join(', ')}
+            data-fired={active || undefined}
+            title={name}
+            onClick={() => onInspect(modKey(mod))}
+          >
+            <span className={styles.handArt} style={illustration(mod.id)} aria-hidden="true" />
+            <span className={styles.handWho}>{timer ?? (active ? 'Triggered' : label)}</span>
+            <span className={styles.handName}>{name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function lavaTiming(state: GameState): string {
+  const turns = movesUntilLava(state);
+  return turns === 1 ? 'Moves next' : 'In ' + turns + ' moves';
+}
+
 export default function ModifierPanel({
   state,
   collapsed = false,
+  selection,
   onToggleCollapsed,
   playerLabel = 'Your draft',
   opponentLabel = 'Opponent draft',
@@ -326,7 +386,8 @@ export default function ModifierPanel({
   cardStyles,
   playerColor,
 }: ModifierPanelProps) {
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const localSelection = useState<string | null>(null);
+  const [expandedKey, setExpandedKey] = selection ?? localSelection;
   // A card that makes an event blips (its row, or the count when collapsed), once per new batch.
   const seen = useRef(eventMark(state));
   const [fired, setFired] = useState<{ token: number; cards: FiredCard[] }>({ token: 0, cards: [] });
@@ -343,7 +404,7 @@ export default function ModifierPanel({
   // Reset accordion when panel collapses
   useEffect(() => {
     if (collapsed) setExpandedKey(null);
-  }, [collapsed]);
+  }, [collapsed, setExpandedKey]);
 
   const sides = bucketModifiers(state.activeModifiers);
   // Each side's card shows only its own Quirk (both sides may draft the same owner card). A card with no side shows all.
@@ -362,7 +423,8 @@ export default function ModifierPanel({
   const allMods = [...buckets.white, ...buckets.both, ...buckets.black];
   const expandedMod = expandedKey ? (allMods.find(m => modKey(m) === expandedKey) ?? null) : null;
 
-  const featured = allMods.find(m => cardFired(fired.cards, m)) ?? buckets.both[0] ?? allMods[0];
+  const latest = !isHistoryBlackout(state, playerColor) && fired.cards[fired.cards.length - 1];
+  const featured = (latest && allMods.find(mod => cardFired([latest], mod))) ?? buckets.both[0] ?? allMods[0];
   const sections = [
     { title: playerLabel, mods: buckets.white, emptyLabel: 'No player-owned modifiers.' },
     { title: 'Shared effects', mods: buckets.both, emptyLabel: 'No shared modifiers.' },
@@ -412,7 +474,7 @@ export default function ModifierPanel({
         </div>
       ) : expandedMod ? (
         <div key="card" className={`${styles.body} ${styles.bodyExpanded}`}>
-          <ExpandedCard mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} quirks={quirksOnCard(state, expandedMod.id)} playerColor={playerColor} onCollapse={() => setExpandedKey(null)} />
+          <ExpandedCard state={state} mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} quirks={quirksOnCard(state, expandedMod.id)} playerColor={playerColor} onCollapse={() => setExpandedKey(null)} />
         </div>
       ) : (
         // Keyed, so collapse, expand and opening a card each mount fresh content, which fades in once.
@@ -424,7 +486,9 @@ export default function ModifierPanel({
               <span>{sections.find(section=>section.mods.includes(featured))?.title} · {featured.categoryName ?? 'Modifier'}</span>
             </span>
             <strong>{modifierName(featured.id,featured.name)}</strong>
-            <span>{featured.description}</span>
+            <span>{featured.id === MODIFIER_IDS.floorIsLava
+                ? lavaTiming(state) + '. Cracked tiles burn pieces. Occupy a dashed tile to divert the lava.'
+                : featured.description}</span>
           </button>}
           {sections.map(section => (
             <SectionCompact quirkLine={quirkLine}

@@ -39,6 +39,11 @@ function nextRotation(state: GameState, turnNumber: number): number {
   return (Math.floor(turnNumber / every) + 1) * every;
 }
 
+/** Both players advance the clock. Turn one has already begun on a new board. */
+export function movesUntilLava(state: GameState): number {
+  return nextRotation(state, state.turnNumber) - state.turnNumber;
+}
+
 interface LavaState {
   /** Where lava goes at the next rotation, shown to both players. */
   next: Square[];

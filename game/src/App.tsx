@@ -424,6 +424,10 @@ export default function App() {
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
   const [pendingDialogue, setPendingDialogue] = useState<MatchChatEntry | null>(null);
   const drawer = useMatchDrawer(chatEntries);
+  const [inspectedCard, setInspectedCard] = useState<string | null>(null);
+  useEffect(() => {
+    setInspectedCard(null);
+  }, [gameState.id]);
   // Stable ref so handleDialogueDismiss never changes identity (avoids resetting DialogueBox timers)
   const pendingDialogueRef = useRef<MatchChatEntry | null>(null);
   useEffect(() => {
@@ -3257,7 +3261,7 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, OpponentCards, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, ModifierHand, OpponentCards, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
 
   // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
   // mounted under it, so Back returns to them as they were.
@@ -3387,8 +3391,13 @@ export default function App() {
       </div>
       <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings}>
         <div className={styles.turnBanner} key={gameState.moveHistory.length}>
-          <strong>{gameState.status === 'active' ? (gameState.turn === 'white' ? 'White to move' : 'Black to move') : 'Match complete'}</strong>
-          <span>{recentMove ? latestFeedLine(gameState,'White','Black',playerSide) : plainBoard ? 'Standard chess' : 'Modifier chess'}</span>
+          <strong>{gameState.status !== 'active' ? 'Match complete'
+            : vsBot ? gameState.turn === playerSide ? 'Your move' : 'Opponent’s move'
+            : gameState.turn === 'white' ? 'White to move' : 'Black to move'}</strong>
+          <span>{recentMove ? latestFeedLine(gameState, 'White', 'Black', vsBot ? playerSide : undefined)
+            : vsBot ? playerSide === 'white' ? 'You play White' : 'You play Black'
+            : plainBoard ? 'Standard chess' : 'Modifier chess'}</span>
+          <button type="button" aria-label="Read the full move log" onClick={() => drawer.select('feed')} />
         </div>
       </MatchTopBar>
 
@@ -3536,6 +3545,8 @@ export default function App() {
                     <TableControls game={gameState} settings={settings} update={patchSettings} />
                   </Suspense>
                 ) : <ModifierPanel
+                  key={gameState.id}
+                  selection={[inspectedCard, setInspectedCard]}
                   state={gameState}
                   collapsed={modifierPanelCollapsed}
                   playerLabel="Your draft"
@@ -3593,8 +3604,15 @@ export default function App() {
             />
           </div>
 
-          <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.setOpen(true)} />
-          <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} cardEvent={latestCardEvent(gameState)} />
+          {!plainBoard && gameState.activeModifiers.length > 0 && gameState.status === 'active' && (
+            <ModifierHand state={gameState} playerColor={playerSide} onInspect={key => {
+              setModifierPanelCollapsed(false);
+              setInspectedCard(key);
+              drawer.select('modifiers');
+            }} />
+          )}
+          <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.select('feed')} />
+          <MatchDrawerBar drawer={drawer} table={plainBoard} modifierCount={gameState.activeModifiers.length} cardEvent={latestCardEvent(gameState)} />
           <DialogueStage entry={boardDialogue(pendingDialogue, gameState.status)} onDismiss={handleDialogueDismiss} raised={drawer.open} />
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro

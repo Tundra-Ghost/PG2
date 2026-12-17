@@ -51,8 +51,8 @@ type LegendRow = {
 
 /** Piece and tile markers, in the order they appear in the legend. */
 const MARKER_LEGEND: LegendRow[] = [
-  { modifierId: MODIFIER_IDS.floorIsLava, mark: '▲', label: 'Lava' },
-  { modifierId: MODIFIER_IDS.floorIsLava, mark: '△', label: 'Lava next' },
+  { modifierId: MODIFIER_IDS.floorIsLava, mark: '▲', label: 'Lava burns pieces on landing. Kings survive.' },
+  { modifierId: MODIFIER_IDS.floorIsLava, mark: '△', label: 'Lava next. Occupy the square to divert it.' },
   { modifierId: MODIFIER_IDS.cordycepticSpread, mark: '✱', label: 'Infected' },
   { modifierId: MODIFIER_IDS.winterIsComing, mark: '❄', label: 'Frozen' },
   { modifierId: MODIFIER_IDS.thisIsMySwamp, mark: '≈', label: 'Swamp' },

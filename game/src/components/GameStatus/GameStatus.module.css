@@ -963,3 +963,30 @@
 }
 .overlayEmoji[data-winner='♚'] { background-image:url('../../assets/menu/magnus.webp'); }
 .overlayEmoji[data-winner='🕊️'] { background-image:url('../../assets/parkday/park.webp'); }
+
+:global([data-arena]) .wrapper .dotWhite {
+  background: #fff4dc;
+  border-color: #fffdf8;
+}
+:global([data-arena]) .wrapper .dotBlack {
+  background: #080d1a;
+  border-color: #b1c6e2;
+}
+:global([data-arena]) .wrapper .moveNum {
+  font-size: 0.77rem;
+  letter-spacing: 0.03em;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Don't let the portrait flex basis become the height in this column. */
+  :global([data-arena]) .wrapper .turnIndicator {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+  :global([data-arena]) .wrapper.wrapper {
+    padding: 4px;
+    gap: 3px;
+  }
+  :global([data-arena]) .wrapper .centerStatus:not(:has(.infoPill)) {
+    display: none;
+  }
+}

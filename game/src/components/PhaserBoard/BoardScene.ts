@@ -1108,6 +1108,13 @@ export class BoardScene extends Phaser.Scene {
         marks.lineStyle(4, theme.legal[0], theme.legal[1]);
         if (view.piece || view.statue) marks.strokeCircle(cx, cy, CELL / 2 - 4);
         else marks.fillCircle(cx, cy, CELL * 0.15);
+        // A dot means legal, not safe. A flame-coloured warning on its own
+        // dark field survives both the accessibility palette and the tilt.
+        if (view.tileEffects.includes('lava')) {
+          marks.fillStyle(0x170d0a, 1).fillCircle(cx, cy, 15);
+          marks.lineStyle(3, 0xffd788, 1).strokeCircle(cx, cy, 15);
+          marks.fillStyle(0xffdfa1, 1).fillRect(cx - 2.5, cy - 10, 5, 12).fillCircle(cx, cy + 7, 3);
+        }
       }
 
       if (!view.piece) return;
@@ -1628,14 +1635,31 @@ export class BoardScene extends Phaser.Scene {
     if (view.tileEffects.includes('lava')) {
       const inset = CELL * 0.1;
       const size = CELL - inset * 2;
-      // A Style changes the colours only: same bed, glows, rim and ▲, so lava always reads as lava.
-      const look = LAVA_LOOKS[this.looks.lava ?? 'magma'];
-      // A deep bed, so the hot glows stand out and lava never reads as a smudge on a light square
-      // (3D audit). A King in check or a picked piece keeps its square's tint showing: a lighter bed.
+      // A solid cracked bed is dangerous even at the dimmest point of the pulse.
+      // A selected piece or King in check keeps its square tint through the rock.
+      const style = this.looks.lava ?? 'magma';
+      const look = LAVA_LOOKS[style];
       const lit = view.isInCheck || view.isSelected;
-      pulse.fillStyle(hex(look.bed), lit ? Math.min(look.bedAlpha, 0.5) : look.bedAlpha).fillRect(x + inset, y + inset, size, size);
-      glow(pulse, x + CELL * 0.3, y + CELL * 0.3, CELL * 0.34, hex(look.hot), 0.8);
-      glow(pulse, x + CELL * 0.68, y + CELL * 0.7, CELL * 0.3, hex(look.mid), 0.75);
+      tiles.fillStyle(hex(look.bed), lit ? 0.5 : look.bedAlpha).fillRect(x + inset, y + inset, size, size);
+      // Reuse one texture per palette. Rotate by square, stable between turns.
+      const fissures = this.stamp(`lava:fissures:${style}`, CELL, CELL, g => {
+        const seam = (width: number, points: number[]) => {
+          for (const [scale, color, alpha] of [[2.7, look.mid, 0.36], [1.4, look.mid, 1], [0.7, look.hot, 1]] as const) {
+            g.lineStyle(width * scale, hex(color), alpha);
+            g.beginPath().moveTo(points[0], points[1]);
+            for (let i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
+            g.strokePath();
+          }
+        };
+        seam(4, [9, 54, 27, 47, 33, 35, 49, 32, 57, 16, 70, 11]);
+        seam(3, [24, 10, 22, 22, 33, 35]);
+        seam(3, [27, 47, 39, 57, 41, 70]);
+        seam(2, [10, 27, 22, 22]);
+        seam(3, [49, 32, 56, 43, 70, 46]);
+        seam(2, [39, 57, 51, 54, 56, 43]);
+      }, cx, cy, DEPTH.tiles);
+      fissures.setAngle(((view.square.charCodeAt(0) + 3 * view.square.charCodeAt(1)) % 4) * 90);
+      glow(pulse, cx, cy, CELL * 0.4, hex(look.mid), 0.43);
       // Outer glow, then the hot rim.
       for (let i = 4; i >= 1; i--) {
         pulse.lineStyle(i * 3, hex(look.rim), 0.12).strokeRect(x + inset, y + inset, size, size);
@@ -3369,14 +3393,18 @@ export class BoardScene extends Phaser.Scene {
       }
     };
     const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
-    // Cold Lava adds a dark edge under the dashes, so they read on blue squares too.
-    for (const [width, color] of look.nextEdge ? [[5, hex(look.nextEdge)], [3, hex(look.nextLine)]] as const : [[3, hex(look.nextLine)]] as const) {
+    // Unlike lethal lava, the forecast stays open. Trace the hollow key glyph
+    // at the bottom right where a piece on the tile won't cover it.
+    for (const [width, color] of [[6, hex(look.nextEdge ?? look.bed)], [3, hex(look.nextLine)]] as const) {
       g.lineStyle(width * this.tilt.stroke, color, 0.95);
       side(l, t, r, t);
       side(r, t, r, b);
       side(r, b, l, b);
       side(l, b, l, t);
     }
+    const ax = x + CELL - 12, ay = y + CELL - 6;
+    g.fillStyle(hex(look.bed), 1).fillTriangle(ax, ay - 21, ax - 12, ay + 3, ax + 12, ay + 3);
+    g.lineStyle(3, hex(look.hot), 1).strokeTriangle(ax, ay - 15, ax - 8, ay, ax + 8, ay);
   }
 
   /** Let It Go: a pale ice wash with two short glints in the top-left corner. */

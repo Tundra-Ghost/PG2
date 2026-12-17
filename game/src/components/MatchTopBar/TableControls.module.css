@@ -86,3 +86,17 @@
     background: #ffffff0d;
   }
 }
+
+@media (max-width: 720px) and (min-height: 521px) {
+  .panel {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tray {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+  .panel h2 {
+    font-size: 1.02rem;
+    padding: 8px 14px;
+  }
+}

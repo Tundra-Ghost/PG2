@@ -997,3 +997,63 @@
 .frame:has([data-board3d]) .abilityHint {
   color: #fae3be;
 }
+
+/* Fold long marker lists beside the angle buttons. Keep their measuring copy
+   in layout so turning the device can still unfold a shorter key. */
+@media (max-width: 720px) and (min-height: 521px) {
+  .frame:has([data-board3d]) .legend[data-legend-folded] {
+    padding: 0;
+    min-height: 0;
+    height: 0;
+    border: 0;
+  }
+  .frame .view3dBar {
+    max-width: 100%;
+    gap: 4px;
+    padding: 2px;
+    margin-block: 2px;
+  }
+  .frame .view3dBar button {
+    padding: 0 7px;
+  }
+  .view3dBar .legendToggle {
+    margin: 0;
+    color: #ffda97;
+    font-size: 0.86rem;
+    border-color: #926934;
+  }
+  .view3dBar .view3dHint {
+    display: none;
+  }
+  .frame:has([data-board3d]) .legendRows {
+    font-size: 0.85rem;
+  }
+  .frame:has([data-board3d]) .legendGhost {
+    display: none;
+  }
+  .frame:has([data-board3d]) .legendMeasure,
+  .frame:has([data-board3d]) .legendGhost {
+    font-size: 0.85rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :global([data-arena]) .frame:not(.wide):has([data-board3d]) {
+    --land-height: calc(var(--land-board) - var(--land-extra) - 49px - env(safe-area-inset-bottom));
+    width: var(--land-height);
+    max-width: none;
+  }
+  :global([data-arena]) .frame:not(.wide):has([data-board3d-tilted]) {
+    width: min(calc(100vw - 286px), calc(var(--land-height) / var(--board3d-hf)));
+  }
+  .frame .view3dBar {
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 1px;
+  }
+  .frame .view3dBar button {
+    padding: 0 3px;
+  }
+  .frame .view3dHint {
+    display: none;
+  }
+}

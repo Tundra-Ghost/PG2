@@ -75,7 +75,7 @@ export { flipSquare, flippedMovesLeft, FLIPPED_MOVES } from './modifiers/definit
 export { getConfession } from './modifiers/definitions/forgive-me';
 export { getShownNotation, getShownType, getSusPiece, getSusPieces } from './modifiers/definitions/sus';
 export { getSmokeSquares } from './modifiers/definitions/smoke-cloud';
-export { getLavaPreview } from './modifiers/definitions/floor-is-lava';
+export { getLavaPreview, movesUntilLava } from './modifiers/definitions/floor-is-lava';
 export { getTaxDayPawn } from './modifiers/definitions/death-and-taxes';
 export { getRespawnPreview, pawnsOwed, respawnsUsed, roundsToRespawn, RESPAWN_EVERY, RESPAWN_MAX } from './modifiers/definitions/respawn';
 export { sneezeIn } from './modifiers/definitions/bless-you';

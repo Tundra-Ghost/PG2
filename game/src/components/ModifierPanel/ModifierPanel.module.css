@@ -567,3 +567,173 @@
     transform: perspective(500px) rotateY(-55deg) translateY(-12px);
   }
 }
+
+.hand {
+  display: none;
+}
+.panel:has(.modCard) .section[data-empty] {
+  display: none;
+}
+
+.advice {
+  display: grid;
+  gap: 5px;
+  color: #fce6ce;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  padding: 10px;
+  border: 1px solid #b9894d;
+  background: #2d1e16;
+  border-radius: 6px;
+}
+.advice strong {
+  color: #ffcd76;
+}
+.panel .collapseCardBtn {
+  width: 44px;
+  height: 44px;
+  font-size: 1rem;
+  border-color: #968365;
+  color: #ffe0a6;
+}
+.panel .expandedCard .art {
+  width: 64px;
+  height: 64px;
+}
+.panel .expandedCard {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  align-content: start;
+}
+.expandedCard > :not(.art, .expandedTopBar) {
+  grid-column: 1 / -1;
+}
+.expandedCard .expandedTopBar {
+  min-width: 0;
+}
+.expandedCard .expandedBadgeClose .categoryBadgeWrap {
+  display: none;
+}
+.expandedCard .modName {
+  overflow-wrap: anywhere;
+}
+.expandedCard .modMeta {
+  font-size: 0.75rem;
+}
+@media (min-width: 980px) and (min-height: 600px) {
+  .panel .expandedCard {
+    display: flex;
+  }
+  .panel .expandedCard .art {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* Keep the card hand well below the tap targets for both back ranks. */
+@media (max-width: 720px) and (min-height: 731px) {
+  .hand {
+    display: flex;
+    order: 3;
+    gap: 5px;
+    align-items: stretch;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    padding: 4px 1px;
+    background: linear-gradient(90deg, transparent, #080b14aa, transparent);
+  }
+  .hand button {
+    position: relative;
+    display: flex;
+    flex: 1 0 82px;
+    min-width: 0;
+    justify-content: flex-end;
+    flex-direction: column;
+    align-items: stretch;
+    height: clamp(66px, 10dvh, 95px);
+    max-width: 135px;
+    border: 1px solid #a1835d;
+    border-radius: 7px;
+    background: #0b0f1b;
+    color: #fff7df;
+    overflow: hidden;
+    padding: 3px;
+    font: 600 0.84rem/1.05 var(--font-body);
+    scroll-snap-align: start;
+    cursor: pointer;
+  }
+  .hand button:focus-visible {
+    outline: 3px solid #ffde8b;
+    outline-offset: -3px;
+  }
+  .handArt {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 -10px 15px #010611;
+  }
+  .handArt::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 12%, #080b1440 42%, #080b14ed 92%);
+  }
+  .handName {
+    position: relative;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-shadow:
+      0 1px 3px #000,
+      0 2px 5px #000;
+  }
+  .handWho {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    font:
+      600 0.78rem/1.1 'Barlow Condensed',
+      sans-serif;
+    padding: 2px 4px;
+    border-radius: 3px;
+    letter-spacing: 0.02em;
+    background: #070b17e8;
+    color: #ffdaa3;
+  }
+  .hand button[data-fired] {
+    border-color: #ffca64;
+    box-shadow: 0 0 0 2px #ce783e;
+  }
+  .hand button[data-fired] .handWho {
+    color: #26170a;
+    background: #ffce73;
+  }
+}
+.panel .expandedTitleBlock .modName {
+  font: 600 1.07rem/1.1 var(--font-body);
+  color: #ffe5b5;
+}
+.panel .expandedTitleBlock .typeLine {
+  font-size: 0.73rem;
+  letter-spacing: 0.04em;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel .expandedCard {
+    display: flex;
+  }
+  .panel .expandedCard .art {
+    display: none;
+  }
+  .panel .expandedTitleBlock .typeLine {
+    display: none;
+  }
+  .panel .header {
+    padding: 6px;
+  }
+}

@@ -1308,6 +1308,20 @@ export default function Board({
     };
   }, [hasLegend]);
   const legendFolded = legendTall && !legendOpen;
+  const legendButton = hasLegend && legendTall && (
+    <button
+      type="button"
+      className={styles.legendToggle}
+      aria-expanded={legendOpen}
+      onClick={() => setLegendOpen(open => !open)}
+    >
+      {legendOpen
+        ? 'Hide key'
+        : markerLegend.length > 0
+          ? `Key · ${markerLegend.length} marker${markerLegend.length === 1 ? '' : 's'}`
+          : 'Key'}
+    </button>
+  );
   // Mythic boards: a decoration in a strip outside the frame. A Tower frame (bezel or garden rim) wins.
   const decor = frameLook ? undefined : boardTheme(skins.board).decor;
 
@@ -1319,6 +1333,7 @@ export default function Board({
           ...boardThemeStyle(skins.board),
           // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4), slate or Sanctum stone (Tower 5). Labels stay light on dark.
           ...(frameLook ? FRAME_COLOURS[frameLook === 'clock' || frameLook === 'clockBoss' ? 'clock' : frameLook] : {}),
+          ...(use3d ? { '--board3d-hf': tiltBoxRatio(view3d.tilt) } : {}),
           ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
         } as CSSProperties}
         data-board-shape={`${columns}x${rows}`}
@@ -1359,7 +1374,7 @@ export default function Board({
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
             data-steep={(use3d && view3d.tilt >= 50) || undefined}
             data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
-            style={use3d ? ({ '--board3d-hf': tiltBoxRatio(view3d.tilt), ...(focus3d ? { '--board3d-files': focus3d.to - focus3d.from } : {}) } as CSSProperties) : undefined}
+            style={use3d && focus3d ? ({ '--board3d-files': focus3d.to - focus3d.from } as CSSProperties) : undefined}
             onPointerDown={event => {
               // A tap or click: the keyboard's ring goes, as the flat board's does (focus-visible).
               if (keyFocus) setKeyFocus(null);
@@ -1512,6 +1527,7 @@ export default function Board({
                 {t === 0 ? 'Flat' : `${t}°`}
               </button>
             ))}
+            {legendButton}
             <span className={styles.view3dHint}>Drag around the board to turn it</span>
           </div>
         )}
@@ -1662,20 +1678,7 @@ export default function Board({
 
         {hasLegend && (
           <div className={styles.legend} aria-label="Board markers" data-board-legend data-legend-folded={legendFolded ? '' : undefined}>
-            {legendTall && (
-              <button
-                type="button"
-                className={styles.legendToggle}
-                aria-expanded={legendOpen}
-                onClick={() => setLegendOpen(open => !open)}
-              >
-                {legendOpen
-                  ? 'Hide key'
-                  : markerLegend.length > 0
-                    ? `Key · ${markerLegend.length} marker${markerLegend.length === 1 ? '' : 's'}`
-                    : 'Key'}
-              </button>
-            )}
+            {!use3d && legendButton}
             {!legendFolded && (
               <>
                 <div className={styles.legendRows}>

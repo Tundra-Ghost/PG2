@@ -110,21 +110,23 @@ interface MatchDrawerBarProps {
   drawer: MatchDrawerState;
   /** Modifier count, or undefined when this match has no modifier panel. No tab when it is 0. */
   modifierCount?: number;
+  /** Standard games with a capture tray and board controls in this slot. */
+  table?: boolean;
   /** The newest event a card in play made (firedCards.ts latestCardEvent). A newer one blips the Modifiers tab once. */
   cardEvent?: { game: string; event: string | null; index: number };
 }
 
 /** The bar pinned to the bottom of the screen. Rides up with the panel when it opens. */
-export function MatchDrawerBar({ drawer, modifierCount, cardEvent }: MatchDrawerBarProps) {
+export function MatchDrawerBar({ drawer, modifierCount, table, cardEvent }: MatchDrawerBarProps) {
   const touchStart = useRef<number | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { open, tab, unread, select, setOpen, setTab } = drawer;
   // No Modifiers tab when there are none: a panel left on it (from an earlier modifier game, or a
   // boss rule that removed the last card) goes back to Moves and chat, so a tab is always lit.
-  const hasModifiers = modifierCount !== undefined && modifierCount > 0;
+  const hasSidePanel = table || (modifierCount !== undefined && modifierCount > 0);
   useEffect(() => {
-    if (tab === 'modifiers' && !hasModifiers) setTab('feed');
-  }, [tab, hasModifiers, setTab]);
+    if (tab === 'modifiers' && !hasSidePanel) setTab('feed');
+  }, [tab, hasSidePanel, setTab]);
 
   // A card made an event: the Modifiers tab blips once (several on one turn: still once). With
   // Reduce Motion it shows a still dot instead, until the Modifiers panel is opened. Already open
@@ -267,8 +269,8 @@ export function MatchDrawerBar({ drawer, modifierCount, cardEvent }: MatchDrawer
             Moves and chat
             {unread > 0 && <span className={styles.badge} aria-label={`${unread} unread`}>{unread}</span>}
           </button>
-          {/* No tab for an empty panel: a standard game has no modifiers to show (first-time audit). */}
-          {hasModifiers && (
+          {/* A standard local game keeps the drawer slot for the table controls. */}
+          {hasSidePanel && (
             <button
               ref={modTab}
               type="button"
@@ -278,8 +280,8 @@ export function MatchDrawerBar({ drawer, modifierCount, cardEvent }: MatchDrawer
               className={`${styles.tab} ${open && tab === 'modifiers' ? styles.tabOn : ''}`}
               onClick={() => select('modifiers')}
             >
-              Modifiers ({modifierCount})
-              {eventDot && (
+              {table ? 'Table & captures' : `Modifiers (${modifierCount})`}
+              {!table && eventDot && (
                 <span className={styles.eventDot}>
                   <span className={styles.srOnly}>, new card events</span>
                 </span>

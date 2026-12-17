@@ -463,3 +463,10 @@
   text-transform: uppercase;
   color: #fed593;
 }
+
+@media (min-width: 721px) and (max-width: 979px) and (min-height: 521px) {
+  :global([data-arena]) .panel {
+    min-height: 0;
+    height: 100%;
+  }
+}
