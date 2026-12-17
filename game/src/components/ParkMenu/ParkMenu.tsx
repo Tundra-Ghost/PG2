@@ -38,6 +38,7 @@ export interface ParkMenuProps {
   /** Switches to the plain list menu and saves that choice. */
   onList: () => void;
   onClubhouse?: () => void;
+  onLostProperty?: () => void;
   onProfile: () => void;
   onStats: () => void;
   /** Opens the Roadmap: what is new and what is coming. */
@@ -591,6 +592,11 @@ export default function ParkMenu(props: ParkMenuProps) {
         <div className={styles.sheetBody}>
         <h3 id="park-more-yours" className={styles.sheetGroup}>Your things</h3>
         <div className={styles.tiles} role="group" aria-labelledby="park-more-yours">
+          {props.onLostProperty && (
+            <button type="button" className={styles.tile} onClick={shut(props.onLostProperty)}>
+              <MenuIcon name="lost" /> Lost &amp; Found
+            </button>
+          )}
           {objects.filter(o => o.phoneMore).map(o => (
             <button key={o.id} type="button" className={`${styles.tile} ${styles.phoneItem}`} onClick={shut(o.action, false)}>
               <MenuIcon name={o.id} /> {o.label}

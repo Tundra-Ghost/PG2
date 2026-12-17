@@ -85,7 +85,10 @@ export default function Clubhouse(p: Props) {
     playClick();
     close(action);
   };
-  if (park) return <Park {...p} onClubhouse={() => explore(false)} />;
+  if (park) return <Park {...p} onClubhouse={() => explore(false)} onLostProperty={finds.size ? () => {
+    explore(false);
+    open('station');
+  } : undefined} />;
   const badge = (active?: boolean) => active && <i className={s.dot} role="img" aria-label="New" />;
   const extras = [
     ['Achievements', Trophy, p.onAchievements],

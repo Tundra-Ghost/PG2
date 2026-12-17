@@ -439,3 +439,11 @@
     }
   }
 }
+
+.case .stub {
+  padding: 0.65em 0.9em;
+  background: linear-gradient(120deg, #f5ddae, #e2b976);
+  color: #381219;
+  outline: 1px dashed #865124;
+  outline-offset: -5px;
+}

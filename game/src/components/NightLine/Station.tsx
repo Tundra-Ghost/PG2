@@ -144,9 +144,12 @@ export default function Station({ board, exit, camera, ready }: Props) {
                   : 'Three images lost to the light. Find them with the park camera. No need to save the photos.'}
               </p>
               <ol className={s.plates}>{media}</ol>
+              {finds.has('mail') && !finds.has('fare') && (
+                <p className={s.stub}>Fare XIII · Rule the Roost → Legacy. Turn over the dealer’s ticket at the five seats.</p>
+              )}
               {full ? (
                 <button className={s.action} onClick={() => to('signal')}>
-                  Trace the line
+                  {finds.has('signal') ? 'Visit the circuit' : 'Trace the line'}
                 </button>
               ) : (
                 <>
