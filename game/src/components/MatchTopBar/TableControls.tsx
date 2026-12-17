@@ -1,9 +1,15 @@
+import { lazy, Suspense } from 'react';
 import type { GameState } from '@pigeon-chess/game-core';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import PieceArt from '../Piece/PieceArt';
 import { webglAvailable } from '../Board3D/webgl';
 import s from './TableControls.module.css';
+
+// An optional stamp must never take down a live match if its chunk fails.
+const Dispatch = import.meta.env.VITE_ROOST_BETA === '1'
+  ? lazy(() => import('../Post/Dispatch').catch(() => ({ default: () => null })))
+  : null;
 
 type Props = {
   game: GameState;
@@ -58,6 +64,11 @@ export default function TableControls({ game, settings, update }: Props) {
           </button>
         );
       })}
+      {Dispatch && game.moveHistory.length > 0 && (
+        <Suspense fallback={null}>
+          <Dispatch game={game} />
+        </Suspense>
+      )}
     </aside>
   );
 }

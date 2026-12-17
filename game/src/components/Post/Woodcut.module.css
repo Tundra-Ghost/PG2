@@ -1,0 +1,93 @@
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #bc8340;
+  border: 2px solid #221f27;
+}
+.fall {
+  transform: translateX(66px) rotate(-73deg);
+}
+.dash {
+  transform: translateX(45px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(body:not(.reduce-motion)) .piece {
+    animation: rise 0.5s ease-out both;
+  }
+  :global(body:not(.reduce-motion)) .dip {
+    animation: dip 0.7s ease-in-out;
+  }
+  :global(body:not(.reduce-motion)) .fall {
+    animation: fall 0.63s ease-out;
+  }
+  :global(body:not(.reduce-motion)) .dash {
+    animation: dash 0.66s ease-in-out;
+  }
+  :global(body:not(.reduce-motion)) .divide {
+    animation: divide 0.52s ease-in-out;
+  }
+  :global(body:not(.reduce-motion)) .report {
+    animation: report 0.42s ease-out both;
+  }
+  :global(body:not(.reduce-motion)) .flight {
+    animation: flight 1.44s cubic-bezier(0.2, 0.7, 0.16, 1);
+  }
+  :global(body:not(.reduce-motion)) .wing {
+    animation: wing 0.56s ease-in-out 3;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.05;
+    transform: translateY(-22px);
+  }
+  78% {
+    transform: translateY(2px);
+  }
+}
+@keyframes dip {
+  30% {
+    transform: rotate(-6deg) translateY(-6px);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes fall {
+  from {
+    transform: translateX(41px) rotate(0deg);
+  }
+}
+@keyframes dash {
+  from {
+    transform: translateX(145px);
+  }
+}
+@keyframes divide {
+  from {
+    transform: translateX(-31px);
+  }
+}
+@keyframes report {
+  from {
+    transform: translateX(-10px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateX(6px);
+  }
+}
+@keyframes flight {
+  from {
+    transform: translate(289px, 21px);
+  }
+  65% {
+    transform: translate(-22px, -8px);
+  }
+}
+@keyframes wing {
+  50% {
+    transform: rotate(21deg) scale(1, 0.66);
+  }
+}

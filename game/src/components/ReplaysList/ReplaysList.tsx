@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { groupReplays, replayRow, runMatchTitle, shareNote, shareReplay, type ReplayRunGroup } from '../../replayList';
@@ -8,6 +8,10 @@ import styles from '../OngoingGames/OngoingGames.module.css';
 import { LoadError } from '../LoadState/LoadState';
 import own from './ReplaysList.module.css';
 import { ParkTopBar, BackButton } from '../ParkUI/ParkUI';
+
+const Newsstand = import.meta.env.VITE_ROOST_BETA === '1'
+  ? lazy(() => import('../Post/Newsstand').catch(() => ({ default: () => null })))
+  : null;
 
 interface ReplaysListProps {
   records: MatchRecord[];
@@ -68,6 +72,7 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack, onPlay 
           </h1>
         </ParkTopBar>
         <p className={styles.lede}>Watch your finished games again. The newest are kept on this device; pin up to {MAX_PINS} to keep them for good.</p>
+        {Newsstand && <Suspense fallback={null}><Newsstand /></Suspense>}
         <p className={own.notice} role="status">{notice}</p>
 
         {records.length === 0 ? (
