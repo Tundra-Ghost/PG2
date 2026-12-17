@@ -24,7 +24,9 @@ In a Winter Crown campaign or Sandbox, tap **Scout** during the draft to see the
 
 Every hand includes movement, guard, tempo, a gambit and one extra option. The deal takes your roster and the mission into account. Try Bodyguard with Glass crown to cover the health penalty, or use Night courier to let pawns attack sideways. Gambits pay out only on victory. The 48 modifiers form 24 named pairs. Bodyguard and Air raid shelter together create Citadel, granting a starting shield. Tap **Hand** or the active pair name during play to reread the three rules.
 
-Draft picks last one battle. Relics carry through the run. Consumables such as Aegis are spent on use.
+Draft picks last one battle. Relics carry through the run. Aegis, Thunderclap and Overtime are supplies. You can spend one copy of each supply per battle. The rest travel with you. Aegis waits until at least one ally needs a shield. Thunderclap waits until an ordinary rival is on the board.
+
+Pip’s Wingbeat grants an extra move to your side. Any ally can take it. If you already have a bonus move, spend it before using Wingbeat. You can make up to three moves between rival replies. **Pass** gives up every remaining move this turn.
 
 ## Read the board
 
@@ -37,6 +39,12 @@ An **!** flags an exposed ally or risky destination. An **×** on a destination 
 Tap a visible rival to inspect its moves. Red tiles resolve after you finish your actions and before rivals move. Hidden enemies, reinforcements and chain reactions can change the outcome.
 
 Open **Guide** to try a practice knight jump and inspect threats. After a loss, tap **Why?** to see which piece fell, its square, the turn, and the cause. Look for a recap on the result or rewards screen, too.
+
+## Corner the boss
+
+Tap the mission for the health threshold that starts Phase II. In new campaigns a boss can sidestep when your direct hit triggers Phase II and you could use a bonus move to hit it again. The boss needs an adjacent square outside that attacker’s reach. Your hit still counts, and you keep the bonus move.
+
+Select the attacker, tap **Preview**, then tap the boss. A pink crown shows the landing square if the boss will sidestep. Check whether a second bird can strike there. Tap the boss again to commit, or cancel the preview. A masked rival keeps its secrets.
 
 ## A stolen minute
 
@@ -64,6 +72,16 @@ The design target is about three hours including choices and upgrades. Fast play
 
 The public playtest is a guest edition. Its saves are separate from the main site. Saves live in this browser's local storage. Use **Run menu** and **Continue run** on the same device, browser profile and address. Private browsing, clearing site data or moving a standalone file may lose access to the save. Campaign and Daily have separate slots.
 
+## Take a campaign to your phone
+
+1. Open the Rule the Roost run menu. Choose **Journal → Saves → Download backup**. Keep the JSON file somewhere you can reach on the other device.
+2. On the destination browser, open the [same beta](https://pigeonchess.app/beta/play/story/) and choose **Journal → Saves → Open backup**. On Android use the file picker to select the file from Downloads.
+3. Compare the two campaigns before confirming. A replacement includes the checkpoint, partial draft, planned swap, current battle and any available rewind. Select **Continue run** to play.
+
+You can switch back using **Review previous campaign**. Only the most recent replacement is kept. Unlocks combine and the higher record for each counter stays. Daily results and other runs stay on their respective devices. A file is a snapshot. Download another copy before switching devices again.
+
+If you leave two tabs open, the older one warns you when it sees another save. Load the latest progress before continuing.
+
 ## Development
 
 From the repository root with workspace dependencies installed, run the following.
@@ -76,6 +94,8 @@ node game/scripts/offline-check.cjs
 ```
 
 With the game running locally, set BASE_URL to the site root and run `node game/scripts/roost-check.cjs`. Set SHOTS to a directory to capture gameplay. The script uses a fresh Playwright context. Run `node game/scripts/cinema-check.cjs` against the same address to test the animated stage, rewind, speed changes, rotation and fallback when WebGL is lost.
+
+For the campaign browser pilot and save checks, see [the pilot instructions](../game/scripts/roost-pilot/README.md). With Vite running, `node game/scripts/roost-travel-check.cjs` takes a partial draft between two profiles and rolls it back. `node game/scripts/royal-step-check.cjs` verifies the preview and winning follow-up against the same boss. Both scripts use BASE_URL.
 
 Under `game/src/components/Roost`, battle.ts resolves actions, campaign.ts controls routes and progress, and lore.ts holds the names and effect descriptions. ArenaScene and CastStage handle rendering. The balance test drives a seeded campaign through legal actions, serializing progress between encounters. It checks reachability, not human play time.
 
