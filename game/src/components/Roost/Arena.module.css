@@ -189,6 +189,14 @@
   color: white;
 }
 
+.cell[data-risk='defeat'] .alert {
+  width:clamp(17px, 33cqw, 25px);
+  background:#41081d;
+  border:1.5px solid #ffb197;
+  color:#fff2c8;
+  box-shadow:0 0 0 1px #2a0512,0 1px 5px #ff4944;
+  line-height:1;
+}
 .marked {
   display: grid;
   place-items: center;
@@ -262,4 +270,20 @@
   color: #8dfff5;
   box-shadow: 0 1px 4px #030405;
   pointer-events: none;
+}
+
+.origin {
+  position:absolute;
+  top:1%;
+  left:0;
+  display:grid;
+  place-items:center;
+  width:clamp(16px,35cqw,25px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:#84230f;
+  color:#ffe584;
+  border:1px solid #fff8c8;
+  box-shadow:0 0 7px 2px #ff8615;
+  pointer-events:none;
 }

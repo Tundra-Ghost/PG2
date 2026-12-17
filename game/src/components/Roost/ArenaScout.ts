@@ -1,5 +1,5 @@
 import { flagScore, kingRequired } from './victory';
-import { act, moves } from './battle';
+import { act, moves, beforeRivals } from './battle';
 import { clockNotice, label, square, threats, warnings } from './scouting';
 import type { Battle } from './types';
 
@@ -7,13 +7,47 @@ export interface Forecast {
   summary: string;
   risk: string;
   loss: boolean;
+  terminal?: boolean;
+  trigger?: number;
   /** These are source squares on the current board, never predicted AI destinations. */
   attackers: number[];
   sidestep?: number;
 }
 
-// Use the same pure action as the real turn, stopping before environment and AI.
-// The alternate state is never committed, and unknown rivals stay concealed.
+// Only extend a preview through the currently telegraphed hazard. A new
+// Mayhem roll, a masked position and the rival's plans are not public.
+export function fallout(current: Battle, action: Battle) {
+  if (current.phase !== 'player' || current === action || current.units.some((u) => u.hidden)) return;
+  const marked =
+    action.phase === 'enemy' &&
+    action.danger.length > 0 &&
+    (action.hazard || action.storm) &&
+    action.storm === current.storm &&
+    action.hazard === current.hazard &&
+    action.danger.length === current.danger.length &&
+    action.danger.every((at) => current.danger.includes(at));
+  const end = marked ? beforeRivals(action) : action;
+  const fallen = end.deaths?.filter((d) => !d.enemy && d.seq > current.seq);
+  if (!fallen?.length) return;
+  const kingGone = kingRequired(end) && !end.units.some((p) => p.id === end.leader);
+  const decisive = (kingGone && fallen.find((d) => d.target === 'king')) || fallen[fallen.length - 1];
+  // Only draw a connection for a blast that names the other casualty's
+  // square. Several separate victims of one sweep are not a chain.
+  const cause = fallen.find(
+    (d) => d !== decisive && decisive.source.endsWith(' at ' + square(current, d.at)),
+  );
+  return {
+    terminal: end.phase === 'lost',
+    kingGone,
+    decisive,
+    cause,
+    fallen,
+    environmental: fallen.some((d) => d.seq > action.seq),
+  };
+}
+
+// Use the same pure action as the real turn. The alternate state is never
+// committed. A future threat is different from a guaranteed casualty.
 export function scout(b: Battle, selected: number | null) {
   const forecasts: Record<number, Forecast> = {};
   if (selected === null || b.phase !== 'player') return { forecasts, risk: warnings(b, selected) };
@@ -31,7 +65,8 @@ export function scout(b: Battle, selected: number | null) {
     }
     const next = act(b, selected, to);
     const mover = next.units.find((u) => u.id === ally.id);
-    const losses = next.deaths?.filter((d) => !d.enemy && d.seq === next.seq) ?? [];
+    const outcome = fallout(b, next);
+    const losses = outcome?.fallen ?? [];
     const rivals = mover && next.phase !== 'won' ? threats(next, mover.at) : [];
     const attackers = rivals.flatMap((r) => {
       const original = b.units.find((u) => u.id === r.id && !u.hidden);
@@ -63,7 +98,7 @@ export function scout(b: Battle, selected: number | null) {
     if (!summary.length) summary.push('Move ' + ally.kind);
     let alert = '';
     if (losses.length) {
-      const first = losses[0];
+      const first = outcome?.terminal ? outcome.decisive : losses[0];
       alert =
         'Lose ' +
         first.target +
@@ -72,6 +107,23 @@ export function scout(b: Battle, selected: number | null) {
         (losses.length > 1 ? ' + ' + (losses.length - 1) + ' more' : '') +
         ' · ' +
         first.source;
+      if (outcome?.terminal) {
+        summary.splice(0, summary.length, 'Loses the fight');
+        const cause = outcome.cause;
+        alert =
+          (cause ? cause.source + ' → ' : '') +
+          first.source +
+          ' → ' +
+          first.target +
+          ' ' +
+          square(b, first.at);
+      } else if (outcome?.environmental) {
+        const timing = clockNotice(next, first.at);
+        if (timing && next.hazard === 'rewind') {
+          summary.push('Lose ' + first.target + ' on ' + square(b, first.at));
+          alert = timing;
+        } else alert = 'Before reply · ' + alert;
+      }
     } else if (mover && next.phase !== 'won') {
       const now = next.danger.includes(mover.at);
       const later = clockNotice(next, mover.at);
@@ -82,7 +134,7 @@ export function scout(b: Battle, selected: number | null) {
           'In reach of ' + label(next, rivals[0]) + (rivals.length > 1 ? ' + ' + (rivals.length - 1) : '');
       if (later && !(now && next.hazard === 'rewind')) alert = [alert, later].filter(Boolean).join(' · ');
     }
-    if (next.phase !== 'won' && next.phase !== 'lost') {
+    if (!outcome?.terminal && next.phase !== 'won' && next.phase !== 'lost') {
       if (b.spec.goal === 'turf') {
         const { ours, rivals } = flagScore(next);
         summary.push('Flags ' + ours + ' to ' + rivals + ' before reply');
@@ -104,7 +156,15 @@ export function scout(b: Battle, selected: number | null) {
       }
     }
     if (alert) risk[to] = alert;
-    forecasts[to] = { summary: summary.join(' · '), risk: alert, attackers, loss: !!losses.length, sidestep };
+    forecasts[to] = {
+      summary: summary.join(' · '),
+      risk: alert,
+      attackers,
+      loss: !!losses.length,
+      terminal: outcome?.terminal,
+      trigger: outcome?.cause?.at,
+      sidestep,
+    };
   }
   return { forecasts, risk };
 }

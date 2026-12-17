@@ -2,7 +2,7 @@ import type { Aim } from './PowerScout';
 import { guardedLoaf, keepsSteps } from './battle';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { AppSettings } from '../../settings';
-import { Crosshair, ArrowLeftRight, Crown } from 'lucide-react';
+import { Crosshair, ArrowLeftRight, Crown, Skull, Flame } from 'lucide-react';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
 import { clockNotice } from './scouting';
@@ -142,6 +142,7 @@ export default function Arena(props: ArenaProps) {
         const forecast = props.forecasts?.[i];
         const power = props.powers?.[i];
         const source = props.attackers?.includes(i);
+        const trigger = props.preview != null && props.forecasts?.[props.preview]?.trigger === i;
         const sidestep = props.preview != null && props.forecasts?.[props.preview]?.sidestep === i;
         const text = [
           description(b, i, u, available),
@@ -150,6 +151,7 @@ export default function Arena(props: ArenaProps) {
           power?.text,
           alert,
           source ? 'Threatens preview square' : '',
+          trigger ? 'Blast starts here' : '',
           sidestep ? 'Boss will sidestep here' : '',
           inspected ? (props.inspectLabel ?? 'Rival move') : '',
         ]
@@ -165,7 +167,7 @@ export default function Arena(props: ArenaProps) {
             data-friendly={(inspected && (!!props.powers || props.formation?.friendlyReach)) || undefined}
             data-preview={props.preview === i || undefined}
             data-source={source || undefined}
-            data-risk={alert ? (forecast?.loss ? 'loss' : 'risk') : undefined}
+            data-risk={alert ? (forecast?.terminal ? 'defeat' : forecast?.loss ? 'loss' : 'risk') : undefined}
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') props.onPreview?.(forecast || power ? i : null);
             }}
@@ -186,6 +188,11 @@ export default function Arena(props: ArenaProps) {
             }}
             onKeyDown={(e) => navigate(e, i)}
           >
+            {trigger && (
+              <span className={s.origin} data-blast-start="" aria-hidden>
+                <Flame size="88%" strokeWidth={2.5} />
+              </span>
+            )}
             {power?.cover && (
               <span className={s.cover} aria-hidden>
                 ◆
@@ -203,7 +210,7 @@ export default function Arena(props: ArenaProps) {
             )}
             {alert && (
               <span aria-hidden className={s.alert}>
-                {forecast?.loss ? '×' : '!'}
+                {forecast?.terminal ? <Skull size="92%" strokeWidth={2.5} /> : forecast?.loss ? '×' : '!'}
               </span>
             )}
             {u && !u.hidden && (

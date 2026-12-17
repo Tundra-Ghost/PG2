@@ -85,6 +85,63 @@ const flat = !!process.env.FLAT;
       await snap(title + '-cast');
       console.log(title, 'preview, cancel, commit OK');
     }
+    // A move can be fatal even if its destination is not red. The broom
+    // hits a pawn on e3, which would explode next to the king on f2.
+    await p.evaluate(async (key) => {
+      const { fresh, blank, spec, launch } = await import('/src/components/Roost/campaign.ts');
+      const { lockHand, offer } = await import('/src/components/Roost/hand.ts');
+      const run = fresh('campaign', 0, 0, 13);
+      const fight = launch(run, { ...spec(run), goal: 'clear', size: 6, seed: 42 });
+      const r = lockHand({ ...fight, draft: offer(fight.battle).slice(0, 3) });
+      const b = r.battle;
+      const king = b.units.find((u) => u.id === b.leader);
+      const pawn = b.units.find((u) => !u.enemy && u.kind === 'pawn');
+      const rival = b.units.find((u) => u.enemy);
+      Object.assign(king, { at: 35, hp: 1, shield: 0 });
+      Object.assign(pawn, { at: 22, shield: 0, hp: 1 });
+      Object.assign(rival, { at: 0, kind: 'rook' });
+      Object.assign(b, {
+        units: [king, pawn, rival],
+        hazard: 'sweep',
+        danger: [22],
+        warning: 'Broom sweep',
+        charged: true,
+        bonus: 0,
+        rules: [],
+        terrain: {},
+        holes: [],
+        bread: [],
+      });
+      localStorage.setItem(key, JSON.stringify({ version: 2, meta: blank(), slots: { campaign: r } }));
+    }, key);
+    await p.reload();
+    const button = (name) => p.getByRole('button', { name, exact: true });
+    await button('Continue run').tap();
+    const origin = p.locator('[data-arena-grid] [data-square="35"]');
+    const target = p.locator('[data-arena-grid] [data-square="29"]');
+    await origin.tap();
+    assert.equal(await target.getAttribute('data-risk'), 'defeat');
+    const before = await read();
+    await button('Preview').tap();
+    await target.tap();
+    await p.locator('[data-square="22"] [data-blast-start]').waitFor();
+    await snap('blast-preview');
+    await target.tap();
+    await p.getByRole('dialog', { name: 'Certain defeat' }).waitFor();
+    await snap('blast-warning');
+    await button('Choose another action').tap();
+    assert.deepEqual(await read(), before);
+    await target.tap();
+    await button('Play anyway').tap();
+    await p.waitForFunction(
+      (k) => JSON.parse(localStorage.getItem(k)).slots.campaign.battle.phase === 'lost',
+      key,
+    );
+    const fallen = (await read()).deaths.slice(-2);
+    assert.deepEqual(fallen.map((d) => d.at), [22, 29]);
+    assert.match(fallen[0].source, /sweep/);
+    assert.match(fallen[1].source, /Explosive pawns at e3/);
+    console.log('Marked pawn blast, cancel and defeat OK');
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

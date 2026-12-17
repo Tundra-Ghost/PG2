@@ -16,11 +16,11 @@ import { combos, modifiers } from './winterRules';
 import { illustration } from '../ModCard/illustration';
 import { FieldGuide } from './Recap';
 import { clockNotice, lastLoss, lossSummary, square, threats, label } from './scouting';
-import { scout, lesson } from './ArenaScout';
+import { scout, lesson, fallout } from './ArenaScout';
 import readout from './CombatReadout.module.css';
 import { legal, bossStepHint, cardBlock } from './battle';
 import { lazy, useMemo, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, SkipForward, ScrollText, Orbit, Flag } from 'lucide-react';
+import { ArrowRight, SkipForward, ScrollText, Orbit, Flag, Skull } from 'lucide-react';
 import { act, enemyTurn, tickTimeout, moves, powerTargets, powerHint, usePower, useCard } from './battle';
 import { heroes, districts, cards, traits } from './lore';
 import { settle, type Run, type Meta, type Card } from './campaign';
@@ -71,8 +71,14 @@ export function Combat({
   const [power, aim] = useState(false);
   const [angle, tilt] = useState(50);
   const [sheet, open] = useState<
-    'mission' | 'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | null
+    'mission' | 'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | 'fatal' | null
   >(null);
+  const [pending, hold] = useState<{
+    before: Battle;
+    action: Battle;
+    hand: Run['hand'];
+    risk: NonNullable<ReturnType<typeof fallout>>;
+  }>();
   const sheetRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const modal = sheetRef.current;
@@ -119,6 +125,9 @@ export function Combat({
   const justLost = loss && loss.turn >= b.turn - 1;
   const recent = (b.deaths ?? []).filter((d) => !d.enemy && d.turn === loss?.turn);
   const exposed = unit ? threats(b, unit.at) : [];
+  const atStake = !!unit && !power && targets.some((at) => forecasts[at]?.terminal);
+  const casualty = !!unit && !power && targets.some((at) => forecasts[at]?.loss);
+  const explainLoss = justLost && !casualty;
   const targetsAtRisk = targets.filter((at) => risk[at]);
   const tutorial = examined
     ? 'Red rings show this rival’s moves and captures'
@@ -136,8 +145,19 @@ export function Combat({
             ? 'Tap your piece, then a lit square'
             : 'Tap a rival to see its moves';
 
-  function resolve(next: Battle, hand = r.hand, conceded = false) {
+  function resolve(next: Battle, hand = r.hand, conceded = false, confirmed = false) {
     if (next === b) return;
+    // Only interrupt an otherwise certain defeat. Blitz keeps its running
+    // clock, and a normal sacrifice, rewind or concealed move stays one tap.
+    if (!confirmed && !conceded && !b.spec.blitz && own) {
+      const risk = fallout(b, next);
+      if (risk?.terminal) {
+        hold({ before: b, action: next, hand, risk });
+        open('fatal');
+        roostCue('warning');
+        return;
+      }
+    }
     const triggered = Array.from(new Set(activations(next).map((f) => f.cue)));
     if (triggered.length && next.seq !== b.seq) {
       playSigils(triggered);
@@ -425,7 +445,7 @@ export function Combat({
                     ? 'Red outlines show threats'
                     : 'After your action'
                   : unit && targetsAtRisk.length
-                    ? '! = risk · × = immediate loss'
+                    ? 'Preview a square to see why'
                     : unit && targets.length && !exposed.length
                       ? 'Choose a lit square'
                       : tutorial)}
@@ -447,30 +467,45 @@ export function Combat({
             ) : (
               <button
                 className={s.recapLink}
-                data-loss={!!justLost}
-                onClick={() => open(justLost ? 'loss' : 'log')}
+                data-loss={!!(explainLoss || atStake)}
+                onClick={() => open(explainLoss ? 'loss' : 'log')}
                 aria-live="polite"
               >
                 <span>
-                  {justLost
-                    ? lossSummary(b) + (recent.length > 1 ? ' + ' + (recent.length - 1) + ' more' : '')
-                    : unit && targets.length
-                      ? preview
-                        ? b.spec.blitz
-                          ? 'Preview is on. The clock still runs.'
-                          : 'Check a move without committing'
-                        : exposed.length
-                          ? 'In reach of ' + label(b, exposed[0])
-                          : 'Preview a move before playing it'
-                      : briefing.risk
-                        ? 'King · ' + briefing.risk
-                        : b.warning
-                          ? tutorial
-                          : b.turn === 1 && b.spec.goal === 'hunt'
-                            ? '! = risk · Red tiles trigger before rivals move'
-                            : briefing.caption + ' · ' + briefing.clock}
+                  {casualty ? (
+                    <>
+                      {atStake && (
+                        <>
+                          <Skull size={16} aria-hidden style={{ verticalAlign: 'middle' }} /> Defeat ·{' '}
+                        </>
+                      )}
+                      × Casualty · ! Risk
+                    </>
+                  ) : explainLoss ? (
+                    lossSummary(b) + (recent.length > 1 ? ' + ' + (recent.length - 1) + ' more' : '')
+                  ) : unit && targets.length ? (
+                    preview ? (
+                      b.spec.blitz ? (
+                        'Preview is on. The clock still runs.'
+                      ) : (
+                        'Check a move without committing'
+                      )
+                    ) : exposed.length ? (
+                      'In reach of ' + label(b, exposed[0])
+                    ) : (
+                      'Preview a move before playing it'
+                    )
+                  ) : briefing.risk ? (
+                    'King · ' + briefing.risk
+                  ) : b.warning ? (
+                    tutorial
+                  ) : b.turn === 1 && b.spec.goal === 'hunt' ? (
+                    '! = risk · Red tiles trigger before rivals move'
+                  ) : (
+                    briefing.caption + ' · ' + briefing.clock
+                  )}
                 </span>
-                <b>{justLost ? 'Why?' : 'Guide'} ›</b>
+                <b>{explainLoss ? 'Why?' : 'Guide'} ›</b>
               </button>
             )}
             {(unit || power) && targets.length > 0 && own && (
@@ -582,13 +617,48 @@ export function Combat({
           key={sheet}
           ref={sheetRef}
           className={s.dialog + ' ' + readout.sheet}
-          aria-label={sheet === 'mission' ? 'Mission details' : 'Battle options'}
+          data-fatal={sheet === 'fatal' || undefined}
+          aria-label={
+            sheet === 'mission' ? 'Mission details' : sheet === 'fatal' ? 'Certain defeat' : 'Battle options'
+          }
           onCancel={(e) => {
             e.preventDefault();
             open(null);
           }}
         >
-          {sheet === 'mission' ? (
+          {sheet === 'fatal' && pending ? (
+            <>
+              <small>
+                Turn {b.turn} · {pending.risk.environmental ? 'Before the rival moves' : 'Immediate effect'}
+              </small>
+              <h2>This loses the fight</h2>
+              <p>
+                {pending.risk.kingGone ? 'Your king falls.' : 'Your last piece falls.'} You can still choose
+                another action.
+              </p>
+              {pending.risk.fallen.map((death, i) => (
+                <div key={i} className={readout.fall}>
+                  <b>{square(b, death.at)}</b>
+                  <div>
+                    <b>{death.target}</b>
+                    <span>{death.source}</span>
+                    <small>{death.reason}</small>
+                  </div>
+                </div>
+              ))}
+              <p>{lesson(pending.risk.decisive.reason)}</p>
+              <button
+                disabled={pending.before !== b}
+                onClick={() => {
+                  open(null);
+                  hold(undefined);
+                  if (pending.before === b) resolve(pending.action, pending.hand, false, true);
+                }}
+              >
+                Play anyway
+              </button>
+            </>
+          ) : sheet === 'mission' ? (
             <MissionBrief b={b} briefing={briefing} bonus={challenge?.task} />
           ) : sheet === 'loss' && loss ? (
             <>
@@ -758,7 +828,7 @@ export function Combat({
             </>
           )}
           <button autoFocus={sheet !== 'log'} className={s.gold} onClick={() => open(null)}>
-            Back to fight
+            {sheet === 'fatal' ? 'Choose another action' : 'Back to fight'}
           </button>
         </dialog>
       )}

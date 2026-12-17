@@ -38,8 +38,12 @@ export function FieldGuide({ b }: { b: Battle }) {
       <Recap b={b} />
       <h3>Before you move</h3>
       <p>
-        Tap one of your pieces to see its moves. A <b>!</b> marks an exposed piece or risky move. Tap a visible
-        rival to see where it can move or capture. Rivals can only make one move unless a double reply is
+        Tap your piece to see its moves. <b>!</b> means risk. <b>×</b> means a friendly piece falls before the
+        rival moves. A <b>skull</b> means defeat. Tap Preview and a square to see why. Tap the same square
+        again to play.
+      </p>
+      <p>
+        Tap a visible rival to see where it can move or capture. Rivals get one move unless a double reply is
         announced.
       </p>
       {b.units

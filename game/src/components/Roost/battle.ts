@@ -1880,11 +1880,18 @@ export function tickTimeout(current: Battle): Battle {
   note(b, 'Passed');
   return b;
 }
-export function enemyTurn(current: Battle): Battle {
+// Preview and play resolve exactly the same marked squares. This boundary
+// is intentionally before the rivals' own abilities, spawns and AI decisions.
+export function beforeRivals(current: Battle): Battle {
   if (current.phase !== 'enemy') return current;
   const b = begin(current);
   environment(b);
   assess(b);
+  return b;
+}
+
+export function enemyTurn(current: Battle): Battle {
+  const b = beforeRivals(current);
   if (b.phase !== 'enemy') return b;
   rivals(b);
   ai(b);

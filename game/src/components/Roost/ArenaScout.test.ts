@@ -84,5 +84,49 @@ it('previews the next Rewind even when the landing square is safe this round', (
   expect(together).toContain('Rewind next round');
   b.hazard = 'rewind';
   b.danger = [30];
-  expect(scout(b, 31).forecasts[30].risk).toBe('Rewind now and next round');
+  const repeat = scout(b, 31).forecasts[30];
+  expect(repeat.risk).toBe('Rewind now and next round');
+  expect(repeat.summary).toContain('Lose rook on a1');
+  expect(repeat.loss).toBe(true);
+});
+
+it('follows a marked pawn into a lethal diagonal blast before the reply, unless the player can still act', () => {
+  const b = setup();
+  b.charged = true;
+  b.units[0].hp = 1;
+  b.units[1].kind = 'pawn';
+  b.units[1].at = 22;
+  b.danger = [22];
+  b.hazard = 'sweep';
+  b.warning = 'Broom sweep';
+  const before = JSON.stringify(b);
+  // King f1 → f2. The broom takes e3 and the pawn takes the king.
+  const warning = scout(b, 35).forecasts[29];
+  expect(warning.terminal).toBe(true);
+  expect(warning.trigger).toBe(22);
+  expect(warning.loss).toBe(true);
+  expect(warning.risk).toContain('broom');
+  expect(warning.risk).toContain('Explosive pawns');
+  expect(warning.risk).toContain('king f2');
+  expect(JSON.stringify(b)).toBe(before);
+  b.bonus = 1;
+  expect(scout(b, 35).forecasts[29].loss).toBe(false);
+  b.bonus = 0;
+  b.units[0].shield = 1;
+  const protectedKing = scout(b, 35).forecasts[29];
+  expect(protectedKing.terminal).toBe(false);
+  expect(protectedKing.risk).toContain('Before reply');
+  b.units[0].shield = 0;
+  b.spec.goal = 'survive';
+  b.units.push({ ...b.units[1], kind: 'rook', id: 'last', at: 34 });
+  expect(scout(b, 35).forecasts[29].terminal).toBe(false);
+});
+
+it('does not trigger the marked tile after victory, or disclose masked abilities', () => {
+  const b = setup();
+  b.hazard = 'sweep';
+  b.danger = [1, 31];
+  expect(scout(b, 31).forecasts[1].loss).toBe(false);
+  b.units[2].hidden = true;
+  expect(scout(b, 35).forecasts[29].loss).toBe(false);
 });

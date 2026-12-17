@@ -199,6 +199,14 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       await think(3);
       await tap(cell(x.to));
     }
+    // A policy may deliberately pick a losing move. Exercise the same
+    // explicit confirmation as a player, checking that nothing was spent.
+    if (await button('Play anyway').isVisible()) {
+      const before = (await read()).r;
+      assert.equal(before.battle.seq, b.seq);
+      assert.equal(before.hand.length, r.hand.length);
+      await tap('Play anyway');
+    }
     const result = (await read()).r;
     // A slow machine can show the enemy reply before the round trip returns.
     if (expected.phase === 'enemy' && result.battle.seq > expected.seq) expected = g.enemyTurn(expected);
