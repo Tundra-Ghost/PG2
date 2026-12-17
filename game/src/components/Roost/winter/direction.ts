@@ -1,4 +1,12 @@
 export type Moment =
+  | 'westDoor'
+  | 'needle'
+  | 'testimony'
+  | 'memorial'
+  | 'muster'
+  | 'toll'
+  | 'fitSeal'
+  | 'offDuty'
   | 'script'
   | 'silver'
   | 'bill'

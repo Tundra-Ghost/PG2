@@ -1,3 +1,6 @@
+import { record } from './CathedralRecord';
+import { toll } from './CathedralBell';
+import { watch, westDoor, memorial } from './CathedralWatch';
 import { script, silver, bill } from './NeonMarks';
 import { pharmacy } from './NeonMarquee';
 import { doubleStep, shuffle, landing, curtain } from './NeonDance';
@@ -263,6 +266,14 @@ function sweep() {
 }
 
 const moments: Record<Moment, () => Miniature> = {
+  westDoor,
+  needle: () => record(),
+  testimony: () => record(true),
+  memorial,
+  muster: () => watch(),
+  toll: () => toll(),
+  fitSeal: () => toll(true),
+  offDuty: () => watch(true),
   script,
   silver,
   bill,

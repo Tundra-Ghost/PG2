@@ -110,7 +110,22 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'bill' || shot.moment === 'silver' || shot.moment === 'script') {
+    if (shot.moment === 'westDoor' || shot.moment === 'muster' || shot.moment === 'offDuty') {
+      h = Math.max(h, 411);
+      y = 13;
+      pitch = 0.137 - pan * 0.09;
+    } else if (shot.moment === 'needle' || shot.moment === 'testimony') {
+      const moment = shot.moment === 'testimony' ? pan + 0.5 : pan - 0.5;
+      h = Math.max(h, 393);
+      pitch = 0.31 - moment * 0.112;
+      y = 1;
+      yaw = moment * 0.118;
+    } else if (shot.moment === 'toll' || shot.moment === 'fitSeal' || shot.moment === 'memorial') {
+      h = Math.max(shot.moment === 'fitSeal' ? 414 : 395, 544 / aspect);
+      y = 13;
+      pitch = 0.128 - pan * 0.08;
+      yaw = shot.moment === 'fitSeal' ? 0.28 - pan * 0.38 : pan * 0.27;
+    } else if (shot.moment === 'bill' || shot.moment === 'silver' || shot.moment === 'script') {
       h = Math.max(393, 551 / aspect);
       y = 11;
       pitch = 0.168 - pan * 0.125;
