@@ -1,4 +1,7 @@
-import { SPRITES } from './characters';
+import egg from './assets/menu/egg.webp';
+import chick from './assets/menu/chick.webp';
+import pigeon from './assets/menu/pigeon.webp';
+import magnus from './assets/menu/magnus.webp';
 
 export type BotId = 'egg' | 'chick' | 'pigeon' | 'magnus';
 export type OpponentId = BotId | `npc:${string}`;
@@ -26,7 +29,7 @@ export const BOTS: OpponentProfile[] = [
     id: 'egg',
     kind: 'bot',
     icon: '🥚',
-    sprite: SPRITES.egg,
+    sprite: egg,
     portraitSlotLabel: 'Egg Portrait',
     dialogueTheme: 'chick',
     name: 'Egg',
@@ -40,7 +43,7 @@ export const BOTS: OpponentProfile[] = [
     id: 'chick',
     kind: 'bot',
     icon: '🐣',
-    sprite: SPRITES.chick,
+    sprite: chick,
     portraitSlotLabel: 'Chick Portrait',
     dialogueTheme: 'chick',
     name: 'Chick',
@@ -54,7 +57,7 @@ export const BOTS: OpponentProfile[] = [
     id: 'pigeon',
     kind: 'bot',
     icon: '🐦',
-    sprite: SPRITES.pigeon,
+    sprite: pigeon,
     portraitSlotLabel: 'Pigeon Portrait',
     dialogueTheme: 'measured',
     name: 'Pigeon',
@@ -68,7 +71,7 @@ export const BOTS: OpponentProfile[] = [
     id: 'magnus',
     kind: 'bot',
     icon: '🦅',
-    sprite: SPRITES.magnus,
+    sprite: magnus,
     portraitSlotLabel: 'Magnus Portrait',
     dialogueTheme: 'grandmaster',
     name: 'Magnus Carl-seed',

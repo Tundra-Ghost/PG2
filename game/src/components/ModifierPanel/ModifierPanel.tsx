@@ -1,3 +1,4 @@
+import { illustration } from '../ModCard/illustration';
 import { useEffect, useRef, useState } from 'react';
 import type { Color, GameState, ModifierInstance } from '@pigeon-chess/game-core';
 import {
@@ -174,6 +175,7 @@ function CompactCard({
       title="Click to expand"
     >
       <div className={styles.modTopRow}>
+        <span className={styles.thumbnail} style={illustration(mod.id)} aria-hidden="true" />
         <div className={styles.modTitleBlock}>
           <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
@@ -213,6 +215,7 @@ function ExpandedCard({
       className={styles.expandedCard}
       style={mod.color ? ({ '--accent-color': mod.color } as React.CSSProperties) : undefined}
     >
+      <div className={styles.art} style={illustration(mod.id)} aria-hidden="true"/>
       <div className={styles.expandedTopBar}>
         <div className={styles.expandedTitleBlock}>
           <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
@@ -359,6 +362,7 @@ export default function ModifierPanel({
   const allMods = [...buckets.white, ...buckets.both, ...buckets.black];
   const expandedMod = expandedKey ? (allMods.find(m => modKey(m) === expandedKey) ?? null) : null;
 
+  const featured = allMods.find(m => cardFired(fired.cards, m)) ?? buckets.both[0] ?? allMods[0];
   const sections = [
     { title: playerLabel, mods: buckets.white, emptyLabel: 'No player-owned modifiers.' },
     { title: 'Shared effects', mods: buckets.both, emptyLabel: 'No shared modifiers.' },
@@ -413,6 +417,15 @@ export default function ModifierPanel({
       ) : (
         // Keyed, so collapse, expand and opening a card each mount fresh content, which fades in once.
         <div key="list" className={styles.body}>
+          {featured && <button key={fired.token} className={styles.feature}
+            onClick={()=> { playClick(); setExpandedKey(modKey(featured)); }}
+            style={{'--accent-color':featured.color} as React.CSSProperties}>
+            <span className={styles.art} style={illustration(featured.id)}>
+              <span>{sections.find(section=>section.mods.includes(featured))?.title} · {featured.categoryName ?? 'Modifier'}</span>
+            </span>
+            <strong>{modifierName(featured.id,featured.name)}</strong>
+            <span>{featured.description}</span>
+          </button>}
           {sections.map(section => (
             <SectionCompact quirkLine={quirkLine}
               key={section.title}

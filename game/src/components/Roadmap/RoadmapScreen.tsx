@@ -17,7 +17,7 @@ export default function RoadmapScreen({ onBack }: RoadmapScreenProps) {
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.page}`}>
-        <ParkTopBar
+        <ParkTopBar venue="roadmap"
           onBack={() => {
             playClick();
             onBack();

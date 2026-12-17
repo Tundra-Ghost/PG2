@@ -19,7 +19,7 @@
   position: relative;
   isolation: isolate;
   padding: 0.7rem calc(var(--wall-w) + 0.4rem) 0.7rem var(--margin-x);
-  background-color: #eaf1f9;
+  background-color: var(--ui-surface-2);
   background-image:
     radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
     linear-gradient(180deg, #f6f9fd 0%, #e3ecf7 45%, #d6e2f1 100%);
@@ -42,7 +42,7 @@
   height: 100%;
   border-radius: 6px 6px 0 0;
   border-top: 3px solid #8f99a8;
-  background-color: #dfe5ec;
+  background-color: var(--ui-surface-2);
   background-image:
     /* courses of stone */
     repeating-linear-gradient(180deg, transparent 0 22px, rgb(93 104 120 / 0.12) 22px 24px),
@@ -131,7 +131,7 @@
   padding: 0.1rem 0.8rem;
   border: 2px solid var(--brass);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--ui-surface);
   font-family: var(--font-display);
   font-size: 1.2rem;
   line-height: 1.3;
@@ -176,7 +176,7 @@
   border: 2px solid var(--brass-dark);
   border-radius: 4px;
   background: linear-gradient(180deg, #f6e6bd, #e3c27a);
-  color: #2b1d08;
+  color: var(--ui-parchment);
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 700;
@@ -267,7 +267,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #1f5590;
+  background: #913718;
   border: 2px solid #ffffff;
   color: #ffffff;
   font-size: 0.72rem;
@@ -352,7 +352,7 @@
   font-weight: 700;
   line-height: 1.2;
   color: #ffffff;
-  background: #1f5590;
+  background: #913718;
 }
 
 /* States. */
@@ -447,7 +447,7 @@
   padding: 0.05rem 0.5rem;
   border: 2px solid var(--slate-dark);
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--ui-surface);
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.3;
@@ -464,7 +464,7 @@
   border-radius: 6px;
   background: var(--brass-face);
   box-shadow: inset 0 0 0 1px var(--brass-dark), 0 2px 0 var(--brass-dark);
-  color: #2b1d08;
+  color: var(--ui-parchment);
 }
 
 .dirTitle {
@@ -475,7 +475,7 @@
   text-align: center;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #2b1d08;
+  color: var(--ui-parchment);
 }
 
 .dirList {
@@ -508,13 +508,13 @@
 }
 
 .dirHere {
-  background: #ffffff;
+  background: var(--ui-surface);
   box-shadow: inset 3px 0 0 #1f5590;
 }
 
 .dirYou {
   font-weight: 700;
-  color: #1f5590;
+  color: var(--ui-gold);
 }
 
 /* Small phones: three nodes share a floor, so the margins give them the room and the wall birds stay home. */

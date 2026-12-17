@@ -6,12 +6,12 @@ interface PrototypeRulesProps {
   tone?: 'dark' | 'light';
 }
 
-/** "In this build" note: how a modifier really plays today. */
+/** "Table rules" note: how a modifier really plays today. */
 export default function PrototypeRules({ text, tone = 'dark' }: PrototypeRulesProps) {
   if (!text) return null;
   return (
     <div className={`${styles.box} ${tone === 'light' ? styles.light : styles.dark}`}>
-      <span className={styles.label}>In this build</span>
+      <span className={styles.label}>Table rules</span>
       <p className={styles.text}>{text}</p>
     </div>
   );

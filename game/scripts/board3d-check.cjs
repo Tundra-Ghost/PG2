@@ -1,4 +1,4 @@
-// 3D board (beta) screenshots: a bot match at each camera angle and screen size,
+// 3D board screenshots: a bot match at each camera angle and screen size,
 // for PR review. Contrast is checked by board3d-contrast-check.cjs.
 //
 // Usage: start the game (pnpm dev), then from the repo root:
@@ -18,7 +18,7 @@ const SIZES = [
   { name: '390x844', width: 390, height: 844, touch: true, scale: 3 },
   { name: 'desktop', width: 1280, height: 860, touch: false, scale: 1 },
 ];
-const ANGLES = ['Flat', '35°', '55°'];
+
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -40,7 +40,10 @@ const ANGLES = ['Flat', '35°', '55°'];
     await p.getByRole('button', { name: /^Chick/ }).click();
     await p.locator('[data-board-renderer="three"]').waitFor();
     await p.waitForTimeout(2500);
-    for (const angle of ANGLES) {
+    // The last preset is clamped to keep back ranks tappable on narrow displays.
+    const tilts = (await p.getByRole('button').allInnerTexts()).map(t => t.trim()).filter(t => /^\d+°$/.test(t));
+    if (tilts.length !== 2 || !tilts.includes('35°')) throw new Error('Missing tilt presets');
+    for (const angle of ['Flat', ...tilts]) {
       await p.getByRole('button', { name: angle, exact: true }).click();
       await p.waitForTimeout(900);
       const file = path.join(OUT, `${size.name}-${angle.replace('°', '')}.png`);

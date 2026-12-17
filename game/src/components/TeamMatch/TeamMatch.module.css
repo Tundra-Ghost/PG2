@@ -30,7 +30,7 @@
 }
 
 .friend {
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.3);
   padding: 0.5rem 0.65rem;
   display: flex;
@@ -40,7 +40,7 @@
 }
 
 .out {
-  background: #e3f0fc;
+  background: var(--ui-surface-2);
   border-color: #5fa8e8;
 }
 
@@ -63,24 +63,24 @@
 
 .hpBar {
   height: 10px;
-  background: #d5e1ee;
+  background: var(--ui-surface-2);
   border: 1px solid rgb(var(--gold-rgb) / 0.4);
 }
 
 .hpFill {
   height: 100%;
-  background: #1f5590;
+  background: #913718;
   transition: width calc(0.3s * var(--motion-scale, 1)) ease;
 }
 
 .hpText {
   font-size: 0.85rem;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
 }
 
 .turn {
   margin: 0;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
   font-weight: 600;
 }
 
@@ -88,12 +88,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
   font-size: 0.9rem;
 }
 
 .turnMine {
-  color: #1f5590;
+  color: var(--ui-gold);
 }
 
 .boardWrap {
@@ -153,7 +153,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
 }
 
 .chat {
@@ -170,9 +170,9 @@
   padding: 0.5rem;
   max-height: 9rem;
   overflow-y: auto;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
-  color: #1b2a3a;
+  color: var(--ui-parchment);
   font-size: 0.9rem;
 }
 
@@ -214,7 +214,7 @@
 .draftPicks {
   margin: 0;
   padding-left: 1.1rem;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
   font-size: 0.9rem;
 }
 
@@ -230,7 +230,7 @@
 
 .cards {
   font-size: 0.8rem;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
   overflow-wrap: anywhere;
 }
 
@@ -248,8 +248,8 @@
   height: 1.3rem;
   margin-right: 0.35rem;
   border: 2px solid #0d233c;
-  background: #ffffff;
-  color: #0d233c;
+  background: var(--ui-surface);
+  color: var(--ui-parchment);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 700;
@@ -258,13 +258,13 @@
 }
 
 .seatMine {
-  background: #1f5590;
+  background: #913718;
   color: #ffffff;
 }
 
 .seatHint {
   margin: 0;
-  color: #1b2a3a;
+  color: var(--ui-parchment);
   font-size: 0.85rem;
   text-align: center;
 }
@@ -407,7 +407,7 @@
 .streak {
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
-  background: #1f4fa8;
+  background: #913718;
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -564,7 +564,7 @@
 
 .error {
   margin: 0;
-  color: #9b2a1a;
+  color: var(--ui-chaos);
   font-weight: 600;
 }
 
@@ -639,7 +639,7 @@
 
 .viewRow button[aria-checked="true"] {
   color: #ffffff;
-  background: #1f5590;
+  background: #913718;
   border-color: #0d233c;
   font-weight: 700;
 }
@@ -685,7 +685,7 @@
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
   background: #9cc8f7;
-  color: #0d233c;
+  color: var(--ui-parchment);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.3;

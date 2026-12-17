@@ -1,3 +1,4 @@
+import { Trophy } from 'lucide-react';
 import { visibleAchievements, type AchievementProgress } from '../../gameCoreLite';
 import { MAX_PINS } from '../../achievementPins';
 import { playClick } from '../../sound';
@@ -21,11 +22,18 @@ interface AchievementsScreenProps {
 }
 
 /** Every achievement, by section, with progress bars and up to 3 tracked (#275). */
-export default function AchievementsScreen({ owner, progress, session, pins, onTogglePin, onBack }: AchievementsScreenProps) {
+export default function AchievementsScreen({
+  owner,
+  progress,
+  session,
+  pins,
+  onTogglePin,
+  onBack,
+}: AchievementsScreenProps) {
   const visible = visibleAchievements();
   // Unlocked since the last visit: they stamp in once (newMoment.ts).
   const newIds = useNewAchievements(owner, progress.unlocked);
-  const done = visible.filter(def => progress.unlocked[def.id]).length;
+  const done = visible.filter((def) => progress.unlocked[def.id]).length;
   const saved = savedLine(session, 'them');
 
   return (
@@ -40,27 +48,38 @@ export default function AchievementsScreen({ owner, progress, session, pins, onT
         >
           <h1 className={styles.title}>Achievements</h1>
         </ParkTopBar>
-        <p className={styles.lede}>
-          {done} of {visible.length} unlocked.
-          {saved && ` ${saved}`}
-        </p>
-        <span
-          className={`${styles.bar} ${styles.totalBar}`}
-          role="progressbar"
-          aria-label="Achievements unlocked"
-          aria-valuemin={0}
-          aria-valuemax={visible.length}
-          aria-valuenow={done}
-        >
-          <span className={styles.fill} style={{ width: `${(done / Math.max(1, visible.length)) * 100}%` }} />
-        </span>
+        <section className={styles.tally}>
+          <span className={styles.crest} aria-hidden>
+            <Trophy size={26} /> {Math.round((done / Math.max(1, visible.length)) * 100)}%
+          </span>
+          <div>
+            <p className={styles.lede}>
+              <strong>
+                {done} of {visible.length} unlocked.
+              </strong>
+              {saved && ` ${saved}`}
+            </p>
+            <span
+              className={`${styles.bar} ${styles.totalBar}`}
+              role="progressbar"
+              aria-label="Achievements unlocked"
+              aria-valuemin={0}
+              aria-valuemax={visible.length}
+              aria-valuenow={done}
+            >
+              <span className={styles.fill} style={{ width: `${(done / Math.max(1, visible.length)) * 100}%` }} />
+            </span>
+            <p className={styles.lede}>
+              Tap Track on up to {MAX_PINS} achievements to follow them during and after your games.
+            </p>
+          </div>
+        </section>
         <AchievementTracker progress={progress} pins={pins} />
-        <p className={styles.lede}>Tap Track on up to {MAX_PINS} achievements to follow them during and after your games.</p>
         <AchievementList
           newIds={newIds}
           progress={progress}
           pins={pins}
-          onTogglePin={id => {
+          onTogglePin={(id) => {
             playClick();
             onTogglePin(id);
           }}

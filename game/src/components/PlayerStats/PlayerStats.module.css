@@ -165,9 +165,17 @@
    their usual rows). The label takes its own line and the value sits under it, so a long label never
    runs into its number ("Untimed4,950 W"). */
 @media (max-width: 19.9em) {
-  .row { flex-wrap: wrap; row-gap: 0.1rem; }
-  .row dt { flex: 1 1 100%; }
-  .row dd { max-width: none; text-align: left; }
+  .row {
+    flex-wrap: wrap;
+    row-gap: 0.1rem;
+  }
+  .row dt {
+    flex: 1 1 100%;
+  }
+  .row dd {
+    max-width: none;
+    text-align: left;
+  }
 }
 
 .records,
@@ -288,4 +296,42 @@
 .retry:focus-visible {
   outline: 3px solid var(--ui-gold-deep);
   outline-offset: 2px;
+}
+
+.root .card,
+.root .heroNumber {
+  background: linear-gradient(130deg, #1e2a3e, #0d1421);
+  border-radius: 9px;
+}
+:root .root .switch .switchOn,
+:root .root .switch .switchOff {
+  border-radius: 7px;
+  box-shadow: none;
+  text-shadow: none;
+  font: 600 17px/1.2 var(--font-body);
+  border: 1px solid #ceae7559;
+}
+:root .root .switch .switchOn {
+  color: #ffdf98;
+  background: #392e22;
+  border-color: #e6bd72;
+}
+.root .small,
+.root .recordDate {
+  font: 500 15px/1.2 var(--font-body);
+}
+.root .big {
+  color: #ffdf98;
+  font: 700 clamp(20px, 5vw, 36px)/1.2 var(--font-body);
+}
+.root .note,
+.root .row,
+.root .kindLine,
+.root .facts,
+.root .recordName,
+.root .recordValue {
+  font-size: 17px;
+}
+.root .cardTitle {
+  font: 600 18px/1.2 var(--font-display);
 }

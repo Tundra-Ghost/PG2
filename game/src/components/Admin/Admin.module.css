@@ -5,7 +5,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 2rem 1rem;
-  background-color: #e5edf7;
+  background-color: var(--ui-surface-2);
 }
 
 .card {
@@ -16,7 +16,7 @@
   flex-direction: column;
   gap: 0.9rem;
   padding: 1.5rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
@@ -59,8 +59,8 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.06em;
-  color: #1d3d63;
-  background: #eef3fa;
+  color: var(--ui-gold);
+  background: var(--ui-surface-2);
   border: 1px solid rgb(var(--gold-rgb) / 0.3);
   cursor: pointer;
 }
@@ -83,7 +83,7 @@
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 700;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .text {
@@ -91,7 +91,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .warn {
@@ -99,8 +99,8 @@
   padding: 0.6rem 0.8rem;
   font-family: var(--font-body);
   font-size: 0.88rem;
-  color: #7a1d14;
-  background: #fdecea;
+  color: var(--ui-chaos);
+  background: #381b25;
   border: 1px solid #e3a59e;
 }
 
@@ -108,7 +108,7 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 0.88rem;
-  color: #a12a20;
+  color: var(--ui-chaos);
 }
 
 .tiles {
@@ -122,7 +122,7 @@
   flex-direction: column;
   gap: 0.2rem;
   padding: 0.7rem 0.8rem;
-  background: #f4f7fb;
+  background: var(--ui-surface-2);
   border: 1px solid rgb(var(--gold-rgb) / 0.2);
 }
 
@@ -130,14 +130,14 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.06em;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .tileValue {
   font-family: var(--font-body);
   font-size: 1.3rem;
   font-weight: 700;
-  color: #102542;
+  color: var(--ui-parchment);
   overflow-wrap: anywhere;
 }
 
@@ -151,7 +151,7 @@
   border-collapse: collapse;
   font-family: var(--font-body);
   font-size: 0.82rem;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .table th,
@@ -166,7 +166,7 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.05em;
-  color: #3d5470;
+  color: var(--ui-muted);
   white-space: nowrap;
 }
 
@@ -183,7 +183,7 @@
   gap: 0.2rem;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .input {
@@ -191,8 +191,8 @@
   padding: 0 0.6rem;
   font-family: var(--font-body);
   font-size: 0.9rem;
-  color: #102542;
-  background: #ffffff;
+  color: var(--ui-parchment);
+  background: var(--ui-surface);
   border: 1px solid #9fb2c9;
 }
 
@@ -210,8 +210,8 @@
 
 .buttonQuiet {
   composes: button;
-  color: #1d3d63;
-  background: #eef3fa;
+  color: var(--ui-gold);
+  background: var(--ui-surface-2);
   border-color: rgb(var(--gold-rgb) / 0.3);
 }
 
@@ -236,13 +236,13 @@
 }
 
 .flagRow td {
-  background: #fdf3e1;
+  background: #35281d;
 }
 
 .flag {
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: #7a3d00;
+  color: var(--ui-gold);
 }
 
 .shareBar {
@@ -251,13 +251,13 @@
   height: 0.5rem;
   margin-right: 0.4rem;
   vertical-align: middle;
-  background: #d9e2ee;
+  background: var(--ui-surface-2);
 }
 
 .shareBar span {
   display: block;
   height: 100%;
-  background: #1f5590;
+  background: #913718;
 }
 
 /* Achievement names in the admin table read as text, not as column headers. */
@@ -265,7 +265,7 @@
   white-space: normal;
   font-family: var(--font-body);
   font-size: 0.82rem;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 /* Errors tab: one card per error group, readable on a phone. */
@@ -285,18 +285,18 @@
   gap: 0.5rem;
   padding: 0.9rem;
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
-  background: #f7f9fc;
+  background: var(--ui-surface-2);
   min-width: 0;
 }
 
 .errorResolved {
-  background: #eef1f5;
+  background: var(--ui-surface-2);
 }
 
 .errorMessage {
   margin: 0;
   font-weight: 600;
-  color: #102542;
+  color: var(--ui-parchment);
   overflow-wrap: anywhere;
 }
 
@@ -304,7 +304,7 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: #3d5470;
+  color: var(--ui-muted);
   overflow-wrap: anywhere;
 }
 
@@ -315,13 +315,13 @@
   gap: 0.35rem 1rem;
   width: 100%;
   font-size: 0.8rem;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .errorMeta dt {
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .errorMeta dd {
@@ -334,7 +334,7 @@
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: #1d3d63;
+  color: var(--ui-gold);
 }
 
 .errorStack {
@@ -344,8 +344,8 @@
   margin: 0;
   padding: 0.6rem;
   font-size: 0.72rem;
-  color: #102542;
-  background: #ffffff;
+  color: var(--ui-parchment);
+  background: var(--ui-surface);
   border: 1px solid #d9e2ee;
   white-space: pre;
 }
@@ -370,7 +370,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #3d5470;
+  color: var(--ui-muted);
   overflow-wrap: anywhere;
 }
 
@@ -405,7 +405,7 @@
 }
 
 .link {
-  color: #1d4f91;
+  color: var(--ui-gold);
   font-weight: 700;
 }
 

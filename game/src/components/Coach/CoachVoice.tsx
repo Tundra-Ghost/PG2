@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SPRITES } from '../../characters';
+import portrait from '../../assets/menu/pigeon.webp';
 import { prefersCalm } from '../../settings';
 import { playSynth } from '../../sfx';
 import styles from './Coach.module.css';
@@ -32,7 +32,7 @@ export function CoachPortrait({ hop = false, size = 48 }: { hop?: boolean; size?
   const calm = prefersCalm();
   return (
     <span className={`${styles.portrait} ${calm ? '' : hop ? styles.hop : styles.bob}`} style={{ width: size, height: size }} aria-hidden="true">
-      <img src={SPRITES.pigeon} alt="" width={size} height={size} />
+      <img src={portrait} alt="" width={size} height={size} />
     </span>
   );
 }

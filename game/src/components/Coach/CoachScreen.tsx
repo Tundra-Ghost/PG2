@@ -143,7 +143,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
         />
       )}
       <ParkPanel className={styles.listPanel}>
-      <ParkTopBar
+      <ParkTopBar venue="coach"
         onBack={() => { playClick(); if (returnTo) returnTo.onPick(); else onBack(); }}
         backLabel={returnTo ? returnTo.short : 'Park'}
       />

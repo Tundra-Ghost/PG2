@@ -17,6 +17,9 @@ export type MusicTrackId =
   | 'tower-1' | 'tower-1-battle' | 'boss-wren-1' | 'boss-wren-2' | 'boss-wren-3'
   | 'tower-2' | 'tower-3' | 'tower-4' | 'tower-5'
   | 'sting-victory' | 'sting-defeat' | 'sting-reginald'
+  | 'roost-park' | 'roost-subway' | 'roost-exchange' | 'roost-neon'
+  | 'roost-cathedral' | 'roost-roofs' | 'roost-boss' | 'roost-mayhem'
+  | 'roost-glasshouse' | 'roost-ferry' | 'roost-aviary' | 'roost-belfry' | 'roost-snow' | 'roost-siege' | 'roost-dawn'
   | 'bgm-menu' | 'bgm-game';
 
 /**
@@ -26,6 +29,23 @@ export type MusicTrackId =
 const SHIPPED_TRACKS: Partial<Record<MusicTrackId, string>> = {
   'bgm-menu': 'bgm-menu.mp3',
   'bgm-game': 'bgm-game.mp3',
+  'roost-park': 'bgm-roost-park.mp3',
+  'roost-subway': 'bgm-roost-subway.mp3',
+  'roost-exchange': 'bgm-roost-exchange.mp3',
+  'roost-neon': 'bgm-roost-neon.mp3',
+  'roost-cathedral': 'bgm-roost-cathedral.mp3',
+  'roost-roofs': 'bgm-roost-roofs.mp3',
+  'roost-boss': 'bgm-roost-boss.mp3',
+  'roost-mayhem': 'bgm-roost-mayhem.mp3',
+  'roost-glasshouse': 'bgm-roost-glasshouse.mp3',
+  'roost-ferry': 'bgm-roost-ferry.mp3',
+  'roost-aviary': 'bgm-roost-aviary.mp3',
+  'roost-belfry': 'bgm-roost-belfry.mp3',
+  'roost-snow': 'bgm-roost-snow.mp3',
+  'roost-siege': 'bgm-roost-siege.mp3',
+  'roost-dawn': 'bgm-roost-dawn.mp3',
+  'battle-fast': 'bgm-storm.mp3',
+  'battle-tension': 'bgm-storm.mp3',
 };
 
 /** Where each id goes when its own file is missing. Stingers are absent on purpose. */
@@ -87,8 +107,21 @@ interface Voice {
   /** 0 to 1, multiplied by the music volume. */
   gain: number;
   target: number;
+  bed: number;
 }
 
+/** Optional Web Audio parts follow the foreground transport, including fades,
+ * ducking, hide and browser unlock. No campaign code in the title bundle. */
+export interface MusicLayers {
+  paused: boolean;
+  bed: number;
+  update(el: HTMLAudioElement | null, gain: number): void;
+}
+let layers: MusicLayers | undefined;
+const unavailable = new Set<string>();
+function usingFallback() {
+  return !!base && unavailable.has(base);
+}
 let enabled = true;
 let volume = 0.35;
 let base: MusicTrackId | null = null;
@@ -109,7 +142,11 @@ function pageHidden(): boolean {
 }
 
 function applyVolume(v: Voice) {
-  v.el.volume = Math.max(0, Math.min(1, v.gain * volume * duck));
+  const level = Math.max(0, Math.min(1, v.gain * volume * duck));
+  const current = v.target > 0 && !tension && !usingFallback() ? layers : undefined;
+  if (v.target > 0) v.bed = current?.bed ?? 1;
+  v.el.volume = level * v.bed;
+  if (current && !pageHidden()) current.update(v.el, level);
 }
 
 function tryPlay(el: HTMLAudioElement) {
@@ -157,6 +194,7 @@ function startTicking() {
 
 /** Drop every voice at once (no fade), keeping their positions. */
 function cutAll() {
+  layers?.update(null, 0);
   voices.forEach(park);
   voices = [];
 }
@@ -167,14 +205,20 @@ function wantedPath(): string | null {
     const t = resolveTrack('battle-tension');
     if (t) return t;
   }
+  if (usingFallback()) return resolveTrack('battle-fast');
   return resolveTrack(base);
 }
 
 /** Make the playing music match what the game asked for. */
 function sync() {
+  if (layers?.paused) { cutAll(); return; }
   const path = wantedPath();
   const top = voices.find(v => v.target > 0);
-  if (top && top.path === path) return;
+  if (top && top.path === path) {
+    applyVolume(top);
+    return;
+  }
+  layers?.update(null, 0);
 
   // While hidden there is nothing to hear, so switch at once and wait.
   const instant = pageHidden() || voices.length === 0;
@@ -187,7 +231,15 @@ function sync() {
       const el = parked.get(path) ?? new Audio(path);
       parked.delete(path);
       el.loop = true;
-      voice = { path, el, gain: instant ? 1 : 0, target: 1 };
+      if (base?.startsWith('roost-') && !usingFallback() && !tension) {
+        // A cached installation may lack the newest stems. Keep combat audible.
+        el.onerror = () => {
+          if (!base || !voices.some(v => v.el === el && v.target > 0)) return;
+          unavailable.add(base);
+          sync();
+        };
+      }
+      voice = { path, el, gain: instant ? 1 : 0, target: 1, bed: 1 };
       voices.push(voice);
     }
     voice.target = 1;
@@ -264,7 +316,11 @@ function stopStingers() {
 // ── Public API ─────────────────────────────────────────────────────────────
 
 /** Ask for a bed track. Repeating the same id does nothing. */
-export function setMusic(id: MusicTrackId) {
+export function setMusic(id: MusicTrackId, parts?: MusicLayers) {
+  if (parts !== layers) layers?.update(null, 0);
+  layers = parts;
+  // The single-file Lite export excludes district recordings.
+  if (id.startsWith('roost-') && !resolveTrack(id)) unavailable.add(id);
   base = id;
   sync();
 }
@@ -281,8 +337,14 @@ export function stopMusic() {
   tension = false;
   stopStingers();
   cutAll();
+  layers = undefined;
   pendingUnlock = false;
   pausedByHide = false;
+}
+
+/** A scene can unmount just after another scene has taken the transport. */
+export function stopMusicLayers(owner: MusicLayers) {
+  if (layers === owner) stopMusic();
 }
 
 export function setMusicOptions(o: { enabled: boolean; volume: number }) {
@@ -302,6 +364,7 @@ export function setMusicOptions(o: { enabled: boolean; volume: number }) {
 
 /** Call on the first user interaction: browsers block music until then. */
 export function unlockMusic() {
+  if (layers && enabled && !pageHidden()) voices.filter(v => v.target > 0).forEach(applyVolume);
   if (!pendingUnlock) return;
   pendingUnlock = false;
   if (pageHidden()) return;
@@ -323,13 +386,14 @@ function pauseForHide() {
       pausedByHide = true;
     }
   });
+  layers?.update(null, 0);
 }
 
 function resumeAfterHide() {
   if (!pausedByHide) return;
   pausedByHide = false;
   if (!enabled) return;
-  voices.forEach(v => tryPlay(v.el));
+  voices.forEach(v => { tryPlay(v.el); applyVolume(v); });
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {

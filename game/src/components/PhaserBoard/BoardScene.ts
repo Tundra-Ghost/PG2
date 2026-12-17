@@ -1,3 +1,4 @@
+import stoneAtlas from '../../assets/boards/marble.webp';
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
 import { CAPTURE_POP_MS, fakeDotSqueeze, FEATHER_PUFF_MS, FIZZLE_POP_MS, FIZZLE_SWELL_MS, isCaptureRemoval, HIT_MS, NOPE_AT_MS, NOPE_MS, PROMOTE_FLASH_MS, PROMOTE_MS, REFUSE_EDGE_FADE_MS, REFUSE_EDGE_WAIT_MS, REFUSE_MS, REMOVE_MS, newSpoilerMarks, TAP_LIFT_MS, TAP_SETTLE_MS, tapLiftLook } from './moveFeel';
@@ -206,6 +207,7 @@ export class BoardScene extends Phaser.Scene {
   private standUp = false;
   /** 3D view: this flat board is the 3D board's table top (setThreeD). Motion and looks may differ for 3D. */
   private threeDView = false;
+  private inlays: Phaser.GameObjects.Image[] = [];
   private squareLayer!: Phaser.GameObjects.Graphics;
   private tileLayer!: Phaser.GameObjects.Graphics;
   private pulseLayer!: Phaser.GameObjects.Graphics;
@@ -286,6 +288,7 @@ export class BoardScene extends Phaser.Scene {
   readonly piecesReady: Promise<void>;
 
   preload() {
+    this.load.spritesheet('stone', stoneAtlas, {frameWidth:128,frameHeight:128});
     this.load.image('gerald', SPRITES.gerald);
     // Gerald's companion skins (Settings > Looks): each side's Gerald wears its player's choice.
     for (const companion of ['corporate', 'goth'] as const) {
@@ -975,6 +978,15 @@ export class BoardScene extends Phaser.Scene {
     if (this.pulseTween) this.pulseTween.timeScale = motionScale();
     this.syncScreen();
     const theme = readTheme(this.skins.board);
+    const enamel = this.threeD && this.skins.board === 'harbour' && !document.body.classList.contains('high-contrast');
+    for (const inlay of this.inlays) inlay?.setVisible(false);
+    if (enamel) {
+      theme.light = 0xe3c8a3;
+      theme.dark = 0x423837;
+      theme.legal = [0xffc344,1];
+      theme.lastMove = [0xc88528,.86];
+      theme.selected = [0xffb629,1];
+    }
     const g = this.squareLayer.clear();
     const tiles = this.tileLayer.clear();
     const fog = this.fogLayer.clear();
@@ -1018,6 +1030,17 @@ export class BoardScene extends Phaser.Scene {
         g.fillStyle(view.isLight ? theme.light : theme.dark, 1).fillRect(x, y, CELL, CELL);
       }
 
+      if (enamel) {
+        if (!overlay && this.textures.exists('stone')) {
+          // Alternate crops of the two stones so veins run across the tiles.
+          const frame = (index % 4) + (Math.floor(index / this.columns) % 4)*8
+            + (view.isFrozenZone ? 36 : view.isLight ? 0 : 4);
+          const tile = this.inlays[index] ??= this.add.image(cx,cy,'stone',frame).setDisplaySize(CELL,CELL).setDepth(.25);
+          tile.setFrame(frame).setPosition(cx,cy).setVisible(true).setAlpha(view.isFrozenZone ? (view.isLight ? .27 : .92) : view.isLight ? .30 : .70);
+        }
+        g.fillStyle(0xffffff,.24).fillRect(x,y,CELL,1.6);
+        g.fillStyle(0x291519,.18).fillRect(x,y+CELL-2,CELL,2).fillRect(x,y,1,CELL);
+      }
       this.drawTile(view, x, y, tiles, pulse, view.isLight ? theme.light : theme.dark);
       if (view.statue) {
         seenStatue = true;
@@ -1071,6 +1094,10 @@ export class BoardScene extends Phaser.Scene {
       if (view.cue) cues.push([view, cx, cy]);
 
       if (view.isLegalTarget) {
+        if (enamel) {
+          marks.lineStyle(7,0x211624,.9);
+          marks.strokeCircle(cx,cy,view.piece || view.statue ? CELL/2 - 4 : CELL*.15);
+        }
         marks.fillStyle(theme.legal[0], theme.legal[1]);
         marks.lineStyle(4, theme.legal[0], theme.legal[1]);
         if (view.piece || view.statue) marks.strokeCircle(cx, cy, CELL / 2 - 4);
@@ -1108,6 +1135,7 @@ export class BoardScene extends Phaser.Scene {
         let sprite = this.pieceSprites.get(piece.id);
         if (!sprite) {
           sprite = this.add.image(0, 0, texture).setDepth(DEPTH.pieces).setDisplaySize(PIECE_PX, PIECE_PX);
+          if (this.threeD) this.cameras.main.ignore(sprite);
           this.pieceSprites.set(piece.id, sprite);
         }
         mount = sprite;
@@ -1778,12 +1806,12 @@ export class BoardScene extends Phaser.Scene {
     // The flat board never reads the lift.
     const throwing = thrown && fromSquare && this.threeD;
     const reach = Math.hypot(x - sprite.x, y - sprite.y);
-    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : arc && fromSquare && this.threeD ? CELL * KNIGHT_ARC : 0;
+    const arcHeight = throwing ? Math.min(CELL * 1.6, CELL * 0.6 + reach * 0.18) : fromSquare && this.threeD ? CELL * (arc ? KNIGHT_ARC : .16) : 0;
     this.tweens.add({
       targets: sprite,
       x,
       y,
-      duration: throwing ? THROW_MS : MOVE_MS,
+      duration: throwing ? THROW_MS : this.threeD ? 220 : MOVE_MS,
       ease: throwing ? 'Sine.easeInOut' : 'Quad.easeOut',
       onUpdate: arcHeight ? tween => sprite.setData(LIFT_KEY, (Math.sin(Math.PI * tween.progress) * arcHeight) / CELL).setData(TRAIL_KEY, throwing) : undefined,
       onComplete: () => {
@@ -2041,6 +2069,9 @@ export class BoardScene extends Phaser.Scene {
     if (this.calm) {
       sprite.destroy();
       return;
+    }
+    if (taken && this.threeD) {
+      this.onFx3d?.({kind:'debris',x:sprite.x,y:sprite.y,colors:[0xffdb88,0xff9532,0xfff3cc]});
     }
     this.lastRemoved = { x: sprite.x, y: sprite.y, at: this.time.now };
     const side = taken ? this.takenSides.get(sprite) : undefined;

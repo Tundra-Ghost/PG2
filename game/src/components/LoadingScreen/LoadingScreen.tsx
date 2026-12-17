@@ -1,12 +1,11 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import pigeonPeck from '../../assets/park/pigeon-peck.webp';
+import { useEffect, useState } from 'react';
 import styles from './LoadingScreen.module.css';
 import { BackButton } from '../ParkUI/ParkUI';
 import { playClick } from '../../sound';
 import { WakingNote } from '../LoadState/LoadState';
 
 interface LoadingScreenProps {
-  /** The wood sign: the screen's name. */
+  /** The screen's name. */
   title?: string;
   /** One short line under the sign, e.g. "Finding that replay…". */
   line: string;
@@ -19,8 +18,6 @@ interface LoadingScreenProps {
 }
 
 /**
- * The branded wait: dusk sky, a strip of lawn, the capped pigeon pecking, a sign and a line.
- * The pigeon stands still with Reduce Motion (the game's setting or the system's).
  * The app's first paint uses a plain HTML copy of this in index.html.
  */
 export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 300, onBack, server = false }: LoadingScreenProps) {
@@ -41,7 +38,7 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
         <div className={styles.sign} role="status">
           {shown && (
             <>
-              <span className={styles.bird} style={{ '--peck': `url(${pigeonPeck})` } as CSSProperties} aria-hidden="true" />
+              <span className={styles.bird} aria-hidden="true" />
               <p className={styles.title}>{title}</p>
               <p className={styles.line}>{line}</p>
             </>

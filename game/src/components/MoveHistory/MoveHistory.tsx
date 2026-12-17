@@ -1,3 +1,4 @@
+import PortraitArt from '../CharacterAvatar/PortraitArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motionScale, prefersCalm } from '../../settings';
 import { moveFeedSide } from './feedSide';
@@ -283,7 +284,7 @@ export default function MoveHistory({
       {onSendChat ? (
         <div className={styles.composer}>
           {composerAvatarSrc ? (
-            <img src={composerAvatarSrc} alt="" className={`${styles.composerAvatar} ${styles.entryAvatarImg}`} />
+            <PortraitArt src={composerAvatarSrc} className={`${styles.composerAvatar} ${styles.entryAvatarImg}`} />
           ) : (
             <div className={styles.composerAvatar}>{playerAvatarLabel}</div>
           )}
@@ -330,14 +331,13 @@ export default function MoveHistory({
                 }`}
               >
                 <div className={styles.dialogueHeader}>
-                  {entry.avatarIcon ? (
+                  {entry.avatarIcon && !entry.portraitSrc ? (
                     <span className={styles.dialogueInlineAvatar} aria-hidden="true">
                       {entry.avatarIcon}
                     </span>
                   ) : entry.portraitSrc ? (
-                    <img
+                    <PortraitArt
                       src={entry.portraitSrc}
-                      alt=""
                       className={styles.dialogueInlineAvatarImg}
                     />
                   ) : null}
@@ -361,7 +361,7 @@ export default function MoveHistory({
               <>
                 <div className={styles.entryMeta}>
                   {entry.portraitSrc ? (
-                    <img src={entry.portraitSrc} alt="" className={styles.entryAvatarImg} />
+                    <PortraitArt src={entry.portraitSrc} className={styles.entryAvatarImg} />
                   ) : entry.avatarIcon ? (
                     <span className={styles.entryAvatarEmoji} aria-hidden="true">
                       {entry.avatarIcon}

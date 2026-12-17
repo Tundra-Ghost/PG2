@@ -42,7 +42,7 @@
 }
 
 .entryAvatarImg {
-  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px #cfa46185;
   width: 1.55rem;
   height: 1.55rem;
   border-radius: 50%;
@@ -85,7 +85,7 @@
   border: 1px solid rgba(171, 202, 237, 0.22);
   border-radius: 12px;
   background: rgba(168, 202, 240, 0.9);
-  color: rgba(12, 32, 55, 0.94);
+  color: var(--ui-muted);
   font-family: var(--font-body);
   font-size: 0.85rem;
   letter-spacing: 0;
@@ -156,77 +156,58 @@
   align-items: flex-end;
 }
 
+.dialogueCard {
+  --bubble-bg-start: #222538;
+  --bubble-bg-end: #101423;
+  --bubble-text: #fff6e8;
+}
+
 .themePlayer {
-  --dialogue-accent-start: rgba(43, 78, 112, 0.96);
-  --dialogue-accent-end: rgba(23, 48, 77, 0.9);
-  --portrait-bg-start: rgba(191, 217, 235, 0.96);
-  --portrait-bg-end: rgba(116, 155, 186, 0.92);
-  --bubble-bg-start: rgba(248, 252, 255, 0.98);
-  --bubble-bg-end: rgba(226, 239, 248, 0.94);
-  --bubble-text: #10233a;
-  --nameplate-text: #ffffff;
+  --dialogue-accent-start: #192248;
+  --dialogue-accent-end: #243e69;
+  --nameplate-text: #c8e5ff;
 }
 
 .themeChick {
-  --dialogue-accent-start: rgba(157, 187, 222, 0.96);
-  --dialogue-accent-end: rgba(202, 217, 235, 0.92);
-  --portrait-bg-start: rgba(18, 59, 105, 0.96);
-  --portrait-bg-end: rgba(43, 104, 173, 0.9);
-  --bubble-bg-start: rgba(12, 32, 55, 0.98);
-  --bubble-bg-end: rgba(12, 33, 58, 0.95);
-  --bubble-text: #eef3fa;
-  --nameplate-text: #10233a;
+  --dialogue-accent-start: #77391b;
+  --dialogue-accent-end: #462419;
+  --nameplate-text: #ffe293;
 }
 
 .themeMeasured {
-  --dialogue-accent-start: rgba(54, 82, 82, 0.96);
-  --dialogue-accent-end: rgba(30, 52, 52, 0.92);
-  --portrait-bg-start: rgba(196, 222, 218, 0.95);
-  --portrait-bg-end: rgba(122, 163, 157, 0.9);
-  --bubble-bg-start: rgba(245, 251, 249, 0.98);
-  --bubble-bg-end: rgba(220, 236, 232, 0.95);
-  --bubble-text: #10233a;
-  --nameplate-text: #ffffff;
+  --dialogue-accent-start: #144842;
+  --dialogue-accent-end: #102626;
+  --nameplate-text: #a3f4de;
 }
 
 .themeGrandmaster {
-  --dialogue-accent-start: rgba(74, 42, 96, 0.96);
-  --dialogue-accent-end: rgba(37, 22, 49, 0.92);
-  --portrait-bg-start: rgba(219, 205, 240, 0.95);
-  --portrait-bg-end: rgba(155, 131, 193, 0.9);
-  --bubble-bg-start: rgba(251, 247, 255, 0.98);
-  --bubble-bg-end: rgba(234, 225, 247, 0.95);
-  --bubble-text: #10233a;
-  --nameplate-text: #ffffff;
+  --dialogue-accent-start: #421e60;
+  --dialogue-accent-end: #28103e;
+  --nameplate-text: #e3c8ff;
 }
 
 .themeNpc {
-  --dialogue-accent-start: rgba(96, 59, 59, 0.94);
-  --dialogue-accent-end: rgba(54, 31, 31, 0.9);
-  --portrait-bg-start: rgba(22, 39, 59, 0.95);
-  --portrait-bg-end: rgba(49, 95, 148, 0.9);
-  --bubble-bg-start: rgba(12, 32, 55, 0.98);
-  --bubble-bg-end: rgba(18, 32, 48, 0.95);
-  --bubble-text: #eef3fa;
-  --nameplate-text: #ffffff;
+  --dialogue-accent-start: #5b351d;
+  --dialogue-accent-end: #392525;
+  --nameplate-text: #ffdb99;
 }
 
-.expressionNeutral .dialoguePortraitFrame {
+.expressionNeutral .dialogueInlineAvatarImg {
   transform: none;
 }
 
-.expressionShocked .dialoguePortraitFrame {
+.expressionShocked .dialogueInlineAvatarImg {
   transform: translateY(-2px) scale(1.03);
   box-shadow:
     0 12px 24px rgba(16, 37, 66, 0.099),
     inset 0 0 0 1px rgba(12, 32, 55, 0.32);
 }
 
-.expressionSmug .dialoguePortraitFrame {
+.expressionSmug .dialogueInlineAvatarImg {
   transform: rotate(-1deg) translateY(-1px);
 }
 
-.expressionFrustrated .dialoguePortraitFrame {
+.expressionFrustrated .dialogueInlineAvatarImg {
   transform: rotate(1deg);
 }
 
@@ -237,6 +218,7 @@
 }
 
 .dialogueInlineAvatarImg {
+  box-shadow: 0 0 0 1px #cfa461;
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
@@ -455,4 +437,29 @@
   .composerAvatar {
     display: none;
   }
+}
+
+.panel .header :is(h2, h3) {
+  color: #ffdf8e;
+  font-weight: 400;
+}
+.panel.panel {
+  background: var(--panel, #101421);
+  border: 1px solid #736754;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px #0007;
+  min-height: 0;
+}
+.panel .header {
+  color: #ffdf8e;
+  background: #080c15bd;
+  padding: 10px;
+}
+.panel .headerTitle {
+  font:
+    600 0.92rem 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fed593;
 }

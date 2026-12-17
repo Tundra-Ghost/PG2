@@ -1,3 +1,4 @@
+import PortraitArt from '../CharacterAvatar/PortraitArt';
 import { useEffect, useState } from 'react';
 import { motionScale, prefersCalm } from '../../settings';
 import styles from './VsIntro.module.css';
@@ -8,7 +9,7 @@ export interface VsSide {
   avatar?: string | null;
   /** A short line under the name: a rating, or who they are. */
   sub?: string | null;
-  /** Pixel-art avatar: scaled up crisp and cropped to the head. Photos are drawn as they are. */
+  /** Story sprite URLs resolve to the painted cast. Photos are drawn as they are. */
   pixel?: boolean;
 }
 
@@ -75,7 +76,7 @@ function Side({ side, className }: { side: VsSide; className: string }) {
   return (
     <div className={`${styles.side} ${className}`}>
       <span className={styles.portrait} aria-hidden="true">
-        {side.avatar ? <img src={side.avatar} alt="" className={side.pixel ? styles.pixel : styles.photo} /> : <span className={styles.initial}>{side.name.slice(0, 1).toUpperCase()}</span>}
+        {side.avatar ? <PortraitArt src={side.avatar} className={side.pixel ? styles.pixel : styles.photo} /> : <span className={styles.initial}>{side.name.slice(0, 1).toUpperCase()}</span>}
       </span>
       <span className={styles.name}>{side.name}</span>
       {side.sub && <span className={styles.sub}>{side.sub}</span>}

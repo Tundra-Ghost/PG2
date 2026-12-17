@@ -1,0 +1,526 @@
+import { HandList } from './DraftHand';
+import { playSigils } from './SigilAudio';
+import { SigilBadge, SigilIcon } from './SigilBadge';
+import { activations, titleOf, heroSigils } from './sigils';
+import { prefersCalm } from '../../settings';
+import { ArenaQuality } from './ArenaQuality';
+import { stop, note } from './campaign';
+import { challenges } from './winter';
+import { combos } from './winterRules';
+import { FieldGuide } from './Recap';
+import { warnings, lastLoss, lossSummary, square, threats, label } from './scouting';
+import { legal } from './battle';
+import { lazy, useMemo, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowRight, SkipForward, ScrollText, Orbit, Flag } from 'lucide-react';
+import { act, enemyTurn, tickTimeout, moves, powerTargets, powerHint, usePower, useCard } from './battle';
+import { heroes, districts, goals, cards, traits } from './lore';
+import { settle, type Run, type Meta, type Card } from './campaign';
+import { Portrait } from './Cast';
+import type { Battle } from './types';
+import { focusImpact, roostCue, roostImpact } from './audio';
+import { playMove, playResult, playCapture } from '../../sound';
+import type { AppSettings } from '../../settings';
+import s from './Roost.module.css';
+const ArenaInspect = lazy(() => import('./ArenaInspect'));
+const Arena = lazy(() => import('./Arena'));
+export function Combat({
+  r,
+  meta,
+  commit,
+  paused,
+  settings,
+}: {
+  r: Run;
+  meta: Meta;
+  commit: (run: Run, meta?: Meta) => void;
+  paused: boolean;
+  settings: AppSettings;
+}) {
+  const b = r.battle!,
+    boss = b.spec.goal === 'boss',
+    d = b.spec.district;
+  const node = stop(r);
+  const challenge = node.challenge === undefined ? undefined : challenges[node.challenge];
+  const activeCombo = combos(b.rules)[0];
+  const calm = settings.reduceMotion || prefersCalm();
+  const impact = focusImpact(b.fx);
+  const signals = Array.from(new Set(activations(b).map((f) => f.cue)));
+  const opened = useRef(false);
+  useEffect(() => {
+    // Opening relics trigger before the first action. Never replay a past move
+    // because the user reopened the battle log or changed camera tilt.
+    if (!opened.current && !paused && b.seq === 0) {
+      opened.current = true;
+      playSigils(signals);
+    }
+  }, [b.seq, paused]);
+  const [selected, pick] = useState<number | null>(null);
+  const [rival, inspect] = useState<number | null>(null);
+  const [power, aim] = useState(false);
+  const [angle, tilt] = useState(50);
+  const [sheet, open] = useState<'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | null>(null);
+  const [hint, tell] = useState('');
+  const [remaining, seconds] = useState(r.clock ?? 12);
+  const own = b.phase === 'player';
+  const enabled = own && !paused && !sheet;
+  const targets = power ? powerTargets(b) : selected !== null ? moves(b, selected) : [];
+  const unit = b.units.find((p) => p.at === selected);
+  const bossUnit = b.units.find((u) => u.boss && u.enemy && !u.hidden);
+  const risk = useMemo(() => warnings(b, selected), [b, selected]);
+  const examined = b.units.find((u) => u.at === rival && u.enemy && !u.hidden);
+  const study = examined ?? unit ?? bossUnit ?? b.units.find((u) => u.id === b.leader);
+  const trail = examined ? legal(b, examined) : undefined;
+  const loss = lastLoss(b);
+  const justLost = loss && loss.turn >= b.turn - 1;
+  const exposed = unit ? threats(b, unit.at) : [];
+  const targetsAtRisk = targets.filter((at) => risk[at]);
+  const tutorial = examined
+    ? 'Red rings show this rival’s moves and captures'
+    : unit && exposed.length
+      ? 'In reach of ' + exposed.map((u) => label(b, u)).join(', ')
+      : unit && targetsAtRisk.length
+        ? '! ' +
+          square(b, targetsAtRisk[0]) +
+          ' · ' +
+          risk[targetsAtRisk[0]] +
+          (targetsAtRisk.length > 1 ? ' + ' + (targetsAtRisk.length - 1) + ' more' : '')
+        : b.charged
+          ? 'Pawns explode on death · keep allies apart'
+          : b.turn === 1 && !unit
+            ? 'Tap your piece, then a lit square'
+            : 'Tap a rival to see its moves';
+
+  function resolve(next: Battle, hand = r.hand) {
+    if (next === b) return;
+    const triggered = Array.from(new Set(activations(next).map((f) => f.cue)));
+    if (triggered.length && next.seq !== b.seq) {
+      playSigils(triggered);
+      next = { ...next, log: [...next.log.slice(-17), triggered.map(titleOf).join(' · ')] };
+    }
+    if (!paused && next.seq !== b.seq) roostImpact(next.fx, r.hero, next.w, calm);
+    if (next.fx.some((e) => e.type === 'mayhem')) roostCue('chaos');
+    else if (next.combo > 1 && next.combo !== b.combo) roostCue('combo');
+    else if (next.fx.some((e) => e.type === 'strike' || e.type === 'boom')) playCapture();
+    else if (next.fx.some((e) => e.type === 'move')) playMove();
+    else if (next.warning && next.warning !== b.warning) roostCue('warning');
+    if (!b.spec.blitz && r.mode === 'campaign') {
+      if (next.bossPhase === 2 && b.bossPhase === 1 && !['lost', 'won'].includes(next.phase)) open('phase');
+      else if (
+        !b.charged &&
+        next.charged &&
+        !meta.seen?.includes('powder-seen') &&
+        !['lost', 'won'].includes(next.phase)
+      )
+        open('powder');
+    }
+    inspect(null);
+    pick(null);
+    aim(false);
+    tell('');
+    const clock = next.phase === 'player' && b.phase === 'player' ? remaining : 12;
+    seconds(clock);
+    commit(
+      { ...r, battle: next, hand, clock },
+      !b.charged && next.charged && r.mode === 'campaign' && !meta.seen?.includes('powder-seen')
+        ? { ...meta, seen: [...(meta.seen ?? []), 'powder-seen'] }
+        : meta,
+    );
+  }
+  useEffect(() => {
+    if (paused || sheet || own) return;
+    const t = setTimeout(
+      () => {
+        if (b.phase === 'enemy') resolve(enemyTurn(b));
+        else {
+          const [after, achievements] = settle(r, meta);
+          playResult(b.phase === 'won' ? 'win' : 'loss');
+          commit(after, achievements);
+        }
+      },
+      b.phase === 'enemy' ? 630 : 940,
+    );
+    return () => clearTimeout(t);
+  }, [paused, sheet, b]);
+  useEffect(() => {
+    if (!b.spec.blitz || !enabled) return;
+    const timer = setTimeout(() => {
+      if (remaining <= 1) resolve(tickTimeout(b));
+      else {
+        seconds(remaining - 1);
+        commit({ ...r, clock: remaining - 1 });
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [enabled, b, remaining]);
+  function tap(at: number) {
+    if (!enabled) return;
+    inspect(null);
+    if (targets.includes(at)) {
+      if (power) {
+        resolve(usePower(b, at));
+      } else if (selected !== null) resolve(act(b, selected, at));
+      return;
+    }
+    if (power) {
+      aim(false);
+      return;
+    }
+    const u = b.units.find((p) => p.at === at);
+    if (u && u.enemy) {
+      inspect(at);
+      tell(u.hidden ? 'Masked rival' : u.kind + ' · ' + u.hp + ' HP' + (u.shield ? ' · shielded' : ''));
+      pick(null);
+      return;
+    }
+    tell(
+      !u && b.danger.includes(at)
+        ? b.warning
+        : !u && b.bread.includes(at)
+          ? 'Bread · collect for 2 crumbs'
+          : '',
+    );
+    pick(selected === at || !u ? null : at);
+  }
+  function cast(id: Card) {
+    const index = r.hand.indexOf(id);
+    const next = useCard(b, id);
+    if (next === b) return;
+    resolve(
+      next,
+      r.hand.filter((_, i) => i !== index),
+    );
+  }
+  const instruction = power
+    ? powerHint(b)
+    : hint ||
+      (unit
+        ? [
+            unit.evo ? traits[unit.evo]?.[0] : unit.kind,
+            unit.hp + ' HP',
+            targets.length ? targets.length + ' moves' : 'Blocked',
+          ].join('  ·  ')
+        : b.phase === 'enemy'
+          ? 'Rival turn'
+          : b.phase === 'won'
+            ? 'Table secured'
+            : b.phase === 'lost'
+              ? 'Table lost'
+              : b.bonus
+                ? 'Extra action'
+                : 'Your move');
+  const status = (
+    <div className={s.turn} aria-live="polite">
+      {study && (unit || examined || bossUnit) && own ? (
+        <button className={s.study} aria-label="Inspect piece" onClick={() => open('piece')}>
+          {instruction} · Inspect ›
+        </button>
+      ) : (
+        <b>{instruction}</b>
+      )}
+      <span>
+        {b.turn} / {b.limit}
+        {b.spec.blitz ? ' · ' + remaining + 's' : ''}
+      </span>
+    </div>
+  );
+  return (
+    <div className={s.combat} data-chaos={b.meter >= 75 || b.fx.some((e) => e.type === 'mayhem')}>
+      <div
+        role="status"
+        aria-atomic="true"
+        style={{ position: 'absolute', width: 1, height: 1, clipPath: 'inset(50%)', overflow: 'hidden' }}
+      >
+        {impact && (
+          <span key={b.seq}>
+            {impact.label} on {square(b, impact.at)}
+          </span>
+        )}
+      </div>
+      <div className={s.left}>
+        <div className={s.player}>
+          <div>
+            <Portrait id={b.spec.fugitive ? 5 : 8 + d} />
+          </div>
+          <section>
+            <small>{boss ? 'District boss' : 'Rival flock'}</small>
+            {b.spec.fugitive ? 'Silver thief' : boss ? districts[d][1] : districts[d][0]}
+            {bossUnit && <b> · {bossUnit.hp} HP</b>}
+          </section>
+        </div>
+        <div className={s.events}>
+          <small>Table events</small>
+          {b.log.slice(-7).map((item, i) => (
+            <div key={i}>{item}</div>
+          ))}
+        </div>
+        <div className={s.player}>
+          <div>
+            <Portrait id={r.hero} />
+          </div>
+          <section>
+            <small>Your flock</small>
+            {heroes[r.hero][0]}
+            <b> · {b.kills} taken</b>
+          </section>
+        </div>
+        <div className={s.tools}>
+          <button
+            title="Change camera angle"
+            aria-label="Change camera angle"
+            onClick={() => tilt(angle === 35 ? 50 : angle === 50 ? 0 : 35)}
+          >
+            <Orbit size={17} />
+            {angle === 0 ? 'Top' : angle === 35 ? 'Mid' : 'Low'}
+          </button>
+          <button aria-label="Battle log and rules" onClick={() => open('log')}>
+            <ScrollText size={17} /> Guide
+          </button>
+          <button aria-label="Concede" onClick={() => open('quit')} disabled={!own}>
+            <Flag size={18} />
+          </button>
+        </div>
+      </div>
+      <div className={s.table}>
+        {status}
+        <div className={s.arena}>
+          <Suspense fallback={<div className={s.wait}>Setting the table…</div>}>
+            <Arena
+              paused={!!sheet || paused}
+              risk={power || examined ? undefined : risk}
+              inspect={trail}
+              battle={b}
+              selected={selected}
+              legal={targets}
+              onPick={tap}
+              settings={settings}
+              tilt={angle}
+            />
+          </Suspense>
+          {signals.length > 0 && <SigilBadge ids={signals} key={'cast' + b.seq} calm={calm} />}
+          {!calm && b.fx.some((f) => f.type === 'mayhem') && (
+            <strong className={s.burst} key={b.seq}>
+              Flocking mayhem
+            </strong>
+          )}
+        </div>
+        <div className={s.meter} data-warning={!!b.warning}>
+          <div>
+            <b>Chaos · {b.meter}%</b>
+            <span>
+              {b.combo > 1 ? '×' + b.combo + ' combo · ' : ''}
+              {b.warning || tutorial}
+            </span>
+          </div>
+          <div className={s.bar}>
+            <i style={{ width: b.meter + '%' }} />
+          </div>
+          <button
+            className={s.recapLink}
+            data-loss={!!justLost}
+            onClick={() => open('log')}
+            aria-live="polite"
+          >
+            <span>
+              {justLost
+                ? lossSummary(b)
+                : b.warning
+                  ? tutorial
+                  : '! = risk · Red tiles trigger before rivals move'}
+            </span>
+            <b>{justLost ? 'Why?' : 'Guide'} ›</b>
+          </button>
+        </div>
+      </div>
+      <aside className={s.right}>
+        <div className={s.mission}>
+          <div className={s.landscape} />
+          <small>{goals[b.spec.goal][0]}</small>
+          <strong>{b.objective}</strong>
+          <span>{b.progress}</span>
+          {b.bossPreview && <strong className={s.phase}>{b.bossPreview}</strong>}
+          {challenge && <span>Bonus · {challenge.task}</span>}
+        </div>
+        {b.rules && (
+          <button className={s.handButton} aria-label="Active modifiers" onClick={() => open('hand')}>
+            {b.rules.map((id) => (
+              <SigilIcon id={id} key={id} />
+            ))}{' '}
+            {activeCombo?.name ?? 'Hand'}
+          </button>
+        )}
+        <div className={s.commands}>
+          <button
+            className={s.power}
+            aria-pressed={power}
+            disabled={!enabled || !b.power}
+            onClick={() => {
+              inspect(null);
+              aim(!power);
+              pick(null);
+              tell('');
+            }}
+          >
+            <SigilIcon id={heroSigils[r.hero]} />
+            {heroes[r.hero][1]} · {b.power}
+          </button>
+          <p>{power && !targets.length ? 'No valid targets. Tap the power to cancel.' : powerHint(b)}</p>
+          <div className={s.tools}>
+            {[...new Set(r.hand)].map((id) => {
+              return (
+                <button
+                  disabled={!enabled || b.usedCards?.includes(id)}
+                  key={id}
+                  title={cards[id][1]}
+                  aria-label={cards[id].join(' · ')}
+                  onClick={() => cast(id)}
+                >
+                  <SigilIcon id={id} />
+                  <span>
+                    {cards[id][0]}
+                    {r.hand.filter((c) => c === id).length > 1
+                      ? ' ×' + r.hand.filter((c) => c === id).length
+                      : ''}
+                    <span className={s.cardHelp}>
+                      {id === 'heal'
+                        ? 'Shield allies'
+                        : id === 'time'
+                          ? b.spec.goal === 'survive'
+                            ? 'Skip 3 waves'
+                            : '+3 turns'
+                          : 'Hit all grunts'}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button disabled={!enabled} onClick={() => resolve(tickTimeout(b))}>
+            <SkipForward size={16} />
+            Pass
+          </button>
+        </div>
+      </aside>
+      {sheet && (
+        <div className={s.shade}>
+          <section
+            className={s.dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Battle options"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') open(null);
+            }}
+          >
+            {sheet === 'phase' || sheet === 'powder' ? (
+              <>
+                <small>{sheet === 'phase' ? districts[d][1] : 'The Covenant · 50% chaos'}</small>
+                <h2>{sheet === 'phase' ? 'Phase II' : 'The bands are armed'}</h2>
+                <p>
+                  {sheet === 'phase'
+                    ? b.bossPreview
+                    : 'Both flocks wear the Crown’s bands. When a pawn falls, its band deals a hit to each neighbour, including allies and diagonal pieces.'}
+                </p>
+                <p>
+                  {sheet === 'phase'
+                    ? districts[d][2]
+                    : 'Spread out or strike from a distance. A shield absorbs a hit.'}
+                </p>
+                {b.warning && <strong>{b.warning}</strong>}
+              </>
+            ) : sheet === 'piece' && study ? (
+              <>
+                <small>
+                  {study.enemy ? 'Rival' : 'Your flock'} · {square(b, study.at)} · {study.hp} / {study.maxHp}{' '}
+                  HP {study.shield ? ' · Shielded' : ''}
+                </small>
+                <h2>{study.boss ? districts[d][1] : study.kind}</h2>
+                <Suspense fallback={<p>Preparing the piece…</p>}>
+                  <ArenaInspect
+                    unit={study}
+                    settings={settings}
+                    phase={study.boss ? b.bossPhase : undefined}
+                    finish={r.finish}
+                  />
+                </Suspense>
+                {study.boss && (
+                  <>
+                    <strong>{b.bossPreview}</strong>
+                    <p>{districts[d][2]}</p>
+                  </>
+                )}
+                {[study.evo, study.mutation].map((id) =>
+                  id && traits[id] ? (
+                    <p key={id}>
+                      <strong>{traits[id][0]}</strong> · {traits[id][1]}
+                    </p>
+                  ) : null,
+                )}
+                {study.movement && <p>Moves like a {study.movement}</p>}
+                {b.danger.includes(study.at) && <strong>{b.warning}</strong>}
+                {targetsAtRisk.map((at) => (
+                  <p key={at}>
+                    <b>{square(b, at)}</b> · {risk[at]}
+                  </p>
+                ))}
+              </>
+            ) : sheet === 'hand' ? (
+              <HandList b={b} />
+            ) : sheet === 'log' ? (
+              <>
+                <h2>Field guide</h2>
+                <button className={s.dismissGuide} autoFocus onClick={() => open(null)}>
+                  Close guide
+                </button>
+                {b.bossPreview && <strong>{b.bossPreview}</strong>}
+                {r.winter && note(r) && <p>{note(r)}</p>}
+                <FieldGuide b={b} />
+                <ArenaQuality />
+                <HandList b={b} />
+                <h3>Table rules</h3>
+                <p>
+                  Check does not apply. Check the heart on your king for its remaining health. Losing it costs
+                  a life, except in Feeding Frenzy and Stampede. Gold marks objectives. Red warns of danger.
+                </p>
+                <p>
+                  Chaos rises with moves and captures. At 25% bread drops, at 50% pawns explode, at 75% you
+                  recover a power charge. At 100% a disaster hits the table.
+                </p>
+                {boss && <p>{districts[d][2]}</p>}
+                {Object.values(cards).map(([label, text]) => (
+                  <div key={label}>
+                    {label} · {text}
+                  </div>
+                ))}
+                {b.spec.relics.length > 0 && <p>Relics · {b.spec.relics.map(titleOf).join(' · ')}</p>}
+                <h3>Recent events</h3>
+                {b.log.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </>
+            ) : (
+              <>
+                <h2>Leave this table?</h2>
+                <p>
+                  {r.mode === 'sandbox'
+                    ? 'End this practice fight.'
+                    : 'Conceding costs one life. Return to the park instead to save your place.'}
+                </p>
+                <button
+                  onClick={() => {
+                    open(null);
+                    resolve({ ...b, phase: 'lost' });
+                  }}
+                >
+                  Concede <ArrowRight />
+                </button>
+              </>
+            )}
+            <button autoFocus={sheet !== 'log'} className={s.gold} onClick={() => open(null)}>
+              Back to fight
+            </button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

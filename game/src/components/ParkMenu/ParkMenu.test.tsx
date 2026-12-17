@@ -64,10 +64,14 @@ describe('Park menu on phones in portrait', () => {
     }
   });
 
-  it('puts Play, Story and Online in the dock, each once', () => {
+  it('puts Play, Campaign and Online in the dock, each once', () => {
     const html = render({});
     const dock = html.slice(html.indexOf('aria-label="Main"'), html.indexOf('</nav>', html.indexOf('aria-label="Main"')));
-    expect([...dock.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m => m[1])).toEqual(['Play', 'Story', 'Online']);
+    expect([...dock.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m => m[1])).toEqual(['Play', 'Campaign', 'Online']);
+  });
+
+  it('provides a direct route back from Explore park', () => {
+    expect(render({}, { onClubhouse: () => {} })).toContain('aria-label="Back to Clubhouse"');
   });
 
   it('opens More as a dialog sheet from a named icon button', () => {

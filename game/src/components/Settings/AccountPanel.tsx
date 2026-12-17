@@ -1,3 +1,5 @@
+import { HardDrive, WifiOff } from 'lucide-react';
+import { portable } from '../../portable';
 import { discordRoleNote } from './discordRoleNote';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
@@ -473,6 +475,20 @@ export default function AccountPanel({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
+  if (portable) {
+    return (
+      <>
+        <div className={styles.local}>
+          <strong><HardDrive size={21} aria-hidden="true" />Local profile</strong>
+          <p>{import.meta.env.VITE_ROOST_BETA === '1' ? 'This playtest saves in this browser. Return to this beta address to continue. Your regular game stays separate.' : 'You’re playing the offline edition. Keep this file and your browser data to continue your runs.'}</p>
+          <span className={styles.localNote}><WifiOff size={17} aria-hidden="true" />No sign-in required</span>
+        </div>
+        <ExportSave />
+        <ResetProgress accountId={null} />
+        <p className={styles.accountNote}>For online matches and account linking, open the main Pigeon Chess site.</p>
+      </>
+    );
+  }
   const notice = <AccountNotice controls={controls} />;
 
   if (controls.emailVerifyToken && !controls.recoveryCode) {
@@ -600,7 +616,7 @@ export default function AccountPanel({
     email: 'Email me a reset link',
   };
   const NOTE: Record<Mode, string> = {
-    signin: 'Sign in to keep your profile, stats, titles and online games across devices. You need an account to play online. An account you already have keeps its own profile.',
+    signin: 'Sign in to play online and sync your profile, stats and titles. Existing accounts keep their own profile. Rule the Roost runs stay on this device.',
     register: `Makes a password account.${controls.features.discord ? ' You can link Discord later in Settings.' : ''} Your guest profile and its progress move onto the new account. No email needed. You will get a recovery code in case you forget your password.`,
     reset: 'Enter the recovery code you saved when you made your account. You will get a new one.',
     email: 'Works only if you confirmed an email on your account in Settings. The link works for 1 hour.',

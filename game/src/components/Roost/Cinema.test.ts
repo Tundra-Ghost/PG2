@@ -1,0 +1,100 @@
+import { screenplay } from './Screenplay';
+import { expect, it } from 'vitest';
+import { blocking, gesture, type Prop } from './CinemaCues';
+import { cast } from './CastData';
+import { dialogue, mouth } from './CastVoice';
+import { scene, HERO, PIP, INSERT, GARDENER } from './winter/direction';
+import { stageProp } from './CinemaSet';
+import { Box3, Mesh, Vector3 } from 'three';
+
+it('retains perspective on an insert, ties both versions of Pip to one mark and keeps the prop in continuity', () => {
+  const script = scene('Test', 0, [
+    [HERO, 'pair', 'land', 'Where is it?', 'letter', GARDENER],
+    [INSERT, 'prop', 'speak', 'There is a click.'],
+    [GARDENER, 'reverse', 'point', 'In your hand.', undefined, PIP],
+    [PIP, 'pair', 'laugh', 'So it is.', 'key', GARDENER],
+  ]);
+  const cuts = blocking(script, PIP);
+  for (const cut of cuts) expect(cut.marks).toEqual([PIP, GARDENER]);
+  expect(cuts.map((c) => c.side)).toEqual([-1, -1, 1, -1]);
+  expect(cuts.map((c) => c.prop)).toEqual(['letter', 'letter', 'letter', 'key']);
+  expect(cuts[1].notes).toHaveLength(0);
+  expect(cuts[3].start).toBe(script.beats.slice(0, 3).reduce((s, b) => s + b.seconds, 0));
+});
+
+it('animates distinct syllables within each line and leaves space for a breath', () => {
+  for (let id = 0; id <= 17; id++) {
+    const notes = dialogue(cast(id), 'Birds of a feather, in this weather?', 3.45, 'speak');
+    expect(notes.length).toBeGreaterThan(3);
+    expect(mouth(notes, 0)).toBe(0);
+    for (const n of notes) {
+      expect(mouth(notes, n.at + n.length * 0.5)).toBeGreaterThan(0.5);
+      expect(n.at + n.length).toBeLessThan(3.45);
+    }
+    expect(mouth(notes, 3.45)).toBe(0);
+  }
+});
+
+it('cues an answering recoil later than the blow and suppresses both under reduced motion', () => {
+  const hit = gesture('strike', 3, 0.42, true, false);
+  const listen = gesture('strike', 3, 0.8, false, false);
+  expect(hit.x).toBeGreaterThan(40);
+  expect(listen.x).toBeLessThan(-20);
+  expect(gesture('strike', 3, 0.42, true, true)).toEqual(gesture('land', 3, 0.22, false, true));
+});
+
+it('constructs every insert prop within its focus envelope using solid geometry', () => {
+  const props: Prop[] = [
+    'crown',
+    'bell',
+    'feather',
+    'key',
+    'letter',
+    'clock',
+    'glass',
+    'chess',
+    'lantern',
+    'crumb',
+    'pawn',
+    'rook',
+    'pear',
+    'mirror',
+    'tea',
+    'glassRook',
+    'broom',
+    'sack',
+  ];
+  for (const id of props) {
+    const piece = stageProp(id);
+    const size = new Box3().setFromObject(piece).getSize(new Vector3());
+    expect(size.z).toBeGreaterThan(10);
+    expect(Math.max(size.x, size.y, size.z)).toBeLessThan(280);
+    piece.traverse((node) => {
+      if (node instanceof Mesh) {
+        node.material.dispose();
+        node.geometry.dispose();
+      }
+    });
+  }
+});
+
+it('can stage the entire archive for any of the eight captains, with one rig per visible part', () => {
+  const scripts = Object.values(screenplay);
+  expect(scripts).toHaveLength(57);
+  for (const sequence of scripts)
+    for (let hero = 0; hero < 8; hero++) {
+      const cuts = blocking(sequence, hero);
+      for (const cut of cuts) {
+        if (
+          cut.marks.length > 3 ||
+          new Set(cut.marks).size !== cut.marks.length ||
+          cut.marks.some((id) => id < 0 || id > 17)
+        )
+          throw new Error('Bad cast for ' + sequence.title);
+        if (cut.speaker >= 0 && !cut.marks.includes(cut.speaker))
+          throw new Error('Missing speaking role in ' + sequence.title);
+        if (cut.marks.some((id) => !cast(id).map) || !Number.isFinite(cut.start))
+          throw new Error('Unplayable cut ' + cut.index + ' in ' + sequence.title);
+      }
+    }
+});

@@ -1,3 +1,4 @@
+import walnut from '../../assets/boards/wood.webp';
 import * as THREE from 'three';
 import type { SquareView } from '../Board/boardView';
 import { GOLD_LOOK, MINES_LOOKS, MINE_COLORS, type CardLooks } from '../../skins/cardLooks';
@@ -19,11 +20,11 @@ function cssColor(name: string, fallback: string): string {
 export function lookColors() {
   return {
     /** The frame's top face: a shade under the signs' dark wood, so small cream labels on it pass 4.5:1 even when tilted. */
-    frameTop: cssColor('--board3d-frame-top', '#4d3016'),
+    frameTop: cssColor('--board3d-frame-top', '#613720'),
     /** The frame's sides, a shade darker so the top edge reads. */
     frameSide: cssColor('--board3d-frame-side', '#331f0d'),
     /** A thin lighter lip where the frame meets the squares. */
-    frameLip: cssColor('--board3d-frame-lip', '#8a5a2b'),
+    frameLip: cssColor('--board3d-frame-lip', '#ebb45f'),
     /** The table the board stands on: the park at dusk. */
     table: cssColor('--board3d-table', '#1b2433'),
     /** Labels on the frame: the signs' cream. */
@@ -54,24 +55,29 @@ export function addFrameAndTable(scene: THREE.Scene, files: number, ranks: numbe
   // The frame: one block, top face the label wood, sides darker. BoxGeometry's faces run
   // +x, -x, +y, -y, +z, -z. Its top sits under the lip, and the lip under the squares, with gaps big
   // enough for the depth buffer at 55° from a far camera, so the squares never flicker.
-  const top = new THREE.MeshBasicMaterial({ color: c.frameTop });
+  const grain = new THREE.TextureLoader().load(walnut);
+  grain.colorSpace = THREE.SRGBColorSpace;
+  const top = new THREE.MeshBasicMaterial({ map:grain, color:0xc9ad90 });
   const side = new THREE.MeshBasicMaterial({ color: c.frameSide });
   add(
     new THREE.BoxGeometry(files + FRAME_BAND * 2, FRAME_DEPTH, ranks + FRAME_BAND * 2),
     [side, side, top, side, side, side],
     -FRAME_DEPTH / 2 - 0.007,
   );
+  // Brass binding and a raised walnut foot catch the light at low angles.
+  for (const [y, colour] of [[-.03, 0xa87a45], [-.175, 0xae8350], [-.23, 0x784325]]) {
+    add(new THREE.BoxGeometry(files + FRAME_BAND*2 + .035, .04, ranks + FRAME_BAND*2 + .035),
+      new THREE.MeshBasicMaterial({color:colour}), y);
+  }
   // The lip: a slightly lighter strip around the squares, like the edge of a wooden board.
   add(
     new THREE.BoxGeometry(files + LIP * 2, 0.01, ranks + LIP * 2),
     new THREE.MeshBasicMaterial({ color: c.frameLip }),
     -0.008,
   );
-  // The table: a wide dusk surface under everything, so the board never floats on the page.
-  const table = add(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: c.table }), -FRAME_DEPTH - 0.01);
-  table.rotation.x = -Math.PI / 2;
-
+  // The transparent area outside the frame reveals the arena artwork.
   return () => {
+    grain.dispose();
     for (const m of made) {
       scene.remove(m.mesh);
       m.mesh.geometry.dispose();

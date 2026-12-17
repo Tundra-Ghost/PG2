@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.45rem 0.6rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.35);
   border-left: 4px solid var(--ui-gold);
 }
@@ -26,8 +26,8 @@
   padding: 0 0.7rem;
   font-family: var(--font-body);
   font-size: 0.82rem;
-  color: #112032;
-  background: #ffffff;
+  color: var(--ui-parchment);
+  background: var(--ui-surface);
   border: 1.5px dashed #3d5470;
   border-radius: 999px;
   cursor: pointer;
@@ -40,7 +40,7 @@
 }
 
 .used {
-  color: #3d5470;
+  color: var(--ui-muted);
   text-decoration: line-through;
 }
 
@@ -57,7 +57,7 @@
   font-size: 0.68rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .hold {
@@ -65,7 +65,7 @@
   font-family: var(--font-body);
   font-size: 0.84rem;
   line-height: 1.4;
-  color: #112032;
+  color: var(--ui-parchment);
 }
 
 /* A House Rule fires: the chip and its icon flash once (300 ms). Reduce Motion: none. */
@@ -79,7 +79,7 @@
 
 @keyframes fired {
   0% { background: #112032; color: #ffffff; }
-  100% { background: #ffffff; color: #112032; }
+  100% { background: var(--ui-surface); color: var(--ui-parchment); }
 }
 
 @keyframes firedIcon {

@@ -11,69 +11,80 @@
 
   /* Board squares */
   --board-light-sq: #e3eaf3;
-  --board-dark-sq:  #7d9cc2;
-  --board-frame:    #1d3a5f;
-  --board-border:   #2963a6;
+  --board-dark-sq: #7d9cc2;
+  --board-frame: #1d3a5f;
+  --board-border: #2963a6;
 
   /* Square highlights */
-  --sq-selected:  rgba(255, 213, 79, 0.55);
+  --sq-selected: rgba(255, 213, 79, 0.55);
   --sq-legal-dot: rgba(16, 37, 66, 0.45);
-  --sq-check:     rgba(184, 50, 40, 0.65);
+  --sq-check: rgba(184, 50, 40, 0.65);
   --sq-last-move: rgba(120, 190, 255, 0.45);
 
-  /* UI palette: blue and white. The names come from the old gold and
-     parchment palette: "gold" is the blue accent, "parchment" is the navy
-     text colour, "bg-dark" is the light page background. */
-  --ui-bg:        #112032;   /* parchment */
-  --ui-bg-dark:   #e5edf7;   /* base tone */
-  --ui-ink:       #e7eef5;
-  --ui-ink-soft:  #d1dbe7;
-  --ui-gold:      #1f5590;
-  --ui-gold-light:#2a64a8;
-  --ui-gold-pale: #0d233c;
-  --ui-chaos:     #b83228;
-  --ui-parchment: #112032;
-  --ui-parchment2:#17283b;
-  --ui-cursed:    #5a2850;
-
-  /* Art Direction foundation colours not covered above */
-  --board-mid:    #c2d5eb;   /* mid-dark UI surfaces, panels */
-  --ui-cream:     #112032;   /* the brightest tone allowed: never pure white */
-
-  /* Channels for translucent variants: rgb(var(--gold-rgb) / 0.2) */
-  --gold-rgb:      31 85 144;
-  --parchment-rgb: 17 32 50;
-  --cream-rgb:     17 32 50;
-  --ink-rgb:       231 238 245;
-  --chaos-rgb:     184 50 40;
+  /* Brass on midnight. Keep the original variable names for saved board themes. */
+  color-scheme: dark;
+  --ui-bg: #f9edda;
+  --ui-bg-dark: #090d17;
+  --ui-ink: #0a101c;
+  --ui-ink-soft: #172033;
+  --ui-gold: #f7cc85;
+  --ui-gold-light: #ffe5ae;
+  --ui-gold-pale: #fff2d7;
+  --ui-chaos: #ff998e;
+  --ui-parchment: #f8efdf;
+  --ui-parchment2: #e9dbc9;
+  --ui-cursed: #d4b1ff;
+  --board-mid: #243048;
+  --ui-cream: #fff6e5;
+  --gold-rgb: 247 204 133;
+  --parchment-rgb: 248 239 223;
+  --cream-rgb: 255 246 229;
+  --ink-rgb: 10 16 28;
+  --chaos-rgb: 255 153 142;
+  --ui-surface: #151e2d;
+  --ui-surface-2: #1c293e;
+  --ui-muted: #c3ccde;
+  --ui-gold-deep: #ffdfaa;
+  --focus-ring: #94e4ff;
+  --metal-edge: #ab8756;
+  --gilt-line: rgb(233 194 132 / 0.32);
+  --lacquer: linear-gradient(165deg, #293246, #141b2b 55%, #0e1422);
+  --burnish: linear-gradient(172deg, #c6541f, #9b3214 54%, #6b200e);
+  --recess: inset 0 0 0 3px #090f1aaa, inset 0 1px 10px #0006;
+  --garden: url('../assets/menu/sanctuary.webp');
+  scrollbar-color: #98794e #0c111e;
+  accent-color: var(--ui-gold);
 
   /* Modifier category colours (Art Direction §02): exclusive to their category */
-  --cat-board:   #e8a23a;   /* A: Board Mutations */
-  --cat-curse:   #c0392b;   /* B: Cursed */
-  --cat-ability: #3a9de8;   /* C: Active Abilities */
-  --cat-fog:     #7c3ae8;   /* D: Fog of War */
-  --cat-army:    #3ae87c;   /* E: Asymmetric Armies */
+  --cat-board: #e8a23a; /* A: Board Mutations */
+  --cat-curse: #c0392b; /* B: Cursed */
+  --cat-ability: #3a9de8; /* C: Active Abilities */
+  --cat-fog: #7c3ae8; /* D: Fog of War */
+  --cat-army: #3ae87c; /* E: Asymmetric Armies */
 
   /* Pigeon brand palette */
-  --pigeon-grey:  #8a8298;
-  --pigeon-neck:  #6a7d5a;
+  --pigeon-grey: #8a8298;
+  --pigeon-neck: #6a7d5a;
   --pigeon-chest: #b09090;
-  --pigeon-wing:  #5a5068;
+  --pigeon-wing: #5a5068;
 
-  /* Typography — Art Direction: Playfair Display / DM Sans / DM Mono */
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-body:    'DM Sans', system-ui, sans-serif;
-  --font-mono:    'DM Mono', 'Courier New', monospace;
-  --font-hand:    'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
+  /* Locally bundled display and body fonts. */
+  --font-display: 'Cinzel', 'Playfair Display', Georgia, serif;
+  --font-body: 'Barlow', 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', 'Courier New', monospace;
+  --font-hand: 'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html, body {
+html,
+body {
   height: 100%;
   /* No pull-to-refresh: a downward swipe at the top of a screen used to
      reload the page and drop the player back on the menu. Inner lists
@@ -107,9 +118,9 @@ button {
 /* One keyboard focus ring for everything tappable (#966). Park screens set --focus-ring to a dark
    ink that reads on parchment and wood alike. */
 button:focus-visible,
-[role="button"]:focus-visible,
-[role="tab"]:focus-visible,
-[role="radio"]:focus-visible,
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+[role='radio']:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--focus-ring, var(--ui-gold));
   outline-offset: 2px;
@@ -118,35 +129,43 @@ summary:focus-visible {
 /* Text fields wear the same ring (keyboard audit). Browsers show :focus-visible on a text field
    however it was focused, so a tap shows it too, which is where the caret is. `:root` keeps a
    screen's own `outline: none` on a field from hiding it. */
-:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]), textarea, select):focus-visible {
+:root
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='hidden']),
+    textarea,
+    select
+  ):focus-visible {
   outline: 3px solid var(--focus-ring, var(--ui-gold));
   outline-offset: 2px;
 }
 
 /* Sliders wear it too (#1259). A native slider gets the ring round it; a styled one (appearance:
    none, its own thumb) moves it onto the thumb, which is the part that moves. */
-:root input[type="range"]:focus-visible {
+:root input[type='range']:focus-visible {
   outline: 3px solid var(--focus-ring, var(--ui-gold));
   outline-offset: 2px;
 }
 
-/* .menu-theme is kept on the menu screens' roots as a hook; the whole app
-   now uses the blue and white tokens in :root. */
-
-/* Navy surfaces (board frame, player banners, match panels, profile card).
-   Inside them the tokens flip back: light text, light-blue accents. */
 .on-dark {
-  --ui-parchment:  #eef3fa;
-  --ui-parchment2: #d6e2f1;
-  --parchment-rgb: 238 243 250;
-  --ui-cream:      #ffffff;
-  --cream-rgb:     255 255 255;
-  --ui-ink:        #112032;
-  --ink-rgb:       17 32 50;
-  --ui-gold:       #9cc8f7;
-  --ui-gold-light: #c4defb;
-  --gold-rgb:      156 200 247;
   color: var(--ui-parchment);
+}
+:where(input, select, textarea) {
+  font: inherit;
+  color: inherit;
+}
+:where(option) {
+  background: #111a29;
+  color: #fff0d9;
+}
+::selection {
+  background: #735635;
+  color: white;
+}
+:where(button, a) {
+  touch-action: manipulation;
+}
+:where(a) {
+  color: var(--ui-gold-light);
 }
 
 /* Reduced motion: the device setting, or Settings > Accessibility > Reduce Motion.
@@ -187,4 +206,6 @@ body.reduce-motion *::after {
 
 /* A heading focused when its screen opens shows no ring until the player has used the keyboard
    (main.tsx sets data-keyboard on a key press). */
-:root:not([data-keyboard]) [tabindex="-1"]:focus-visible { outline: none; }
+:root:not([data-keyboard]) [tabindex='-1']:focus-visible {
+  outline: none;
+}

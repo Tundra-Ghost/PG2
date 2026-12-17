@@ -137,7 +137,7 @@
 
 .mythic {
   border-color: #a8780f;
-  background: #fbf6e8;
+  background: var(--ui-surface-2);
   /* The shimmer layer sits over the card's background and under its content. */
   isolation: isolate;
 }
@@ -271,19 +271,19 @@
 }
 
 .c_blue {
-  color: #1d5fa8;
+  color: var(--ui-gold);
 }
 
 .c_green {
-  color: #2d6a2d;
+  color: #87e6ba;
 }
 
 .c_grey {
-  color: #4a4f57;
+  color: var(--ui-muted);
 }
 
 .c_gold {
-  color: #84600a;
+  color: var(--ui-gold);
 }
 
 .c_white {

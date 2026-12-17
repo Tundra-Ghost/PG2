@@ -1,17 +1,17 @@
 /* Matches the Park's day sky, lawn and signs (art direction 15.4), so the swap is calm. */
 .root {
   position: fixed; inset: 0; overflow: hidden;
-  background: linear-gradient(180deg, #5f9fd8 0%, #d8ecf8 58%, #7fae5a 58%, #5d8f43 100%);
+  background:radial-gradient(ellipse,#202638,#070911 76%);
   font-family: var(--font-body);
 }
-.lawn { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; background: #6a9c4c; }
+.lawn {display:none}
 .top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 1;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: calc(12px + env(safe-area-inset-top)) 16px 0;
 }
 .plank, .title {
-  border: 2px solid #2a1608; border-radius: 4px; background: #6e4220;
+  border: 2px solid #2a1608; border-radius: 4px; background: #151724;
   color: #fff4dc; text-shadow: 1px 1px 0 #2a1608; box-shadow: 0 2px 0 #2a1608;
 }
 .plank {

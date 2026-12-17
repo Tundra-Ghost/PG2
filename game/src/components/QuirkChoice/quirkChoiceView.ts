@@ -1,10 +1,11 @@
-import type { Color, GameState, QuirkChoiceOption } from '@pigeon-chess/game-core';
+import type { Color, GameState, PieceType, QuirkChoiceOption } from '@pigeon-chess/game-core';
 import { getQuirk, MODIFIER_IDS } from '@pigeon-chess/game-core';
 
 /** One line of the pick list: the piece and its square. */
 export interface QuirkChoiceRow {
   value: string;
   label: string;
+  piece?: { type: PieceType; color: Color };
 }
 
 const pieceName = (type: string) => type.charAt(0).toUpperCase() + type.slice(1);
@@ -15,7 +16,11 @@ export function quirkChoiceRows(state: GameState, options: readonly QuirkChoiceO
   return options
     .map(option => {
       const piece = pieces.get(option.pieceId);
-      return { value: option.value, label: piece ? `${pieceName(piece.type)} on ${option.value}` : option.value };
+      return {
+        value: option.value,
+        label: piece ? `${pieceName(piece.type)} on ${option.value}` : option.value,
+        piece: piece && { type: piece.type, color: piece.color },
+      };
     })
     .sort((a, b) => a.value.localeCompare(b.value));
 }

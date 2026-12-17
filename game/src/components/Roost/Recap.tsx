@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { defeatReason, label, lossSummary, square, threats } from './scouting';
+import { relics, traits } from './lore';
+import type { Battle } from './types';
+import s from './Recap.module.css';
+
+export function Recap({ b, inline = false }: { b: Battle; inline?: boolean }) {
+  const deaths = b.deaths ?? [];
+  const ally = deaths.filter((x) => !x.enemy);
+  if (inline && !ally.length && b.phase !== 'lost') return null;
+  return (
+    <div className={s.recap}>
+      {b.phase === 'lost' && <strong>{defeatReason(b)}</strong>}
+      {deaths.length > 0 && (
+        <details open={!inline}>
+          <summary>
+            {inline ? lossSummary(b) || 'Battle recap' : 'Battle recap · ' + ally.length + ' lost'}
+          </summary>
+          {[...deaths].reverse().map((d, i) => (
+            <div key={i} data-ally={!d.enemy}>
+              <b>
+                Turn {d.turn} · {d.enemy ? 'Rival' : 'Your'} {d.target} on {square(b, d.at)}
+              </b>
+              <span>
+                {d.source} · {d.reason}
+              </span>
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+export function FieldGuide({ b }: { b: Battle }) {
+  const [choice, choose] = useState<number>();
+  return (
+    <div className={s.guide}>
+      <Recap b={b} />
+      <h3>Before you move</h3>
+      <p>
+        Tap one of your pieces to see its moves. A <b>!</b> marks an exposed piece or risky move. Tap a visible
+        rival to see where it can move or capture. Rivals can only make one move unless a double reply is
+        announced.
+      </p>
+      {b.units
+        .filter((u) => !u.enemy)
+        .map((u) => {
+          const rivals = threats(b, u.at);
+          const hazard = b.danger.includes(u.at) ? b.warning : '';
+          return rivals.length || hazard ? (
+            <p key={u.id}>
+              <b>{label(b, u)}</b> ·{' '}
+              {[hazard, ...rivals.map((r) => 'In reach of ' + label(b, r))].filter(Boolean).join(' · ')}
+            </p>
+          ) : null;
+        })}
+      <p>
+        Red tiles resolve after your last action, before the rival moves. A shield absorbs a hit. Most pieces have
+        just 1 HP. Attacking a tougher piece can leave you on your original square.
+      </p>
+      <p>
+        Hazards can move pieces and open new attacks. The marks show visible risks, so watch for hidden rivals, new
+        arrivals and explosions too.
+      </p>
+      <details>
+        <summary>Try a turn · dodge a strike</summary>
+        <p>A train will hit the red row. Move the knight to a highlighted square or pass to see what happens.</p>
+        <div className={s.demo}>
+          {Array.from({ length: 15 }, (_, i) => (
+            <span data-red={i >= 5 && i <= 9} key={i}>
+              {i === 7 && choice === undefined ? (
+                '♞'
+              ) : [0, 4, 10, 14].includes(i) ? (
+                <button onClick={() => choose(i)} aria-label={'Jump to ' + squareNameForDemo(i)}>
+                  {choice === i ? '♞' : '●'}
+                </button>
+              ) : null}
+            </span>
+          ))}
+        </div>
+        <button onClick={() => choose(choice === undefined ? -1 : undefined)}>
+          {choice === undefined ? 'Pass in demo' : 'Reset demo'}
+        </button>
+        <p role="status">
+          {choice === undefined
+            ? 'This practice turn won’t affect your run.'
+            : choice === -1
+              ? 'The knight stayed on red. The train dealt 1 damage and took its last HP.'
+              : 'Your knight jumped clear. The train struck the empty row.'}
+        </p>
+      </details>
+      <details>
+        <summary>Why pawns explode</summary>
+        <p>
+          At 50% chaos, a fallen pawn on either side deals a hit to every neighbour, even diagonally. A knight can
+          take it from outside the blast. Kamikaze pawns can explode even below 50%.
+        </p>
+      </details>
+      <details>
+        <summary>Terrain and reserves</summary>
+        <p>
+          Holes and walls block movement. A portal leads to its free partner. Seal a grate or grave by landing on
+          it to stop a return there. Bread pays two crumbs.
+        </p>
+        <p>
+          After a win, fallen regulars can rest on the bench for a fight when you have reserves. Your king stays in
+          the lineup. Temporary recruits disappear.
+        </p>
+      </details>
+      {b.spec.relics.map((id) => (
+        <p key={id}>
+          <b>{relics[id][0]}</b> · {relics[id][1]}
+        </p>
+      ))}
+      {b.spec.units.map(
+        (u) =>
+          u.evo && (
+            <p key={u.id}>
+              <b>{traits[u.evo][0]}</b> · {traits[u.evo][1]}
+            </p>
+          ),
+      )}
+    </div>
+  );
+}
+function squareNameForDemo(i: number) {
+  return 'abcde'[i % 5] + (3 - Math.floor(i / 5));
+}

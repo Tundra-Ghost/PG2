@@ -1,245 +1,149 @@
-/* ═══════════════════════════════════════════════════
-   PARK SKIN (art direction 15.7)
-   Every menu screen outside a match speaks the Park's language: warm parchment panels in a
-   dark wood frame, wooden signs for titles and buttons, and the park itself, dimmed, behind.
-
-   Use it by adding the `park-screen` class to a screen's root (or <ParkScreen>), `park-panel`
-   to the box that holds its content (<ParkPanel>), and `park-sheet` to a popup box. Inside, the colour tokens flip to wood and parchment, so
-   anything already built on the tokens follows without changes. Shared pieces for new
-   screens: `park-sign` (a title sign), `park-plank` (a wooden button, `is-primary` for the
-   blue Play colour) and `park-card` (a parchment card). React versions live in
-   components/ParkUI.
-═══════════════════════════════════════════════════ */
-
+/* City chrome. The ParkUI class names are also consumed by CSS Modules. */
 :root {
-  /* Card surfaces. Blue-white outside the skin, parchment inside it. */
-  --ui-surface:   #ffffff;
-  --ui-surface-2: #f2f6fb;
-  --ui-muted:     #3d5470;   /* secondary text */
-  --ui-gold-deep: #173f6b;   /* strong accent text */
-  --park-wood:      #6e4220;
-  --park-wood-dark: #2a1608;
-  --park-cream:     #fff4dc;
+  --park-wood: #222b3e;
+  --park-wood-dark: #080d18;
+  --park-cream: #ffedcd;
+  --city: url('../assets/roost/map.webp');
 }
-
-.park-screen,
-.park-sheet {
-  --ui-bg:         #2e1c0c;
-  --ui-bg-dark:    #f7ecd4;   /* parchment page */
-  --ui-parchment:  #2e1c0c;   /* ink */
-  --ui-parchment2: #4a3018;
-  --parchment-rgb: 46 28 12;
-  --ui-cream:      #2e1c0c;
-  --cream-rgb:     46 28 12;
-  --ui-ink:        #fff4dc;   /* text on wood */
-  --ink-rgb:       255 244 220;
-  --ui-ink-soft:   #f3e3c2;
-  --ui-gold:       #6e4220;   /* accent: wood */
-  --ui-gold-light: #84522a;
-  --ui-gold-pale:  #3a220e;
-  --gold-rgb:      110 66 32;
-  --board-mid:     #e8d5ae;
-  --ui-surface:    #fffaf0;
-  --ui-surface-2:  #f2e4c6;
-  --ui-muted:      #5a4128;
-  --ui-gold-deep:  #4a2a12;
-  color: var(--ui-parchment);
-}
-
-/* The screen root shows the park, dimmed, behind everything. Fixed to the viewport where the
-   browser allows it, so it stays put while the panel scrolls. `:root` lifts the specificity
-   over each screen's own module class. */
 :root .park-screen {
   background:
-    linear-gradient(rgb(24 15 6 / 0.38), rgb(24 15 6 / 0.38)) fixed,
-    url('../assets/park/park-backdrop.webp') 50% 100% / cover no-repeat fixed,
-    #1d140b;
-  image-rendering: pixelated;
-}
-/* Text inside keeps smooth scaling; only the backdrop is pixel art. */
-.park-screen > * { image-rendering: auto; }
-
-/* The parchment panel in a wooden frame that holds a screen's content. */
-:root .park-panel {
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 6px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 220px),
-    var(--ui-bg-dark);
-  box-shadow:
-    0 0 0 4px var(--park-wood),
-    0 0 0 6px var(--park-wood-dark),
-    0 10px 30px rgb(10 6 2 / 0.45);
+    linear-gradient(180deg, #10132155, #050812cb) fixed,
+    var(--city) center / cover fixed,
+    #070b15;
   color: var(--ui-parchment);
 }
-@media (max-width: 600px) {
-  :root .park-panel { box-shadow: 0 0 0 3px var(--park-wood), 0 0 0 5px var(--park-wood-dark), 0 6px 18px rgb(10 6 2 / 0.4); }
+:root .park-screen::before,
+:root .park-screen::after {
+  display: none;
 }
-
-/* ── Shared pieces ──────────────────────────────────── */
-.park-sign,
-.park-plank {
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px calc(100% - 4px), rgb(0 0 0 / 0.25) calc(100% - 4px)),
-    var(--park-wood);
-  color: var(--park-cream);
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-  box-shadow: 0 2px 0 var(--park-wood-dark);
+:root .park-panel {
+  background: linear-gradient(140deg, #1b2334f7, #0b101dfc 60%, #111824fa);
+  border: 1px solid var(--metal-edge);
+  border-radius: 16px;
+  box-shadow:
+    var(--recess),
+    inset 0 0 0 4px #c89b582d,
+    0 20px 54px #02040bb8;
+  color: var(--ui-parchment);
 }
-
-/* A title sign: the screen's name painted on a plank. */
+.park-title,
 .park-sign {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0.2em 0.6em;
-  font-family: var(--font-display);
-  font-weight: 900;
-  line-height: 1.15;
-  text-shadow: 2px 2px 0 var(--park-wood-dark);
+  margin: 0;
+  font: 900 clamp(1.65rem, 5vw, 2.45rem)/1.12 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ui-gold-light);
+  text-shadow:
+    0 2px #2a1709,
+    0 2px 15px #080b14;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-
-/* A screen's title: the plain display title every menu screen uses (Coach, Skins, Roadmap…).
-   The wooden sign is kept for the park's own name boards, not for screen titles. */
-.park-title {
-  margin: 0;
-  font-family: var(--font-display);
-  /* 2rem, but with large browser text on a narrow phone it stops at 12vw so a long word still fits
-     the panel. max(32px, …) keeps the default size exactly 2rem at every width. */
-  font-size: min(2rem, max(32px, 12vw));
-  font-weight: 900;
-  line-height: 1.15;
-  color: var(--ui-gold);
-  /* Wraps between words; splits a word only if it cannot fit a line on its own. min-width: 0 lets
-     a title in a flex row (Settings' header) shrink, so it never pushes the close button off screen. */
-  overflow-wrap: break-word;
-  min-width: 0;
+:root .park-plank,
+:root .park-quiet,
+:root .park-main,
+:root .park-plank.park-back {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--metal-edge);
+  color: var(--park-cream);
+  background: var(--lacquer);
+  box-shadow:
+    var(--recess),
+    0 3px 8px #0004;
+  font:
+    600 1.06rem/1.12 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.025em;
+  text-shadow: 0 1px 2px #050813;
+  text-transform: none;
 }
-
-/* A wooden button. */
-.park-plank {
+.park-plank,
+.park-back {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  font: 700 0.9375rem/1.1 var(--font-body);
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  padding: 7px 15px;
+  gap: 7px;
 }
-.park-plank.is-primary { --park-wood: #1f5590; }
-@media (hover: hover) { .park-plank:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; } } /* not on touch: a tap leaves no underline (#1107) */
-.park-plank:focus-visible { outline-offset: 2px; }
-.park-plank:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
-.park-plank:disabled { opacity: 0.55; cursor: not-allowed; }
-
-/* A parchment card on the panel. */
-.park-card {
-  border: 2px solid rgb(var(--gold-rgb) / 0.45);
-  border-radius: 6px;
-  background: var(--ui-surface);
-  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
-}
-
-/* Navy cards (the profile hero card) become dark wood inside the park skin. */
-.park-screen .on-dark { --ui-gold: #f3c98a; --ui-gold-light: #ffe0ad; --gold-rgb: 243 201 138; }
-/* A root's own decorative backdrop (the old city skyline) gives way to the park. */
-:root .park-screen::before,
-:root .park-screen::after { display: none; }
-
-/* The Back button on every park screen: one wooden "<- Back" plank (owner review, 2026-12-05).
-   `:root` and the double class win over each screen's older back-link styles. */
 :root .park-plank.park-back {
   width: auto;
-  min-width: 44px;
-  min-height: 44px;
-  height: auto;
-  padding: 0 14px;
   justify-self: start;
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px calc(100% - 4px), rgb(0 0 0 / 0.25) calc(100% - 4px)),
-    var(--park-wood);
-  color: var(--park-cream);
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-  box-shadow: 0 2px 0 var(--park-wood-dark);
-  font: 700 0.9375rem/1.1 var(--font-body);
-  letter-spacing: 0;
+  padding: 6px 13px;
+}
+:root .park-plank.park-back[aria-label] {
+  padding: 6px 10px;
+}
+:root .park-main,
+:root .park-plank.is-primary {
+  border-color: #ffd089;
+  background: var(--burnish);
+  color: #fff5df;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 3px #501b13,
+    inset 0 0 0 4px #ffc06e66,
+    0 4px 16px #c74c181f;
+}
+:root .park-card,
+.park-empty {
+  background: linear-gradient(140deg, #24304699, #101725c9);
+  border: 1px solid var(--gilt-line);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px #0002;
+}
+:root .park-chip {
+  font:
+    600 1rem/1.1 'Barlow Condensed',
+    sans-serif;
   text-transform: none;
+  letter-spacing: 0.02em;
+  border-radius: 7px;
 }
-:root .park-plank.park-back:active:not(:disabled) { box-shadow: none; }
-@media (hover: hover) { :root .park-plank.park-back:hover:not(:disabled) { color: var(--park-cream); border-color: var(--park-wood-dark); text-decoration: underline; text-underline-offset: 3px; } } /* not on touch: a tap leaves no underline (#1107) */
-/* In a tight header (the draft) the plank is just the arrow, 44px square. */
-:root .park-plank.park-back[aria-label] { padding: 0 10px; }
-
-/* ── One feel for every button (#966) ─────────────────
-   Every tappable thing on a park screen or sheet darkens a little on hover (mouse only; the inset
-   shadow tints buttons with a see-through background, the filter tints the rest), presses
-   down on tap, and shows one dark ring on keyboard focus. `:where()` keeps hover and press at zero
-   specificity, so a screen's own hover or press style still wins where it has one. */
-:where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary, a[href]) {
-  transition: filter 80ms ease-out, transform 80ms ease-out;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) {
-  :where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary):where(:hover:not(:disabled, [aria-disabled="true"])) {
-    filter: var(--hover-filter, brightness(0.93));
-    box-shadow: var(--hover-shadow, inset 0 0 0 100vmax rgb(var(--parchment-rgb) / 0.07));
-  }
-}
-:where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary):where(:active:not(:disabled, [aria-disabled="true"])) {
-  filter: brightness(0.85);
-  box-shadow: inset 0 0 0 100vmax rgb(var(--parchment-rgb) / 0.13);
-  transform: translateY(1px);
-}
-:where(.park-screen, .park-sheet) :where(button, [role="button"], [role="tab"], [role="radio"], summary, a[href]) { outline-offset: 2px; }
-/* The ring itself is the same everywhere: a screen may move it (offset) but not recolour it. */
-:root :is(.park-screen, .park-sheet) :is(button, [role="button"], [role="tab"], [role="radio"], summary, a[href]):focus-visible {
-  outline: 3px solid var(--focus-ring);
-}
-:where(.park-screen, .park-sheet) { --focus-ring: #1b2433; }
-/* Dark buttons (wood planks, the blue Play plank, filled tabs) light up on hover instead, with a
-   cream inner edge, because darkening an already dark button barely shows. A screen marks its
-   own dark buttons by setting these two properties. */
-:where(.park-plank, .on-dark button) {
-  --hover-filter: brightness(1.2);
-  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
-}
-:where(.park-screen, .park-sheet) :where(.on-dark) { --focus-ring: #ffd75e; }
-
-/* ── A selected option chip (#973) ─────────────────────
-   The one "this is chosen" look for chips in a row (game type, clock, colour, filters): filled wood,
-   cream bold text and a dark edge, so it stands out from the pale unselected chips at a glance.
-   `:root` lifts it over each screen's own chip class. A chip can keep a colour of its own on its
-   bottom edge with --chip-accent (the Vault's category filters). */
 :root .park-chip-on,
 :root .park-chip-on * {
-  color: var(--park-cream);
+  color: #ffe5ac;
 }
 :root .park-chip-on {
-  border-color: var(--park-wood-dark);
-  background: var(--park-wood);
-  font-weight: 700;
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-  box-shadow: inset 0 -4px 0 var(--chip-accent, var(--park-wood-dark));
+  background: linear-gradient(#443424, #291f1c);
+  border-color: var(--ui-gold);
+  box-shadow: inset 0 -3px var(--chip-accent, #efba74);
   opacity: 1;
 }
-/* A chosen chip is dark, so on hover it lightens like the other dark buttons (#966). */
-:where(.park-chip-on) {
-  --hover-filter: brightness(1.2);
-  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
+:where(.park-screen, .park-sheet) :where(button, summary, a, [role='button']) {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    filter 0.16s,
+    border-color 0.16s,
+    translate 0.12s;
 }
-
-/* ── Back button and top bar (#968) ───────────────────
-   <BackButton>: one wooden plank with a drawn arrow. <ParkTopBar>: Back on the left and the gear
-   on the right, on the first row inside the panel, on every menu screen. */
+:root :is(.park-main, .park-quiet, .park-plank):disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  :where(.park-screen, .park-sheet) :is(button, summary, a):hover:not(:disabled) {
+    filter: brightness(1.2);
+    border-color: var(--ui-gold);
+  }
+}
+:where(.park-screen, .park-sheet) :is(button, summary):active:not(:disabled) {
+  translate: 0 1px;
+  filter: brightness(0.83);
+}
+:root
+  .park-screen
+  :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']), textarea, select) {
+  background-color: #090f1c;
+  border: 1px solid #887455;
+  color: #fff0d6;
+  border-radius: 7px;
+  font-size: max(16px, 1rem);
+  box-shadow: inset 0 2px 7px #0004;
+}
+:root .park-screen input::placeholder {
+  color: #adb8ce;
+}
 .park-back-arrow {
   display: block;
   flex-shrink: 0;
@@ -247,7 +151,10 @@
   height: 20px;
   filter: drop-shadow(1px 1px 0 var(--park-wood-dark));
 }
-:root .park-plank.park-back { gap: 6px; padding-left: 10px; }
+:root .park-plank.park-back {
+  gap: 6px;
+  padding-left: 10px;
+}
 .park-topbar {
   display: flex;
   align-items: center;
@@ -255,13 +162,21 @@
   min-width: 0;
   margin: 0 0 12px;
 }
-.park-topbar > .park-back { margin: 0; flex-shrink: 0; }
-.park-topbar > .park-topbar-gear { margin-left: auto; }
+.park-topbar > .park-back {
+  margin: 0;
+  flex-shrink: 0;
+}
+.park-topbar > .park-topbar-gear {
+  margin-left: auto;
+}
 /* Small phones (full-profile audit): a title between Back and the gear got cut to "Achievem…".
    It takes its own row under them instead, the whole width, and wraps if it must. */
 /* In em, so large browser text moves the title to its own row too: 23.75em is 380px at 100%. */
 @media (max-width: 23.75em) {
-  .park-topbar { flex-wrap: wrap; row-gap: 8px; }
+  .park-topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
   :root .park-topbar > h1 {
     order: 3;
     flex: 1 0 100%;
@@ -272,108 +187,154 @@
   }
 }
 
-/* An empty list (ParkEmpty): Gerald, a line of text and one button, centred on a soft card. */
 .park-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 18px 16px 20px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
   text-align: center;
-  border: 2px dashed rgb(var(--gold-rgb) / 0.35);
-  border-radius: 6px;
-  background: rgb(var(--gold-rgb) / 0.05);
+  padding: 20px;
 }
 .park-empty-bird {
-  width: 64px;
-  height: 64px;
-  image-rendering: pixelated;
+  width: 76px;
+  height: 76px;
+  border: 1px solid var(--metal-edge);
+  border-radius: 50%;
+  object-fit: cover;
 }
 .park-empty-text {
-  margin: 0;
-  max-width: 32ch;
-  font: 400 1rem/1.45 var(--font-body);
-  color: var(--ui-parchment);
+  max-width: 35ch;
+  color: var(--ui-muted);
 }
-
-/* ── Three button styles for menu screens (#1018) ──────
-   park-main: the one main action of a screen. The blue Play plank, sentence case.
-   park-quiet: the other actions (Sign out, Export, Use whole set, Join with a code): a light card
-   with a wood edge, sentence case.
-   Screens add them with `composes: park-main from global;` on their own button class, which
-   keeps their size and spacing. `:root` lifts the look over the screen's older font and colours. */
-:root .park-main,
-:root .park-quiet {
-  min-height: 44px;
-  border-radius: 4px;
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: pointer;
-}
-:root .park-main {
-  --hover-filter: brightness(1.2);
-  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
-  font-size: 1rem;
-  color: var(--park-cream);
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px calc(100% - 4px), rgb(0 0 0 / 0.25) calc(100% - 4px)),
-    #1f5590;
-  border: 2px solid var(--park-wood-dark);
-  box-shadow: 0 2px 0 var(--park-wood-dark);
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-}
-:root .park-main:disabled { opacity: 0.55; cursor: not-allowed; }
-:root .park-quiet {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ui-gold-deep);
-  background: var(--ui-surface);
-  /* 0.75 keeps the edge at 3:1 or more on the cream card and the parchment page (WCAG non-text). */
-  border: 2px solid rgb(var(--gold-rgb) / 0.75);
-  box-shadow: none;
-  text-shadow: none;
-}
-:root .park-quiet:disabled { opacity: 0.55; cursor: not-allowed; }
-/* Hover: the edge turns solid with an inner ring, so the button under the pointer is clear.
-   It uses the theme colour (wood in the park, blue elsewhere). An "on" state that has its own
-   edge or ring sets --quiet-hover-edge / --quiet-hover-ring so hover keeps that look. */
-@media (hover: hover) {
-  :root .park-quiet:hover:not(:disabled) {
-    border-color: var(--quiet-hover-edge, rgb(var(--gold-rgb)));
-    box-shadow: inset 0 0 0 1px var(--quiet-hover-edge, rgb(var(--gold-rgb))),
-      var(--quiet-hover-ring, 0 0 0 0 transparent);
-  }
-}
-
-/* ── The game server line (#1025) ─────────────────────
-   <ConnectionStatus>: a dot and a short word, the same on Play Online and 2v1. */
 .park-conn {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  margin: 0;
+  gap: 8px;
   color: var(--ui-muted);
-  font: 600 0.9rem/1.4 var(--font-body);
+  font-size: 0.94rem;
 }
 .park-conn-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #8a6a48;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  color: #f6b96f;
 }
-.park-conn.is-online .park-conn-dot { background: #2f7d1e; }
-.park-conn.is-offline .park-conn-dot { background: #b83228; }
+.park-conn.is-online .park-conn-dot {
+  color: #70edbe;
+}
+.park-conn.is-offline .park-conn-dot {
+  color: #ff8f77;
+}
 
-/* ── Option chips: one text style (#1018 retest) ───────
-   Game type, clock, colour and filter chips use the button text style: sentence case in the body
-   font, like the 2v1 chips and the buttons. Screens add it with `composes: park-chip from global;`. */
-:root .park-chip {
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
+/* Each route opens on its district. The skyline drifts behind the controls. */
+:root .park-topbar[data-venue] {
+  --district: 0% 0%;
+  --tint: #ffc977;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #c5a57877;
+  border-radius: 10px;
+  min-height: clamp(104px, 14vh, 156px);
+  padding: 10px 10px 38px;
+  align-items: start;
+  background: #080c17;
+  box-shadow: 0 4px 20px #05071166;
+}
+.park-topbar[data-venue]::before,
+.park-topbar[data-venue]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+}
+.park-topbar[data-venue]::before {
+  background: url('../assets/roost/districts.webp') var(--district) / 202% 303%;
+  animation: districtEntry 0.65s ease-out;
+}
+.park-topbar[data-venue]::after {
+  background:
+    linear-gradient(110deg, #04071177, transparent 70%), linear-gradient(0deg, #060b19 1%, transparent 72%);
+  box-shadow: inset 0 0 0 3px #080e1780;
+}
+@keyframes districtEntry {
+  from {
+    opacity: 0.25;
+  }
+}
+:root .park-topbar:is([data-venue='online'], [data-venue='games']) {
+  --district: 100% 0%;
+  --tint: #87edd6;
+}
+:root .park-topbar:is([data-venue='puzzles'], [data-venue='album']) {
+  --district: 0% 50%;
+}
+:root .park-topbar:is([data-venue='team'], [data-venue='replay']) {
+  --district: 100% 50%;
+  --tint: #90e4ff;
+}
+:root .park-topbar:is([data-venue='vault'], [data-venue='towers']) {
+  --district: 0% 100%;
+  --tint: #ebbdff;
+}
+:root .park-topbar[data-venue='roadmap'] {
+  --district: 100% 100%;
+  --tint: #ffad94;
+}
+.park-location {
+  position: absolute;
+  bottom: 10px;
+  inset-inline: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    600 0.85rem/1.12 'Barlow Condensed',
+    sans-serif;
+  color: var(--tint);
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  text-shadow: 0 2px 5px #000;
+}
+.park-location::before {
+  content: '◆';
+  font-size: 0.68em;
+}
+.park-location::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+:root .park-topbar[data-venue] h1 {
+  margin: 0;
+  text-shadow:
+    0 1px 6px #000,
+    0 1px 16px #000;
+}
+:root .park-panel:has([data-venue]) h1 {
+  font-family: var(--font-display);
+  color: var(--ui-gold-light);
+  letter-spacing: -0.035em;
+}
+@media (max-width: 600px) {
+  :root .park-screen:has([data-venue]) {
+    padding: max(8px, env(safe-area-inset-top)) 8px max(14px, env(safe-area-inset-bottom));
+  }
+  :root .park-panel:has([data-venue]) {
+    padding: 14px;
+    border-radius: 13px;
+  }
+}
+.portable-lobby {
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+}
+.portable-lobby section {
+  margin: auto;
+  padding: 18px;
+  width: min(100%, 520px);
+  display: grid;
+  gap: 12px;
 }

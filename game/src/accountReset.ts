@@ -109,7 +109,7 @@ export function resetThisBrowser(userId: string | null, resetAt: number | null, 
 /** Other tabs reload at once when this browser resets, so they can't upload their old copy. */
 export function watchForReset(): void {
   window.addEventListener('storage', event => {
-    if (event.key === RESET_SIGNAL_KEY) window.location.reload();
+    if (event.key === (import.meta.env.VITE_ROOST_BETA === '1' ? 'winter-preview/' : '') + RESET_SIGNAL_KEY) window.location.reload();
   });
 }
 

@@ -345,7 +345,7 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <ParkTopBar onBack={() => { playClick(); leave(); }} />
+          <ParkTopBar venue="online" onBack={() => { playClick(); leave(); }} />
           <h1 className="park-title">Play online</h1>
           {room.closedNotice && (
             <div className={styles.closedNotice} role="alert">

@@ -1,0 +1,67 @@
+import { it, expect } from 'vitest';
+import * as T from 'three';
+import { cast } from './CastData';
+import { actor } from './CastModel';
+import { calls } from './CastVoice';
+
+it('uses one costume per character and keeps the Rat King recognisable on either side', () => {
+  const castIds = Array.from({ length: 18 }, (_, id) => cast(id).slot);
+  expect(new Set(castIds).size).toBe(17);
+  expect(castIds[3]).toBe(castIds[9]);
+});
+
+it('keeps the articulated volumes inside their atlas cells and gives each one a distinct call', () => {
+  const voices = new Set<string>();
+  for (let id = 0; id < 18; id++) {
+    const rig = cast(id);
+    const { ix, iy, span, slot, hz, beat } = rig;
+    voices.add([hz, beat, ...calls[slot]].join(','));
+    const scene = new T.Scene(),
+      map = new T.Texture();
+    const model = actor(scene, rig, map);
+    const meshes: T.Mesh[] = [];
+    scene.traverse((child) => {
+      if (child instanceof T.Mesh && child.material.map === map) meshes.push(child);
+    });
+    expect(meshes.length).toBeGreaterThanOrEqual(5);
+    for (const m of meshes) {
+      const positions = m.geometry.getAttribute('position');
+      const uv = m.geometry.getAttribute('uv');
+      m.geometry.computeBoundingBox();
+      const bounds = m.geometry.boundingBox!;
+      expect(bounds.max.z - bounds.min.z).toBeGreaterThan(20);
+      expect(Array.from(positions.array).every(Number.isFinite)).toBe(true);
+      for (let i = 0; i < uv.count; i++) {
+        const x = uv.getX(i),
+          y = 1 - uv.getY(i);
+        if (x < ix * span || x > (ix + 1) * span || y < iy * span || y > (iy + 1) * span)
+          throw new Error('Texture overflow for ' + id);
+      }
+    }
+    model.dispose();
+    map.dispose();
+  }
+  expect(voices.size).toBe(17);
+});
+
+it('opens the lower bill on the call beat, listens silently, then holds still with reduced motion', () => {
+  const rig = cast(0),
+    scene = new T.Scene(),
+    map = new T.Texture();
+  const model = actor(scene, rig, map);
+  const transforms = (t: number, said: number, calm = false) => {
+    model.pose(t, said, 0.3, calm);
+    scene.updateMatrixWorld();
+    const matrix: number[] = [];
+    scene.traverse((child) => {
+      if (child instanceof T.Mesh) matrix.push(...child.matrixWorld.elements);
+    });
+    return matrix;
+  };
+  const mid = rig.beat / 2;
+  expect(transforms(0.3, mid)).not.toEqual(transforms(0.3, Infinity));
+  expect(transforms(0.3, 3)).toEqual(transforms(0.3, Infinity));
+  expect(transforms(0.3, mid, true)).toEqual(transforms(3, Infinity, true));
+  model.dispose();
+  map.dispose();
+});

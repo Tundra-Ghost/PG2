@@ -1,7 +1,10 @@
 import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ParkPanel, ParkScreen, Picker, Plank } from '../ParkUI/ParkUI';
+import { ParkPanel, ParkScreen, Plank } from '../ParkUI/ParkUI';
 import type { QuirkChoiceRow } from './quirkChoiceView';
+import { RadioGroup } from '../../a11y/radioGroup';
+import { playClick } from '../../sound';
+import PieceArt from '../Piece/PieceArt';
 import styles from './QuirkChoice.module.css';
 
 /**
@@ -9,7 +12,19 @@ import styles from './QuirkChoice.module.css';
  * the board is shown (docs/design/modifier-upgrades.md 11). Bot, Story and online
  * games share it. `rows` empty with `waiting` set shows the opponent's wait.
  */
-export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBack, backLabel = 'Leave', waiting, busy, overlay, notice }: {
+export default function QuirkChoice({
+  title,
+  prompt,
+  label,
+  rows,
+  onChoose,
+  onBack,
+  backLabel = 'Leave',
+  waiting,
+  busy,
+  overlay,
+  notice,
+}: {
   title: string;
   prompt: string;
   label: string;
@@ -44,29 +59,62 @@ export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBa
     return () => window.removeEventListener('keydown', onKey);
   }, [overlay]);
   return (
-    <ParkScreen className={overlay ? `${styles.root} ${styles.overlay}` : styles.root} {...(overlay ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'quirk-choice-title' } : {})}>
+    <ParkScreen
+      className={overlay ? `${styles.root} ${styles.overlay}` : styles.root}
+      {...(overlay ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'quirk-choice-title' } : {})}
+    >
       <ParkPanel className={styles.panel} aria-labelledby="quirk-choice-title">
-        {/* The park-sign look, as a plain h1 so focus can land on it (WoodSign takes no ref). */}
-        <h1 className="park-sign" id="quirk-choice-title" ref={heading} tabIndex={-1}>{waiting ? 'Almost ready' : title}</h1>
+        <span className={styles.kicker}>Before the first move</span>
+        <h1 className="park-sign" id="quirk-choice-title" ref={heading} tabIndex={-1}>
+          {waiting ? 'Almost ready' : title}
+        </h1>
         {waiting ? (
           <>
-            <p className={styles.text} role="status">{waiting}</p>
+            <p className={styles.text} role="status">
+              {waiting}
+            </p>
             {notice}
           </>
         ) : (
           <>
             <p className={styles.text}>{prompt}</p>
-            <Picker label={label} value={value} onChange={setValue} placeholder="Choose a piece" options={rows.map(row => ({ value: row.value, label: row.label }))} />
-            <Plank primary className={styles.start} disabled={!value || busy || sent} onClick={() => {
-              if (!value || sent) return;
-              setSent(true);
-              onChoose?.(value);
-            }}>
+            <RadioGroup className={styles.choices} aria-label={label}>
+              {rows.map((row) => (
+                <button
+                  key={row.value}
+                  role="radio"
+                  aria-checked={row.value === value}
+                  className={styles.choice}
+                  disabled={sent || busy}
+                  onClick={() => {
+                    playClick();
+                    setValue(row.value);
+                  }}
+                >
+                  {row.piece && <PieceArt {...row.piece} className={styles.piece} />}
+                  {row.label}
+                </button>
+              ))}
+            </RadioGroup>
+            <Plank
+              primary
+              className={styles.start}
+              disabled={!value || busy || sent}
+              onClick={() => {
+                if (!value || sent) return;
+                setSent(true);
+                onChoose?.(value);
+              }}
+            >
               {busy || sent ? 'Starting…' : 'Start match'}
             </Plank>
           </>
         )}
-        {onBack && <Plank className={styles.back} onClick={onBack}>{backLabel}</Plank>}
+        {onBack && (
+          <Plank className={styles.back} onClick={onBack}>
+            {backLabel}
+          </Plank>
+        )}
       </ParkPanel>
     </ParkScreen>
   );

@@ -166,3 +166,16 @@
   .splash, .splash * { animation: none !important; }
   .feathers { display: none; }
 }
+.splash .sign {
+  color:var(--flame,#ffe5b0);
+  border: 0;
+  border-block:1px solid currentColor;
+  background:linear-gradient(90deg, transparent, #060b16c9 16%,#111726 50%,#060b16c9 84%, transparent);
+  box-shadow:none;
+  border-radius:0;
+  letter-spacing:.025em;
+  text-shadow:0 3px 0 #080d15,0 0 26px #fb9e424d;
+}
+.splash.lose { --flame:#ffac97; }
+.splash.draw { --flame:#a8dafa; }
+.splash .skip { background:var(--lacquer); color:#ffe8c6; border:1px solid var(--metal-edge); }

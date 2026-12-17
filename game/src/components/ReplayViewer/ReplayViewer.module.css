@@ -7,8 +7,8 @@
   align-items: center;
   gap: 0.75rem;
   padding: 1rem 1rem 2rem;
-  background-color: #e5edf7;
-  color: #102542;
+  background-color: var(--ui-surface-2);
+  color: var(--ui-parchment);
 }
 
 .header,
@@ -23,7 +23,7 @@
 .missing {
   max-width: 560px;
   padding: 1.5rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
 }
 
@@ -71,7 +71,7 @@
   font-family: var(--font-body);
   font-size: 0.85rem;
   line-height: 1.4;
-  color: #3d5470;
+  color: var(--ui-muted);
   overflow-wrap: anywhere;
 }
 
@@ -105,7 +105,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-align: center;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .caption {
@@ -115,7 +115,7 @@
   flex-direction: column;
   gap: 0.2rem;
   padding: 0.5rem 0.75rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
   font-family: var(--font-body);
   font-size: 0.9rem;
@@ -126,7 +126,7 @@
 }
 
 .captionEvent {
-  color: #3d5470;
+  color: var(--ui-muted);
   font-size: 0.85rem;
 }
 
@@ -189,7 +189,7 @@
 .count {
   font-family: var(--font-mono);
   font-size: 0.8rem;
-  color: #3d5470;
+  color: var(--ui-muted);
   min-width: 4.5rem;
   text-align: right;
 }
@@ -214,7 +214,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .steps {
@@ -227,7 +227,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 0.25rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
 }
 
@@ -241,7 +241,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   text-align: left;
-  color: #102542;
+  color: var(--ui-parchment);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;

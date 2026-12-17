@@ -37,7 +37,7 @@ const SECONDARY = `park-plank ${styles.plank}`;
 function FriendsHeader({ onBack }: { onBack: () => void }) {
   return (
     <>
-      <ParkTopBar onBack={() => { playClick(); onBack(); }} />
+      <ParkTopBar venue="friends" onBack={() => { playClick(); onBack(); }} />
       <h1 className="park-title">Friends</h1>
     </>
   );

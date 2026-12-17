@@ -57,7 +57,7 @@ export default function OngoingGames({
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <ParkTopBar
+        <ParkTopBar venue="games"
           onBack={() => {
             playClick();
             onBack();

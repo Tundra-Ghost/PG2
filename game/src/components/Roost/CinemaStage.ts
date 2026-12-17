@@ -1,0 +1,336 @@
+import * as T from 'three';
+import { webglAvailable } from '../Board3D/webgl';
+import { cast } from './CastData';
+import { actor } from './CastModel';
+import { mouth } from './CastVoice';
+import { ease, gesture, type Cut, type Prop } from './CinemaCues';
+import { stageProp, furniture, plumage, illumination } from './CinemaSet';
+import { districtTexture } from './ArenaArt';
+
+const colors = [
+  0xffb158, 0x53e3ad, 0xff9a52, 0xeb47f0, 0xaca8ff, 0xff3f36, 0x4cfaec, 0x639aff, 0xbcf172, 0xfad27f,
+];
+
+function performer(id: number, map: T.Texture) {
+  const rig = cast(id);
+  const mount = new T.Group();
+  const model = actor(mount, rig, map, true);
+  const fan = plumage(rig.accent);
+  model.chest.add(fan);
+  fan.position.set(-157, 130, 144);
+  // A brass-edged cape conceals the base of the sculpted bust when a bird
+  // takes flight. It follows the breastbone, not the screen.
+  const cape = new T.Mesh(
+    new T.CylinderGeometry(222, 165, 160, 21),
+    new T.MeshPhongMaterial({ color: 0x13162a, specular: 0x322c26 }),
+  );
+  cape.scale.z = 0.51;
+  cape.position.set(0, -93, 0);
+  model.chest.add(cape);
+  const fix = (cut: Cut, elapsed: number, calm: boolean, aspect: number) => {
+    const i = cut.marks.indexOf(id);
+    mount.visible = i >= 0;
+    if (i < 0) return;
+    const talking = cut.speaker === id;
+    const t = calm ? 0 : cut.start + elapsed;
+    const motion = gesture(cut.shot.action, cut.shot.seconds, elapsed, talking, calm);
+    const side = i === 2 || cut.marks.length === 1 ? 0 : i === 0 ? -1 : 1;
+    const face = side === 0 ? 1 : -side;
+    const width = T.MathUtils.clamp(321 + 64 * (aspect - 1), 312, 411);
+    const x = side * (width + (cut.marks.length === 3 ? 57 : 0)) + face * motion.x;
+    const z = i === 2 ? -315 : talking ? 25 : -16;
+    mount.position.set(x, motion.y + (i === 2 ? 86 : 0), z);
+    mount.scale.set(face, 1, 1);
+    mount.rotation.y = -face * (0.08 + 0.049 * motion.stride);
+    model.pose(t, Infinity, 0, calm, talking ? mouth(cut.notes, elapsed) : 0);
+    model.head.rotation.z += motion.pitch;
+    model.chest.rotation.z += motion.tilt;
+    model.head.position.x += motion.extend;
+    model.wing.rotation.x += motion.wing * 0.45;
+    model.coat.emissiveIntensity = talking ? 1.07 : 0.69;
+    model.coat.color.setScalar(talking || cut.speaker === -2 ? 0.99 : 0.5);
+    fan.visible = motion.wing > 0.015;
+    fan.rotation.set(-motion.wing * 0.55, 0, -0.25 - 1.15 * motion.wing);
+    fan.scale.setScalar(Math.min(1, motion.wing * 2.6));
+  };
+  return { mount, fix, model };
+}
+
+/** Equal spacing in world coordinates preserves real depth and scale on dolly
+ * moves. The two performers keep the same left/right screen relationship. */
+function frame(camera: T.PerspectiveCamera, cut: Cut, seconds: number, aspect: number, still: boolean) {
+  const { shot, side } = cut;
+  const focus = shot.camera === 'prop' && cut.prop;
+  const tight = shot.camera === 'close' || shot.camera === 'reverse';
+  const orbit = shot.camera === 'orbit';
+  const progress = still ? 0.5 : ease(seconds / shot.seconds);
+  const pan = progress - 0.5;
+  const width = T.MathUtils.clamp(321 + 64 * (aspect - 1), 312, 411);
+  const margin = cut.marks.length === 3 ? 1450 : 1290;
+  const shake = still
+    ? 0
+    : shot.action === 'strike'
+      ? Math.exp(-14 * Math.abs(seconds - 0.43)) * 13 * Math.sin(seconds * 81)
+      : 0;
+  // Portrait phones reframe the two-shot around the gap between the beaks.
+  let h = Math.max(shot.camera === 'wide' ? 884 : 792, Math.min(1270, margin / aspect));
+  let x = side * 22,
+    y = 46 + Math.max(0, 1.43 - aspect) * 108,
+    z = 0,
+    yaw = (cut.index % 2 ? 1 : -1) * pan * 0.11;
+  let pitch = 0.022;
+  if (orbit) {
+    yaw = pan * 0.45;
+    pitch = 0.084 - 0.14 * progress;
+  }
+  if (tight) {
+    x = side * (width - 109 + (shot.camera === 'reverse' ? 37 : 0));
+    y = 92 + Math.max(0, 1 - aspect) * 80;
+    h = Math.max(564, 574 / Math.max(0.68, aspect));
+    yaw = side * ((shot.camera === 'close' ? -0.085 : 0.105) + pan * 0.1);
+    pitch = shot.camera === 'reverse' ? -0.033 : 0.042;
+  } else if (focus) {
+    x = 0;
+    y = -12;
+    z = 282;
+    h = Math.max(385, 380 / Math.max(0.68, aspect));
+    yaw = pan * 0.53;
+    pitch = 0.19 - pan * 0.16;
+  } else if (cut.marks.length === 1) {
+    h = Math.max(741, 641 / aspect);
+  }
+  h *= 1.02 - pan * (shot.camera === 'wide' ? 0.16 : 0.085);
+  const distance = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)));
+  camera.position.set(x + Math.sin(yaw) * distance, y + distance * pitch, z + Math.cos(yaw) * distance);
+  camera.lookAt(x + shake, y + shake * 0.41, z);
+}
+
+function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
+  const { prop, shot, side } = cut;
+  const p = still ? 0.5 : ease(t / shot.seconds);
+  const clock = still ? 0 : cut.start + t;
+  const wobble = still ? 0 : Math.sin(clock * 2.7);
+  const passing = shot.action === 'offer' ? 1 : shot.action === 'take' ? -1 : 0;
+  let x = side * passing * (1 - p * 2) * (shot.camera === 'prop' ? 58 : 115);
+  let y = -17 + 7 * wobble;
+  let rot = prop === 'feather' || prop === 'key' ? -0.42 : 0;
+  if (prop === 'feather') {
+    y += 38 * Math.sin(p * Math.PI);
+    x += 24 * wobble;
+    rot += wobble * 0.24;
+  }
+  if (prop === 'bell') rot = 0.34 * wobble;
+  if (prop === 'broom') {
+    rot = 0.61 + 0.39 * wobble;
+    x += 38 * wobble;
+  }
+  if (prop === 'pear' && !still && shot.speaker < 0) {
+    const fall = ease(t / 0.89);
+    y += (1 - fall) * 300 + 33 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.89) / 0.42, 0, 1));
+  }
+  if ((prop === 'pawn' || prop === 'rook') && !still && shot.speaker < 0) {
+    const slide = ease((p - 0.2) / 0.5);
+    x += 145 * (slide - 0.5);
+    y += 44 * Math.sin(slide * Math.PI);
+  }
+  if (prop === 'clock') {
+    const hand = object.getObjectByName('secondHand');
+    if (hand) hand.rotation.z = (-Math.PI / 30) * (Math.floor(clock) + ease((clock % 1) * 8));
+  }
+  if (shot.action === 'strike' && !still) y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
+  object.rotation.set(0.093 * Math.cos(clock * 1.9), 0.33 * Math.sin(clock * 1.28), rot);
+  object.position.set(x, y, 280);
+}
+
+function motes(location: number) {
+  const count = 144;
+  const leaves = location === 0 || location === 8;
+  const geo = new T.OctahedronGeometry(1);
+  const mat = new T.MeshBasicMaterial({
+    color: leaves ? 0xec9740 : 0xffeedb,
+    transparent: true,
+    opacity: leaves ? 0.68 : 0.61,
+    depthWrite: false,
+  });
+  const mesh = new T.InstancedMesh(geo, mat, count);
+  const node = new T.Object3D();
+  mesh.frustumCulled = false;
+  const update = (t: number) => {
+    for (let j = 0; j < count; j++) {
+      const fall = (j * 83 + t * (leaves ? 109 : 45) * (1 + (j % 9) / 17)) % 1350;
+      node.position.set(
+        ((j * 577) % 2641) - 1320 + 55 * Math.sin(t * 0.91 + j),
+        965 - fall,
+        ((j * 47) % 1600) - 1220,
+      );
+      const size = (j % 4 === 1 ? 1.8 : 1) * (leaves ? 4 : 1.6);
+      node.scale.set(size, size * (leaves ? 2.1 : 1), size * 0.32);
+      node.rotation.set(t * 1.31 + j, t * 2.32 + j * 3, j + Math.sin(t));
+      node.updateMatrix();
+      mesh.setMatrixAt(j, node.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return { mesh, update };
+}
+
+export function createDirector(
+  canvas: HTMLCanvasElement,
+  cuts: Cut[],
+  location: number,
+  ready: (ok: boolean) => void,
+) {
+  if (!webglAvailable()) return;
+  const gl = new T.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
+  const context = gl.getContext();
+  const debug = context.getExtension('WEBGL_debug_renderer_info');
+  const software =
+    debug && /swiftshader|llvmpipe|software/i.test(context.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(24, 1, 10, 13000);
+  const key = new T.DirectionalLight(0xffe9cf, 1.45);
+  key.position.set(0.36, 0.83, 1);
+  const rim = new T.DirectionalLight(colors[location], 3.16);
+  rim.position.set(-0.75, 0.6, -1);
+  const glow = new T.PointLight(0xffbc55, 75000, 1170);
+  const keyFill = new T.HemisphereLight(0xffecf9, 0x5d5687, 0.79);
+  const light = illumination(location);
+  scene.add(light.group);
+  const dust = motes(location);
+  scene.add(key, rim, glow, keyFill, furniture(), dust.mesh);
+  scene.background = new T.Color(0x080e1b);
+  const texture = districtTexture(location);
+  const loader = new T.TextureLoader();
+  const maps = new Map<string, T.Texture>();
+  const actors: ReturnType<typeof performer>[] = [];
+  const objects = new Map<Prop, T.Group>();
+  for (const cut of cuts)
+    if (cut.prop && !objects.has(cut.prop)) {
+      const prop = stageProp(cut.prop);
+      scene.add(prop);
+      objects.set(cut.prop, prop);
+    }
+  let live = true,
+    loaded = false;
+  const blocked = () => {
+    if (live) {
+      live = false;
+      ready(false);
+    }
+  };
+  canvas.addEventListener('webglcontextlost', blocked);
+  const ids = [...new Set(cuts.flatMap((c) => c.marks))];
+  const urls = [...new Set([texture.url, ...ids.map((id) => cast(id).map)])];
+  const sky = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ color: 0xaba7c2 }));
+  sky.position.set(0, 100, -1900);
+  scene.add(sky);
+  const pending = urls.map(
+    (url) =>
+      new Promise<void>((resolve, reject) => {
+        const tex = loader.load(
+          url,
+          (map) => {
+            map.colorSpace = T.SRGBColorSpace;
+            map.anisotropy = 2;
+            if (url === texture.url) {
+              map.repeat.set(0.996 / texture.cols, 0.996 / texture.rows);
+              map.offset.set(
+                (texture.column + 0.002) / texture.cols,
+                (texture.rows - 1 - texture.row + 0.002) / texture.rows,
+              );
+              sky.material.map = map;
+            }
+            resolve();
+          },
+          undefined,
+          reject,
+        );
+        maps.set(url, tex);
+      }),
+  );
+  let current: Cut | undefined,
+    elapsed = 0,
+    still = false,
+    aspect = 1;
+  const draw = () => {
+    if (!current || !live || !loaded) return;
+    const cut = current,
+      t = still ? 0 : cut.start + elapsed;
+    for (const member of actors) member.fix(cut, elapsed, still, aspect);
+    for (const [id, prop] of objects) {
+      prop.visible = id === cut.prop;
+      if (prop.visible) moveProp(prop, cut, elapsed, still);
+    }
+    frame(camera, cut, elapsed, aspect, still);
+    glow.position.set(cut.side * 231, 65, 364);
+    glow.color.setHex(cut.speaker >= 0 ? cast(cut.speaker).accent : 0xffb85c);
+    glow.intensity = 71800 + 12300 * Math.sin(t * 3.4);
+    light.update(t, !!cut.prop);
+    dust.update(t);
+    gl.render(scene, camera);
+  };
+  const resize = () => {
+    if (!live) return;
+    const w = Math.max(canvas.clientWidth, 1),
+      h = Math.max(canvas.clientHeight, 1);
+    const density = Math.min(
+      window.devicePixelRatio || 1,
+      1.8,
+      Math.sqrt((software ? 430000 : 1400000) / (w * h)),
+    );
+    gl.setSize(w * density, h * density, false);
+    aspect = w / h;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    const art = sky.material.map?.image as HTMLImageElement | undefined;
+    const landscape = art ? (art.width * texture.rows) / (art.height * texture.cols) : 2;
+    const height = Math.max(2550, Math.min(3300, 2750 / aspect), (2200 * aspect) / landscape);
+    sky.scale.set(height * landscape, height, 1);
+    draw();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  Promise.all(pending)
+    .then(() => {
+      if (!live) return;
+      for (const id of ids) {
+        const actor = performer(id, maps.get(cast(id).map)!);
+        actors.push(actor);
+        scene.add(actor.mount);
+      }
+      loaded = true;
+      resize();
+      ready(true);
+    })
+    .catch(blocked);
+  return {
+    render(cut: Cut, time: number, calm: boolean) {
+      current = cut;
+      elapsed = time;
+      still = calm;
+      draw();
+    },
+    dispose() {
+      live = false;
+      canvas.removeEventListener('webglcontextlost', blocked);
+      observer.disconnect();
+      actors.forEach(({ model, mount }) => {
+        model.dispose();
+        scene.remove(mount);
+      });
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+          if (o instanceof T.InstancedMesh) o.dispose();
+        }
+      });
+      light.dispose();
+      maps.forEach((t) => t.dispose());
+      gl.dispose();
+      queueMicrotask(() => {
+        if (!canvas.isConnected) gl.forceContextLoss();
+      });
+    },
+  };
+}

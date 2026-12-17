@@ -1,3 +1,4 @@
+import { playChime } from '../../sfx';
 import { lazy, Suspense, type ComponentType, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { LEGEND_FOLD_QUERY, legendFolds } from './legendFold';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
@@ -26,7 +27,7 @@ import {
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
 import { createMoveSoundTracker, moveSoundsForUpdate, type OwnMove } from '../../moveSounds';
-import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
+import { BoardEffects } from '../ModifierEffects/ModifierEffects';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
 import { motionScale, prefersCalm } from '../../settings';
 import { fakeDotBeatMs } from '../PhaserBoard/moveFeel';
@@ -455,25 +456,6 @@ export default function Board({
     if (last && (last.id !== seen.id || last.plies !== seen.plies || last.turn !== seen.turn)) ownSound.current = null;
     lastSeen.current = seen;
   }, [state, silent, controlColor]);
-
-  // Sounds for modifier events and check (sfx.ts). Silent on replays, and
-  // for events the 50 First Moves blackout hides from this player's feed.
-  const soundTracker = useRef(createSoundTracker());
-  useEffect(() => {
-    const viewer = controlColor ?? state.turn;
-    const sounds = soundsForUpdate(soundTracker.current, {
-      gameId: state.id,
-      plies,
-      events: state.eventHistory,
-      inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
-      active: state.status === 'active',
-      silent,
-      hidden: event => isHistoryBlackout(state, viewer) && event.modifierId !== MODIFIER_IDS.fiftyFirstMoves,
-    });
-    // Fire and forget: a state change right after (a bot reply, a clock tick)
-    // must not cut a sound off, and each one is under 1.5 seconds.
-    sounds.forEach((sound, i) => window.setTimeout(() => playSynth(sound), 90 + i * 220));
-  }, [state, plies, silent, controlColor]);
 
   // Light haptics on phones (haptics.ts): your move, a capture, check, the result. Never on replays.
   const hapticTracker = useRef(createHapticTracker());
@@ -1027,6 +1009,10 @@ export default function Board({
     viewer: seeAll ? undefined : controlColor ?? state.turn,
     mySeat,
   });
+  // Infer passive moves only when this viewer can actually identify the piece.
+  const effectMove = lastMove && !isMoveHidden(state, lastMove, controlColor ?? state.turn) &&
+    (lastMove.move.ability || squareViews.some(v => v.square === lastTo && !v.isHidden && v.piece?.type === lastMove.pieceMoved.type))
+    ? lastMove : undefined;
   // Drag to move. A press on a piece you can move that travels a little becomes
   // a drag; a press that stays put is a tap, so tap-tap still works. The drag
   // only picks the same squares a tap would, through handleSquareClick, so
@@ -1043,7 +1029,7 @@ export default function Board({
   useEffect(() => onBoard3d?.(use3d), [use3d, onBoard3d]);
   /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
   const [held3d, setHeld3d] = useState<number | null>(null);
-  const [view3d, setView3d] = useState<View3D>(START_VIEW);
+  const [view3d, setView3d] = useState<View3D>(() => typeof window !== "undefined" && window.innerWidth >= 980 ? { ...START_VIEW, tilt: 55 } : START_VIEW);
   // 3D presets follow the board's width: a phone's steep angle is 45°, not 55° (#935).
   const [boardWidth, setBoardWidth] = useState(0);
   useEffect(() => {
@@ -1371,6 +1357,7 @@ export default function Board({
             data-board-waiting={(!use3d && !piecesDrawn) || undefined}
             data-board3d={use3d || undefined}
             data-board3d-tilted={(use3d && view3d.tilt > 0) || undefined}
+            data-steep={(use3d && view3d.tilt >= 50) || undefined}
             data-board3d-focus={(use3d && focus3d !== undefined) || undefined}
             style={use3d ? ({ '--board3d-hf': tiltBoxRatio(view3d.tilt), ...(focus3d ? { '--board3d-files': focus3d.to - focus3d.from } : {}) } as CSSProperties) : undefined}
             onPointerDown={event => {
@@ -1400,6 +1387,18 @@ export default function Board({
             role={readOnly ? undefined : 'application'}
             aria-label={readOnly ? undefined : 'Board. Arrow keys move between squares, Enter or Space picks up or moves, Escape puts back.'}
           >
+            <BoardEffects board={boardRef} update={{
+              gameId: state.id,
+              plies,
+              events: state.eventHistory,
+              cards: activeIds,
+              last: effectMove,
+              active: state.status === 'active',
+              inCheck: whiteInCheck || blackInCheck,
+              silent,
+              hidden: event => isHistoryBlackout(state, controlColor ?? state.turn) && event.modifierId !== MODIFIER_IDS.fiftyFirstMoves,
+              visible: square => squareViews.some(v => v.square === square && !v.isHidden && (!state.pieces.has(square) || !!v.piece)),
+            }} />
             {notice && (
               <div key={notice} className={styles.notice} data-event={noticeIsEvent ? '' : undefined} role="status">{notice}</div>
             )}
@@ -1431,6 +1430,7 @@ export default function Board({
             <Suspense fallback={null}>
               {use3d ? (
                 <Board3D
+                  showCoordinates={showCoordinates}
                   key={`3d-${columns}x${rows}`}
                   views={squareViews}
                   keyFocus={keyFocusCell}
@@ -1508,7 +1508,7 @@ export default function Board({
         {use3d && (
           <div className={styles.view3dBar} role="group" aria-label="3D board view">
             {tilts3d.map(t => (
-              <button key={t} type="button" aria-pressed={view3d.tilt === t} onClick={() => setView3d(v => ({ ...v, tilt: t }))}>
+              <button key={t} type="button" aria-pressed={view3d.tilt === t} onClick={() => { if (view3d.tilt !== t) playChime('tilt'); setView3d(v => ({ ...v, tilt: t })); }}>
                 {t === 0 ? 'Flat' : `${t}°`}
               </button>
             ))}

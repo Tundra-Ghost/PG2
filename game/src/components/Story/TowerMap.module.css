@@ -24,7 +24,7 @@
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .nodes {
@@ -44,9 +44,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.1rem;
-  background: #f6f9fd;
+  background: var(--ui-surface-2);
   border: 1px solid rgb(var(--gold-rgb) / 0.2);
-  color: #3d5470;
+  color: var(--ui-muted);
   cursor: default;
   text-align: center;
 }
@@ -57,21 +57,21 @@
 
 .reachable {
   cursor: pointer;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 2px solid var(--ui-gold);
-  color: #112032;
+  color: var(--ui-parchment);
 }
 
 @media (hover: hover) {
   .reachable:hover {
-    background: #eef4fb;
+    background: var(--ui-surface-2);
   }
 }
 
 .here {
-  background: #dbe8f7;
+  background: var(--ui-surface-2);
   border: 2px solid #112032;
-  color: #112032;
+  color: var(--ui-parchment);
   opacity: 1;
 }
 
@@ -101,11 +101,11 @@
 
 /* ---- Crayon (Tower 1) ---- */
 
-/* A page from Wren's school notebook: cream paper, blue lines, a red margin, a little grain. */
+/* A page from Wren's school notebook: midnight paper, blue lines, a red margin, a little grain. */
 .paper {
-  --paper: #fffcf3;
-  --hand-ink: #112032;
-  --hand-dim: #465366;
+  --paper: #131c2d;
+  --hand-ink: #ffefcd;
+  --hand-dim: #cbd5e4;
   --margin-x: 2.1rem;
   position: relative;
   isolation: isolate;
@@ -115,9 +115,9 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.25 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
     linear-gradient(90deg, transparent calc(var(--margin-x) - 0.45rem), rgb(192 57 43 / 0.32) calc(var(--margin-x) - 0.45rem), rgb(192 57 43 / 0.32) calc(var(--margin-x) - 0.45rem + 2px), transparent calc(var(--margin-x) - 0.45rem + 2px)),
     repeating-linear-gradient(180deg, transparent 0 29px, rgb(41 99 166 / 0.12) 29px 30px);
-  border: 1px solid #e6dfcc;
+  border: 1px solid #a98b60;
   border-radius: 3px 6px 4px 5px;
-  box-shadow: 0 2px 0 #efe7d3, 0 12px 26px rgb(16 37 66 / 0.1);
+  box-shadow: 0 2px 0 #695638, 0 12px 26px rgb(16 37 66 / 0.1);
   color: var(--hand-ink);
   font-family: var(--font-hand);
   overflow: hidden;
@@ -312,7 +312,7 @@
   margin-top: 0.1rem;
   font-size: 1rem;
   line-height: 1.1;
-  color: #a32a1e;
+  color: var(--ui-chaos);
 }
 
 /* States. */
@@ -351,7 +351,7 @@
 }
 
 .here .badge {
-  background: #fff4d6;
+  background: var(--ui-surface-2);
 }
 
 .crayonNode:focus-visible {

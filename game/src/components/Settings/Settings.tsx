@@ -1,3 +1,5 @@
+import { UserRound, AudioLines, Monitor, Swords, Accessibility, MessageSquare, X, ChevronRight, Clock3, Feather, type LucideIcon } from 'lucide-react';
+import { portable } from '../../portable';
 import { trapTab } from '../../a11y/useModalSheet';
 import { useEffect, useRef, useState } from 'react';
 import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
@@ -58,6 +60,7 @@ function Toggle({
       </div>
       <button
         role="switch"
+        aria-label={label}
         aria-checked={value}
         disabled={disabled}
         className={`${styles.toggle} ${value ? styles.toggleOn : ''}`}
@@ -94,6 +97,8 @@ function VolumeSlider({
         <span className={styles.rowSub}>{value}%</span>
       </div>
       <input
+        aria-label={label}
+        style={{ backgroundSize: value + '% 4px, 100% 4px' }}
         type="range"
         min={0}
         max={100}
@@ -210,18 +215,19 @@ function StaticRow({ label, sub }: { label: string; sub?: string }) {
 
 type TabId = 'account' | 'audio' | 'display' | 'gameplay' | 'accessibility' | 'feedback';
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'account',       label: 'Account' },
-  { id: 'audio',         label: 'Audio' },
-  { id: 'display',       label: 'Display' },
-  { id: 'gameplay',      label: 'Gameplay' },
-  { id: 'accessibility', label: 'Accessibility' },
-  { id: 'feedback',      label: 'Feedback' },
+const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
+  { id: 'account', label: 'Account', icon: UserRound },
+  { id: 'audio', label: 'Audio', icon: AudioLines },
+  { id: 'display', label: 'Display', icon: Monitor },
+  { id: 'gameplay', label: 'Gameplay', icon: Swords },
+  { id: 'accessibility', label: 'Accessibility', icon: Accessibility },
+  { id: 'feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
 // ── Main component ──────────────────────────────────────────────────────────
 
 export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins, liveGame = false }: SettingsProps) {
+  const local = portable;
   const [s, setS] = useState<AppSettings>(initial);
   // The 3D board needs WebGL: without it the switch is off and says why (#936).
   const has3d = webglAvailable();
@@ -248,6 +254,13 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
     onSave(next);
   }
 
+  const panels = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  function activate(id: TabId) {
+    playClick();
+    if (panels.current) panels.current.scrollTop = 0;
+    setActiveTab(id);
+  }
   const boxRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -289,49 +302,65 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
         }}
       />
 
-      <div ref={boxRef} className={`park-sheet ${styles.box}`} role="dialog" aria-modal="true" aria-labelledby="settings-title" data-park-covers="">
+      <div ref={boxRef} className={styles.box} role="dialog" aria-modal="true" aria-labelledby="settings-title" data-park-covers="">
         {/* ── Box header ─────────────────────────────────────── */}
         <div className={styles.boxHeader}>
-          <h2 className="park-title" id="settings-title">Settings</h2>
+          <div>
+            <span className={styles.brand}><Feather size={16} aria-hidden="true" />Pigeon Chess</span>
+            <h2 id="settings-title">Settings</h2>
+          </div>
           <button
             ref={closeRef}
-            className={`park-plank ${styles.closeBtn}`}
+            className={styles.closeBtn}
             onClick={() => {
               playClick();
               onBack();
             }}
             aria-label="Close settings"
           >
-            ✕
+            <X aria-hidden="true" />
           </button>
         </div>
 
         {liveGame && (
           <p className={styles.liveNote} role="note">
-            Online and timed games keep running while Settings is open.
+            <Clock3 size={17} aria-hidden="true" /> Online and timed games keep running while Settings is open.
           </p>
         )}
 
         {/* ── Tabs ───────────────────────────────────────────── */}
-        <div className={styles.tabBar} role="tablist">
-          {TABS.map(tab => (
+        <div className={styles.layout}>
+        <div className={styles.tabBar} ref={tabs} role="tablist" aria-label="Settings sections">
+          {TABS.map(({id,label,icon:Icon}, i) => (
             <button
-              key={tab.id}
+              key={id}
+              type="button"
               role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`${styles.tab} ${activeTab === tab.id ? styles.tabActive : ''}`}
-              onClick={() => {
-                playClick();
-                setActiveTab(tab.id);
+              id={'settings-tab-'+id}
+              aria-selected={activeTab === id}
+              aria-controls="settings-body"
+              tabIndex={activeTab === id ? 0 : -1}
+              className={`${styles.tab} ${activeTab === id ? styles.tabActive : ''}`}
+              onClick={() => activate(id)}
+              onKeyDown={e=>{
+                const n = TABS.length;
+                const delta = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 :
+                  e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+                const next = e.key === 'Home' ? 0 : e.key === 'End' ? n-1 : delta ? (i+delta+n)%n : null;
+                if (next === null) return;
+                e.preventDefault();
+                tabs.current?.querySelectorAll('button')[next]?.focus();
+                activate(TABS[next].id);
               }}
             >
-              {tab.label}
+              <Icon size={20} aria-hidden="true"/><span>{label}</span>
+              {activeTab===id && <ChevronRight className={styles.arrow} size={17} aria-hidden="true"/>}
             </button>
           ))}
         </div>
 
-        {/* ── Tab panels ─────────────────────────────────────── */}
-        <div className={styles.panel} role="tabpanel">
+        <div className={styles.panel} ref={panels} role="tabpanel" id="settings-body" aria-labelledby={'settings-tab-'+activeTab} tabIndex={0}>
+          <h3 className={styles.sectionTitle}>{TABS.find(tab=>tab.id===activeTab)?.label}</h3>
 
           {activeTab === 'account' && <AccountPanel controls={account} startMode={accountStart} />}
 
@@ -339,7 +368,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
             <>
               <Toggle
                 label="Music"
-                sub="Menu and in-game ambient tracks"
+                sub="Park, district and battle music"
                 value={s.bgmEnabled}
                 onChange={v => update({ bgmEnabled: v })}
               />
@@ -351,7 +380,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               />
               <Toggle
                 label="Sound effects"
-                sub="Move, capture, and castle sounds"
+                sub="Moves, captures, card effects and pigeon calls"
                 value={s.sfxEnabled}
                 onChange={v => update({ sfxEnabled: v })}
               />
@@ -373,7 +402,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ showCoordinates: v })}
               />
               <Toggle
-                label="3D board (beta)"
+                label="3D board"
                 sub={has3d ? 'Tilt the board and drag around it to turn it' : "3D isn't available on this device"}
                 value={has3d && s.board3d}
                 disabled={!has3d}
@@ -383,7 +412,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               <SkinsPanel onOpenSkins={onSkins} />
               <Toggle
                 label="Show opponents' skins"
-                sub="Online games and replays: the other player's pieces and move effect"
+                sub="See the other player's pieces and move effects in online games and replays."
                 value={s.showOpponentSkins}
                 onChange={v => update({ showOpponentSkins: v })}
               />
@@ -412,17 +441,17 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               />
               <Toggle
                 label="Upgraded cards"
-                sub="Bring the Trinkets on your cards to bot games, and to casual online games when you are signed in and your opponent has this on too. Story always does; ranked never does."
+                sub="Use Trinkets in bot games and casual online matches when both players allow them. Ranked games always disable them."
                 value={s.upgradedCards}
                 onChange={v => update({ upgradedCards: v })}
               />
-              <TurnAlertsRow
+              {!local && <TurnAlertsRow
                 value={s.turnAlerts}
                 signedIn={Boolean(account.account)}
                 // Checking or out of reach: never "Sign in" to a player who may be signed in (#1017).
                 sessionUnknown={account.session === 'checking' || account.session === 'unknown'}
                 onChange={on => updateLater({ turnAlerts: on, turnAlertsAsked: true })}
-              />
+              />}
               <Toggle
                 label="Coach nudges"
                 sub="In bot games, the Pigeon may offer a short lesson once, at the right moment"
@@ -469,7 +498,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               />
               <Toggle
                 label="Subtitles"
-                sub="Show subtitles"
+                sub="Caption spoken lines"
                 value={s.subtitles}
                 onChange={v => update({ subtitles: v })}
               />
@@ -478,7 +507,9 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
 
           {activeTab === 'feedback' && (
             <>
-              <FeedbackPanel context={feedbackContext} />
+              {local ? (
+                <StaticRow label="Offline edition" sub="Open the web version to send feedback. You can also share a report on Discord when connected." />
+              ) : <FeedbackPanel context={feedbackContext} />}
               {onRoadmap && (
                 <div className={styles.row}>
                   <div className={styles.rowBody}>
@@ -498,7 +529,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 </div>
               )}
               <StaticRow label="Pigeon Chess"  sub={`Version ${describeBuild(GAME_BUILD)}`} />
-              <StaticRow label="Usage stats"   sub="Anonymous stats (page loads, phone or desktop, games played) help us improve the game. No IP addresses are kept." />
+              {!local && <StaticRow label="Usage stats"   sub="Anonymous stats (page loads, phone or desktop, games played) help us improve the game. No IP addresses are kept." />}
               <div className={styles.row}>
                 <div className={styles.rowBody}>
                   <span className={styles.rowLabel}>Community</span>
@@ -513,12 +544,13 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                   Join our Discord
                 </a>
               </div>
-              <StaticRow label="Audio credits" sub="SFX from pigeon-chess prototype · BGM: Treasure Trove Tango (CC)" />
+              <StaticRow label="Audio credits" sub="Original Rule the Roost score and Pigeon Chess sound effects" />
               <StaticRow label="Engine"        sub="Custom chess engine · Vite + React + TypeScript" />
               <StaticRow label="Modifiers"     sub={`${modifierRegistry.getAll().length} of ${ALL_MODIFIERS.length} playable`} />
             </>
           )}
 
+        </div>
         </div>
       </div>
     </div>

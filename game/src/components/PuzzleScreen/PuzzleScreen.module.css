@@ -18,21 +18,32 @@
   padding-bottom: 1.1rem;
   border-bottom: 2px dashed rgb(var(--gold-rgb) / 0.35);
 }
-.header > :first-child { grid-area: back; }
-.heading { grid-area: heading; min-width: 0; }
+.header > :first-child {
+  grid-area: back;
+}
+.heading {
+  grid-area: heading;
+  min-width: 0;
+}
 .art {
   grid-area: art;
   width: 96px;
   height: 96px;
-  image-rendering: pixelated;
+  image-rendering: auto;
   filter: drop-shadow(0 3px 0 rgb(42 22 8 / 0.25));
 }
-.primaryButton { grid-area: new; }
+.primaryButton {
+  grid-area: new;
+}
 /* Large browser text on a phone (19.9em is 318px at the default size): the picture is decoration,
    so it steps aside and the title gets the whole width instead of splitting "Puzzle / s". */
 @media (max-width: 19.9em) {
-  .header { grid-template-areas: 'back back' 'heading heading' 'new new'; }
-  .art { display: none; }
+  .header {
+    grid-template-areas: 'back back' 'heading heading' 'new new';
+  }
+  .art {
+    display: none;
+  }
 }
 
 .button,
@@ -57,7 +68,6 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-
 
 .subtitle {
   margin: 0.6rem 0 0;
@@ -85,8 +95,12 @@
   border: 2px solid rgb(var(--gold-rgb) / 0.45);
   border-radius: 4px;
 }
-.importRow input::placeholder { color: rgb(var(--parchment-rgb) / 0.62); }
-.importRow input:focus-visible { border-color: var(--ui-gold); }
+.importRow input::placeholder {
+  color: rgb(var(--parchment-rgb) / 0.62);
+}
+.importRow input:focus-visible {
+  border-color: var(--ui-gold);
+}
 
 .message {
   margin: 0.5rem 0 0;
@@ -164,8 +178,13 @@
       'heading art new';
     align-items: end;
   }
-  .art { width: 128px; height: 128px; }
-  .primaryButton { align-self: center; }
+  .art {
+    width: 128px;
+    height: 128px;
+  }
+  .primaryButton {
+    align-self: center;
+  }
 }
 
 /* The parchment panel over the park (park-panel). */
@@ -184,4 +203,39 @@
   .panel {
     width: min(var(--menu-panel-wide), 100%);
   }
+}
+
+.card.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.cardActions {
+  grid-column: 1 / -1;
+}
+.cardActions button {
+  flex: 1;
+}
+.position {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: clamp(72px, 22vw, 112px);
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#7f5946 0 25%, #e4c79b 25% 50%) 0 0/25% 25%;
+  box-shadow:
+    0 0 0 2px #482817,
+    0 0 0 3px #ba985b,
+    0 5px 16px #0009;
+}
+.position > span {
+  min-width: 0;
+  min-height: 0;
+}
+.position > span > span {
+  width: 100%;
+  height: 100%;
+  display: block;
 }

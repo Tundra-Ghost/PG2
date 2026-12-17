@@ -399,8 +399,8 @@ export default function Scrapbook({ save, owned, session, onChange, onBack, onSk
 
   return (
     <div className={`${styles.root} park-screen`}>
-      <div className={`${styles.page} ${styles.book}`}>
-        <ParkTopBar
+      <div className={`park-panel ${styles.page} ${styles.book}`}>
+        <ParkTopBar venue="album"
           onBack={() => {
             playClick();
             onBack();

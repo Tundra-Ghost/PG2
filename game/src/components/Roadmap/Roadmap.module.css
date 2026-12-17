@@ -186,7 +186,7 @@
 }
 
 .suggestThanks {
-  color: #1d5a2c;
+  color: #87e6ba;
 }
 
 .suggestThanks:empty,
@@ -200,5 +200,5 @@
 }
 
 .suggestError {
-  color: #9b2a1f;
+  color: var(--ui-chaos);
 }

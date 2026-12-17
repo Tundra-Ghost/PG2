@@ -1,3 +1,4 @@
+import PortraitArt from '../CharacterAvatar/PortraitArt';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { motionScale, prefersCalm } from '../../settings';
 import { createPortal } from 'react-dom';
@@ -18,7 +19,7 @@ function cap(s: string): string {
 
 function AvatarIcon({ entry, className }: { entry: MatchChatEntry; className: string }) {
   if (entry.portraitSrc) {
-    return <img src={entry.portraitSrc} alt="" className={`${className} ${styles.avatarImg}`} />;
+    return <PortraitArt src={entry.portraitSrc} className={`${className} ${styles.avatarImg}`} />;
   }
   if (entry.avatarIcon) {
     return <span className={`${className} ${styles.avatarEmoji}`}>{entry.avatarIcon}</span>;

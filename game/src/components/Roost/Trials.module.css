@@ -1,0 +1,74 @@
+.trials {
+  display: grid;
+  gap: 12px;
+}
+.trials > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trials > div button {
+  padding: 0.36em 0.58em;
+}
+.trials .grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(305px, 100%);
+  border: 4px ridge #af8052;
+  justify-self: center;
+}
+.trials .grid button {
+  position: relative;
+  aspect-ratio: 1;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  font:
+    clamp(22px, 7vw, 36px) Georgia,
+    serif;
+  border-radius: 0;
+  border: 0;
+  background: #604638;
+  padding: 0;
+  box-shadow: none;
+  color: #280f08;
+}
+.trials .grid button:nth-child(odd) {
+  background: #d4b282;
+}
+.trials .grid [data-ally='true'] {
+  color: #fff4cf;
+  text-shadow:
+    0 1px 3px #09091c,
+    0 0 4px #000;
+}
+.trials .grid [data-active='true'] {
+  background: #876c2f !important;
+  box-shadow: inset 0 0 0 3px #ffcc68;
+}
+.trials .grid [data-danger='true'] {
+  background: #b83632 !important;
+}
+.trials .grid [data-mark='true'] {
+  box-shadow: inset 0 0 0 4px #ffe587;
+}
+.trials .grid [data-move='true'] {
+  background: #6eb9ac !important;
+}
+.trials .grid sup {
+  color: #b8fafa;
+  position: absolute;
+  top: 0;
+  right: 3px;
+  font-size: 16px;
+}
+.grid .file,
+.grid .rank {
+  position:absolute;
+  font:700 12px/1.1 'Barlow Condensed', sans-serif;
+  text-shadow:0 1px 2px #0a0e14,0 0 4px #000;
+  color:#fff9e6;
+  pointer-events:none;
+}
+.file {right:4px; bottom:2px}
+.rank {left:4px; top:2px}

@@ -1,3 +1,4 @@
+import { illustration } from './illustration';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CATEGORY_COLORS, getModifierSummary, type ModifierCard, type ModifierCategory } from '../../gameCoreLite';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -87,6 +88,7 @@ export function ModCardFace({
   return (
     <>
       <span className={`${styles.art} ${costOnArt ? styles.artWithCost : ''}`} aria-hidden="true">
+        <span className={styles.painting} style={illustration(card.id)} />
         <ModifierIcon id={card.id} size={iconSize ?? 50} className={styles.icon} />
       </span>
       <span className={styles.body}>
@@ -113,7 +115,7 @@ export function ModCardFace({
 /** The full rules of a card in a sheet: for the vault and the Roost. */
 /** `parchment` (the default) dresses the sheet in the park palette; a blue screen (the profile
  *  viewer over a match) passes false and keeps the navy sheet. */
-export function ModRulesSheet({ card, onClose, parchment = true }: { card: ModifierCard; onClose: () => void; parchment?: boolean }) {
+export function ModRulesSheet({ card, onClose, preview, parchment = true }: { preview?: ReactNode; card: ModifierCard; onClose: () => void; parchment?: boolean }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   // The card that opened the sheet gets focus back when it closes.
   const openerRef = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
@@ -156,6 +158,7 @@ export function ModRulesSheet({ card, onClose, parchment = true }: { card: Modif
         onClick={e => e.stopPropagation()}
       >
         <ModRulesHead card={card} titleId="mod-rules-title" />
+        {preview}
         {summary && <p className={styles.sheetSummary}>{summary}</p>}
         <p className={styles.sheetMeta}>
           {getTierLabel(card.tier)} · {getCurseLabel(card.curseLevel)}
@@ -178,6 +181,7 @@ export function ModRulesHead({ card, titleId, end }: { card: ModifierCard; title
   return (
     <div className={styles.head}>
       <span className={`${styles.art} ${styles.headArt}`} aria-hidden="true">
+        <span className={styles.painting} style={illustration(card.id)} />
         <ModifierIcon id={card.id} size={48} className={styles.icon} />
       </span>
       <span className={styles.headText}>

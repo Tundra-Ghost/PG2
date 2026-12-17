@@ -5,16 +5,26 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: #e6eef8;
-  border: 1px solid rgb(var(--gold-rgb) / 0.35);
+  background: radial-gradient(ellipse at bottom, #7b4e36, #171a2e 75%);
+  border: 1px solid #c59e5a;
+  box-shadow: 0 1px 4px #0d0b12a8;
 }
 
 .img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-  /* A head-and-shoulders crop, so faces read at small sizes. */
-  transform: scale(1.6);
-  transform-origin: 50% 22%;
+  object-fit: cover;
+}
+
+.crop {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom, #895137, #161a2f 75%);
+}
+
+.crop > img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
 }

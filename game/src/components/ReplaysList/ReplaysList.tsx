@@ -57,7 +57,7 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack, onPlay 
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
         {/* Back, the title and the gear in one row (ParkTopBar puts its children between them). */}
-        <ParkTopBar
+        <ParkTopBar venue="replay"
           onBack={() => {
             playClick();
             onBack();
@@ -247,7 +247,7 @@ export function SharedReplayStatus({ message, onBack, onRetry }: { message: stri
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <ParkTopBar onBack={() => { playClick(); onBack(); }} backLabel="Menu" />
+        <ParkTopBar venue="replay" onBack={() => { playClick(); onBack(); }} backLabel="Menu" />
         <h1 className={styles.title}>Replay</h1>
         <LoadError what="That replay" message={message} onRetry={onRetry} />
       </div>

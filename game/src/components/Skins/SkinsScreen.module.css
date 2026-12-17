@@ -1,33 +1,401 @@
-/* Skins page: reuses the Scrapbook page look, plus these. */
-.link {
-  /* A quiet button, like Use whole set, sized to its words (#1063). It read as a text field before. */
-  composes: park-quiet from global;
-  align-self: flex-start;
-  display: inline-flex;
+:root .root {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: block;
+  background:
+    linear-gradient(#080c1abb, #090c15ea),
+    url('../../assets/parkday/rain.webp') center/cover;
+  padding: max(env(safe-area-inset-top), 16px) max(12px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+:root .root .page {
+  --gold: #f1cf8c;
+  --line: 1px solid #d0ae6c54;
+  background: linear-gradient(120deg, #182335fa, #111421fa 65%);
+  border: var(--line);
+  border-radius: 16px;
+  color: #f6f1e4;
+  width: min(100%, 1060px);
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(12px, 2.3vw, 32px);
+  font:
+    500 18px/1.35 'Barlow Condensed',
+    sans-serif;
+  box-shadow:
+    0 24px 70px #050712a0,
+    inset 0 1px #f9eabe26;
+}
+.page [hidden] {
+  display: none;
+}
+.page .title {
+  font:
+    700 clamp(23px, 3vw, 40px)/1.18 Cinzel,
+    serif;
+  letter-spacing: 0.06em;
+  color: #ffdea8;
+  margin: 0 auto;
+  text-align: center;
+}
+.nav,
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.nav {
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.page .nav button,
+.page .actions button,
+.page .wholeButton,
+.page .link {
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  width: auto;
-  max-width: 100%;
-  padding: 0.5rem 1rem;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  background: #0b101c;
+  color: #f6dfb4;
+  font:
+    600 18px/1 'Barlow Condensed',
+    sans-serif;
+  border: var(--line);
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 7px;
+}
+.page .nav button {
+  min-height: 52px;
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+.page .nav button[aria-pressed='true'],
+.page .wholeSetOn .wholeButton,
+.page .actions button:first-child {
+  color: #251d13;
+  background: linear-gradient(#ffe4a7, #d3a460);
+  border: 1px solid #fff1b479;
+  box-shadow: 0 1px 15px #fca63728;
+}
+.page .link {
+  margin: auto;
+  background: none;
+  border: 0;
+  padding: 5px;
+}
+.page .link span {
+  font-size: 24px;
+}
+.page .lede,
+.page .frameHint,
+.wholeNote {
+  margin: 18px 0 0;
+  font:
+    500 17px/1.35 'Barlow Condensed',
+    sans-serif;
+  color: #c6c9d3;
+  text-align: center;
+}
+.builder {
+  padding: 16px 0;
+  border-block: var(--line);
+}
+.builder .h2 {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: 0;
+}
+.builder .lede {
+  margin: 0;
   text-align: left;
 }
-
-.link:focus-visible {
-  outline: 3px solid var(--ui-gold-light);
-  outline-offset: 2px;
+.avatarRow {
+  display: grid;
+  gap: clamp(12px, 2vw, 32px);
+  grid-template-columns: 1fr 1.04fr;
+  align-items: stretch;
 }
-
-/* The looks panel brings its own side padding. */
-.looks > div {
+.showcase {
+  background:
+    linear-gradient(#080c1370, #070918bc 57%, #0a0e19 91%),
+    url('../../assets/parkday/rain.webp') center/cover;
+  border: var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px 16px;
+  justify-content: center;
+}
+.avatarPreview {
+  max-width: 100%;
+  height: auto;
+  background: radial-gradient(circle, #d8b36350, transparent 72%);
+  filter: drop-shadow(0 10px 14px #07091a8f);
+}
+.caption {
+  margin: 10px 0 14px;
+  color: #fff3d6;
+  text-align: center;
+}
+.builderRows,
+.wholeSets,
+.page .looks [role='radiogroup'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 9px;
+  align-content: center;
+}
+.avatarRow .builderRows {
+  grid-template-columns: 100%;
+}
+.builderRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  background: #080e1b8c;
+  border: 1px solid #6372894f;
+  padding: 6px 8px;
+}
+.builderLabel {
+  color: var(--gold);
+  min-width: 58px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.avatarRow .builderLabel {
+  min-width: 22%;
+  padding-left: 7px;
+}
+.picker {
+  flex: 1;
+  min-width: 0;
+}
+.page .picker button {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 5px;
+  background: linear-gradient(#243046, #1a2232);
+  border: 1px solid #abb7d252;
+  font:
+    600 18px/1.2 'Barlow Condensed',
+    sans-serif;
+  color: #fdf1d9;
+  box-shadow: none;
+  text-shadow: none;
+}
+.picker :global(.park-picker-icon) {
+  width: 38px;
+  height: 38px;
+}
+.page .picker :global(.park-picker-value) {
+  font: inherit;
+}
+.setStatus {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.statusWhole,
+.statusMixed {
+  background: #27384a;
+  color: #a7ead8;
+  padding: 4px 9px;
+  border-radius: 5px;
+}
+.statusMixed {
+  color: #ffdb96;
+}
+.page .h3,
+.page .looks h3 {
+  font:
+    600 18px/1.25 Cinzel,
+    serif;
+  color: var(--gold);
+  margin: 18px 0 10px;
+}
+.wholeSets {
+  list-style: none;
   padding: 0;
+  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(184px, 100%), 1fr));
 }
-
-/* Phones: the page runs edge to edge (#637), so the park panel's frame, round corners and wood
-   ring come off. :root lifts this over the shared .park-panel rule. */
-@media (max-width: 480px) {
-  :root .page:global(.park-panel) {
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
+.wholeSet,
+.page .looks [role='radio'] {
+  padding: 12px;
+  background: #0c1321;
+  border: var(--line);
+  border-radius: 8px;
+  color: #fff0d6;
+}
+.wholeSet {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  position: relative;
+  align-content: space-between;
+}
+.page .wholeButton {
+  width: 100%;
+  padding-inline: 6px;
+}
+.wholeButton:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.wholeSetOn,
+.page .looks [role='radio'][aria-checked='true'] {
+  border-color: #d3a760;
+  background: #312920;
+}
+.preview {
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+  flex: none;
+}
+.previewSq {
+  width: 38px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.previewPiece {
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+.wholeSet .previewSq {
+  width: 64px;
+}
+.wholeShort {
+  display: none;
+}
+.wholeName {
+  font-weight: 600;
+  font-size: 20px;
+  text-align: center;
+}
+.page .looks [role='radio'] > span:nth-child(2) span {
+  font:
+    500 16px/1.3 'Barlow Condensed',
+    sans-serif;
+  color: #d1d4de;
+}
+.page .looks [role='radio'] > span:nth-child(2) span:first-child {
+  font-weight: 700;
+  font-size: 19px;
+  color: #f6dfb4;
+}
+@media (hover: hover) {
+  .page .nav button:hover,
+  .page .actions button:hover,
+  .wholeSet:hover,
+  .page .picker button:hover,
+  .page .looks [role='radio']:hover {
+    border-color: #ffe2a1;
+    filter: brightness(1.13);
+  }
+  .page .link:hover {
+    text-decoration: underline;
+  }
+}
+@media (max-width: 720px) {
+  :root .root {
+    padding: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .avatarRow {
+    grid-template-columns: 100%;
+  }
+  .avatarPreview {
+    width: min(49vw, 210px);
+  }
+  .nav {
+    gap: 5px;
+    margin: 12px 0;
+  }
+  .page .nav button {
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 0;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .showcase {
+    padding: 2px 8px 10px;
+  }
+  .builder {
+    padding: 10px 0;
+  }
+  .avatarRow .builderRows {
+    gap: 5px;
+  }
+  .builderRow {
+    gap: 6px;
+    padding: 3px 5px;
+    font-size: 16px;
+  }
+  .caption {
+    margin: 3px 0 8px;
+    font-size: 16px;
+  }
+  .page .picker button {
+    font-size: 16px;
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .wholeSets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wholeSet {
+    padding: 6px;
+  }
+  .wholeSet .previewSq {
+    width: min(14vw, 60px);
+  }
+  .previewSq {
+    width: 28px;
+  }
+  .wholeLong {
+    display: none;
+  }
+  .wholeShort {
+    display: inline;
+  }
+}
+.page .picker :global(.park-picker-caret) {
+  border-top-color: #e9c17c;
+  margin-left: auto;
+}
+.avatarRow .builderLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .avatarRow .builderLabel {
+    min-width: 25%;
+    gap: 5px;
+    padding-left: 2px;
+  }
+  .avatarRow .builderLabel svg {
+    width: 15px;
   }
 }

@@ -302,7 +302,7 @@
   font-family: var(--font-mono);
   font-size: 0.5rem;
   text-transform: uppercase;
-  color: #0c2037;
+  color: var(--ui-parchment);
   background: var(--ui-chaos);
   padding: 0 3px;
 }
@@ -336,7 +336,7 @@
   font-family: var(--font-body);
   font-size: 0.95rem;
   /* A white field with a clear edge, so it reads as a box to type in, not a disabled one (Editor audit). */
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.45);
 }
 
@@ -466,7 +466,7 @@
 }
 
 .ready {
-  color: #2f6b00;
+  color: #87e6ba;
   background: rgba(120, 180, 80, 0.12);
   border-left: 3px solid #7fb850;
 }

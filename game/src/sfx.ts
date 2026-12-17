@@ -16,7 +16,7 @@ import { getSoundOptions, playRecorded } from './sound';
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   ctx ??= new AudioContext();
   if (ctx.state === 'suspended') void ctx.resume();
@@ -210,6 +210,20 @@ export const SFX_NAMES = Object.keys(RECIPES) as SfxName[];
  */
 export function unlockSfx() {
   if (getSoundOptions().sfxEnabled) audio();
+}
+
+/** A short mallet chord for opening play and a two-note camera cue. */
+export function playChime(cue: 'play' | 'tilt') {
+  const { sfxEnabled, sfxVolume } = getSoundOptions();
+  if (!sfxEnabled || !sfxVolume) return;
+  const ac = audio();
+  if (!ac) return;
+  const notes = cue === 'play' ? [392, 493.88, 587.33, 784] : [523.25, 659.25];
+  notes.forEach((hz,i) => {
+    const at = i * .067;
+    tone(ac,ac.destination,hz,{at,peak:.13*sfxVolume,release:.39},{type:'triangle'});
+    tone(ac,ac.destination,hz*2.005,{at,peak:.05*sfxVolume,release:.17});
+  });
 }
 
 export function playSynth(name: SfxName) {
@@ -436,4 +450,18 @@ export function soundsForUpdate(tracker: SoundTracker, update: SoundUpdate): Sfx
     sounds.splice(MAX_SOUNDS - 1, sounds.length, 'check');
   }
   return sounds;
+}
+
+// The two birds speak in different registers, in time with the beak rig.
+export function coo(raven:boolean){
+ const {sfxEnabled,sfxVolume}=getSoundOptions()
+ if(!sfxEnabled||!sfxVolume)return
+ const ac=audio()
+ if(!ac)return
+ const base=raven?224:374
+ for(const [i,k] of [1,1.21,.9,1.04].entries()){
+ const at=i*.205
+ tone(ac,ac.destination,base*k,{at,attack:.033,release:.16,peak:.115*sfxVolume},{to:base*k*.8,vibrato:18})
+ tone(ac,ac.destination,base*k*2,{at,attack:.02,release:.13,peak:.045*sfxVolume},{to:base*k*1.6})
+ }
 }

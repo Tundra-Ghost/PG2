@@ -446,3 +446,124 @@
   font-weight: 700;
   color: #f2d27a;
 }
+
+.panel .header :is(h2, h3) {
+  color: #ffdf8e;
+  font-weight: 400;
+}
+.panel.panel {
+  background: var(--panel, #101421);
+  border: 1px solid #736754;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px #0007;
+  min-height: 0;
+}
+.panel .header {
+  color: #ffdf8e;
+  background: #080c15bd;
+  padding: 10px;
+}
+.panel .headerTitle {
+  font:
+    600 0.92rem 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fed593;
+}
+.thumbnail {
+  display: block;
+  width: 40px;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  flex: none;
+  border: 1px solid #a78858;
+}
+.modCard .modTitleBlock {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modCard .modName {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #fff6df;
+}
+.modCard .modTopRow {
+  align-items: center;
+  gap: 0.4rem;
+}
+.feature {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 6px;
+  border: 1px solid var(--accent-color);
+  background: linear-gradient(#13151f, #080b11);
+  border-radius: 9px;
+  margin: 4px;
+  padding: 6px 6px 12px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-color) 48%, transparent);
+  text-align: left;
+  color: #fff6e1;
+  font: 400 0.9rem/1.22 var(--font-body);
+}
+.art {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 27vh;
+  display: block;
+  flex: none;
+  border-radius: 6px;
+  position: relative;
+}
+.art span {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 3px 6px;
+  background: #030511dd;
+  border-radius: 4px;
+  font:
+    600 0.76rem 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffe6bf;
+}
+.feature strong {
+  font: 600 1.22rem/1.1 var(--font-body);
+  padding: 0 4px;
+}
+.feature > span:last-child {
+  padding: 0 4px;
+  color: #f4eadc;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.panel .sectionTitle {
+  color: #eac48b;
+  font:
+    600 0.88rem 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  .feature {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(body:not(.reduce-motion)) .feature {
+    animation: deal 0.4s ease-out both;
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0.3;
+    transform: perspective(500px) rotateY(-55deg) translateY(-12px);
+  }
+}

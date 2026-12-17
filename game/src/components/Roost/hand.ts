@@ -1,0 +1,144 @@
+import { hash, type Run } from './campaign';
+import { applyDraft } from './battle';
+import { combinations, modifiers, type Rule } from './winterRules';
+import type { Battle } from './types';
+export { combinations, combos, modifiers, type Family, type Combo, type Rule } from './winterRules';
+
+// Pending hands saved before The Winter Crown must deal the same five
+// cards. Fresh tables store handVersion, so the legacy path disappears as
+// soon as that encounter finishes.
+const original: Rule[] = [
+  'sidestep',
+  'courier',
+  'lane',
+  'glide',
+  'escort',
+  'bunker',
+  'refuge',
+  'spark',
+  'frost',
+  'ambrosia',
+  'overtime',
+  'pressure',
+  'payday',
+  'contract',
+  'harvest',
+  'rush',
+];
+
+// Every deal contains a complete named combo, a card of each role, and a
+// wildcard. Ranking by ID rather than roll order keeps save/reload stable.
+export function offer(b: Battle): Rule[] {
+  const squad = b.units.filter((u) => !u.enemy);
+  const legacy = b.handVersion !== 2;
+  const pool = (legacy ? original : (Object.keys(modifiers) as Rule[]))
+    .filter((id) => {
+      switch (id) {
+        case 'pressure':
+          return legacy || b.meter < 24;
+        case 'watch':
+          return squad.some((u) => u.kind === 'pawn' && !u.shield);
+        case 'pounce':
+          return !b.spec.relics.includes('wax') && squad.some((u) => u.kind === 'pawn');
+        case 'courier':
+          return squad.some((u) => u.kind === 'pawn' && (legacy || u.mutation !== 'march'));
+        case 'portcullis':
+          return (
+            !b.spec.relics.includes('vault') && squad.some((u) => u.kind === 'rook' && u.mutation !== 'breach')
+          );
+        case 'fuse':
+          return b.units.some((u) => u.kind === 'pawn');
+        case 'smuggle':
+        case 'rowdy':
+        case 'sprintstep':
+          return squad.some((u) => u.kind === 'pawn');
+        case 'bulwark':
+          return squad.some((u) => u.kind === 'rook');
+        case 'dagger':
+          return squad.some((u) => u.kind === 'knight');
+        case 'haunt':
+          return squad.some((u) => u.kind === 'bishop' || u.kind === 'rook');
+        case 'gust':
+          return !squad.some((u) => u.id === b.leader && ['queen', 'bishop'].includes(u.kind));
+        case 'glide':
+          return squad.some((u) => u.kind === 'bishop');
+        case 'sidestep':
+          return !squad.some((u) => u.id === b.leader && u.kind === 'knight');
+        case 'lane':
+          return !squad.some((u) => u.id === b.leader && ['queen', 'rook'].includes(u.kind));
+        case 'refuge':
+        case 'harvest':
+          return b.bread.length > 0 || (!legacy && b.meter < 25);
+        case 'payday':
+          return !['survive', 'turf'].includes(b.spec.goal);
+        case 'contract':
+          return squad.some((u) => u.id === b.leader && u.hp >= 3);
+        case 'rush':
+          return b.limit >= 10 && b.spec.goal !== 'turf';
+        default:
+          return true;
+      }
+    })
+    .map((id) => ({ id, rank: hash(b.spec.seed + '-hand-' + id) }))
+    .sort((a, c) => a.rank - c.rank)
+    .map((x) => x.id);
+
+  if (legacy) {
+    const required = Array.from(new Set(pool.map((id) => modifiers[id][1])), (role) =>
+      pool.find((id) => modifiers[id][1] === role)!,
+    );
+    const five = [...required, ...pool.filter((id) => !required.includes(id))].slice(0, 5);
+    return pool.filter((id) => five.includes(id));
+  }
+  const eligible = combinations.filter((c) => c.pair.every((x) => pool.includes(x)));
+  const chosen = eligible[hash(b.spec.seed + '-winter') % eligible.length];
+  const selected = new Set<Rule>(chosen.pair);
+  const roles = new Set([...selected].map((x) => modifiers[x][1]));
+  // Some deals pit two complete builds against each other. Only offer a
+  // second pair if its roles still leave space for everything missing.
+  const alternatives = eligible.filter(
+    (c) => c.id !== chosen.id && new Set([...roles, ...c.pair.map((id) => modifiers[id][1])]).size >= 3,
+  );
+  if (alternatives.length && hash(b.spec.seed + '-fork') % 3 === 0) {
+    for (const id of alternatives[hash(b.spec.seed + '-alt') % alternatives.length].pair) {
+      selected.add(id);
+      roles.add(modifiers[id][1]);
+    }
+  }
+  for (const id of pool)
+    if (!roles.has(modifiers[id][1])) {
+      roles.add(modifiers[id][1]);
+      selected.add(id);
+    }
+  for (const id of pool) {
+    if (selected.size === 5) break;
+    selected.add(id);
+  }
+  return pool.filter((id) => selected.has(id));
+}
+
+export function chooseRule(r: Run, id: Rule): Run {
+  if (r.phase !== 'fight' || !r.draft || !r.battle) return r;
+  const options = offer(r.battle);
+  if (!options.includes(id)) return r;
+  // A pre-expansion save can contain a partial hand from an older pool.
+  // Retain compatible picks, but never strand an unclickable selection.
+  const draft = r.draft.filter((x) => options.includes(x));
+  if (draft.includes(id)) return { ...r, draft: draft.filter((x) => x !== id) };
+  return draft.length < 3 ? { ...r, draft: [...draft, id] } : r;
+}
+export function lockHand(r: Run): Run {
+  if (
+    r.phase !== 'fight' ||
+    !r.battle ||
+    !r.draft ||
+    r.battle.seq !== 0 ||
+    r.battle.rules ||
+    r.draft.length !== 3 ||
+    new Set(r.draft).size !== 3
+  )
+    return r;
+  const options = offer(r.battle);
+  if (!r.draft.every((x) => options.includes(x))) return r;
+  return { ...r, draft: undefined, battle: applyDraft(r.battle, r.draft) };
+}

@@ -3,7 +3,7 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 0.85rem;
-  color: #1d5c00;
+  color: #87e6ba;
 }
 
 .notice:empty {
@@ -19,11 +19,11 @@
 }
 
 .won {
-  color: #1d5c00;
+  color: #87e6ba;
 }
 
 .lost {
-  color: #a12a20;
+  color: var(--ui-chaos);
 }
 
 .draw {
@@ -130,7 +130,7 @@
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 700;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .removeRun {

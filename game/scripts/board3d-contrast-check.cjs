@@ -52,19 +52,20 @@ async function measure({ shapeMin, textMin }) {
   const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
-  // Labels come from the hook (they are camera-facing sprites); every other visible sprite is a piece.
+  // Classic pieces have a mesh with a cell number. Skins can still be sprites.
+  const sculpted = o => o.isMesh && Number.isInteger(o.userData.cell);
   const labels = (hook.labelObjects ? hook.labelObjects() : []).filter(o => o.visible);
   const labelSet = new Set(labels);
   const sprites = [];
   scene.traverse(o => {
-    if (o.visible && o.isSprite && !labelSet.has(o)) sprites.push(o);
+    if (o.visible && (o.isSprite || sculpted(o)) && !labelSet.has(o)) sprites.push(o);
   });
 
   /** Screen box of an object, in canvas pixels. */
   const box = o => {
     o.updateMatrixWorld();
     // A tall thing's group is about a square wide; a sprite its scale; a label its plane.
-    const s = o.isGroup ? 1.1 : o.isSprite ? Math.max(o.scale.x, o.scale.y) : o.geometry.parameters.width;
+    const s = sculpted(o) ? 0 : o.isGroup ? 1.1 : o.isSprite ? Math.max(o.scale.x, o.scale.y) : o.geometry.parameters.width;
     const p = o.getWorldPosition(o.position.clone());
     // A sprite drawn off to one side (a piece's badge: its center is moved): measure where it shows.
     if (o.isSprite && (o.center.x !== 0.5 || o.center.y !== 0.5)) {
@@ -73,9 +74,13 @@ async function measure({ shapeMin, textMin }) {
       p.addScaledVector(right, (0.5 - o.center.x) * o.scale.x).addScaledVector(up, (0.5 - o.center.y) * o.scale.y);
     }
     const pts = [];
-    for (const dx of [-s, s]) for (const dy of [-s, s]) for (const dz of [-s, s]) {
-      const v = p.clone();
-      v.x += dx / 2; v.y += dy / 2; v.z += dz / 2;
+    if (sculpted(o) && !o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bounds = sculpted(o) ? o.geometry.boundingBox : null;
+    const ends = axis => bounds ? [bounds.min[axis], bounds.max[axis]] : [-s / 2, s / 2];
+    for (const dx of ends('x')) for (const dy of ends('y')) for (const dz of ends('z')) {
+      const v = p.clone().set(dx, dy, dz);
+      if (bounds) v.applyMatrix4(o.matrixWorld);
+      else v.add(p);
       v.project(camera);
       pts.push([((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]);
     }
@@ -281,7 +286,7 @@ async function turnQuarter(page) {
     try { localStorage.setItem('pg2-tutorial', 'skipped'); } catch { /* storage blocked */ }
   });
   const found = [];
-  const summary = [];
+
   await startGame(page);
   // The tilt buttons the board shows at this size (the steep one is smaller on a phone).
   const tilts = (await page.getByRole('button').allInnerTexts()).map(t => t.trim()).filter(t => /^\d+°$/.test(t));
@@ -303,7 +308,7 @@ async function turnQuarter(page) {
       if (!res.shapes.count) found.push(`${label}: no pieces measured`);
       if (!res.text.count) found.push(`${label}: no labels measured`);
       for (const p of res.problems) found.push(`${label}: ${p}`);
-      summary.push(`${label} ${res.shapes.count} pieces (worst ${res.shapes.worst?.toFixed(2)}:1), ${res.text.count} labels (worst ${res.text.worst?.toFixed(2)}:1)` +
+      console.log(`${label} ${res.shapes.count} pieces (worst ${res.shapes.worst?.toFixed(2)}:1), ${res.text.count} labels (worst ${res.text.worst?.toFixed(2)}:1)` +
         (res.tall.count ? `, ${res.tall.count} tall things (worst ${res.tall.worst?.toFixed(2)}:1)` : '') +
         (res.clues && res.clues.count ? `, ${res.clues.count} badges (worst ${res.clues.worst?.toFixed(2)}:1)` : '') +
         (res.hidden.count ? `, pieces behind tall things show at least ${(res.hidden.worst * 100).toFixed(0)}%` : ''));
@@ -311,7 +316,7 @@ async function turnQuarter(page) {
     }
   }
   await browser.close();
-  for (const line of summary) console.log(line);
+
   if (found.length) {
     for (const line of found) console.log(line);
     process.exit(1);

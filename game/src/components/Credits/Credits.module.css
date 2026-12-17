@@ -211,8 +211,8 @@
 }
 
 .primary {
-  color: #0b1a2c;
-  background: #eef3fa;
+  color: var(--ui-parchment);
+  background: var(--ui-surface-2);
   border: 1px solid #eef3fa;
 }
 

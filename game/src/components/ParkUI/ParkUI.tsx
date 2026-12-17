@@ -1,22 +1,13 @@
-/**
- * Shared Park-style pieces for menu screens (art direction 15.7). The look lives in
- * styles/park-skin.css; these wrappers just put the right classes on.
- *
- *   <ParkScreen className={styles.root}>…</ParkScreen>   a screen root: the park, dimmed, behind it
- *   <ParkPanel className={styles.card}>…</ParkPanel>     the parchment panel in a wooden frame
- *   <h1 className="park-title">Puzzles</h1>               a screen's title (plain display type)
- *   <WoodSign>Pigeon Chess</WoodSign>                    a name painted on a wooden sign (park boards)
- *   <Plank onClick={…}>Save</Plank>                      a wooden button (`primary` paints it blue)
- *   <BackButton onClick={…} />                           the one Back button: a plank with a drawn arrow
- *   <ParkTopBar onBack={…} />                            a screen's top row: Back on the left, the gear on the right
- *   <ParkCard>…</ParkCard>                               a parchment card
- *   <ConnectionStatus state="online" />                  the game server line: a dot and a word
- *   <Picker label="Title" value={v} options={…} onChange={…} />   a themed dropdown (Picker.tsx)
- *   <ParkEmpty action={<Plank …>Play a bot</Plank>}>No replays yet.</ParkEmpty>   an empty list
- */
 import type { ButtonHTMLAttributes, ElementType, HTMLAttributes, ReactNode } from 'react';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
-import gerald from '../../assets/characters/gerald/south.png';
+import gerald from '../../assets/menu/pigeon.webp';
+import { portable } from '../../portable';
+
+const venues = {
+  online: 'City exchange', team: 'Partners’ table', friends: 'The aviary', puzzles: 'The workshop',
+  vault: 'The archives', album: 'The gallery', coach: 'Training grounds', games: 'Reserved tables',
+  replay: 'The projection room', roadmap: 'City plans', towers: 'Old town',
+};
 
 const join = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -66,9 +57,10 @@ export function BackButton({ label = 'Back', className, type = 'button', ...rest
  * (#968). The gear here takes the corner, so the floating one steps aside. Anything passed as
  * children sits between them.
  */
-export function ParkTopBar({ onBack, backLabel, backAriaLabel, className, children }: { onBack: () => void; backLabel?: ReactNode; backAriaLabel?: string; className?: string; children?: ReactNode }) {
+export function ParkTopBar({ venue, onBack, backLabel, backAriaLabel, className, children }: { venue?: keyof typeof venues; onBack: () => void; backLabel?: ReactNode; backAriaLabel?: string; className?: string; children?: ReactNode }) {
   return (
-    <div className={join('park-topbar', className)}>
+    <div className={join('park-topbar', className)} data-venue={venue}>
+      {venue && <span className="park-location">{venues[venue]}</span>}
       <BackButton label={backLabel} aria-label={backAriaLabel} onClick={onBack} />
       {children}
       <SettingsGear inline className="park-topbar-gear" />
@@ -84,7 +76,7 @@ export function ConnectionStatus({ state, className }: { state: keyof typeof CON
   return (
     <p className={join('park-conn', `is-${state}`, className)} role="status">
       <span className="park-conn-dot" aria-hidden="true" />
-      {CONNECTION_WORDS[state]}
+      {import.meta.env.VITE_ROOST_BETA === '1' ? 'Playtest' : portable ? 'Offline edition' : CONNECTION_WORDS[state]}
     </p>
   );
 }

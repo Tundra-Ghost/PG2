@@ -78,13 +78,21 @@ async function botMatch(page) {
   await page.getByText(/standard chess/i).first().click();
   await page.getByText('Egg', { exact: true }).first().click();
   await square(page, 'e2').waitFor({ timeout: 20000 });
-  await square(page, 'e2').click();
-  await square(page, 'e4').click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-square="e2"]')?.style.getPropertyValue('--sq-w') ||
+    document.querySelector('[data-board-renderer="phaser"] canvas'));
+  // In 3D the canvas handles input. The square elements supply projected
+  // screen positions for the current camera and are pointer-transparent.
+  for (const name of ['e2', 'e4']) {
+    const box = await square(page, name).boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
   await page.getByText(/Egg plays:/).filter({ visible: true }).first().waitFor({ timeout: 20000 });
 }
 
 async function storyMatch(page) {
-  await page.getByRole('button', { name: 'Story', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Rule the Roost', exact: true }).first().click();
+  await page.getByRole('button', {name:'Classic towers'}).click();
   await page.getByRole('button', { name: /START TOWER 1/i }).click({ timeout: 20000 });
   await page.getByRole('button', { name: /^Skip$/i }).click({ timeout: 10000 }).catch(() => {});
   await page.getByRole('button', { name: /pts/ }).first().click({ timeout: 10000 });
@@ -123,7 +131,7 @@ async function storyMatch(page) {
     await storyMatch(page).then(() => check(true, 'offline: Story match opens'), e => check(false, `offline: Story match opens (${e.message.split('\n')[0]})`));
 
     await page.goto(`${BASE}story`);
-    check(await page.getByRole('button', { name: /menu/i }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false), 'offline: play/story opens from its own address');
+    check(await page.getByRole('button', { name: /menu|^Park$/i }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false), 'offline: play/story opens from its own address');
 
     await context.setOffline(false);
     newBuild = true;

@@ -12,6 +12,7 @@ export const LOW_TIME_MS = 20_000;
 export function battleTrack(m: {
   control: TimeControl;
   ranked?: boolean;
+  modifiers?: boolean;
   team?: boolean;
   story?: { boss: boolean; phase: number | null } | null;
 }): MusicTrackId {
@@ -21,7 +22,7 @@ export function battleTrack(m: {
     return phase >= 3 ? 'boss-wren-3' : phase === 2 ? 'boss-wren-2' : 'boss-wren-1';
   }
   if (m.team) return 'battle-2v1';
-  if (m.control === 'bullet' || m.control === 'blitz') return 'battle-fast';
+  if (m.modifiers || m.control === 'bullet' || m.control === 'blitz') return 'battle-fast';
   if (m.ranked) return 'battle-ranked';
   return 'battle-casual';
 }

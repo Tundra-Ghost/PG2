@@ -51,6 +51,8 @@ const AUDIT = () => {
     let hasImage = false;
     for (let e = el; e; e = e.parentElement) {
       const cs = getComputedStyle(e);
+      // A gradient clipped to glyphs paints their foreground, leaving the backdrop visible.
+      if (cs.backgroundClip === 'text') continue;
       if (cs.backgroundImage && cs.backgroundImage !== 'none') {
         if (cs.backgroundImage.includes('url(')) hasImage = true;
         const g = gradientColor(cs.backgroundImage);
@@ -82,11 +84,11 @@ const AUDIT = () => {
     if (rect.width === 0 || rect.height === 0) continue;
     if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) continue;
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden') continue;
+    if (cs.visibility === 'hidden' || cs.clip === 'rect(0px, 0px, 0px, 0px)') continue;
     let opacity = 1;
     for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
     if (opacity < 0.05) continue;
-    const fg = parse(cs.color);
+    const fg = (cs.backgroundClip === 'text' && gradientColor(cs.backgroundImage)) || parse(cs.color);
     if (!fg) continue;
     const { color: bg, hasImage } = backgroundOf(el);
     const shown = over({ ...fg, a: fg.a * opacity }, bg);
@@ -253,7 +255,9 @@ let skipped = 0;
       const fresh = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });
       const q = await fresh.newPage();
       try {
-        await q.goto(BASE); await q.getByRole('dialog', { name: 'The coach asks' }).waitFor({ timeout: 15000 });
+        await q.goto(BASE);
+        await q.getByRole('button', { name:'Learn', exact:true }).click();
+        await q.getByRole('dialog', { name: 'The coach asks' }).waitFor({ timeout: 15000 });
         await q.waitForTimeout(500); await audit(q, `${n} coach/question`);
       } finally {
         await fresh.close();
@@ -264,6 +268,7 @@ let skipped = 0;
     await step('story', async () => {
       await p.evaluate(() => { try { localStorage.removeItem('pigeon-chess:story:v1'); } catch {} });
       await go('story'); await audit(p, `${n} story`);
+      await p.getByRole('button',{name:'Classic towers'}).click();
       await click(p.getByRole('button', { name: 'Start Tower 1' }));
       await audit(p, `${n} story/scene`);
       const skip = p.getByRole('button', { name: 'Skip' });
@@ -347,7 +352,13 @@ let skipped = 0;
       // A square's info box.
       // A square with notes: its label is what is there, then the notes after a full stop (Board/keyboard.ts).
       const sq = p.locator('[data-square][aria-label*=". "]').first();
-      if (n === 'd' && (await sq.count())) { await sq.hover(); await audit(p, `${n} tooltip`); }
+      if (n === 'd' && (await sq.count())) {
+        const box = await sq.boundingBox();
+        if (!box) throw new Error('No visible square to inspect');
+        await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await p.waitForTimeout(450);
+        await audit(p, `${n} tooltip`);
+      }
     });
     // The match above is saved, so it shows in Ongoing games.
     await step('ongoing', async () => {

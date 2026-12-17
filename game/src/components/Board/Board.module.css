@@ -934,3 +934,66 @@
 .board > [data-square]:has([role='tooltip']) {
   z-index: 9;
 }
+
+.view3dHint {
+  color: #ffefd1;
+  flex-basis: auto;
+  padding: 0 6px;
+}
+@media (max-width: 460px) {
+  .view3dHint {
+    display: none;
+  }
+}
+
+.frame:has([data-board3d]) {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 20px;
+}
+.board[data-board3d] {
+  border-radius: 17px 17px 0 0;
+  filter: drop-shadow(0 8px 9px #0009);
+  overflow: visible;
+}
+.view3dBar {
+  align-self: center;
+  gap: 8px;
+  background: #090d17eb;
+  border: 1px solid #826c4c;
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.view3dBar button {
+  font: 700 0.95rem var(--font-body);
+  border-radius: 5px;
+  background: #141924;
+  color: #f9edd4;
+  border-color: #555564;
+}
+.view3dBar button[aria-pressed='true'] {
+  color: #ffe0a5;
+  background: #493219;
+  border-color: #f5c67e;
+}
+@media (min-width: 980px) and (min-height: 600px) {
+  :global([data-arena]) .frame.withLegend,
+  :global([data-arena]) .frame.withAbilities {
+    --board-size: inherit;
+  }
+  :global([data-arena]) .frame.withLegend .board {
+    width: calc(var(--board-size) - 32px);
+  }
+  :global([data-arena]) .frame.withAbilities .board {
+    width: calc(var(--board-size) - 78px);
+  }
+}
+.frame:has([data-board3d]) :is(.legend, .abilityBar) {
+  background: #090d17ef;
+  color: #ffe6bc;
+  border-radius: 8px;
+}
+.frame:has([data-board3d]) .abilityHint {
+  color: #fae3be;
+}

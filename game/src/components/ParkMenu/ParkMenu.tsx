@@ -37,6 +37,7 @@ export interface ParkMenuProps {
   ongoingCount: number;
   /** Switches to the plain list menu and saves that choice. */
   onList: () => void;
+  onClubhouse?: () => void;
   onProfile: () => void;
   onStats: () => void;
   /** Opens the Roadmap: what is new and what is coming. */
@@ -250,7 +251,7 @@ export default function ParkMenu(props: ParkMenuProps) {
   const coachRef = useRef<HTMLSpanElement>(null);
   const objects: ParkObject[] = [
     { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
-    { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true, dot: props.newDots?.has('story') },
+    { id: 'belltower', label: 'Campaign', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true, dot: props.newDots?.has('story') },
     { id: 'chess', label: 'Puzzles', layer: 'front', art: <Sprite id="chess" />, action: go(props.onPuzzles) },
     { id: 'clocktower', label: 'Online', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline), dock: true },
     { id: 'coop', label: 'Friends', layer: 'mid', art: <Sprite id="coop" />, action: go(props.onFriends), badge: props.friendsBadge },
@@ -475,12 +476,20 @@ export default function ParkMenu(props: ParkMenuProps) {
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
           under it, so the top reads as a single tidy sign post. */}
       <header ref={topRef} className={styles.top} data-park-top="">
-        <h1 className={styles.title}>Pigeon Chess</h1>
+        <h1 className={styles.title}>Moonlit Park</h1>
         <div className={styles.cluster}>
-          {/* Phones in portrait reach the list menu from More, so the top stays short. */}
-          <button type="button" className={`${styles.plank} ${styles.wideOnly}`} onClick={go(props.onList)}>
-            List
-          </button>
+          {props.onClubhouse && (
+            <button
+              type="button"
+              className={`${styles.plank} ${styles.iconPlank}`}
+              onClick={go(props.onClubhouse)}
+              aria-label="Back to Clubhouse"
+              title="Back to Clubhouse"
+            >
+              <MenuIcon name="home" />
+              <span className={styles.iconLabel}>Home</span>
+            </button>
+          )}
           <button
             ref={moreButton}
             type="button"
@@ -616,6 +625,7 @@ export default function ParkMenu(props: ParkMenuProps) {
 
 /** Small line icons for the top buttons and the More tiles, drawn like the modifier icons. */
 const ICON_PATHS: Record<string, string> = {
+  home: 'M3 10l9-7 9 7v10h-6v-7H9v7H3z',
   menu: 'M4 7h16M4 12h16M4 17h16',
   gear: 'M8.8 12a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M5.4 12a6.6 6.6 0 1 0 13.2 0 6.6 6.6 0 1 0-13.2 0M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1 5.3 5.3',
   notice: 'M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v4M8 20h8M10 16h4v4h-4z',

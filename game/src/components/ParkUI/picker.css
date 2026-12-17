@@ -40,9 +40,9 @@
   padding: 0 0.7rem 0 0.8rem;
   border: 2px solid var(--park-wood);
   border-radius: 6px;
-  background: linear-gradient(180deg, #fffdf6, var(--park-cream));
+  background: var(--lacquer);
   box-shadow: inset 0 -3px 0 rgb(110 66 32 / 0.16), 0 2px 0 var(--park-wood-dark);
-  color: #2e1c0c;
+  color: var(--ui-parchment);
   font: 600 0.95rem/1.2 var(--font-body);
   /* With large browser text on a narrow phone the value stops at 5.6vw, so a one-word value like
      "Everything" still fits a small picker. max(15.2px, …) keeps the default size exactly 0.95rem. */
@@ -69,7 +69,7 @@
   /* In em, so a small-text picker (the Quirk pill) keeps its 44px tap area. */
   padding: 0.35em 0;
 }
-.park-picker-value.is-placeholder { color: #5a4128; font-weight: 500; }
+.park-picker-value.is-placeholder { color: var(--ui-muted); font-weight: 500; }
 
 /* A small carved arrow. */
 .park-picker-caret {
@@ -98,7 +98,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 2px solid var(--park-wood-dark);
+  border: 1px solid var(--metal-edge);
   border-radius: 8px;
   background: var(--ui-bg-dark);
   box-shadow: 0 0 0 3px var(--park-wood), 0 0 0 5px var(--park-wood-dark), 0 12px 28px rgb(10 6 2 / 0.45);
@@ -168,71 +168,33 @@
   padding: 0.45rem 0.6rem;
   border: 2px solid transparent;
   border-radius: 6px;
-  color: #2e1c0c;
+  color: var(--ui-parchment);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .park-picker-option + .park-picker-option { margin-top: 2px; }
-.park-picker-option.is-active { background: #f2e4c6; border-color: rgb(110 66 32 / 0.55); }
-.park-picker-option.is-selected { background: #fffaf0; border-color: var(--park-wood); }
-.park-picker-option.is-selected.is-active { background: #f2e4c6; }
+.park-picker-option.is-active { background: #34405a; border-color: var(--ui-gold); }
+.park-picker-option.is-selected { background: #4a321f; border-color: var(--ui-gold); }
+.park-picker-option.is-selected.is-active { background: #34405a; }
 .park-picker-option.is-disabled { cursor: not-allowed; }
-.park-picker-option.is-disabled .park-picker-label { color: #5a4128; text-decoration: line-through; text-decoration-thickness: 1px; }
+.park-picker-option.is-disabled .park-picker-label { color: var(--ui-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 /* Not earned yet: no line through, so a list of locked items still reads easily. */
 .park-picker-option.is-locked .park-picker-label { text-decoration: none; }
 
 .park-picker-text { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .park-picker-label { font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
-.park-picker-desc { color: #5a4128; font-size: 0.8rem; line-height: 1.3; }
+.park-picker-desc { color: var(--ui-muted); font-size: 0.8rem; line-height: 1.3; }
 .park-picker-why { font-style: italic; }
 
-.park-picker-icon { display: inline-flex; flex: none; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--park-wood); }
+.park-picker-icon { display: inline-flex; flex: none; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--ui-gold); }
 .park-picker-icon > svg, .park-picker-icon > img { width: 100%; height: 100%; }
 
 .park-picker-check {
   flex: none;
   width: 1.2rem;
-  color: var(--park-wood);
+  color: var(--ui-gold);
   font-weight: 900;
   text-align: center;
 }
-
-/* ── Blue tone (tone="blue") ───────────────────────────
-   On the blue board screens (the puzzle editor) the field and its sheet use the match colours:
-   a white field with a navy edge, and a navy-headed sheet, so one screen has one look. */
-.park-picker.is-blue .park-picker-button {
-  border: 2px solid #1f5590;
-  background: #ffffff;
-  box-shadow: 0 2px 0 #163f6b;
-  color: #112032;
-}
-@media (hover: hover) {
-  .park-picker.is-blue .park-picker-button:hover:not(:disabled) { border-color: #163f6b; }
-}
-.park-picker.is-blue .park-picker-button[aria-expanded='true'] { border-color: #163f6b; }
-/* Keep the dark halo round the yellow ring: on the pale blue page the yellow alone barely shows. */
-.park-picker.is-blue .park-picker-button:focus-visible { box-shadow: 0 2px 0 #163f6b, 0 0 0 6px #1b2433; }
-.park-picker.is-blue .park-picker-value.is-placeholder { color: #3d5470; }
-.park-picker.is-blue .park-picker-caret { border-top-color: #1f5590; }
-
-.park-picker-layer.is-blue.is-sheet { background: rgb(12 32 55 / 0.28); }
-.park-picker-layer.is-blue .park-picker-panel {
-  border-color: #163f6b;
-  background: #f6f9fc;
-  box-shadow: 0 0 0 3px #1f5590, 0 12px 28px rgb(16 37 66 / 0.35);
-  color: #112032;
-}
-.park-picker-layer.is-blue .park-picker-head {
-  border-bottom-color: #163f6b;
-  background: #1f5590;
-}
-.park-picker-layer.is-blue .park-picker-title { color: #ffffff; text-shadow: none; }
-.park-picker-layer.is-blue .park-picker-close { --park-wood: #163f6b; }
-.park-picker-layer.is-blue .park-picker-option { color: #112032; }
-.park-picker-layer.is-blue .park-picker-option.is-active { background: #e3edf9; border-color: rgb(31 85 144 / 0.5); }
-.park-picker-layer.is-blue .park-picker-option.is-selected { background: #ffffff; border-color: #1f5590; }
-.park-picker-layer.is-blue .park-picker-option.is-selected.is-active { background: #e3edf9; }
-.park-picker-layer.is-blue .park-picker-option.is-disabled .park-picker-label,
-.park-picker-layer.is-blue .park-picker-desc { color: #3d5470; }
-.park-picker-layer.is-blue .park-picker-icon,
-.park-picker-layer.is-blue .park-picker-check { color: #1f5590; }
+.park-picker-button {border-radius: 8px;}
+.park-picker-panel {border-radius: 12px; box-shadow: 0 14px 50px #030610be;}

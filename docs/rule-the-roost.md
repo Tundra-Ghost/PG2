@@ -1,0 +1,65 @@
+# The Winter Crown · Rule the Roost
+
+Choose **Rule the Roost** in the park or visit the campaign from the beta at `/beta/play/story/`. Pick Pip for an extra action or the Duchess to charm an enemy. In Sandbox you can try every captain and district boss immediately.
+
+## First visit
+
+The campaign follows your chosen captain. Use **Pause scene** to replay or exit and **Skip** to move past a scene. Skipping stops before a route or verdict. Choose **Journal** from the run menu for practice, searchable rules and unlocked scenes. Replays do not change your campaign.
+
+**Try Practice → Chaos** if you are unsure why pieces disappear. Take the pawn at c4 and look at d4. The bishop is inside the blast. Reset the practice board and move somewhere else to keep it safe.
+
+## Draft your first hand
+
+Choose three modifiers from five, then tap **Lock hand**. Read the mission and watch how your starting health, chaos and turn budget change as you choose. Tap a selected card to remove it. A retry offers the same five so you can change strategy.
+
+Every hand includes movement, guard, tempo, a gambit and one extra option. The deal takes your roster and the mission into account. Try Bodyguard with Glass crown to cover the health penalty, or use Night courier to let pawns attack sideways. Gambits pay out only on victory. The 48 modifiers form 24 named pairs. Bodyguard and Air raid shelter together create Citadel, granting a starting shield. Tap **Hand** or the active pair name during play to reread the three rules.
+
+Draft picks last one battle. Relics carry through the run. Consumables such as Aegis are spent on use.
+
+## Read the board
+
+An **!** flags an ally exposed to attack or a risky destination for the selected piece. Tap a visible rival to inspect its moves. Red tiles resolve after you finish your actions and before rivals move. Hidden enemies, reinforcements and chain reactions can change the outcome.
+
+Open **Guide** to try a practice knight jump and inspect threats. After a loss, tap **Why?** to see which piece fell, its square, the turn, and the cause. Look for a recap on the result or rewards screen, too.
+
+## First battle
+
+- Read the mission card before moving. In Assassination, go straight for the marked enemy. In Bread heist, plan a route through the loaves. You can win with most of the other flock still standing.
+- Tap a piece, then a highlighted destination. Chess movement is the starting point. Tough targets take multiple hits, your king has health, and checkmate doesn't decide the fight.
+- Use the captain button to see targets. Pip's Wingbeat lends one ally an extra action. The Aegis card shields the flock. Cards are spent when played.
+- Check the hazard forecast before ending the turn. Captures build chaos. At 50% pawns become explosive, 75% restores a power charge and 100% brings a Mayhem event.
+- For a knight build, look for Knightmare and Thunder hooves. For a disposable army, combine Breadcrumb trail with Emergency recruitment.
+
+## The long game
+
+Each of six districts has ten fights including a boss and three stops for supplies or other opportunities. At the first fork, choose between the Underground and the Glasshouse. At the second, choose Neon Alley or the Night Ferry. The unchosen district closes until the next campaign. Choose between routes according to your flock's injuries, your supplies and the next objective. A wager pays double for a flawless win and costs half your current crumbs otherwise.
+
+Train a pawn, rook, bishop or knight to 6 XP for a specialisation and 14 XP for a second choice. Tap **Flock** between battles. Curses trade a benefit for an ongoing cost. You can spend 65 crumbs to remove one curse per chapter.
+
+Sealed letters change how returning rivals treat the flock. Win a flawless wager to meet the Silver Thief early. Complete three elite challenges for a second hidden route. Each secret adds three fights. Decide the fate of the city after defeating the Black Crown. Find your captain’s story and the consequences for each district in the final newspaper.
+
+The design target is about three hours including choices and upgrades. Fast play, retries and difficulty change the length. Daily and Blitz offer shorter alternatives. Daily uses the UTC date. Endless continues beyond the last district.
+
+The public playtest is a guest edition. Its saves are separate from the main site. Saves live in this browser's local storage. Use **Run menu** and **Continue run** on the same device, browser profile and address. Private browsing, clearing site data or moving a standalone file may lose access to the save. Campaign and Daily have separate slots.
+
+## Development
+
+From the repository root with workspace dependencies installed, run the following.
+
+```sh
+pnpm --filter @pigeon-chess/web build
+(cd game && pnpm exec vitest run src/components/Roost --testTimeout 30000)
+node game/scripts/offline-check.cjs
+(cd game && ROOST_SOAK=1 pnpm exec vitest run src/components/Roost/balance.test.ts --disableConsoleIntercept --reporter=verbose)
+```
+
+With the game running locally, set BASE_URL to the site root and run `node game/scripts/roost-check.cjs`. Set SHOTS to a directory to capture gameplay. The script uses a fresh Playwright context.
+
+Under `game/src/components/Roost`, battle.ts resolves actions, campaign.ts controls routes and progress, and lore.ts holds the names and effect descriptions. ArenaScene and CastStage handle rendering. The balance test drives a seeded campaign through legal actions, serializing progress between encounters. It checks reachability, not human play time.
+
+
+## Beta release
+
+Publish reviewed source to `roost-beta`. Pin its exact 40-character revision in `.github/roost-beta` on the stable branch. The Pages workflow builds stable and playtest independently. Only the stable workflow and pin belong on main. Restore a previous pin to roll back, or remove the pin to omit the beta folder. The beta uses a separate save prefix, cache names and service worker scope. Its noindex setting keeps it out of participating search engines. Anyone with the URL can open it.
+
+Test locally with `VITE_ROOST_BETA=1 pnpm --filter @pigeon-chess/web build`. Copy game/dist to a clean beta/play directory under a static server root and run `node game/scripts/beta-pages.cjs PATH_TO_BETA_PLAY`. Use `node game/scripts/public-beta.cjs URL` with the trailing slash to verify a fresh signed-out launch. The automated browser checks use Chromium touch emulation. For a release, also test an Android device for audio recovery, resume after a call, thermal throttling and rotation.

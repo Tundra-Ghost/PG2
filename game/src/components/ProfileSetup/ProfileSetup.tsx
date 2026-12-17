@@ -1,3 +1,4 @@
+import { Crown, CalendarDays, Trophy, Layers } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import NewHere from '../NewHere/NewHere';
@@ -307,7 +308,9 @@ export default function ProfileSetup({
   const unlockedTitles = getUnlockedTitles(viewProfile, owned);
   // The title being worn is never listed as locked, even before its items load.
   const lockedTitles = getLockedTitles(viewProfile, owned).filter(title => title.id !== viewProfile.selectedTitleId);
-  const achievementState = getAchievementCompletion(viewProfile);
+  const earned = achievements
+    ? ACHIEVEMENTS.filter(item => achievements.unlocked[item.id]).length
+    : getAchievementCompletion(viewProfile).unlocked.length;
   const favoriteAllTime = getFavoriteModifiers(viewProfile, 'all');
   const favoriteRecent = getFavoriteModifiers(viewProfile, 'recent');
   const offlineHistory = historyGroup(viewProfile.matchHistory, 'offline');
@@ -451,6 +454,338 @@ export default function ProfileSetup({
           </header>
           <NewHere notices={newHere} note={newHere.length ? 'Choose one under Edit.' : undefined} />
 
+          <div className={styles.dashboard}>
+            <section className={`on-dark ${styles.heroCard}`}>
+              <div className={styles.avatarShell}>
+                {portraitSrc ? (
+                  <img src={portraitSrc} alt={`${viewProfile.displayName} portrait`} className={styles.avatarImage} />
+                ) : (
+                  <PigeonAvatar parts={pigeon ?? {}} size={280} label={`${viewProfile.displayName}'s pigeon`} className={styles.avatarPigeon} />
+                )}
+              </div>
+
+              <div className={styles.heroCopy}>
+                <div className={styles.heroTop}>
+                  <span className={styles.heroName}>{viewProfile.displayName || 'Player'}</span>
+                  <span className={styles.heroTitle}>{selectedTitle.name}</span>
+                </div>
+                <div className={styles.heroMeta}>
+                  <span className={`${styles.chip} ${levelPulse ? styles.chipPulse : ''}`} data-level-chip="">Level {level}</span>
+                  <span className={styles.chip}>Elo {viewProfile.elo}</span>
+                  <span className={styles.chip}>Days {daysOn}</span>
+                  <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
+                </div>
+                <p className={styles.heroMotto}>{viewProfile.motto || 'No motto set yet.'}</p>
+                {editable && discord && <DiscordRow discord={discord} />}
+              </div>
+
+              {/* The Edit profile tab has its own pigeon button and Save under the form, so the card's pair hides there (#1045). */}
+              {editable && activeTab !== 'edit' ? (
+                <div className={styles.heroActions}>
+                  {/* One way in (#1094): the card's button opens the Edit profile tab, where the pigeon is dressed too. */}
+                  <button
+                    className={styles.secondaryBtn}
+                    onClick={() => {
+                      playClick();
+                      // Selected before focus moves, so a screen reader hears "Edit profile, tab, selected".
+                      flushSync(() => setActiveTab('edit'));
+                      const tabEl = tabBarRef.current?.querySelector<HTMLElement>('[data-tab="edit"]');
+                      if (tabEl) {
+                        scrollTabIntoRow(tabEl);
+                        tabEl.focus({ preventScroll: true });
+                      }
+                    }}
+                  >
+                    Edit profile
+                  </button>
+                  {dirty && (
+                    <button
+                      className={styles.primaryBtn}
+                      onClick={() => {
+                        playClick();
+                        handleSave('card');
+                      }}
+                      disabled={!canSave}
+                    >
+                      Save profile
+                    </button>
+                  )}
+                  {savedLine('card')}
+                </div>
+              ) : null}
+            </section>
+
+            <div className={styles.tabBar} role="tablist" ref={tabBarRef}>
+              {tabs.map(tab => (
+                <button
+                  key={tab}
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  data-tab={tab}
+                  className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
+                  onClick={event => {
+                    playClick();
+                    setActiveTab(tab);
+                    scrollTabIntoRow(event.currentTarget);
+                  }}
+                >
+                  {TAB_LABELS[tab]}
+                </button>
+              ))}
+            </div>
+
+            <section className={styles.panel}>
+              {activeTab === 'overview' && (
+                <div className={styles.panelGrid}>
+                  <article className={styles.infoCard}>
+                    <span className={styles.sectionTitle}><Crown aria-hidden size={19} />Current Title</span>
+                    <div className={styles.infoMain}>{selectedTitle.name}</div>
+                    <p className={styles.infoBody}>{selectedTitle.unlockText}</p>
+                  </article>
+
+                  <article className={styles.infoCard}>
+                    <span className={styles.sectionTitle}><CalendarDays aria-hidden size={19} />Days On Pigeon Chess</span>
+                    <div className={styles.infoMain}>{daysOn}</div>
+                    <p className={styles.infoBody}>Time since this local profile was first created.</p>
+                  </article>
+
+                  <article className={styles.infoCard}>
+                    <span className={styles.sectionTitle}><Layers aria-hidden size={19} />Most Played Modifiers</span>
+                    <div className={styles.infoList}>
+                      <div>
+                        <span className={styles.infoMinorLabel}>All Time</span>
+                        <div className={styles.inlineList}>
+                          {favoriteAllTime.length > 0 ? favoriteAllTime.map(id => (
+                            <ModChip key={id} id={id} onOpen={setRulesId} />
+                          )) : <span className={styles.placeholderInline}>None yet. Finish a few games with cards and your most played show up here.</span>}
+                        </div>
+                      </div>
+                      <div>
+                        <span className={styles.infoMinorLabel}>Last 10 Games</span>
+                        <div className={styles.inlineList}>
+                          {favoriteRecent.length > 0 ? favoriteRecent.map(id => (
+                            <ModChip key={id} id={id} onOpen={setRulesId} />
+                          )) : <span className={styles.placeholderInline}>None yet.</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article className={styles.infoCard}>
+                    <span className={styles.sectionTitle}><Trophy aria-hidden size={19} />Achievement Gallery</span>
+                    <div className={styles.infoMain}>{earned}/{ACHIEVEMENTS.length}</div>
+                    <progress className={styles.meter} aria-label="Achievements unlocked" value={earned} max={ACHIEVEMENTS.length} />
+                    <p className={styles.infoBody}>Achievements you have earned so far.</p>
+                  </article>
+                </div>
+              )}
+
+              {activeTab === 'stats' && (() => {
+                // No games on this device: one empty card, not four boxes that each say so.
+                const deviceEmpty = finishedGames(totalStats) === 0;
+                const deviceCards = (
+                  <div className={styles.panelGrid}>
+                    <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
+                    <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Story matches finished yet." />
+                    <StatCard label="Quick play" stats={viewProfile.stats.modes.quick} placeholder="No quick play games finished yet." />
+                    <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="No online games finished yet." />
+                  </div>
+                );
+                return serverStats ? (
+                  <PlayerStats
+                    signedIn={serverStats.signedIn}
+                    session={serverStats.session}
+                    onRetrySession={serverStats.onRetrySession}
+                    deviceEmpty={deviceEmpty}
+                    deviceStats={
+                      deviceEmpty ? (
+                        <ParkEmpty>{deviceEmptyText(false)}</ParkEmpty>
+                      ) : (
+                        <>
+                          <h3 className={styles.deviceHeading}>On this device</h3>
+                          {deviceCards}
+                        </>
+                      )
+                    }
+                  />
+                ) : deviceEmpty ? (
+                  <ParkEmpty>{deviceEmptyText(notMine)}</ParkEmpty>
+                ) : (
+                  deviceCards
+                );
+              })()}
+
+              {activeTab === 'titles' && (
+                <div className={styles.titleGrid}>
+                  <section className={styles.titleSection}>
+                    <div className={styles.sectionHead}>
+                      <span className={styles.sectionTitle}>Unlocked Titles</span>
+                    </div>
+                    <div className={styles.titleList}>
+                      {unlockedTitles.map(title => {
+                        const selected = title.id === draftSelectedTitleId;
+                        return (
+                          <button
+                            key={title.id}
+                            className={`${styles.titleCard} ${selected ? styles.titleCardSelected : ''}`}
+                            onClick={() => {
+                              if (!editable) return;
+                              playClick();
+                              setDraftSelectedTitleId(title.id);
+                            }}
+                            disabled={!editable}
+                          >
+                            <span className={styles.titleCardName}>{title.name}</span>
+                            <span className={styles.titleCardRule}>{title.unlockText}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className={styles.titleSection}>
+                    <div className={styles.sectionHead}>
+                      <span className={styles.sectionTitle}>Locked Titles</span>
+                    </div>
+                    <div className={styles.titleList}>
+                      {lockedTitles.map(title => (
+                        <article key={title.id} className={`${styles.titleCard} ${styles.titleCardLocked}`}>
+                          <span className={styles.titleCardName}>{title.name}</span>
+                          <span className={styles.titleCardRule}>{title.unlockText}</span>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                </div>
+              )}
+
+              {activeTab === 'achievements' && achievements && (
+                <div>
+                  {onOpenAchievements && (
+                    <button type="button" className={styles.secondaryBtn} style={{ marginBottom: "1rem" }} onClick={onOpenAchievements}>
+                      Open Achievements to track progress
+                    </button>
+                  )}
+                  <AchievementList progress={achievements} />
+                </div>
+              )}
+
+              {activeTab === 'achievements' && !achievements && (
+                <div className={styles.achievementGrid}>
+                  {ACHIEVEMENTS.map(item => {
+                    const unlockedAt = viewProfile.unlockedAchievements[item.id];
+                    const hidden = Boolean(item.secret) && !unlockedAt;
+                    return (
+                      <article
+                        key={item.id}
+                        className={`${styles.achievementCard} ${unlockedAt ? styles.achievementUnlocked : styles.achievementLocked}`}
+                      >
+                        <span className={styles.achievementName}>{hidden ? '???' : item.name}</span>
+                        <span className={styles.achievementCategory}>{item.category}</span>
+                        <p className={styles.achievementBody}>{hidden ? 'A secret. Keep playing to find it.' : item.description}</p>
+                        <span className={styles.achievementMeta}>
+                          {unlockedAt ? `Unlocked ${new Date(unlockedAt).toLocaleDateString()}` : 'Locked'}
+                        </span>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeTab === 'history' && (
+                <div className={styles.historyGrid}>
+                  {renderHistoryGroup('offline', 'Offline Match History')}
+                  {renderHistoryGroup('online', 'Online Match History')}
+                </div>
+              )}
+
+              {activeTab === 'edit' && editable && (
+                <div className={styles.editGrid}>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Display Name</span>
+                    <input
+                      className={styles.input}
+                      value={draftName}
+                      maxLength={20}
+                      onChange={e => setDraftName(e.target.value)}
+                      placeholder="Enter player name"
+                    />
+                  </label>
+
+                  <Picker
+                    className={styles.field}
+                    labelClassName={styles.label}
+                    label="Title"
+                    value={draftSelectedTitleId}
+                    onChange={setDraftSelectedTitleId}
+                    /* A kept title whose items have not loaded yet still shows, so saving keeps it. */
+                    options={(unlockedTitles.some(t => t.id === selectedTitle.id) ? unlockedTitles : [selectedTitle, ...unlockedTitles]).map(title => ({
+                      value: title.id,
+                      label: title.name,
+                      description: title.unlockText,
+                    }))}
+                  />
+
+                  <Picker
+                    className={styles.field}
+                    labelClassName={styles.label}
+                    label="Region"
+                    value={draftRegion}
+                    onChange={setDraftRegion}
+                    options={REGIONS.map(region => ({ value: region, label: region }))}
+                  />
+
+                  <label className={styles.field}>
+                    <span className={styles.label}>Country</span>
+                    <input
+                      className={styles.input}
+                      value={draftCountry}
+                      maxLength={32}
+                      onChange={e => setDraftCountry(e.target.value)}
+                      placeholder="Optional country"
+                    />
+                  </label>
+
+                  <label className={`${styles.field} ${styles.fieldWide}`}>
+                    <span className={styles.label}>Motto</span>
+                    <textarea
+                      className={styles.textarea}
+                      value={draftMotto}
+                      maxLength={120}
+                      rows={4}
+                      onChange={e => setDraftMotto(e.target.value)}
+                      placeholder="What does your flock stand for?"
+                    />
+                  </label>
+
+                  <div className={styles.editActions}>
+                    {onEditPigeon && (
+                      <button
+                        className={styles.secondaryBtn}
+                        onClick={() => {
+                          playClick();
+                          handleEditPigeon();
+                        }}
+                      >
+                        Dress your pigeon
+                      </button>
+                    )}
+                    <button
+                      className={styles.primaryBtn}
+                      onClick={() => {
+                        playClick();
+                        handleSave('edit');
+                      }}
+                      disabled={!canSave || !dirty}
+                    >
+                      {dirty ? 'Save changes' : 'Saved'}
+                    </button>
+                    {savedLine('edit')}
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
           {guest && onLinkAccount && (
             <section className={styles.linkBanner}>
               <p className={styles.linkBannerText}>
@@ -478,335 +813,7 @@ export default function ProfileSetup({
             </section>
           )}
 
-          <section className={`on-dark ${styles.heroCard}`}>
-            <div className={styles.avatarShell}>
-              {portraitSrc ? (
-                <img src={portraitSrc} alt={`${viewProfile.displayName} portrait`} className={styles.avatarImage} />
-              ) : (
-                <PigeonAvatar parts={pigeon ?? {}} size={160} label={`${viewProfile.displayName}'s pigeon`} className={styles.avatarPigeon} />
-              )}
-            </div>
 
-            <div className={styles.heroCopy}>
-              <div className={styles.heroTop}>
-                <span className={styles.heroName}>{viewProfile.displayName || 'Player'}</span>
-                <span className={styles.heroTitle}>{selectedTitle.name}</span>
-              </div>
-              <div className={styles.heroMeta}>
-                <span className={`${styles.chip} ${levelPulse ? styles.chipPulse : ''}`} data-level-chip="">Level {level}</span>
-                <span className={styles.chip}>Elo {viewProfile.elo}</span>
-                <span className={styles.chip}>Days {daysOn}</span>
-                <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
-              </div>
-              <p className={styles.heroMotto}>{viewProfile.motto || 'No motto set yet.'}</p>
-              {editable && discord && <DiscordRow discord={discord} />}
-            </div>
-
-            {/* The Edit profile tab has its own pigeon button and Save under the form, so the card's pair hides there (#1045). */}
-            {editable && activeTab !== 'edit' ? (
-              <div className={styles.heroActions}>
-                {/* One way in (#1094): the card's button opens the Edit profile tab, where the pigeon is dressed too. */}
-                <button
-                  className={styles.secondaryBtn}
-                  onClick={() => {
-                    playClick();
-                    // Selected before focus moves, so a screen reader hears "Edit profile, tab, selected".
-                    flushSync(() => setActiveTab('edit'));
-                    const tabEl = tabBarRef.current?.querySelector<HTMLElement>('[data-tab="edit"]');
-                    if (tabEl) {
-                      scrollTabIntoRow(tabEl);
-                      tabEl.focus({ preventScroll: true });
-                    }
-                  }}
-                >
-                  Edit profile
-                </button>
-                {dirty && (
-                  <button
-                    className={styles.primaryBtn}
-                    onClick={() => {
-                      playClick();
-                      handleSave('card');
-                    }}
-                    disabled={!canSave}
-                  >
-                    Save profile
-                  </button>
-                )}
-                {savedLine('card')}
-              </div>
-            ) : null}
-          </section>
-
-          <div className={styles.tabBar} role="tablist" ref={tabBarRef}>
-            {tabs.map(tab => (
-              <button
-                key={tab}
-                role="tab"
-                aria-selected={activeTab === tab}
-                data-tab={tab}
-                className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
-                onClick={event => {
-                  playClick();
-                  setActiveTab(tab);
-                  scrollTabIntoRow(event.currentTarget);
-                }}
-              >
-                {TAB_LABELS[tab]}
-              </button>
-            ))}
-          </div>
-
-          <section className={styles.panel}>
-            {activeTab === 'overview' && (
-              <div className={styles.panelGrid}>
-                <article className={styles.infoCard}>
-                  <span className={styles.sectionTitle}>Current Title</span>
-                  <div className={styles.infoMain}>{selectedTitle.name}</div>
-                  <p className={styles.infoBody}>{selectedTitle.unlockText}</p>
-                </article>
-
-                <article className={styles.infoCard}>
-                  <span className={styles.sectionTitle}>Days On Pigeon Chess</span>
-                  <div className={styles.infoMain}>{daysOn}</div>
-                  <p className={styles.infoBody}>Time since this local profile was first created.</p>
-                </article>
-
-                <article className={styles.infoCard}>
-                  <span className={styles.sectionTitle}>Most Played Modifiers</span>
-                  <div className={styles.infoList}>
-                    <div>
-                      <span className={styles.infoMinorLabel}>All Time</span>
-                      <div className={styles.inlineList}>
-                        {favoriteAllTime.length > 0 ? favoriteAllTime.map(id => (
-                          <ModChip key={id} id={id} onOpen={setRulesId} />
-                        )) : <span className={styles.placeholderInline}>None yet. Finish a few games with cards and your most played show up here.</span>}
-                      </div>
-                    </div>
-                    <div>
-                      <span className={styles.infoMinorLabel}>Last 10 Games</span>
-                      <div className={styles.inlineList}>
-                        {favoriteRecent.length > 0 ? favoriteRecent.map(id => (
-                          <ModChip key={id} id={id} onOpen={setRulesId} />
-                        )) : <span className={styles.placeholderInline}>None yet.</span>}
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                <article className={styles.infoCard}>
-                  <span className={styles.sectionTitle}>Achievement Gallery</span>
-                  <div className={styles.infoMain}>{achievementState.unlocked.length}/{ACHIEVEMENTS.length}</div>
-                  <p className={styles.infoBody}>Achievements you have earned so far.</p>
-                </article>
-              </div>
-            )}
-
-            {activeTab === 'stats' && (() => {
-              // No games on this device: one empty card, not four boxes that each say so.
-              const deviceEmpty = finishedGames(totalStats) === 0;
-              const deviceCards = (
-                <div className={styles.panelGrid}>
-                  <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
-                  <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Story matches finished yet." />
-                  <StatCard label="Quick play" stats={viewProfile.stats.modes.quick} placeholder="No quick play games finished yet." />
-                  <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="No online games finished yet." />
-                </div>
-              );
-              return serverStats ? (
-                <PlayerStats
-                  signedIn={serverStats.signedIn}
-                  session={serverStats.session}
-                  onRetrySession={serverStats.onRetrySession}
-                  deviceEmpty={deviceEmpty}
-                  deviceStats={
-                    deviceEmpty ? (
-                      <ParkEmpty>{deviceEmptyText(false)}</ParkEmpty>
-                    ) : (
-                      <>
-                        <h3 className={styles.deviceHeading}>On this device</h3>
-                        {deviceCards}
-                      </>
-                    )
-                  }
-                />
-              ) : deviceEmpty ? (
-                <ParkEmpty>{deviceEmptyText(notMine)}</ParkEmpty>
-              ) : (
-                deviceCards
-              );
-            })()}
-
-            {activeTab === 'titles' && (
-              <div className={styles.titleGrid}>
-                <section className={styles.titleSection}>
-                  <div className={styles.sectionHead}>
-                    <span className={styles.sectionTitle}>Unlocked Titles</span>
-                  </div>
-                  <div className={styles.titleList}>
-                    {unlockedTitles.map(title => {
-                      const selected = title.id === draftSelectedTitleId;
-                      return (
-                        <button
-                          key={title.id}
-                          className={`${styles.titleCard} ${selected ? styles.titleCardSelected : ''}`}
-                          onClick={() => {
-                            if (!editable) return;
-                            playClick();
-                            setDraftSelectedTitleId(title.id);
-                          }}
-                          disabled={!editable}
-                        >
-                          <span className={styles.titleCardName}>{title.name}</span>
-                          <span className={styles.titleCardRule}>{title.unlockText}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                <section className={styles.titleSection}>
-                  <div className={styles.sectionHead}>
-                    <span className={styles.sectionTitle}>Locked Titles</span>
-                  </div>
-                  <div className={styles.titleList}>
-                    {lockedTitles.map(title => (
-                      <article key={title.id} className={`${styles.titleCard} ${styles.titleCardLocked}`}>
-                        <span className={styles.titleCardName}>{title.name}</span>
-                        <span className={styles.titleCardRule}>{title.unlockText}</span>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            )}
-
-            {activeTab === 'achievements' && achievements && (
-              <div>
-                {onOpenAchievements && (
-                  <button type="button" className={styles.secondaryBtn} style={{ marginBottom: "1rem" }} onClick={onOpenAchievements}>
-                    Open Achievements to track progress
-                  </button>
-                )}
-                <AchievementList progress={achievements} />
-              </div>
-            )}
-
-            {activeTab === 'achievements' && !achievements && (
-              <div className={styles.achievementGrid}>
-                {ACHIEVEMENTS.map(item => {
-                  const unlockedAt = viewProfile.unlockedAchievements[item.id];
-                  const hidden = Boolean(item.secret) && !unlockedAt;
-                  return (
-                    <article
-                      key={item.id}
-                      className={`${styles.achievementCard} ${unlockedAt ? styles.achievementUnlocked : styles.achievementLocked}`}
-                    >
-                      <span className={styles.achievementName}>{hidden ? '???' : item.name}</span>
-                      <span className={styles.achievementCategory}>{item.category}</span>
-                      <p className={styles.achievementBody}>{hidden ? 'A secret. Keep playing to find it.' : item.description}</p>
-                      <span className={styles.achievementMeta}>
-                        {unlockedAt ? `Unlocked ${new Date(unlockedAt).toLocaleDateString()}` : 'Locked'}
-                      </span>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-
-            {activeTab === 'history' && (
-              <div className={styles.historyGrid}>
-                {renderHistoryGroup('offline', 'Offline Match History')}
-                {renderHistoryGroup('online', 'Online Match History')}
-              </div>
-            )}
-
-            {activeTab === 'edit' && editable && (
-              <div className={styles.editGrid}>
-                <label className={styles.field}>
-                  <span className={styles.label}>Display Name</span>
-                  <input
-                    className={styles.input}
-                    value={draftName}
-                    maxLength={20}
-                    onChange={e => setDraftName(e.target.value)}
-                    placeholder="Enter player name"
-                  />
-                </label>
-
-                <Picker
-                  className={styles.field}
-                  labelClassName={styles.label}
-                  label="Title"
-                  value={draftSelectedTitleId}
-                  onChange={setDraftSelectedTitleId}
-                  /* A kept title whose items have not loaded yet still shows, so saving keeps it. */
-                  options={(unlockedTitles.some(t => t.id === selectedTitle.id) ? unlockedTitles : [selectedTitle, ...unlockedTitles]).map(title => ({
-                    value: title.id,
-                    label: title.name,
-                    description: title.unlockText,
-                  }))}
-                />
-
-                <Picker
-                  className={styles.field}
-                  labelClassName={styles.label}
-                  label="Region"
-                  value={draftRegion}
-                  onChange={setDraftRegion}
-                  options={REGIONS.map(region => ({ value: region, label: region }))}
-                />
-
-                <label className={styles.field}>
-                  <span className={styles.label}>Country</span>
-                  <input
-                    className={styles.input}
-                    value={draftCountry}
-                    maxLength={32}
-                    onChange={e => setDraftCountry(e.target.value)}
-                    placeholder="Optional country"
-                  />
-                </label>
-
-                <label className={`${styles.field} ${styles.fieldWide}`}>
-                  <span className={styles.label}>Motto</span>
-                  <textarea
-                    className={styles.textarea}
-                    value={draftMotto}
-                    maxLength={120}
-                    rows={4}
-                    onChange={e => setDraftMotto(e.target.value)}
-                    placeholder="Short local flavor line"
-                  />
-                </label>
-
-                <div className={styles.editActions}>
-                  {onEditPigeon && (
-                    <button
-                      className={styles.secondaryBtn}
-                      onClick={() => {
-                        playClick();
-                        handleEditPigeon();
-                      }}
-                    >
-                      Dress your pigeon
-                    </button>
-                  )}
-                  <button
-                    className={styles.primaryBtn}
-                    onClick={() => {
-                      playClick();
-                      handleSave('edit');
-                    }}
-                    disabled={!canSave || !dirty}
-                  >
-                    {dirty ? 'Save changes' : 'Saved'}
-                  </button>
-                  {savedLine('edit')}
-                </div>
-              </div>
-            )}
-          </section>
         </div>
       </div>
       {rulesCard && <ModRulesSheet card={rulesCard} onClose={() => setRulesId(null)} parchment={parkSkin} />}

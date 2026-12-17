@@ -204,7 +204,9 @@
 .unlocked {
   border-color: var(--park-wood);
   background: var(--ui-surface);
-  box-shadow: inset 5px 0 0 var(--park-wood), 0 2px 0 rgb(42 22 8 / 0.18);
+  box-shadow:
+    inset 5px 0 0 var(--park-wood),
+    0 2px 0 rgb(42 22 8 / 0.18);
 }
 
 .badge {
@@ -346,7 +348,6 @@
   --quiet-hover-edge: var(--park-wood-dark);
 }
 
-
 .pin:focus-visible,
 .toast:focus-visible {
   outline: 3px solid var(--ui-gold-light);
@@ -430,7 +431,9 @@
    region's place (its top, set as it shows) would paint one frame at the old spot. No transition here:
    the popup appears where it stays (#1051). */
 @media (prefers-reduced-motion: reduce) {
-  .toastRegion { transition-duration: 0s !important; }
+  .toastRegion {
+    transition-duration: 0s !important;
+  }
 }
 
 :global(body.reduce-motion) .toastRegion {
@@ -478,7 +481,9 @@
   cursor: pointer;
   pointer-events: auto;
   animation: toastIn calc(220ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transition: opacity calc(200ms * var(--motion-scale, 1)) ease, transform calc(200ms * var(--motion-scale, 1)) ease;
+  transition:
+    opacity calc(200ms * var(--motion-scale, 1)) ease,
+    transform calc(200ms * var(--motion-scale, 1)) ease;
 }
 
 .toastLeaving {
@@ -750,13 +755,25 @@
 }
 
 @keyframes toastOut {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(-12px); }
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
 }
 
 @keyframes toastOutDown {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(12px); }
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 /* Park screens: the toast hangs in like a sign. It drops on its top edge, swings a little past
@@ -769,10 +786,21 @@
 }
 
 @keyframes toastHang {
-  0% { opacity: 0; transform: translateY(-18px) rotate(-4deg); }
-  45% { opacity: 1; transform: translateY(2px) rotate(2.5deg); }
-  72% { transform: translateY(0) rotate(-1deg); }
-  100% { opacity: 1; transform: none; }
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-4deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(2px) rotate(2.5deg);
+  }
+  72% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Rare on the park: once it has settled, the badge's gold ring shimmers once. */
@@ -781,9 +809,17 @@
 }
 
 @keyframes ringShimmer {
-  0% { box-shadow: 0 0 0 3px #f3c98a; }
-  35% { box-shadow: 0 0 0 5px #fff1cf, 0 0 10px 4px rgb(243 201 138 / 0.85); }
-  100% { box-shadow: 0 0 0 3px #f3c98a; }
+  0% {
+    box-shadow: 0 0 0 3px #f3c98a;
+  }
+  35% {
+    box-shadow:
+      0 0 0 5px #fff1cf,
+      0 0 10px 4px rgb(243 201 138 / 0.85);
+  }
+  100% {
+    box-shadow: 0 0 0 3px #f3c98a;
+  }
 }
 
 /* Reduce Motion: none of it (the toast just appears and goes; the rules above in this file). */
@@ -800,5 +836,323 @@
   .toastHangIn.toastRare .toastBadge,
   .toastRare .toastBadge {
     animation: none;
+  }
+}
+
+/* Achievement gallery, shared with the profile's Achievements tab. */
+:root .root {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: block;
+  min-height: 0;
+  padding: max(env(safe-area-inset-top), 16px) max(12px, env(safe-area-inset-right))
+    max(env(safe-area-inset-bottom), 28px) max(12px, env(safe-area-inset-left));
+  background:
+    linear-gradient(#080c1abb, #090c15ea),
+    url('../../assets/parkday/B.webp') center/cover;
+}
+:root .root .page {
+  background: linear-gradient(120deg, #182335fa, #111421fa 65%);
+  border: 1px solid #d0ae6c54;
+  border-radius: 16px;
+  color: #f6f1e4;
+  width: min(100%, 1160px);
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(12px, 2vw, 28px);
+  font:
+    500 18px/1.35 'Barlow Condensed',
+    sans-serif;
+  box-shadow:
+    0 24px 70px #050712a0,
+    inset 0 1px #f9eabe26;
+}
+.page .title {
+  font:
+    700 clamp(19px, 3vw, 35px)/1.2 Cinzel,
+    serif;
+  color: #ffe0aa;
+  margin: 0 auto;
+  text-align: center;
+}
+.tally {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 18px;
+  background:
+    linear-gradient(90deg, #101625 0%, #101522eb 42%, #10152217 100%),
+    url('../../assets/menu/crown.webp') right 37%/59% auto no-repeat,
+    #101623;
+  border: 1px solid #f5c9816b;
+  border-radius: 12px;
+  padding: 22px 34% 22px 22px;
+}
+.crest {
+  width: 94px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffde94;
+  font:
+    700 25px/1.3 'Barlow Condensed',
+    sans-serif;
+  border: 1px solid #d6b16a;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px #111726,
+    inset 0 0 0 5px #edd6957a;
+  background: radial-gradient(#474033, #11131e);
+}
+.page .tally .lede {
+  font:
+    500 17px/1.3 'Barlow Condensed',
+    sans-serif;
+  text-align: left;
+  color: #dae0ea;
+  margin: 0;
+}
+.page .tally strong {
+  display: block;
+  color: #fff3d6;
+  font:
+    600 25px/1.3 'Barlow Condensed',
+    sans-serif;
+}
+.page .totalBar {
+  display: block;
+  margin: 10px 0;
+  width: 100%;
+}
+.tally .bar,
+.sections .bar,
+.page .tracker .bar {
+  background: #080d16;
+  border: 1px solid #eed4ac42;
+  border-radius: 8px;
+  height: 9px;
+}
+.tally .fill,
+.sections .fill,
+.page .tracker .fill {
+  display: block;
+  background: linear-gradient(90deg, #b37f42, #ffe4a2);
+  height: 100%;
+}
+.page .tracker {
+  padding: 10px 14px;
+  background: #101522;
+  border-radius: 8px;
+  border: 1px solid #77859c61;
+}
+.page .trackerHeading,
+.page .trackerName,
+.page .tracker .count {
+  font:
+    600 16px/1.25 'Barlow Condensed',
+    sans-serif;
+  color: #ffe6b2;
+}
+.sections {
+  font:
+    500 17px/1.3 'Barlow Condensed',
+    sans-serif;
+  color: #ebeef7;
+  gap: 14px;
+}
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.toolbar input,
+.toolbar button,
+.sections .jumpLink,
+.sections .pin,
+.noResult button {
+  border: 1px solid #77859c61;
+  background: #0a111f;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: #e0e5f2;
+  font:
+    600 17px/1.15 'Barlow Condensed',
+    sans-serif;
+  box-shadow: none;
+  text-shadow: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.toolbar input {
+  flex: 1 1 165px;
+  cursor: text;
+  min-width: 0;
+  color-scheme: dark;
+}
+.toolbar input::placeholder {
+  color: #a8b3c9;
+}
+.toolbar div {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+}
+.toolbar button {
+  flex: 1;
+  padding-inline: 10px;
+}
+.sections .jumpLink {
+  background: #212c40;
+  color: #f1efea;
+  padding-inline: 10px;
+}
+.sections .jumpCount {
+  color: #f1cb84;
+  font: inherit;
+}
+.toolbar button[aria-pressed='true'],
+.sections .pinOn {
+  background: linear-gradient(#ffe5ac, #d6a963);
+  color: #251b11;
+  border: 1px solid #fff1b487;
+  box-shadow: 0 2px 10px #ffc55320;
+}
+.sections .sectionTitle {
+  font:
+    600 20px/1.3 Cinzel,
+    serif;
+  color: #ffdc9a;
+  margin: 5px 0 0;
+}
+.sections .sectionCount {
+  margin-left: auto;
+  font:
+    500 17px/1.2 'Barlow Condensed',
+    sans-serif;
+  color: #dcc494;
+}
+.sections .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+}
+.sections .card {
+  padding: 15px 12px;
+  background: linear-gradient(135deg, #1c293e, #0c1422);
+  border-radius: 10px;
+  border: 1px solid #717e975c;
+  gap: 10px;
+}
+.sections .badge {
+  width: 36px;
+  height: 36px;
+  background: #0c1120;
+  color: #b5bfd1;
+  border-color: #a1afc753;
+}
+.sections .unlocked {
+  border-color: #dfb665a6;
+  background: linear-gradient(125deg, #3a3024, #15161f);
+  box-shadow: none;
+}
+.sections .unlocked .badge {
+  color: #291e14;
+  background: linear-gradient(#ffe5ac, #d6a963);
+}
+.sections .rareCard {
+  background: linear-gradient(135deg, #473158, #151429);
+  border-color: #c896f3;
+}
+.sections .name {
+  font:
+    600 20px/1.1 'Barlow Condensed',
+    sans-serif;
+  color: #fff2da;
+}
+.sections .description {
+  font:
+    500 17px/1.28 'Barlow Condensed',
+    sans-serif;
+  color: #e0e4ed;
+}
+.sections .where,
+.sections .meta,
+.sections .count,
+.reward,
+.sections .rareTag {
+  font:
+    500 15px/1.25 'Barlow Condensed',
+    sans-serif;
+  color: #b6c2d9;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sections .rareTag {
+  color: #edcdfd;
+  background: #362343;
+}
+.sections .unlocked .meta,
+.reward {
+  color: #ffda94;
+}
+.sections .cardFoot {
+  margin-top: auto;
+  padding-top: 10px;
+}
+.sections .pin {
+  min-width: 82px;
+  border-color: #d5ae6c8c;
+}
+@media (hover: hover) {
+  .toolbar button:hover,
+  .sections .jumpLink:hover,
+  .sections .pin:not(:disabled):hover,
+  .noResult button:hover {
+    border-color: #ffdc9a;
+    filter: brightness(1.15);
+  }
+}
+@container (max-width:540px) {
+  .toolbar div {
+    flex-basis: 100%;
+    gap: 4px;
+  }
+  .toolbar button {
+    padding: 5px 3px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 640px) {
+  :root .root {
+    padding: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .page .title {
+    font-size: clamp(14px, 4.5vw, 23px);
+  }
+  .tally {
+    padding: 12px;
+    gap: 10px;
+    background:
+      linear-gradient(90deg, #101625ed, #101522ac),
+      url('../../assets/menu/crown.webp') 72% 45% / cover;
+  }
+  .crest {
+    width: 64px;
+    font-size: 19px;
+  }
+  .crest svg {
+    width: 20px;
+    height: 20px;
+  }
+  .page .tally .lede {
+    font-size: 15px;
+  }
+  .page .tally strong {
+    font-size: 20px;
   }
 }

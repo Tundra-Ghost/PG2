@@ -1,0 +1,167 @@
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import type { AppSettings } from '../../settings';
+import { squareName } from './ArenaProjection';
+import { mountArena } from './ArenaScene';
+import type { Battle, Fighter } from './types';
+import s from './Arena.module.css';
+
+export interface ArenaProps {
+  battle: Battle;
+  selected: number | null;
+  legal: number[];
+  risk?: Record<number, string>;
+  inspect?: number[];
+  onPick: (at: number) => void;
+  settings: AppSettings;
+  tilt: number;
+  paused?: boolean;
+}
+
+/** Deliberately suppress all identifying details under a magician's cup,
+ * including the boss's current HP, so the text view also preserves the trick. */
+function description(b: Battle, i: number, u: Fighter | undefined, legal: boolean) {
+  const tags = [squareName(i, b.w, b.h)];
+  if (b.holes.includes(i)) return tags[0] + ', chasm';
+  if (u?.hidden) tags.push('Hidden opponent');
+  else if (u) {
+    tags.push(u.enemy ? 'Enemy' : 'Your', u.boss ? 'boss' : '', u.evo ?? '', u.mutation ?? '', u.kind);
+    if (u.boss && b.bossPhase === 2) tags.push('phase two');
+    if (b.charged && u.kind === 'pawn') tags.push('explosive band');
+    if (u.movement) tags.push('moves as ' + u.movement);
+    if (u.kind === 'pawn' && b.turn <= (b.royalUntil ?? 0)) tags.push('royal');
+    if (u.maxHp > 1) tags.push(u.hp + ' health');
+    if (u.shield) tags.push('shield');
+    if (u.cooldown) tags.push(u.cooldown + ' turn cooldown');
+  }
+  if (b.terrain[i]) tags.push(b.terrain[i]);
+  if (b.bread.includes(i)) tags.push('bread');
+  if (b.targets.includes(i)) tags.push('objective');
+  if (b.danger.includes(i)) tags.push('danger', b.hazard ?? '');
+  else if (b.delayed?.includes(i)) tags.push('delayed strike');
+  if (legal) tags.push('available');
+  return tags.filter(Boolean).join(' ');
+}
+
+export default function Arena(props: ArenaProps) {
+  const { battle: b, settings, selected, legal, onPick } = props;
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<ReturnType<typeof mountArena> | null>(null);
+  const [lost, setLost] = useState(false);
+  const [tab, setTab] = useState(-1);
+  const leader = b.units.find((u) => u.id === b.leader)?.at;
+  const focused = tab >= 0 && tab < b.w * b.h && !b.holes.includes(tab) ? tab : (leader ?? b.units[0]?.at ?? 0);
+  useLayoutEffect(() => {
+    if (!host.current) return;
+    const v = mountArena(
+      host.current,
+      lost ? { ...props, settings: { ...settings, board3d: false } } : props,
+      () => setLost(true),
+    );
+    view.current = v;
+    return () => {
+      view.current = null;
+      v.dispose();
+    };
+  }, [b.w, b.h, b.spec.seed, b.spec.district, settings.board3d, lost]);
+  useLayoutEffect(() => {
+    view.current?.update(props);
+  });
+  function enter(e: MouseEvent<HTMLButtonElement>, at: number) {
+    // A tall piece can extend over the square behind it. Honour a highlighted
+    // landing pad first, then allow a click on a projecting crown.
+    if (e.detail && !legal.includes(at) && !b.units.some((u) => u.at === at)) {
+      at = view.current?.pick(e.clientX, e.clientY) ?? at;
+    }
+    setTab(at);
+    onPick(at);
+  }
+  function navigate(e: KeyboardEvent<HTMLButtonElement>, at: number) {
+    if (e.key === 'Escape' && selected !== null) {
+      e.preventDefault();
+      onPick(selected);
+      return;
+    }
+    const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    let x = at % b.w,
+      y = Math.floor(at / b.w);
+    while (true) {
+      x += dx;
+      y += dy;
+      if (x < 0 || y < 0 || x >= b.w || y >= b.h) return;
+      const next = y * b.w + x;
+      if (!b.holes.includes(next)) {
+        setTab(next);
+        host.current
+          ?.querySelector<HTMLButtonElement>('[data-square="' + next + '"]')
+          ?.focus({ preventScroll: true });
+        return;
+      }
+    }
+  }
+  return (
+    <div
+      ref={host}
+      className={s.arena}
+      role="group"
+      aria-label="Tactical chessboard. Use arrows to navigate and Enter to choose a square."
+      data-storm={Boolean(b.storm)}
+      data-arena-grid=""
+    >
+      {Array.from({ length: b.w * b.h }, (_, i) => {
+        const u = b.units.find((p) => p.at === i);
+        const available = legal.includes(i);
+        const alert = props.risk?.[i];
+        const inspected = props.inspect?.includes(i);
+        const text = [description(b, i, u, available), alert, inspected ? 'Rival move' : '']
+          .filter(Boolean)
+          .join(' · ');
+        return (
+          <button
+            type="button"
+            className={s.cell}
+            key={i}
+            data-square={i}
+            data-inspect={inspected || undefined}
+            aria-label={text}
+            title={text}
+            tabIndex={i === focused ? 0 : -1}
+            aria-pressed={selected === i}
+            aria-disabled={b.holes.includes(i) || b.phase !== 'player'}
+            onClick={(e) => {
+              if (!b.holes.includes(i) && b.phase === 'player') enter(e, i);
+            }}
+            onKeyDown={(e) => navigate(e, i)}
+          >
+            {alert && (
+              <span aria-hidden className={s.alert}>
+                !
+              </span>
+            )}
+            {u && !u.hidden && (
+              <>
+                {u.maxHp > 1 && (
+                  <span className={s.hp} data-enemy={u.enemy} aria-hidden>
+                    ♥ {u.hp}
+                  </span>
+                )}
+                {Boolean(u.shield) && (
+                  <span className={s.shield} aria-hidden>
+                    ◆
+                  </span>
+                )}
+                {u.cooldown !== undefined && u.cooldown > 0 && (
+                  <span className={s.cooldown} aria-hidden>
+                    {u.cooldown}
+                  </span>
+                )}
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

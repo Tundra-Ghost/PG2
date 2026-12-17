@@ -44,6 +44,8 @@ describe('track fallback', () => {
   it('falls back along the chain to a shipped placeholder', async () => {
     const m = await loadMusic();
     expect(m.resolveTrack('menu-dusk')).toMatch(/bgm-menu\.mp3$/);
+    expect(m.resolveTrack('battle-fast')).toMatch(/bgm-storm\.mp3$/);
+    expect(m.resolveTrack('battle-tension')).toBe(m.resolveTrack('battle-fast'));
     expect(m.resolveTrack('battle-ranked')).toMatch(/bgm-game\.mp3$/);
     expect(m.resolveTrack('boss-wren-3')).toMatch(/bgm-game\.mp3$/);
     expect(m.resolveTrack('tower-1')).toMatch(/bgm-menu\.mp3$/);
@@ -115,6 +117,7 @@ describe('crossfades', () => {
 
 describe('match music rules', () => {
   it('chooses the bed track for each kind of match', () => {
+    expect(battleTrack({ control: 'untimed', modifiers: true })).toBe('battle-fast');
     expect(battleTrack({ control: 'untimed' })).toBe('battle-casual');
     expect(battleTrack({ control: 'rapid', ranked: true })).toBe('battle-ranked');
     expect(battleTrack({ control: 'bullet', ranked: true })).toBe('battle-fast');
@@ -137,4 +140,169 @@ describe('match music rules', () => {
     expect(resultStingers('draw', 'white')).toEqual(['sting-reginald']);
     expect(resultStingers('black', null)).toEqual(['sting-victory', 'sting-reginald']);
   });
+});
+
+describe('Rule the Roost score', () => {
+  it('gives each district a different looping score, then returns from mayhem to the boss cue', async () => {
+    const m = await loadMusic();
+    const { roostMusic } = await import('./components/Roost/audio');
+    const names = ['park', 'subway', 'exchange', 'neon', 'cathedral', 'roofs', 'glasshouse', 'ferry', 'aviary', 'belfry'];
+    names.forEach((name, district) => {
+      roostMusic(district, false, false);
+      vi.advanceTimersByTime(m.FADE_MS * 2);
+      expect(playing()).toHaveLength(1);
+      expect(playing()[0].loop).toBe(true);
+      expect(playing()[0].src.endsWith('/sounds/bgm-roost-' + name + '.mp3')).toBe(true);
+    });
+    roostMusic(5, true, false);
+    vi.advanceTimersByTime(m.FADE_MS * 2);
+    const boss = playing()[0];
+    expect(boss.src).toMatch(/roost-boss\.mp3$/);
+    boss.currentTime = 13;
+    roostMusic(5, true, true);
+    vi.advanceTimersByTime(m.FADE_MS * 2);
+    expect(playing()[0].src).toMatch(/roost-mayhem\.mp3$/);
+    roostMusic(5, true, false);
+    vi.advanceTimersByTime(m.FADE_MS * 2);
+    expect(playing()[0]).toBe(boss);
+    expect(boss.currentTime).toBe(13);
+  });
+
+  it('respects separate music and effects switches and schedules a stop for each oscillator', async () => {
+    await loadMusic();
+    const { roostMusic, roostCue } = await import('./components/Roost/audio');
+    const { setSoundOptions } = await import('./sound');
+    const starts: number[] = [];
+    const stops: number[] = [];
+    const amplitudes: number[] = [];
+    const param = {
+      setValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+      linearRampToValueAtTime(x: number) { amplitudes.push(x); },
+    };
+    class Context {
+      currentTime = 0;
+      createGain() { return { gain: param, connect() {} }; }
+      createOscillator() {
+        return {
+          frequency: param, connect: (node: unknown) => node,
+          start: (time: number) => starts.push(time),
+          stop: (time: number) => stops.push(time),
+        };
+      }
+    }
+    vi.stubGlobal('AudioContext', Context);
+    vi.stubGlobal('window', { AudioContext: Context });
+    setSoundOptions({ bgmEnabled: false, sfxEnabled: false });
+    roostMusic(0, false, false);
+    roostCue('buy');
+    expect(audios).toHaveLength(0);
+    expect(starts).toHaveLength(0);
+    setSoundOptions({ sfxEnabled: true, sfxVolume: 0.25 });
+    for (const id of ['combo', 'boss', 'chaos', 'power', 'evolve', 'buy', 'travel', 'warning'] as const) {
+      const before = starts.length;
+      roostCue(id);
+      expect(starts.length).toBeGreaterThan(before);
+      expect(stops.length).toBe(starts.length);
+    }
+    expect(Math.max(...amplitudes)).toBeLessThan(0.11);
+    expect(Math.max(...stops)).toBeLessThan(1.3);
+    expect(stops.every((end, i) => end > starts[i])).toBe(true);
+    expect(audios).toHaveLength(0);
+  });
+});
+
+describe('Winter Crown music direction', () => {
+  it('keeps the same playhead through escalation, pause, mute and resume', async () => {
+    const m = await loadMusic();
+    const { roostMusic } = await import('./components/Roost/audio');
+    roostMusic(6, false, 0, 5);
+    const [bed] = playing();
+    bed.currentTime = 19;
+    for (const meter of [25, 50, 75, 12]) roostMusic(6, false, meter, 5);
+    expect(audios).toHaveLength(1);
+    roostMusic(6, false, 12, 5, true);
+    expect(playing()).toEqual([]);
+    roostMusic(6, false, 12, 5);
+    m.setMusicOptions({ enabled: false, volume: 0.6 });
+    expect(playing()).toEqual([]);
+    m.setMusicOptions({ enabled: true, volume: 0.6 });
+    expect(playing()).toEqual([bed]);
+    expect(bed.currentTime).toBe(19);
+    expect(bed.volume).toBeCloseTo(0.6);
+  });
+
+  it('scores the scene, respects a paused shot, and never tears down a newer battle', async () => {
+    const m = await loadMusic();
+    const { cinemaMusic, stopCinema, roostMusic } = await import('./components/Roost/audio');
+    for (const [scene, music] of [['hero-0', 'snow'], ['secret-9', 'siege'], ['end-3', 'dawn']]) {
+      cinemaMusic(scene, 2, 6, false, 0);
+      vi.advanceTimersByTime(m.FADE_MS * 2);
+      expect(playing()[0].src).toContain('roost-' + music);
+      cinemaMusic(scene, 2, 6, true, 1);
+      expect(playing()).toHaveLength(0);
+    }
+    roostMusic(7, false, 75, 6);
+    stopCinema();
+    expect(playing()[0].src).toContain('roost-ferry');
+  });
+
+  it('remembers a failed recording, preserves pause and skips out-of-tempo parts on fallback', async () => {
+    const m = await loadMusic();
+    const { roostMusic } = await import('./components/Roost/audio');
+    roostMusic(8, false, 75);
+    playing()[0].onerror?.();
+    vi.advanceTimersByTime(m.FADE_MS * 2);
+    expect(playing()[0].src).toContain('bgm-storm');
+    roostMusic(8, false, 75, 0, true);
+    expect(playing()).toHaveLength(0);
+    roostMusic(8, false, 75);
+    expect(playing()[0].src).toContain('bgm-storm');
+    expect(audios).toHaveLength(2);
+  });
+});
+
+it('centres calm impact cues and skips muted, hidden and Mayhem accents', async () => {
+  await loadMusic();
+  const { focusImpact, roostImpact } = await import('./components/Roost/audio');
+  const { setSoundOptions } = await import('./sound');
+  const start = vi.fn(), stop = vi.fn();
+  const param = {
+    setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(),
+  };
+  const pan = { value: 0 };
+  const stereo = vi.fn(() => ({ pan, connect: vi.fn() }));
+  class Context {
+    currentTime = 4;
+    createGain() { return { gain: param, connect: vi.fn() }; }
+    createStereoPanner = stereo;
+    createOscillator() {
+      return { frequency: param, connect: (node: unknown) => node, start, stop };
+    }
+  }
+  vi.stubGlobal('AudioContext', Context);
+  vi.stubGlobal('window', { AudioContext: Context });
+  vi.stubGlobal('document', { hidden: true });
+  const events = [{ type: 'move', at: 2 }, { type: 'block', at: 7 }, { type: 'strike', at: 1 }];
+  expect(focusImpact(events)).toEqual({ type: 'block', at: 7, label: 'Shield blocked a hit' });
+  roostImpact(events, 0, 8);
+  vi.stubGlobal('document', { hidden: false });
+  setSoundOptions({ sfxEnabled: false });
+  roostImpact(events, 0, 8);
+  setSoundOptions({ sfxEnabled: true, sfxVolume: 0 });
+  roostImpact(events, 0, 8);
+  setSoundOptions({ sfxVolume: 0.4 });
+  roostImpact([...events, { type: 'mayhem', at: 3 }], 0, 8);
+  expect(start).not.toHaveBeenCalled();
+  for (const type of ['strike', 'block', 'boom', 'spawn', 'heal', 'move']) {
+    const before = start.mock.calls.length;
+    roostImpact([{ type, at: 4 }], 4, 8, true);
+    expect(start.mock.calls.length).toBeGreaterThan(before);
+    expect(stop.mock.calls.length).toEqual(start.mock.calls.length);
+  }
+  expect(stereo).not.toHaveBeenCalled();
+  roostImpact(events, 7, 8);
+  expect(stereo).toHaveBeenCalledOnce();
+  expect(pan.value).toBeCloseTo(0.37);
+  expect(param.linearRampToValueAtTime.mock.calls.every(([gain]) => gain <= 0.09)).toBe(true);
 });

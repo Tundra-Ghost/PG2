@@ -1,3 +1,4 @@
+import PortraitArt from '../CharacterAvatar/PortraitArt';
 import type { ReactNode } from 'react';
 import type { PortraitMotion } from '../Story/diplomatMotion';
 import styles from './PlayerBanner.module.css';
@@ -12,7 +13,7 @@ interface PlayerBannerProps {
   badgeBusy?: boolean;
   portraitLabel?: string;
   portraitSrc?: string | null;
-  /** Keeps pixel art crisp when it is scaled up. */
+  /** Marks legacy story characters, whose art is resolved by PortraitArt. */
   portraitPixelArt?: boolean;
   metaLine?: string;
   align?: 'left' | 'right';
@@ -54,10 +55,9 @@ export default function PlayerBanner({
     >
       <div className={styles.portraitFrame} aria-hidden="true">
         {portraitSrc ? (
-          <img
+          <PortraitArt
             key={portraitMotion?.key ?? portraitSrc}
             src={portraitSrc}
-            alt=""
             className={`${styles.portraitImage} ${portraitPixelArt ? styles.portraitPixelArt : ''} ${portraitMotion ? styles[portraitMotion.kind] : ''}`}
           />
         ) : (

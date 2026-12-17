@@ -1,3 +1,5 @@
+import { Search, X } from 'lucide-react';
+import { DraftEffects } from '../ModifierEffects/ModifierEffects';
 import { RadioGroup } from '../../a11y/radioGroup';
 import { useModalSheet } from '../../a11y/useModalSheet';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
@@ -190,6 +192,7 @@ export default function DraftScreen({
   // One seeded source per draft, so bot picks and the random draft are replayable.
   const [randomSource] = useState(() => countedRandom(saved?.seed ?? Date.now() | 0, saved?.draws ?? 0));
   const draftRandom = randomSource.random;
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('ALL');
   const [hideUnavailable, setHideUnavailable] = useState(true);
@@ -738,6 +741,7 @@ export default function DraftScreen({
 
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
+      <DraftEffects cards={[...playerSelected, ...botSelected, ...partnerSelected]} />
       <header className={styles.topBar}>
         <div className={styles.topRow}>
           <BackButton
@@ -751,6 +755,7 @@ export default function DraftScreen({
           />
           <div className={styles.titleBlock}>
             <h1 className={styles.heading}>Draft modifiers</h1>
+            <span className={styles.total} role="status">{filtered.length} cards</span>
             <span className={`${styles.turn} ${draftTurn === 'player' ? styles.turnYou : ''}`} aria-live="polite">
               {randomLocked ? 'Random draft locked in' : turnLabel}
             </span>
@@ -815,14 +820,32 @@ export default function DraftScreen({
             Skip to cards
           </button>
           <div className={styles.searchRow}>
-          <input
-            className={styles.search}
-            type="search"
-            placeholder="Search"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            aria-label="Search modifiers"
-          />
+            <div className={styles.searchField}>
+              <Search size={17} aria-hidden="true" />
+              <input
+                ref={searchInput}
+                className={styles.search}
+                type="search"
+                placeholder="Search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                aria-label="Search modifiers"
+              />
+              {query && (
+                <button
+                  className={styles.clear}
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    playClick();
+                    setQuery('');
+                    searchInput.current?.focus();
+                  }}
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
+              )}
+            </div>
           <Picker
             className={styles.sortPicker}
             buttonClassName={styles.sortButton}
@@ -924,6 +947,17 @@ export default function DraftScreen({
                   : hiddenUnaffordable > 0
                     ? `No cards you can afford match. You have ${sideRemaining} pts left.`
                     : 'No modifiers match.'}
+              {(query || activeCategory !== 'ALL' || favoritesOnly) && (
+                <button className={styles.reset} type="button" onClick={() => {
+                  playClick();
+                  setQuery('');
+                  setFavoritesOnly(false);
+                  setActiveCategory('ALL');
+                  searchInput.current?.focus();
+                }}>
+                  Clear search and filters
+                </button>
+              )}
             </p>
           )}
           {filtered.map((card, index) => {

@@ -1,637 +1,700 @@
-/* ═══════════════════════════════════════════════════
-   SETTINGS — tabbed box overlay
-   Deadpan Grandeur aesthetic
-═══════════════════════════════════════════════════ */
-
-/* Fullscreen container — sits on top of whatever screen is below */
 .root {
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 3vw, 36px);
 }
-
-/* A light dim with no blur, so the park (or the match) still shows through. */
 .backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(20 12 4 / 0.22);
+  background: radial-gradient(ellipse, #080c1c87, #03050edf);
+  backdrop-filter: blur(6px);
 }
-
-/* ── The box: a parchment sheet in a wooden frame (park-sheet tokens) ── */
 .box {
+  --ui-bg-dark: #0b101e;
+  --ui-parchment: #fff1d3;
+  --ui-parchment2: #c7cbdc;
+  --ui-gold: #ffd487;
+  --ui-gold-light: #ffe9ae;
+  --ui-surface: #0a101e;
+  --ui-ink: #100d16;
+  --gold-rgb: 255 211 135;
+  --parchment-rgb: 255 241 211;
+  --focus-ring: #fff4c9;
+  --edge: #a47e4e;
+  --gutter: clamp(16px, 2.7vw, 32px);
+  --shadow: inset 0 0 0 3px #080c15, inset 0 0 0 4px #daba7538, 0 5px 18px #01020b66;
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 480px;
-  max-height: calc(100dvh - 3rem);
   display: flex;
   flex-direction: column;
-  background: var(--ui-bg-dark);
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 6px;
+  width: min(100%, 940px);
+  height: min(760px, 90dvh);
+  max-height: 100%;
+  overflow: hidden;
+  color: var(--ui-parchment);
+  color-scheme: dark;
+  background: linear-gradient(145deg, #171e30, #0a101e 85%);
+  border: 1px solid #b48e54;
+  border-radius: 18px;
   box-shadow:
-    0 0 0 4px var(--park-wood),
-    0 0 0 6px var(--park-wood-dark),
-    0 18px 50px rgb(10 6 2 / 0.5);
-  /* Lifts in like a menu panel (screen-transition.css); on phones it slides up from the bottom. */
-  animation: scaleIn calc(180ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    0 0 0 4px #090d16,
+    0 0 0 5px #82653b,
+    0 24px 80px #0009;
+  font:
+    400 1rem/1.42 'Barlow',
+    sans-serif;
+  animation: open 0.2s ease-out;
 }
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: none; }
+.box :is(button, a, input, textarea, [role='tabpanel']):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
-
-@keyframes sheetUp {
-  from { opacity: 0; transform: translateY(40px); }
-  to   { opacity: 1; transform: none; }
+.box [role='tabpanel']:focus-visible {
+  outline-offset: -3px;
 }
-
-/* ── Box header ───────────────────────────────────── */
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 .boxHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.9rem 1.1rem 0.75rem;
-  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.12);
+  flex: none;
+  min-height: clamp(84px, 14dvh, 118px);
+  padding: 12px var(--gutter);
+  background:
+    linear-gradient(95deg, #090d1b 1%, #0b101dea 28%, #1012221f 70%, #080c1bcc),
+    url('../../assets/parkday/B.webp') right 28%/75% auto no-repeat;
+  border-bottom: 1px solid var(--edge);
+  box-shadow: inset 0 -12px 28px #02040d57;
 }
-
-
-.closeBtn {
-  padding: 0;
-  font-size: 1rem;
-}
-
-/* ── Tab bar ──────────────────────────────────────── */
-.liveNote {
-  margin: 0;
-  padding: 0.5rem 1.1rem;
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: var(--ui-parchment);
-  background: rgb(var(--gold-rgb) / 0.08);
-  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.12);
-}
-
-.tabBar {
-  /* Six tabs in two rows of three, so each label has room at a readable size. */
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.12);
-}
-
-/* Large browser text on a phone (19.9em is 318px at the default size, so phones 320px and wider keep three
-   columns at 100%): three rows of two, so "Accessibility" and "Feedback" each have room. */
-@media (max-width: 19.9em) {
-  .tabBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.tab {
-  /* The shared chip text, sentence case in the body font (#1062). */
-  composes: park-chip from global;
-  min-height: 44px;
-  padding: 0.55rem 0.25rem;
-  color: rgb(var(--gold-rgb));
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-  margin-bottom: -1px; /* overlap the container border */
-}
-
-@media (hover: hover) {
-  .tab:hover:not(.tabActive) {
-    color: rgb(var(--gold-rgb));
-    background: rgb(var(--gold-rgb) / 0.04);
-  }
-}
-
-.tabActive {
+.brand,
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ui-gold);
-  border-bottom-color: var(--ui-gold);
-  background: rgb(var(--gold-rgb) / 0.06);
+  font:
+    600 0.88rem/1.2 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
 }
-
-/* The chosen tab is bolder as well as underlined (three classes beat park-chip's weight). */
-:root .tab.tabActive {
-  font-weight: 800;
+.boxHeader h2 {
+  margin: 0.12em 0 0;
+  font:
+    900 clamp(30px, 3.8vw, 45px)/1.04 'Cinzel',
+    serif;
+  letter-spacing: -0.045em;
+  color: #fff2cc;
+  text-shadow:
+    0 2px #593718,
+    0 3px 12px #030812;
 }
-
-/* ── Panel (content area) ─────────────────────────── */
+.closeBtn {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--ui-parchment);
+  border: 1px solid var(--edge);
+  background: #0a0e1bea;
+  box-shadow: var(--shadow);
+}
+.liveNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px var(--gutter);
+  background: #392231;
+  color: #ffdbb5;
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+.liveNote svg {
+  flex: none;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 23% minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.tabBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 10px;
+  background:
+    linear-gradient(#0c1122, #0b101ee6 67%, #0b101e99),
+    url('../../assets/roost/map.webp') center bottom/auto 56% no-repeat;
+  border-right: 1px solid #ad814650;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tab {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px clamp(8px, 1vw, 14px);
+  min-height: 48px;
+  font:
+    600 clamp(1rem, 1.6vw, 1.2rem)/1.1 'Barlow Condensed',
+    sans-serif;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #dfddea;
+  background: none;
+  transition: 0.14s ease-out;
+  transition-property: background-color, border-color;
+}
+.tab svg {
+  flex: none;
+  stroke-width: 1.8;
+  color: #d2b47e;
+}
+.arrow {
+  margin-left: auto;
+}
+.tabActive {
+  background: linear-gradient(120deg, #543022, #33242b);
+  color: #fff2cd;
+  border-color: #d8ab64;
+  box-shadow: var(--shadow);
+}
+.tabActive svg {
+  color: #ffce7d;
+}
 .panel {
-  padding: 0.25rem 0;
-  /* Short screens (a landscape phone): the panel may shrink so the box fits and scrolls inside. */
-  min-height: min(240px, 30dvh);
-  /* Long tabs (Display, with the skin packs) scroll inside the box, so the tabs stay in view. */
-  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 24px var(--gutter) 20px;
+  background: radial-gradient(ellipse at 95% 8%, #37375850, transparent 66%);
+  scrollbar-color: #c09862 #101626;
+  scrollbar-width: thin;
 }
-
-/* ── Rows ─────────────────────────────────────────── */
+.sectionTitle {
+  font-size: 1.02rem;
+  margin: 0 0 12px;
+}
+.sectionTitle::after {
+  content: '';
+  height: 1px;
+  background: linear-gradient(90deg, #b08a5196, #b08a5100);
+  flex: 1;
+}
 .row {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.1rem;
-  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.06);
-  min-height: 52px;
+  gap: 16px;
+  min-height: 70px;
+  padding: 16px 0;
+  border-bottom: 1px solid #abb1cf24;
 }
-
 .row:last-child {
   border-bottom: none;
 }
-
+label.row {
+  cursor: pointer;
+}
 .rowBody {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.18rem;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
 }
-
 .rowLabel {
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 0.88rem;
-  color: var(--ui-parchment);
+  color: #fff1d3;
+  font:
+    600 1.2rem/1.2 'Barlow Condensed',
+    sans-serif;
 }
-
-/* Row descriptions: plain sentence case in the body font, so a long one stays readable
-   (#1020). Wood on the parchment is 7:1. */
-.rowSub {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  line-height: 1.4;
-  color: rgb(var(--gold-rgb));
+.rowSub,
+.accountNote,
+.accountOr,
+.copyNote {
+  margin: 0;
+  color: #c7cbdc;
+  line-height: 1.41;
+  font-size: 0.94rem;
 }
-
 .rowDisabled {
-  opacity: 0.85;
-  pointer-events: none;
+  opacity: 0.72;
 }
-
 .rowStatic {
   cursor: default;
 }
-
-/* ── Toggle switch ─────────────────────────────────── */
 .toggle {
-  width: 40px;
-  height: 22px;
-  border-radius: 11px;
-  background: rgb(var(--cream-rgb) / 0.07);
-  border: 1px solid rgb(var(--gold-rgb) / 0.20);
-  position: relative;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.18s, border-color 0.18s;
+  display: flex;
+  align-items: center;
   padding: 0;
+  position: relative;
+  width: 52px;
+  flex: 0 0 52px;
+  height: 44px;
+  background: none;
+  border-radius: 8px;
 }
-
-.toggle:disabled {
-  /* A switch this device can't use (the 3D board without WebGL); its note says why. */
-  opacity: 0.45;
-  cursor: not-allowed;
+.toggle::before {
+  content: '';
+  display: block;
+  height: 26px;
+  width: 100%;
+  border-radius: 50px;
+  border: 1px solid #7f88a2;
+  background: #0c1120;
+  box-shadow: inset 0 2px 6px #040611ab;
 }
-
-.toggleOn {
-  background: rgb(var(--gold-rgb) / 0.22);
-  border-color: rgb(var(--gold-rgb) / 0.55);
-}
-
 .toggleThumb {
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgb(var(--gold-rgb) / 0.40);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s;
-}
-
-.toggleOn .toggleThumb {
-  transform: translateX(18px);
-  background: var(--ui-gold);
-}
-
-/* ── Volume slider ─────────────────────────────────── */
-/* A 44px tall hit area (#1263): the input is the tap target, the 3px track and the thumb are drawn
-   inside it, so the look stays slim. */
-.slider {
-  width: 110px;
-  flex-shrink: 0;
-  -webkit-appearance: none;
-  appearance: none;
-  height: 44px;
-  margin: 0;
-  background: transparent;
-  outline: none;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-
-.slider::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 2px;
-  background: rgb(var(--gold-rgb) / 0.18);
-}
-
-.slider::-moz-range-track {
-  height: 3px;
-  border-radius: 2px;
-  background: rgb(var(--gold-rgb) / 0.18);
-}
-
-.slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
+  left: 5px;
   width: 18px;
   height: 18px;
-  /* Centred on the 3px track. */
-  margin-top: -7.5px;
   border-radius: 50%;
-  background: var(--ui-gold);
-  cursor: pointer;
-  border: none;
-  box-shadow: 0 0 4px rgb(var(--gold-rgb) / 0.45);
+  background: linear-gradient(#f2f0f4, #9da6ba);
+  box-shadow: 0 1px 3px #020611a1;
+  transition: transform 0.2s ease-out;
 }
-
+.toggleOn::before {
+  background: #785026;
+  border-color: #f1bb6c;
+}
+.toggleOn .toggleThumb {
+  transform: translateX(24px);
+  background: linear-gradient(#fff3c1, #ffc76a);
+  box-shadow: 0 0 10px #ffbb4073;
+}
+.box :is(button, input):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.slider {
+  flex: 0 0 auto;
+  width: min(43%, 255px);
+  height: 44px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: linear-gradient(90deg, #b68445, #ffdb8b), linear-gradient(#4a526a, #4a526a);
+  background-repeat: no-repeat;
+  background-position: left center;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: pan-y;
+  margin: 0;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #ffecb8;
+  border-radius: 50%;
+  background: linear-gradient(#fff4c5, #e4a749);
+  box-shadow:
+    0 0 0 3px #151b2c,
+    0 0 14px #f4c06099;
+}
 .slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
+  border: 1px solid #ffecb8;
   border-radius: 50%;
-  background: var(--ui-gold);
-  cursor: pointer;
-  border: none;
+  background: linear-gradient(#fff4c5, #e4a749);
+  box-shadow:
+    0 0 0 3px #151b2c,
+    0 0 14px #f4c06099;
 }
-
-/* Keyboard focus (#1259): the shared ring, on the thumb rather than round the thin track. */
-:root .slider[type="range"]:focus-visible {
-  outline: none;
-}
-
-.slider:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid var(--focus-ring, var(--ui-gold));
-  outline-offset: 2px;
-}
-
-/* Firefox: a box-shadow ring, which it draws on the thumb for sure (outline there is not certain). */
-.slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 2px var(--park-cream), 0 0 0 5px var(--focus-ring, var(--ui-gold));
-}
-
-.slider:disabled {
-  opacity: 0.30;
-  cursor: not-allowed;
-}
-
-/* ── Responsive ─────────────────────────────────────── */
-/* Wider screens: the box hangs from a fixed top instead of centring, so switching tabs only moves
-   its bottom edge; the tab row stays put. The tallest tab scrolls inside (.panel). */
-@media (min-width: 521px) {
-  .root { align-items: flex-start; padding-top: max(1.5rem, 8dvh); }
-  .box { max-height: calc(100dvh - max(1.5rem, 8dvh) - 1.5rem); }
-}
-
-@media (max-width: 520px) {
-  .root { padding: 0; align-items: flex-end; }
-  .box  {
-    /* One height for every tab (not the tab's content), so switching tabs never moves the tab row
-       under the finger; a short tab leaves room below, a long one scrolls inside (.panel). */
-    max-width: 100%; height: 88dvh; border-left: none; border-right: none; border-bottom: none;
-    border-radius: 8px 8px 0 0;
-    box-shadow: 0 -4px 0 var(--park-wood), 0 -6px 0 var(--park-wood-dark), 0 -12px 30px rgb(10 6 2 / 0.35);
-    animation-name: sheetUp;
-  }
-  .slider { width: 80px; }
-}
-
-/* ── Account tab ──────────────────────────────────────── */
-.accountForm {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.9rem 1.1rem 1rem;
-}
-
-.accountField {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.accountInput {
-  width: 100%;
-  padding: 0.7rem 0.8rem;
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  color: var(--ui-parchment);
-  background: var(--ui-surface);
-  border: 2px solid rgb(var(--gold-rgb) / 0.45);
-  border-radius: 4px;
-}
-
-.accountInput:focus {
-  outline: none;
-  border-color: var(--ui-gold);
-}
-
-.accountPrimary,
-.accountSecondary {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.accountPrimary {
-  composes: park-main from global;
-  min-height: 44px;
-  padding: 0.75rem;
-  color: var(--park-cream);
-  border: 2px solid var(--park-wood-dark);
-  border-radius: 4px;
-  background: #1f5590;
-  box-shadow: 0 2px 0 var(--park-wood-dark);
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-}
-
-.accountPrimary:disabled {
-  opacity: 0.46;
-  cursor: wait;
-}
-
-.accountSecondary {
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0.5rem 0.75rem;
-  color: var(--ui-gold);
+.slider::-moz-range-track {
   background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.35);
 }
-
-.accountSwitch {
-  /* A full 44px tap target (tap audit). */
-  min-height: 44px;
-  padding-inline: 0.5rem;
-  align-self: center;
-  font-family: var(--font-body);
-  font-size: 0.78rem;
-  color: var(--ui-gold-light);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* The link and "Copied" beside it, for a moment. The status stays in the page so it is announced. */
-.copyRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.75rem;
-}
-
-.copyNote {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  color: rgb(var(--gold-rgb));
-}
-
-/* "Copy account ID": a quiet underlined link under the row text, full tap height. */
-.copyId {
-  align-self: flex-start;
-  white-space: nowrap;
-  min-height: 44px;
-  padding: 0;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ui-gold-light);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.accountError {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  color: #a12a20;
-}
-
-.accountNote {
-  margin: 0;
-  padding: 0 1.1rem 0.9rem;
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: rgb(var(--parchment-rgb) / 0.82);
-}
-
-.accountForm .accountNote {
-  padding: 0;
-}
-
-.accountLinks {
-  display: flex;
-  justify-content: center;
-  gap: 1.25rem;
-  flex-wrap: wrap;
-}
-
-.recoveryCode {
-  display: block;
-  padding: 0.85rem;
-  font-family: var(--font-mono);
-  font-size: 1.15rem;
-  letter-spacing: 0.14em;
-  text-align: center;
-  color: var(--ui-gold-light);
-  background: rgba(16, 37, 66, 0.09);
-  border: 1px dashed rgb(var(--gold-rgb) / 0.45);
-  user-select: all;
-}
-
-/* ── Feedback tab ─────────────────────────────────────── */
-.kindRow {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.kindBtn {
-  flex: 1;
-  /* A full 44px tap target (tap audit). */
-  min-height: 44px;
-  padding: 0.55rem;
-  /* Sentence case in the body font, like the other chips. */
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: rgb(var(--gold-rgb));
-  background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.25);
-  cursor: pointer;
-}
-
-.kindBtnOn {
-  color: var(--ui-ink);
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
-}
-
-.feedbackText {
-  min-height: 120px;
-  resize: vertical;
-  line-height: 1.5;
-}
-
-.accountSuccess {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  color: var(--ui-gold-light);
-}
-
-/* Long ids the player may need to copy: an email address, or the account id where the browser can't copy it. */
-.selectAll {
-  user-select: all;
-  overflow-wrap: anywhere;
-  /* Ids are case sensitive: show and copy them exactly. */
-  text-transform: none;
-  letter-spacing: normal;
-  font-family: var(--font-mono);
-}
-
-/* Reset my account (ResetProgress.tsx). */
-.accountDanger {
-  min-height: 44px;
-  padding: 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #ffffff;
-  background: #a12a20;
-  border: 1px solid #a12a20;
-  cursor: pointer;
-}
-
-.accountDanger:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.tapTarget {
-  min-height: 44px;
-}
-
-/* The Join our Discord link in the Feedback tab. */
-.linkButton {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: none;
-}
-
-.linkButton:focus-visible {
-  border-color: var(--ui-gold);
-}
-
-@media (hover: hover) {
-  .linkButton:hover {
-    border-color: var(--ui-gold);
-  }
-}
-
-.accountOr {
-  align-self: center;
-  font-family: var(--font-body);
-  font-size: 0.76rem;
-  color: rgb(var(--parchment-rgb) / 0.82);
-}
-
-.accountWide {
-  min-height: 44px;
-}
-
-.accountSecondary:disabled {
-  opacity: 0.46;
-  cursor: wait;
-}
-
-/* ── Animation Speed: three steps in one row ─────────── */
 .rowStack {
   flex-wrap: wrap;
 }
-
-/* The text keeps a readable width; on a phone the buttons drop below it. */
 .rowStack .rowBody {
-  flex: 1 1 12rem;
+  flex-basis: 210px;
 }
-
-.segments {
+.segments,
+.kindRow {
   display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-  padding: 3px;
-  border-radius: 10px;
-  border: 1px solid rgb(var(--gold-rgb) / 0.20);
-  background: rgb(var(--cream-rgb) / 0.05);
+  gap: 5px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #98784385;
+  background: #080e1a;
 }
-
+.kindBtn,
 .segment {
+  flex: 1;
+  min-width: min(60px, 100%);
   min-height: 44px;
-  min-width: 64px;
-  padding: 0 0.7rem;
-  border-radius: 7px;
-  border: 1px solid transparent;
+  padding: 5px clamp(4px, 1vw, 14px);
   background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.18s, border-color 0.18s;
+  border-radius: 6px;
+  color: #e4e2ed;
+  font:
+    600 1.02rem 'Barlow Condensed',
+    sans-serif;
 }
-
-.segment:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Selected: the dark accent fill with light text, as the tabs' and switches' "on" colour, and a
-   darker edge, so it stands out from the track at a glance (fill 6.8:1 against the track, text
-   7.8:1 on the fill, park skin) and reads without colour alone (bold, filled). */
+.kindBtnOn,
 .segmentOn {
-  background: var(--ui-gold);
-  border-color: var(--ui-gold-deep, var(--ui-parchment));
-  color: var(--ui-ink);
-  font-weight: 700;
+  color: #271607;
+  background: linear-gradient(#ffebba, #e5ae5a);
+  box-shadow:
+    inset 0 0 0 1px #ffe8b7,
+    0 1px 3px #000a;
 }
-
-.segment:focus-visible {
-  outline: 2px solid var(--ui-gold);
-  outline-offset: 2px;
+.accountForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0 16px;
 }
-
-/* Desktop: a roomier box, so Settings does not look like a phone screen in a big window (#976). */
-@media (min-width: 1024px) {
-  .box { max-width: 680px; }
-  /* Bigger type over the park on a big screen (#1020). */
-  .rowLabel { font-size: 1rem; }
-  .rowSub { font-size: 0.92rem; }
+.accountForm + .row {
+  border-top: 1px solid #abb1cf24;
 }
-
-.accountSecondary {
-  composes: park-quiet from global;
+.accountField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.accountField .rowSub {
+  font-weight: 600;
+  color: #fff3d9;
+}
+.accountInput {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 12px;
+  font:
+    400 1rem/1.4 'Barlow',
+    sans-serif;
+  color: #fffbec;
+  background: #080d1a;
+  border: 1px solid #777f9a;
+  border-radius: 7px;
+  box-shadow: inset 0 2px 6px #04061093;
+}
+.accountInput:focus {
+  border-color: var(--ui-gold);
+}
+.accountInput::placeholder {
+  color: #a9b1c5;
+}
+.accountPrimary,
+.accountSecondary,
+.accountDanger,
+.accountSwitch,
+.copyId,
+.linkButton,
+.tapTarget,
+.accountWide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  font:
+    600 1.06rem/1.12 'Barlow Condensed',
+    sans-serif;
+}
+.accountPrimary,
+.accountSecondary,
+.accountDanger,
+.linkButton {
+  color: var(--ui-parchment);
+  text-decoration: none;
+  padding: 11px 16px;
+  background: linear-gradient(#242c43, #0d1220);
+  border: 1px solid #ac8e5b;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.accountPrimary {
+  color: #fff7dc;
+  font-size: 1.22rem;
+  background: radial-gradient(ellipse at 50% 110%, #ed7939, transparent 64%), linear-gradient(#b03c20, #7f1b13);
+  border-color: #ffcf83;
+  text-shadow: 0 2px 4px #4f1008;
+}
+.accountDanger {
+  background: #8b201b;
+  color: white;
+  border-color: #ff9f92;
+}
+.accountSwitch,
+.copyId {
+  padding: 2px;
+  color: #ffdc98;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.accountSwitch {
+  align-self: center;
+}
+.copyId {
+  align-self: flex-start;
+}
+.copyRow,
+.accountLinks {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+}
+.accountLinks {
+  justify-content: center;
+}
+.accountError,
+.accountSuccess {
+  color: #ffada7;
+  font-size: 0.95rem;
+  margin: 0;
+}
+.accountSuccess {
+  color: #8befcd;
+}
+.accountOr {
+  text-align: center;
+}
+.recoveryCode,
+.selectAll {
+  font-family: monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.recoveryCode {
+  padding: 12px;
+  border: 1px dashed var(--ui-gold);
+  font-size: 1.18rem;
+  letter-spacing: 0.14em;
+  text-align: center;
+  color: var(--ui-gold);
+}
+.feedbackText {
+  min-height: 124px;
+  resize: vertical;
+}
+.local {
+  padding: clamp(16px, 3vw, 26px);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  background:
+    linear-gradient(90deg, #0c1121fa 5%, #0c1121e5 42%, #0a0d1957),
+    url('../../assets/parkday/A.webp') right center/cover;
+  border: 1px solid #967442;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.local strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    900 clamp(1.05rem, 2vw, 1.35rem) 'Cinzel',
+    serif;
+  color: #ffe29b;
+}
+.local p {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #fff8e7;
+  max-width: 64%;
+  text-shadow: 0 2px 6px #08090c;
+}
+.localNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #addfd1;
+  font-size: 0.92rem;
+}
+.localNote svg {
+  flex: none;
+}
+.box :global(.load-error) {
+  color: #fff0d2;
+}
+.box :global(.load-error) p {
+  color: #f4e5d2;
+}
+@media (hover: hover) {
+  .tab:hover:not(.tabActive) {
+    background: #ffffff12;
+  }
+  .box
+    :is(.accountSecondary, .accountPrimary, .closeBtn, .accountSwitch, .copyId, .accountDanger):hover:not(
+      :disabled
+    ) {
+    filter: brightness(1.22);
+  }
+  .toggle:hover::before {
+    border-color: #ffd17c;
+  }
+  .box :is(.kindBtn, .segment):hover:not([aria-checked='true']):not(:disabled) {
+    background: #252e44;
+  }
+}
+@media (max-width: 799px) and (min-height: 491px), (max-width: 560px) {
+  .root {
+    padding: 0;
+    align-items: end;
+  }
+  .box {
+    height: 95dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: none;
+    max-width: 620px;
+  }
+  .boxHeader {
+    min-height: 70px;
+    padding: 10px 16px;
+    background-size:
+      auto,
+      90% auto;
+    background-position:
+      center,
+      right 24%;
+  }
+  .boxHeader h2 {
+    font-size: 1.7rem;
+  }
+  .brand {
+    font-size: 0.74rem;
+  }
+  .layout {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .tabBar {
+    padding: 7px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    background: #0b1020cc;
+    border-right: none;
+    border-bottom: 1px solid #af854859;
+    overflow: visible;
+  }
+  .tab {
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 2px;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .tab .arrow {
+    display: none;
+  }
+  .tab svg {
+    width: 17px;
+  }
+  .panel {
+    padding: 16px var(--gutter) max(24px, env(safe-area-inset-bottom));
+  }
+  .row {
+    gap: 8px;
+    min-height: 64px;
+    padding: 12px 0;
+  }
+  .rowLabel {
+    font-size: 1.13rem;
+  }
+  .rowSub,
+  .accountNote,
+  .accountOr,
+  .copyNote {
+    font-size: 0.91rem;
+  }
+  .accountLinks {
+    gap: 6px 12px;
+  }
+  .sectionTitle {
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+  }
+  .local p {
+    max-width: 80%;
+    font-size: 0.94rem;
+  }
+  .accountSecondary {
+    padding: 9px 12px;
+  }
+  .rowStack .segments {
+    width: 100%;
+  }
+  .slider {
+    width: 39%;
+  }
+}
+@media (max-width: 369px) {
+  .tabBar {
+    gap: 4px;
+  }
+  .tab svg {
+    display: none;
+  }
+  .tab {
+    font-size: 0.95rem;
+  }
+  .local p {
+    max-width: 100%;
+  }
+}
+@media (max-height: 490px) {
+  .root {
+    padding: 4px;
+  }
+  .box {
+    height: 98dvh;
+    border-radius: 8px;
+  }
+  .boxHeader {
+    min-height: 52px;
+    padding: 4px 12px;
+  }
+  .boxHeader h2 {
+    font-size: 1.5rem;
+  }
+  .brand,
+  .tab .arrow,
+  .sectionTitle {
+    display: none;
+  }
+  .panel,
+  .tabBar {
+    padding-block: 8px;
+  }
+  .tabBar {
+    gap: 4px;
+  }
+  .tab {
+    padding-inline: 4px;
+    gap: 7px;
+  }
+  .layout {
+    grid-template-columns: 165px minmax(0, 1fr);
+  }
+}
+@media (max-height: 490px) and (max-width: 560px) {
+  .layout {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
 }

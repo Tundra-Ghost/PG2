@@ -419,3 +419,240 @@
   white-space: nowrap;
   border: 0;
 }
+
+.app {
+  background: #080711 var(--garden) center / cover fixed;
+  --aura: #ffb552;
+  --metal: #ad8550;
+  --panel: linear-gradient(130deg, #151926f5, #080a11eb);
+}
+.app[data-arena='frost'],
+.app[data-arena='storm'] {
+  background-image: url('./assets/menu/frost.webp');
+  --aura: #66c8ff;
+  --metal: #79a8d4;
+}
+.app[data-arena='storm'] {
+  --aura: #b08aff;
+}
+.app[data-arena='fire'] {
+  --aura: #ff732f;
+}
+.weather {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.weather i {
+  position: absolute;
+  bottom: -2%;
+  width: 3px;
+  height: 4px;
+  background: #ffebad;
+  box-shadow: 0 0 6px 1px var(--aura);
+  border-radius: 50%;
+  animation: float linear infinite;
+}
+[data-arena='frost'] .weather i {
+  animation-direction: reverse;
+  background: white;
+  width: 5px;
+  height: 5px;
+}
+[data-arena='fire'] .weather {
+  box-shadow: inset 0 -60px 100px #fc400542;
+}
+[data-arena='storm'] .weather {
+  box-shadow: inset 0 30px 120px #7138e069;
+}
+.weather b {
+  position: absolute;
+  inset: 0;
+  animation: impact 0.48s ease-out both;
+}
+@keyframes impact {
+  from {
+    box-shadow: inset 0 0 110px var(--aura);
+  }
+  to {
+    box-shadow: inset 0 0 0 transparent;
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(12vw, -105vh);
+  }
+}
+.app .header {
+  position: relative;
+  background: #080b13a6;
+  border: none;
+}
+.app .title {
+  color: #f7d59e;
+  letter-spacing: 0.05em;
+  font-size: 1.1rem;
+}
+.app .boardShell {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+.turnBanner {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  position: relative;
+  width: min(45vw, 550px);
+  background: linear-gradient(90deg, #0c0e17b3, #181623fa, #0c0e17b3);
+  border: 1px solid var(--metal);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 3px #0007,
+    0 5px 25px #0007;
+  color: #ffefd7;
+  line-height: 1.14;
+  padding: 6px 2rem;
+}
+.turnBanner::before,
+.turnBanner::after {
+  content: '';
+  position: absolute;
+  height: 6px;
+  width: 6px;
+  top: 43%;
+  transform: rotate(45deg);
+  background: var(--aura);
+  box-shadow: 0 0 12px var(--aura);
+}
+.turnBanner::before {
+  left: 18px;
+}
+.turnBanner::after {
+  right: 18px;
+}
+.turnBanner strong {
+  font-size: 1.38rem;
+  font-weight: 600;
+}
+.turnBanner span {
+  font-size: 0.94rem;
+  color: var(--aura);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.app[data-arena] .title {
+  display: none;
+}
+[data-arena] [data-turn='true'] > :global(.on-dark) {
+  border-color: var(--aura);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--aura) 48%, transparent),
+    inset 0 0 18px #ffaf3922;
+}
+@media (min-width: 980px) and (min-height: 600px) {
+  /* A single screen arena. The side rails have independent scroll areas. */
+  .app[data-arena] {
+    --rail: clamp(188px, 16vw, 305px);
+    --rim: clamp(8px, .85vw, 22px);
+  }
+  .app[data-arena] .header {
+    height: 70px;
+    background: none;
+    padding: 8px var(--rim);
+  }
+  .app[data-arena] .main {
+    padding: 0 var(--rim) 10px;
+  }
+  [data-arena] .matchHud {
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+    grid-template-rows: auto minmax(110px, 1fr) auto auto;
+    gap: 12px;
+    --board-size: min(calc(100vw - 2 * var(--rail) - 2 * var(--rim) - 32px), calc(100dvh - 215px));
+  }
+  [data-arena] .matchHud:has([data-board3d-tilted]) {
+    --board-size: min(calc(100vw - 2 * var(--rail) - 2 * var(--rim) - 32px), calc((100dvh - 212px) / 0.865));
+  }
+  [data-arena] .bannerRow,
+  [data-arena] .stageRow {
+    display: contents;
+  }
+  [data-arena] .opponentSlot {
+    grid-area: 1/1;
+  }
+  [data-arena] .selfSlot {
+    grid-area: 3/1;
+  }
+  [data-arena] .boardOnly {
+    grid-area: 1/2/4/3;
+    align-self: center;
+  }
+  [data-arena] .modifierDock {
+    grid-area: 1/3/4/4;
+    max-height: calc(100dvh - 170px);
+    min-height: 0;
+    align-self: stretch;
+  }
+  [data-arena] .modifierDockCollapsed {
+    justify-self: end;
+  }
+  [data-arena] .logDock {
+    grid-area: 2/1;
+    min-height: 0;
+    max-height: calc(100dvh - 384px);
+  }
+  [data-arena] .gameFooter {
+    grid-area: 4/1/5/4;
+  }
+}
+@media (max-width: 979px), (max-height: 599px) {
+  .turnBanner {
+    display: none;
+  }
+  .app[data-arena] .title {
+    display: block;
+    margin: auto;
+  }
+}
+@media (min-width: 721px) and (max-width: 979px) and (min-height: 521px) {
+  .stageRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .boardOnly {
+    grid-column: 1/-1;
+  }
+}
+:global(body.reduce-motion) .weather {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .weather {
+    display: none;
+  }
+}
+
+[data-arena='frost'] [data-board-renderer='three'] {
+  filter: drop-shadow(0 0 15px #69caff75);
+}
+[data-arena='fire'] [data-board-renderer='three'] {
+  filter: drop-shadow(0 0 17px #ff630875);
+}
+@media (min-width:980px) and (min-height:600px){
+[data-arena] .matchHud:has([data-steep]){
+--board-size:min(calc(100vw - 2 * var(--rail) - 2 * var(--rim) - 26px),calc((100dvh - 200px) / .71))
+}
+}

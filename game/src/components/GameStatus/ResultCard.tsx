@@ -76,7 +76,7 @@ export default function ResultCard({ emoji, headline, sub, children, actionLabel
         data-reveal={playing ? 'on' : undefined}
       >
         <RevealProvider value={reveal}>
-        <div className={`${styles.overlayEmoji} ${styles.revealTitle}`} aria-hidden="true">{emoji}</div>
+        <div className={`${styles.overlayEmoji} ${styles.revealTitle}`} aria-hidden="true" data-winner={emoji} />
         <div id="game-result" ref={headlineRef} tabIndex={-1} className={`${styles.overlayHeadline} ${styles.revealTitle}`}>{headline}</div>
         <div id="game-result-sub" className={`${styles.overlaySub} ${styles.revealTitle}`}>{sub}</div>
         {children}

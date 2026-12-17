@@ -3,7 +3,7 @@
  * It is most of the code, so it loads on demand and is prefetched once the menu is idle
  * (#243). Load it through `gameRuntimeLoader.ts`, never with a static import from the menu.
  */
-export { chessEngine, crumbFeathers, isOnSpeedrunClock, pendingBossChoice, resolveBossChoice } from '@pigeon-chess/game-core';
+export { isMoveHidden, chessEngine, crumbFeathers, isOnSpeedrunClock, pendingBossChoice, resolveBossChoice } from '@pigeon-chess/game-core';
 export { applyAction, rebuildMatch, startMatchState } from './savedBotReplay';
 export { requestBossChoice, requestBotMove } from './bot/requestBotMove';
 export { getDerivedFeedOrder, getModifierEventBannerMessage, latestFeedLine, pickBannerEvent } from './matchFeed';
@@ -30,3 +30,4 @@ export { quirkChoiceOptions, quirkChoicesNeeded, withQuirkChoice } from '@pigeon
 export { buildMove, napkinBlocker, napkinTargetError, stageWhisperOn, withNapkins } from '@pigeon-chess/game-core';
 export { default as NapkinTray } from './components/Story/NapkinTray';
 export { default as HouseRuleChips } from './components/Story/HouseRuleChips';
+export { default as Rush } from './components/Roost/Roost';

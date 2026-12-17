@@ -64,7 +64,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #a12a20;
+  color: var(--ui-chaos);
 }
 
 .notice:empty {
@@ -173,7 +173,7 @@
   font-family: var(--font-display);
   font-size: 1.1rem;
   font-weight: 900;
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .status,
@@ -190,7 +190,7 @@
 
 .yourMove {
   font-weight: 700;
-  color: #1d5c00;
+  color: #87e6ba;
 }
 
 .meta,
@@ -202,7 +202,7 @@
 }
 
 .mods {
-  color: #102542;
+  color: var(--ui-parchment);
 }
 
 .abandon {
@@ -216,7 +216,7 @@
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #a12a20;
+  color: var(--ui-chaos);
   cursor: pointer;
 }
 

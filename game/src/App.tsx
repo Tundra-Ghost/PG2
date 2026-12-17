@@ -1,3 +1,5 @@
+import challenger from './assets/menu/pigeon.webp';
+import { DEFAULT_AVATAR_BODY } from './gameCoreLite';
 import { dev2v1Outcome } from './online/dev2v1';
 import { reportUsage } from './online/usage';
 import { flushSync } from 'react-dom';
@@ -71,6 +73,8 @@ import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
 import { useDiplomatPortrait } from './components/Story/diplomatMotion';
+import { portable } from './portable';
+import { ParkTopBar, Plank } from './components/ParkUI/ParkUI';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
@@ -113,7 +117,8 @@ const loadProfileSetup = () => import('./components/ProfileSetup/ProfileSetup');
 const ProfileSetup = lazy(loadProfileSetup);
 // The Park menu is its own chunk with its art. Players who keep the Park (the default) start
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
-const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
+const TableControls = lazy(() => import('./components/MatchTopBar/TableControls'));
+const loadParkMenu = () => import('./components/ParkMenu/Clubhouse');
 const ParkMenu = lazy(loadParkMenu);
 if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
@@ -274,6 +279,21 @@ function storyMeta(spec: StoryMatchSpec): string {
 
 /** Where each Tower's matches are played, for the opponent banner (tower-N.md section 1). */
 const STORY_PLACES: Readonly<Record<number, string>> = { 1: 'Saturday Juniors', 2: 'The Clocktower', 3: 'The Old Palm House', 4: 'The Mirror Palace', 5: 'The Pigeon Sanctum' };
+
+function arenaClimate(cards: readonly { id: string }[], last?: string) {
+  const weather = (id?: string) => {
+    switch (id) {
+      case MODIFIER_IDS.winterIsComing:
+      case MODIFIER_IDS.letItGo: return 'frost';
+      case MODIFIER_IDS.floorIsLava: return 'fire';
+      case MODIFIER_IDS.stormClosesIn:
+      case MODIFIER_IDS.gravitationalAnomaly:
+      case MODIFIER_IDS.thinkingWithPortals: return 'storm';
+      default: return undefined;
+    }
+  };
+  return weather(last) ?? cards.map(m => weather(m.id)).find(Boolean) ?? 'ember';
+}
 
 export default function App() {
   const [screen, setScreenNow] = useState<Screen>(initialScreen);
@@ -454,6 +474,7 @@ export default function App() {
     setPendingDialogue(null);
   }, []);
 
+  const soundBeforeMute = useRef({ bgmEnabled: true, sfxEnabled: true });
   const [settings, setSettings] = useState<AppSettings>(() => {
     const loaded = loadSettings();
     applySettings(loaded);
@@ -500,8 +521,8 @@ export default function App() {
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
   /** The graduation match being played: its track, and its match id once it starts. */
   const coachMatch = useRef<{ track: CoachTrack; gameId: string | null } | null>(readCoachMatch());
-  /** The first-launch question was put off for this visit (Escape). */
-  const [placementLater, setPlacementLater] = useState(false);
+  /** Show the placement question only after a new player chooses Learn. */
+  const [placementLater, setPlacementLater] = useState(true);
   /** A graduation just finished: the coach sends the player to Story Tower 1 (section 8). */
   const [handoffDue, setHandoffDueState] = useState(readHandoffDue);
   const setHandoffDue = (due: boolean) => {
@@ -572,7 +593,7 @@ export default function App() {
   };
   // The pigeon is the only player avatar (docs/progression.md section 5). Never edited: the default pigeon.
   const myPigeon = useMemo(() => shownAvatar(progression.save.avatar, progression.owned), [progression.save.avatar, progression.owned]);
-  const myPigeonSrc = useMemo(() => pigeonAvatarSrc(myPigeon), [myPigeon]);
+  const myPigeonSrc = useMemo(() => Object.values(myPigeon).some(id => id && id !== DEFAULT_AVATAR_BODY) ? pigeonAvatarSrc(myPigeon) : challenger, [myPigeon]);
   // The server paid for a checked Story run: read the account's saves again.
   const refreshAchievements = achievements.refresh;
   const refreshProgression = progression.refresh;
@@ -2101,6 +2122,10 @@ export default function App() {
   // Opening the Story with a match saved mid-way (a closed tab) goes straight back to that match,
   // unless another tab is playing it: then this one says so and waits.
   const [storyElsewhere, setStoryElsewhere] = useState(false);
+  const [classic, setClassic] = useState(() => import.meta.env.DEV && location.hash.includes('classic'));
+  useEffect(() => {
+    if (screen === 'menu') setClassic(false);
+  }, [screen]);
   const [storyRetry, setStoryRetry] = useState(0);
   // Opening the Story starts the map's handwriting font now, while the game code loads, for players the
   // idle preload skipped (Save-Data, or a link straight to the Story). TowerMap re-measures when it lands.
@@ -2383,6 +2408,9 @@ export default function App() {
   /** Story matches put Viktor and the character on the banners (#298). */
   // The Diplomat bows before each move and loses the silver mask after the Final Offer (motion only).
   const diplomatPortrait = useDiplomatPortrait(gameState, botSide, storyMatch?.boss && rt ? rt.getDiplomatView(gameState) : null);
+  const recentMove = gameState.moveHistory[gameState.moveHistory.length - 1];
+  const climate = arenaClimate(gameState.activeModifiers, gameState.eventHistory[latestCardEvent(gameState).index]?.modifierId);
+  const plainBoard = !storyMatch && gameState.activeModifiers.length === 0;
   const opponentPortrait = diplomatPortrait?.src ?? (storyMatch ? avatarFor(storyMatch.npcId) : null) ?? selectedBotProfile?.sprite ?? null;
   const storyPlayerPortrait = storyMatch ? avatarFor('viktor') : null;
   const opponentTagline = selectedBotProfile?.tagline ?? 'Awaiting challenger';
@@ -2440,7 +2468,7 @@ export default function App() {
   const musicClockLeft = localClock.view ? liveRemaining(localClock.view, sideToWatch, localClock.at, clockNow) : null;
   useMatchMusic({
     on: baseScreenNow === 'game',
-    track: battleTrack({ control: clockControl, story: storyMatch ? { boss: !!storyMatch.boss, phase: bossPhase } : null }),
+    track: battleTrack({ control: clockControl, modifiers: gameState.activeModifiers.length > 0, story: storyMatch ? { boss: !!storyMatch.boss, phase: bossPhase } : null }),
     // Only a live match has a board to check; outside one the state is an empty placeholder.
     tense: isTense(baseScreenNow === 'game' && !!rt && rt.chessEngine.isInCheck(gameState, sideToWatch), localClock.view?.control === 'untimed' ? null : musicClockLeft),
     winner: baseScreenNow === 'game' && rt ? rt.getWinner(gameState) : null,
@@ -2555,7 +2583,7 @@ export default function App() {
     ) : tutorialStep !== null ? (
       <TutorialCoach step={tutorialStep} onAction={handleTutorialAction} onSkip={skipTutorial} />
     ) : null;
-  // The first-launch question (section 3): once, on the menu, after an account's save has arrived.
+  // Placement runs on demand after the account save arrives.
   // It never blocks a replay, invite or online link; those open as normal and it waits for the menu.
   const saveSettled = account.ready && progression.loaded;
   const coachPrompt =
@@ -2663,6 +2691,17 @@ export default function App() {
         {showPark ? (
           <Suspense fallback={<ParkFallback onList={() => setListMenu(true)} />}>
             <ParkMenu
+              sound={settings.bgmEnabled || settings.sfxEnabled}
+              toggleSound={() => {
+                const enabled = !(settings.bgmEnabled || settings.sfxEnabled);
+                const { bgmEnabled, sfxEnabled } = settings;
+                if (!enabled) soundBeforeMute.current = { bgmEnabled, sfxEnabled };
+                const mix = enabled ? soundBeforeMute.current : { bgmEnabled: false, sfxEnabled: false };
+                const next = { ...settings, ...mix };
+                saveSettings(next);
+                setSettings(next);
+                if (enabled) playClick();
+              }}
               flock={flockSweep}
               onPlay={handleMenuPlay}
               onStory={() => {
@@ -2686,7 +2725,7 @@ export default function App() {
               onList={() => setListMenu(true)}
               onProfile={goToProfile}
               onStats={goToRoost}
-              onTutorial={() => setScreen('coach')}
+              onTutorial={() => needsPlacement(progression.save) && saveSettled ? setPlacementLater(false) : setScreen('coach')}
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
               newHere={newHereVisible(saveSettled, !placementLater && needsPlacement(progression.save), progression.save, hasFinishedAMatch(profile))}
@@ -2734,7 +2773,7 @@ export default function App() {
           onFriends={() => setScreen('friends')}
           onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
           onLinkAccount={goToLinkAccount}
-          onTutorial={() => setScreen('coach')}
+          onTutorial={() => needsPlacement(progression.save) && saveSettled ? setPlacementLater(false) : setScreen('coach')}
           onRoadmap={openRoadmap}
           onOngoing={openOngoing}
           ongoingCount={ongoingGames.length}
@@ -2911,6 +2950,23 @@ export default function App() {
             onBack={() => setScreen('menu')}
           />
         </Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (portable && (baseScreen === 'friends' || baseScreen === 'team')) {
+    return (
+      <div onClick={handleUnlock}>
+        <main className="park-screen portable-lobby">
+          <section className="park-panel">
+            <ParkTopBar venue={baseScreen} onBack={() => setScreen('menu')} />
+            <h1 className="park-title">{baseScreen === 'team' ? 'Two against one' : 'Friends'}</h1>
+            <p>Your campaign saves here. Visit the main Pigeon Chess site to meet friends and join live games.</p>
+            <Plank primary onClick={() => handleMenuPlay('run')}>Play a local match</Plank>
+            <Plank onClick={() => setScreen('story')}>Rule the Roost</Plank>
+          </section>
+        </main>
         {settingsOverlay}
       </div>
     );
@@ -3227,7 +3283,22 @@ export default function App() {
   }
 
   if (baseScreen === 'story') {
-    const { StoryScreen } = rt;
+    const { StoryScreen, Rush } = rt;
+    // In-progress tower battles still return to their own map.
+    if (!classic && !lastStoryMatch && !storyElsewhere && !rt.savedStoryMatchId()) {
+      return (
+        <div onClick={handleUnlock}>
+          <Rush
+            settings={settings}
+            paused={screen === 'settings'}
+            onMenu={() => setScreen('menu')}
+            onClassic={() => setClassic(true)}
+            onSettings={goToSettings}
+          />
+          {settingsOverlay}
+        </div>
+      );
+    }
     const storyRuntime = rt;
     return (
       <div onClick={handleUnlock}>
@@ -3305,14 +3376,25 @@ export default function App() {
   }
 
   return (
-    <div className={`${styles.app} ${styles.matchIn}`} onClick={handleUnlock}>
-      <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings} />
+    <div className={`${styles.app} ${styles.matchIn}`} data-arena={climate} onClick={handleUnlock}>
+      <div className={styles.weather} aria-hidden="true">
+        {Array.from({ length: 36 }, (_, i) => (
+          <i key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: -i * 1.77 + 's', animationDuration: 5 + i % 6 + 's' }} />
+        ))}
+        {recentMove?.pieceCaptured && !rt.isMoveHidden(gameState,recentMove,playerSide) && <b key={gameState.moveHistory.length}/>}
+      </div>
+      <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings}>
+        <div className={styles.turnBanner} key={gameState.moveHistory.length}>
+          <strong>{gameState.status === 'active' ? (gameState.turn === 'white' ? 'White to move' : 'Black to move') : 'Match complete'}</strong>
+          <span>{recentMove ? latestFeedLine(gameState,'White','Black',playerSide) : plainBoard ? 'Standard chess' : 'Modifier chess'}</span>
+        </div>
+      </MatchTopBar>
 
       <main className={styles.main}>
         <h1 className={styles.srOnly}>{storyMatch ? `Story match against ${opponentName}` : `Match against ${opponentName}`}</h1>
         <section className={styles.matchHud} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
           <div className={styles.bannerRow}>
-            <div className={styles.selfSlot}>
+            <div className={styles.selfSlot} data-turn={gameState.turn === playerSide}>
             <PlayerBanner
               role="Player"
               name={playerName}
@@ -3335,7 +3417,7 @@ export default function App() {
               }}
             />
             </div>
-            <div className={styles.opponentSlot} data-opponent-slot="">
+            <div className={styles.opponentSlot} data-turn={gameState.turn === botSide} data-opponent-slot="">
             <PlayerBanner
               role={storyMatch ? 'Story' : vsBot ? 'AI' : 'Opponent'}
               name={opponentName}
@@ -3346,7 +3428,7 @@ export default function App() {
               streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
-              portraitPixelArt
+              portraitPixelArt={!!storyMatch}
               portraitMotion={diplomatPortrait?.motion}
               align="right"
               extra={<OpponentCards state={gameState} opponent={botSide} name={opponentName} />}
@@ -3438,7 +3520,7 @@ export default function App() {
 
             <div
               className={`${styles.modifierDock} ${
-                modifierPanelCollapsed ? styles.modifierDockCollapsed : ''
+                !plainBoard && modifierPanelCollapsed ? styles.modifierDockCollapsed : ''
               }`}
             >
               {storyMatch?.boss && !modifierPanelCollapsed && (
@@ -3447,7 +3529,11 @@ export default function App() {
                 </div>
               )}
               <div className={styles.modifierFill}>
-                <ModifierPanel
+                {plainBoard ? (
+                  <Suspense fallback={null}>
+                    <TableControls game={gameState} settings={settings} update={patchSettings} />
+                  </Suspense>
+                ) : <ModifierPanel
                   state={gameState}
                   collapsed={modifierPanelCollapsed}
                   playerLabel="Your draft"
@@ -3456,7 +3542,7 @@ export default function App() {
                   mastery={vsBot ? ownMastery : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
                   onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
-                />
+                />}
               </div>
             </div>
           </div>

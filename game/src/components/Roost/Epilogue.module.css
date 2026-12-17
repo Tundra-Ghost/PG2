@@ -1,0 +1,73 @@
+.paper {
+  width: min(100%, 780px);
+  box-shadow:
+    0 14px 42px #000a,
+    inset 0 0 85px #c187433a;
+  border: 4px double #b58950;
+  border-radius: 4px;
+  padding: clamp(14px, 3vw, 29px);
+  background: radial-gradient(ellipse at top, #283042, #0c111e);
+  color: #f8ebd5;
+}
+.paper header,
+.paper .lead,
+.paper footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.paper header {
+  border-bottom: 4px double #c19961;
+  padding-bottom: 10px;
+  text-align: center;
+}
+.paper .lead {
+  justify-content: flex-start;
+  padding: 16px 0;
+}
+.paper .portrait {
+  width: 24%;
+  flex: none;
+  aspect-ratio: 1;
+  filter: sepia(0.38);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid #be905c;
+}
+.paper h3,
+.paper h2,
+.paper small {
+  color: #f8cd86;
+}
+.paper p {
+  line-height: 1.35;
+  margin: 6px 0;
+}
+.paper footer {
+  border-top: 1px solid #bd945a;
+  padding-top: 14px;
+  align-items: stretch;
+}
+.paper footer > div {
+  flex: 1;
+}
+.paper footer > div + div {
+  border-left: 1px solid #886e4b;
+  padding-left: 14px;
+}
+@media (max-width: 580px) {
+  .paper header small {
+    display: none;
+  }
+  .paper header {
+    justify-content: center;
+  }
+  .paper footer {
+    display: block;
+  }
+  .paper footer > div + div {
+    padding: 10px 0 0;
+    border-left: none;
+  }
+}

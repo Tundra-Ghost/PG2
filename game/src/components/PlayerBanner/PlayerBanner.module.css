@@ -62,7 +62,7 @@
   color: #ffffff;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.28), transparent 45%),
-    linear-gradient(180deg, #1f5590, #12304f);
+    linear-gradient(180deg, #58412e, #181829);
 }
 
 .portraitImage {
@@ -74,7 +74,7 @@
 
 .portraitPixelArt {
   object-fit: contain;
-  image-rendering: pixelated;
+  background-color: #121625;
 }
 
 .content {
@@ -476,5 +476,99 @@
     justify-self: start;
     /* Clear of the role line, with room for the clock's ring. */
     margin-top: 0.5rem;
+  }
+}
+
+.card .role {
+  color: #ffda76;
+}
+.card .subtitle {
+  color: #f8f3ff;
+  font-family: var(--font-body);
+}
+.card .metaLine {
+  color: #d0dcff;
+}
+@media (min-width: 721px) {
+  .card.card {
+    min-height: 94px;
+    padding: 0.5rem 0.75rem;
+  }
+  .card .portraitFrame {
+    width: 78px;
+    height: 78px;
+  }
+  .card .content {
+    gap: 0.2rem;
+  }
+  .card .name {
+    font-size: 1.44rem;
+  }
+}
+
+.card.card {
+  background: var(--panel, #111420);
+  border: 1px solid #8d7d63;
+  box-shadow: 0 4px 18px #0007;
+  border-radius: 11px;
+}
+.card .portraitFrame {
+  border: 1px solid #dda955;
+  background: radial-gradient(ellipse at bottom, #583d39, #161a2f 75%);
+  box-shadow: 0 0 0 2px #080a10, 0 0 0 3px #ffd38545, 0 3px 12px #0008;
+}
+.card .name {
+  font-family: var(--font-body);
+  font-weight: 600;
+  color: #fff9e5;
+}
+.card .badge {
+  background: #48331e;
+  border: 1px solid #98703f;
+  color: #ffe4ac;
+}
+@media (min-width: 980px) and (min-height: 600px) {
+  :global([data-arena]) .card {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    min-height: 88px;
+    gap: 10px;
+  }
+  :global([data-arena]) .card .portraitFrame {
+    order: 0;
+    width: clamp(42px, 4.4vw, 74px);
+    height: auto;
+    aspect-ratio: 1;
+    flex: none;
+  }
+  :global([data-arena]) .card .content {
+    text-align: left;
+    flex: 1;
+  }
+  :global([data-arena]) .card .name {
+    font-size: clamp(0.95rem, 1.35vw, 1.4rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :global([data-arena]) .card .metaLine,
+  :global([data-arena]) .card .subtitle {
+    display: none;
+  }
+  :global([data-arena]) .card .topRow {
+    flex-direction: row;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  :global([data-arena]) .role {
+    font:
+      600 0.82rem 'Barlow Condensed',
+      sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  :global([data-arena]) .nameRow {
+    flex-wrap: wrap;
   }
 }

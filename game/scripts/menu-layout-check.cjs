@@ -96,6 +96,14 @@ function problems(list, vw, vh, label) {
     });
     await page.goto(BASE);
     await page.waitForSelector('[aria-label="Park menu"]');
+    // Test the title screen, then enter the original interactive Park.
+    await page.getByRole('navigation', { name: 'Clubhouse' }).waitFor();
+    const home = w + 'x' + h + ' Clubhouse';
+    found.push(...problems(await page.evaluate(targets), w, h, home));
+    await page.locator('[data-park-more-button]').click();
+    await page.getByRole('button', { name: 'Explore park' }).waitFor();
+    found.push(...problems(await page.evaluate(targets, '[data-park-sheet]'), w, h, home + ' More'));
+    await page.getByRole('button', { name: 'Explore park' }).click();
     // A cold dev server shows the menu's shell first and draws the scene a few seconds later:
     // wait for the scenery, so the checks below never measure an empty menu.
     await page.waitForSelector('[class*="o_bench"]', { timeout: 20000 }).catch(() => {});

@@ -101,7 +101,7 @@
   font-family: var(--font-body);
   font-size: 1rem;
   color: var(--ui-parchment);
-  background: #fffaf0;
+  background: var(--ui-surface);
   /* A wooden edge like the planks; #6e4220 on #fffaf0 is 9:1. */
   border: 2px solid var(--park-wood);
   border-radius: 4px;

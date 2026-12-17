@@ -1,0 +1,120 @@
+.root {
+  --focus-ring: #fff2c5;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(16px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+  color: #fff1d8;
+  background:
+    radial-gradient(ellipse at 50% 40%, #04071222, #040713b5 85%),
+    url('../../assets/parkday/rain.webp') center/cover;
+  font:
+    400 1rem/1.46 Barlow,
+    sans-serif;
+}
+.card {
+  position: relative;
+  width: min(100%, 540px);
+  border: 1px solid #c9a76b;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, #090c1b11 0%, #0d1323 41%, #090d18 100%),
+    url('../../assets/parkday/B.webp') center top/100% auto no-repeat,
+    #0d1323;
+  box-shadow:
+    inset 0 0 0 4px #080e19,
+    inset 0 0 0 5px #c2a3654a,
+    0 20px 66px #03051099;
+  padding: 16px;
+}
+.card :global(.park-topbar) {
+  margin: 0;
+}
+.card :global(.park-topbar button) {
+  color: #ffe7b2;
+  background: linear-gradient(#1a2032, #0a0f1f);
+  border: 1px solid #cba05b;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  padding: clamp(30px, 10vw, 70px) clamp(4px, 4vw, 28px) 22px;
+}
+.content h1 {
+  margin: 0;
+  font:
+    900 clamp(30px, 8vw, 42px)/1.1 Cinzel,
+    serif;
+  color: #ffe5a7;
+  text-shadow:
+    0 3px #532b13,
+    0 5px 12px #030411;
+  letter-spacing: -0.04em;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 58px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffd383;
+  background: linear-gradient(#262a45, #0c1120);
+  color: #ffdf9a;
+  box-shadow:
+    inset 0 0 0 3px #070b15,
+    inset 0 0 0 4px #b18d4e77,
+    0 0 24px #c7984b66;
+}
+.mark svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
+}
+.lede {
+  margin: 0 auto 10px;
+  color: #e0e1ec;
+  max-width: 38ch;
+  overflow-wrap: anywhere;
+}
+.lede strong {
+  color: #fff1cd;
+}
+.action,
+.alternate {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  min-height: 48px;
+  border-radius: 8px;
+  color: #fff3d4;
+  font:
+    600 1.18rem 'Barlow Condensed',
+    sans-serif;
+  border: 1px solid #af905c;
+  background: linear-gradient(#252a42, #0b0f1b);
+  box-shadow:
+    inset 0 0 0 3px #090e1d,
+    inset 0 0 0 4px #ffda8033,
+    0 5px 14px #03071277;
+}
+.action {
+  background: radial-gradient(ellipse at 50% 120%, #d7602e, transparent 65%), linear-gradient(#af371b, #771509);
+  border-color: #ffd483;
+  text-shadow: 0 2px 3px #5e1009;
+}
+.content :global(.load-error) p {
+  color: #ffebca;
+}
+@media (hover: hover) {
+  .action:hover,
+  .alternate:hover {
+    filter: brightness(1.2);
+  }
+}

@@ -6,15 +6,15 @@
   flex-direction: column;
   gap: 0.7rem;
   min-width: 0;
-  padding: 0.9rem;
-  background: rgb(var(--parchment-rgb) / 0.03);
+  padding: 0.8rem;
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--side-accent) 15%, transparent),transparent 65%), #0e1625;
   border: 1px solid rgb(var(--gold-rgb) / 0.18);
   border-top: 4px solid var(--side-accent);
   border-radius: 14px;
 }
 
 .you { --side-accent: var(--ui-gold); }
-.them { --side-accent: rgb(var(--parchment-rgb) / 0.45); }
+.them { --side-accent: #92c8ef; }
 
 /* The side drafting now gets a stronger frame. */
 .active {
@@ -61,8 +61,8 @@
 
 .name {
   overflow: hidden;
-  font-family: var(--font-display);
-  font-size: 1.02rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.17rem;
   font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -152,7 +152,7 @@
   gap: 0.5rem;
   min-width: 0;
   min-height: 44px;
-  padding: 0.35rem 0.55rem;
+  padding: 4px;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -176,8 +176,11 @@
 }
 
 .rowIcon {
-  flex-shrink: 0;
-  color: var(--ui-parchment);
+  flex: none;
+  width: 32px;
+  aspect-ratio: 1;
+  border: 1px solid var(--cat);
+  border-radius: 5px;
 }
 
 .rowText {
@@ -221,7 +224,7 @@
 }
 
 .rowCost.refund {
-  color: #2f6b00;
+  color: #94efb1;
 }
 
 .remove {

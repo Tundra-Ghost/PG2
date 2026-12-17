@@ -13,9 +13,12 @@ export function pigeonAvatarSrc(parts: Partial<Record<string, string>> | null | 
   const known = cache.get(key);
   if (known) return known;
   const images = pigeonLayers(parts)
-    .map(({ src }) => `<image href="${src}" x="0" y="0" width="64" height="64" style="image-rendering:pixelated"/>`)
+    .map(
+      ({ slot, src, offset, width, filter }) =>
+        `<image href="${src}" x="${offset}" y="${slot === 'body' ? 16 : 0}" width="${width}" height="${width}" style="filter:${filter}"/>`,
+    )
     .join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100" height="100">${images}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">${images}</svg>`;
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   cache.set(key, src);
   return src;

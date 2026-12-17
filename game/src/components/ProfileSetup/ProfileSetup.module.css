@@ -1,810 +1,598 @@
-.root {
+:root .root {
   position: fixed;
   inset: 0;
   z-index: 220;
+  display: block;
+  padding: 0;
+  overflow: hidden;
   background:
-    radial-gradient(circle at top, rgb(var(--gold-rgb) / 0.12), transparent 32%),
-    linear-gradient(180deg, rgba(229, 237, 247, 0.98), rgba(244, 248, 253, 0.98));
+    linear-gradient(#0d1020a3, #070914e8),
+    url('../../assets/parkday/B.webp') center/cover;
 }
-
 .scroll {
+  overflow: auto;
   height: 100%;
-  overflow-y: auto;
-  padding: 1rem;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
-
-.content {
-  width: min(100%, 1280px);
+:root .root .content {
+  --ui-gold-deep: #f7d18f;
+  --ui-gold: #f7d18f;
+  --ui-surface: #101726;
+  --ui-surface-2: #202a3c;
+  --ui-parchment: #fff2dd;
+  --ui-muted: #c4c9d7;
+  --gold-rgb: 226 175 93;
+  --parchment-rgb: 255 241 218;
+  --line: 1px solid #e0bd7d57;
+  --font-display: Cinzel, serif;
+  --font-body: 'Barlow Condensed', sans-serif;
+  --font-mono: 'Barlow Condensed', sans-serif;
+  color: #fff2dc;
+  width: min(100%, 1180px);
+  max-width: none;
   margin: 0 auto;
-  padding: clamp(1rem, 3vw, 2rem);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-/* The Settings gear at the end of the header row. */
-.gear {
-  margin-left: auto;
-}
-
-.header {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.backBtn,
-.primaryBtn,
-.secondaryBtn,
-.titleCard,
-.select,
-.input,
-.textarea {
-  font-family: var(--font-mono);
-}
-
-.backBtn {
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
-  background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.24);
-  padding: 0.55rem 0.8rem;
-  min-height: 2.75rem;
-  cursor: pointer;
-}
-
-.heading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.kicker {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  color: var(--ui-gold);
-  line-height: 0.95;
-}
-
-.sub {
-  margin: 0;
-  max-width: 70rem;
-  font-family: var(--font-body);
-  font-size: 0.92rem;
-  line-height: 1.5;
-  color: rgb(var(--parchment-rgb) / 0.82);
-}
-
-.heroCard {
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) auto;
-  gap: 1rem;
-  align-items: stretch;
-  padding: 1rem;
-  background:
-    linear-gradient(180deg, rgba(14, 38, 66, 0.96), rgba(31, 77, 135, 0.96));
-  border: 2px solid rgba(171, 202, 237, 0.78);
-  border-radius: 24px;
+  padding: clamp(16px, 2.3vw, 30px);
+  background: linear-gradient(120deg, #172135fa, #111421fa 70%);
+  font: 500 18px/1.35 var(--font-body);
+  border: var(--line);
+  border-radius: 16px;
   box-shadow:
-    0 20px 42px rgba(16, 37, 66, 0.078),
-    inset 0 0 0 2px rgba(12, 32, 55, 0.34);
+    0 24px 80px #0606108f,
+    inset 0 1px #f9eabe26;
 }
-
-.avatarShell {
-  display: flex;
+.header {
+  display: grid;
+  grid-template-columns: 1fr 6fr 1fr;
   align-items: center;
-  justify-content: center;
+  gap: 12px;
+  margin-bottom: 22px;
 }
-
-.avatarImage,
-.avatarPigeon {
-  width: 160px;
-  height: 160px;
-  border-radius: 999px;
-  flex-shrink: 0;
+.header .gear {
+  justify-self: end;
 }
-
-.avatarImage {
-  object-fit: cover;
-  border: 2px solid rgba(171, 202, 237, 0.14);
+.header .backBtn {
+  justify-self: start;
 }
-
-.avatarPigeon {
-  background:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.7), transparent 55%),
-    linear-gradient(180deg, #dbe9f8, #9fc0e4);
-  border: 2px solid rgba(171, 202, 237, 0.4);
+.heading {
+  text-align: center;
 }
-
-.heroCopy {
+.kicker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.heading .title {
+  font: 700 clamp(23px, 3vw, 38px)/1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  color: #ffdea8;
+  margin: 0;
+}
+.heading .sub {
+  margin: 4px 0 0;
+  color: #d0d4dc;
+  font-size: 17px;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(265px, 27%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px 22px;
+  align-items: start;
+}
+.content .heroCard {
+  grid-row: 1/3;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
   min-width: 0;
+  border: 1px solid #d9b671a8;
+  border-radius: 12px;
+  padding: 14px;
+  background:
+    linear-gradient(#100e2188, #0709179e 35%, #0a0e19 63%),
+    url('../../assets/parkday/rain.webp') center/cover;
+  box-shadow:
+    inset 0 0 28px #080919af,
+    0 12px 25px #06061535;
+  color: #fff1d7;
 }
-
-.heroTop {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1rem;
-  align-items: baseline;
+.avatarShell {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 250px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #ffc76b78, transparent 72%);
 }
-
-.heroName {
-  /* A 20-character name with no spaces still breaks inside the card (full-profile audit). */
+.avatarPigeon,
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 16px #080916ab);
+}
+.avatarImage {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.heroCopy {
   min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
-  color: rgba(206, 222, 241, 0.96);
 }
-
+.heroTop {
+  display: grid;
+  gap: 3px;
+}
+.heroName {
+  font: 700 30px/1.1 var(--font-body);
+  color: #fff6e6;
+}
 .heroTitle {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(171, 201, 235, 0.9);
+  font: 700 16px/1.35 var(--font-display);
+  color: #ffd78e;
 }
-
 .heroMeta,
+.heroActions,
+.editActions,
 .inlineList,
 .historyModifiers,
-.editActions,
-.titleList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.chip {
-  /* The shared chip text, sentence case (#1049). Light by default: History's modifier chips sit on
-     a parchment card (#4a2a12-ish wood text on the light surface). The hero card's chips are below. */
-  composes: park-chip from global;
-  color: var(--ui-gold-deep);
-  background: var(--ui-surface-2);
-  border: 1px solid rgb(var(--gold-rgb) / 0.25);
-  padding: 0.24rem 0.45rem;
-}
-
-/* Level, Elo, Days and region on the dark wood hero card: cream on a darker wood tint
-   (they were light blue on navy glass, left over from the old blue card). */
-.heroMeta .chip {
-  color: var(--park-cream);
-  background: rgb(30 18 8 / 0.5);
-  border-color: rgb(255 244 220 / 0.18);
-}
-
-.heroMotto {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 0.94rem;
-  line-height: 1.55;
-  color: rgba(185, 209, 236, 0.9);
-}
-
-.heroActions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  justify-content: flex-start;
-  min-width: 9.5rem;
-}
-
-.primaryBtn,
-.secondaryBtn {
-  min-height: 44px;
-  padding: 0.6rem 1rem;
-  border-radius: 4px;
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: pointer;
-}
-
-.primaryBtn {
-  /* Dark button: lighter on hover (park-skin.css, #966). */
-  --hover-filter: brightness(1.2);
-  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
-  color: #e3ecf7;
-  border: 1px solid rgba(129, 172, 222, 0.8);
-  background: linear-gradient(180deg, var(--ui-gold-light), var(--ui-gold));
-}
-
-.primaryBtn:disabled {
-  opacity: 0.46;
-  cursor: not-allowed;
-}
-
-/* In the park, a disabled button ("Saved") is flat cream with wood text, not a faded slate blue (#1094). */
-:root :global(.park-screen) .primaryBtn:disabled {
-  opacity: 1;
-  color: var(--park-wood);
-  background: var(--park-cream);
-  border-color: rgb(var(--gold-rgb) / 0.35);
-  box-shadow: none;
-  text-shadow: none;
-}
-
-.secondaryBtn {
-  color: var(--ui-gold);
-  border: 1px solid rgba(31, 85, 144, 0.35);
-  background: var(--ui-surface);
-}
-
-.tabBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-/* On a phone the tabs sit in rows of three, so every tab shows; nothing is cut off at the edge (#1067). */
-@media (max-width: 600px) {
-  /* Six columns, each tab two wide (three to a row). A short last row stretches to fill it, so
-     five tabs read 3 + 2 with no empty cell (#1092). */
-  .tabBar {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .tabBar > * {
-    grid-column: span 2;
-  }
-  .tabBar > :nth-child(3n + 1):nth-last-child(2),
-  .tabBar > :nth-child(3n + 2):last-child {
-    grid-column: span 3;
-  }
-  .tabBar > :nth-child(3n + 1):last-child {
-    grid-column: span 6;
-  }
-  /* A third of a 360px panel: "Achievements" in bold needs a slightly smaller size and slim padding.
-     :root lifts these over the base .tab rule below and park-chip. */
-  :root .tab {
-    min-width: 0;
-    padding-inline: 0.2rem;
-    font-size: 0.8rem;
-  }
-}
-
-/* Phones under 360px (320px, the 344px fold cover screen): one step smaller again. Real DM Sans
-   600 is a little wider than the faked bold it replaced. */
-@media (max-width: 359px) {
-  :root .tab {
-    font-size: 0.72rem;
-  }
-}
-
-/* 320px with six tabs (Your Profile): "Achievements" in a third of the row needs one more step. */
-@media (max-width: 340px) {
-  :root .tab {
-    font-size: 0.68rem;
-  }
-}
-
-.tab {
-  /* The shared chip text (#1049). */
-  composes: park-chip from global;
-  min-height: 44px;
-  padding: 0.55rem 0.9rem;
-  color: var(--ui-gold);
-  background: var(--ui-surface);
-  border: 1px solid rgb(var(--gold-rgb) / 0.12);
-  cursor: pointer;
-}
-
-/* The chosen tab: filled wood with cream text, like a chosen chip (park-chip-on). */
-:root .tab.tabActive {
-  /* Dark button: lighter on hover (park-skin.css, #966). */
-  --hover-filter: brightness(1.2);
-  --hover-shadow: inset 0 0 0 2px rgb(255 244 220 / 0.6);
-  color: var(--park-cream);
-  background: var(--park-wood);
-  border-color: var(--park-wood-dark);
-  box-shadow: inset 0 -4px 0 var(--park-wood-dark);
-  font-weight: 700;
-  text-shadow: 1px 1px 0 var(--park-wood-dark);
-}
-
-/* The labels carry their own capitals (TAB_LABELS), so "Edit profile" reads the same as the card's button (#1094). */
-:root .tab {
-  text-transform: none;
-}
-
-.panel {
-  min-height: 380px;
-  padding: 1rem;
-  background: rgb(var(--cream-rgb) / 0.03);
-  border: 1px solid rgb(var(--gold-rgb) / 0.12);
-}
-
-.panelGrid,
-.titleGrid,
-.historyGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.achievementGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.85rem;
-}
-
-.infoCard,
-.statCard,
-.titleSection,
-.historySection,
-.achievementCard {
-  padding: 0.9rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.12);
-  background: rgba(16, 37, 66, 0.048);
-}
-
-.sectionHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.6rem;
-}
-
-.sectionTitle,
-.infoMinorLabel,
-.historyMeta,
-.achievementCategory {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-}
-
-/* A stat tile's title ("Overall", "Campaign / Story"): bold body text, readable at 360px. */
-.statCardLabel {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--ui-gold-deep);
-}
-
-.sectionTitle {
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  color: var(--ui-gold-deep);
-}
-
-.infoMain,
-.statMain {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  color: var(--ui-parchment);
-}
-
-.infoBody,
-.stepBody,
-.placeholder,
-.placeholderInline,
-.achievementBody {
-  font-family: var(--font-body);
-}
-
-.infoBody,
-.placeholder,
-.achievementBody {
-  margin: 0.35rem 0 0;
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: var(--ui-parchment);
-}
-
-.infoList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  margin-top: 0.35rem;
-}
-
-.infoMinorLabel {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.6875rem;
-  letter-spacing: 0.16em;
-  color: var(--ui-gold-deep);
-}
-
-/* Wins, losses, draws and win rate: readable at 360px (they were 0.54rem mono capitals). */
-.statGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem 0.8rem;
-  margin-top: 0.5rem;
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  color: var(--ui-parchment2);
-}
-
-.titleCard {
-  flex: 1 1 220px;
-  min-height: 92px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  padding: 0.8rem;
-  background: rgb(var(--cream-rgb) / 0.04);
-  border: 1px solid rgb(var(--gold-rgb) / 0.14);
-  color: var(--ui-parchment);
-  text-align: left;
-  cursor: pointer;
-}
-
-.titleCardSelected {
-  background: rgb(var(--gold-rgb) / 0.12);
-  border-color: rgb(var(--gold-rgb) / 0.38);
-}
-
-.titleCardLocked {
-  opacity: 0.92;
-  cursor: default;
-}
-
-.titleCardName,
-.achievementName {
-  font-family: var(--font-display);
-  font-size: 1.08rem;
-  color: var(--ui-parchment);
-}
-
-.titleCardRule,
-.achievementMeta,
 .historyBody,
-.historyResult {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-}
-
-.titleCardRule,
-.historyBody,
-.historyMeta,
-.achievementMeta {
-  font-size: 0.5rem;
-  letter-spacing: 0.12em;
-  color: var(--ui-gold-deep);
-}
-
-.achievementCard {
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.achievementUnlocked {
-  border-color: rgb(var(--gold-rgb) / 0.34);
-  background: rgb(var(--gold-rgb) / 0.08);
-}
-
-.achievementLocked {
-  opacity: 0.92;
-}
-
-.achievementCategory {
-  font-size: 0.48rem;
-  letter-spacing: 0.16em;
-  color: var(--ui-gold-deep);
-}
-
-.historyList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.historyCard {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.75rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.12);
-  background: rgb(var(--cream-rgb) / 0.03);
-}
-
+.discordRow,
 .historyTop {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
   flex-wrap: wrap;
+  gap: 8px;
 }
-
-.historyResult {
-  font-size: 0.56rem;
-  letter-spacing: 0.14em;
-  color: rgb(var(--gold-rgb));
+.heroMeta,
+.heroActions,
+.discordRow {
+  justify-content: center;
 }
-
-.historyBody {
+.heroMeta {
+  margin-top: 12px;
+}
+.chip,
+.discordBadge,
+.modChip {
+  border: 1px solid #abb8d134;
+  border-radius: 5px;
+  padding: 3px 9px;
+  background: #202838;
+  font-size: 16px;
+  color: #f1eef4;
+}
+.chip:first-child {
+  color: #ffdb94;
+  border: var(--line);
+  background: #30271f;
+}
+.heroMotto {
+  margin: 10px 0 0;
+  color: #c7cede;
+  font-size: 17px;
+}
+.discordRow {
+  margin-top: 10px;
+}
+.discordName {
+  font-size: 16px;
+}
+.discordError {
+  color: #ffabaf;
+}
+.discordBadge,
+.savedNote {
+  color: #b0ecdb;
+}
+.heroActions {
+  width: 100%;
+  padding-top: 12px;
+  border-top: var(--line);
+}
+.content .heroActions button {
+  flex: 1;
+}
+.content .primaryBtn,
+.content .secondaryBtn,
+.content .tab,
+.content .modChip {
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #ffdfac;
+  background: linear-gradient(#243045, #1a2232);
+  border: var(--line);
+  font: 600 18px/1.1 var(--font-body);
+  box-shadow: none;
+  text-shadow: none;
+}
+.content .tabBar {
   display: flex;
-  gap: 0.7rem;
-  flex-wrap: wrap;
+  gap: 6px;
 }
-
-.placeholder {
-  color: rgb(var(--parchment-rgb) / 0.82);
+.content .tab {
+  flex: 1;
+  padding: 8px;
+  min-height: 50px;
+  font-size: 18px;
+  color: #d8dfed;
+  border-color: #7a869d55;
+  background: #080e19a3;
 }
-
-.placeholderInline {
-  font-size: 0.76rem;
-  color: rgb(var(--parchment-rgb) / 0.82);
+.content .primaryBtn,
+.content .tabActive {
+  color: #251b11;
+  background: linear-gradient(#ffe5ac, #d6a963);
+  border: 1px solid #fff1b487;
+  box-shadow: 0 2px 12px #ffc55320;
 }
-
-.editGrid {
+.content button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.panel,
+.panelGrid,
+.statCard,
+.historySection,
+.titleSection,
+.field {
+  min-width: 0;
+}
+.panelGrid,
+.titleGrid,
+.historyGrid,
+.editGrid,
+.achievementGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem 1rem;
+  gap: 12px;
 }
-
-.field {
+.infoCard,
+.statCard,
+.historySection,
+.titleSection,
+.achievementCard,
+.linkBanner,
+.editGrid,
+.panel :global(.park-empty) {
+  padding: clamp(14px, 1.5vw, 22px);
+  background: linear-gradient(130deg, #202c40c7, #0c121f);
+  border: 1px solid #8096b64a;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.infoCard:first-child {
+  background:
+    linear-gradient(90deg, #101522 18%, #10152282),
+    url('../../assets/menu/crown.webp') 75% 42% / cover;
+  border: var(--line);
+}
+.infoCard:nth-child(2) {
+  background:
+    linear-gradient(90deg, #101522 12%, #101522bd),
+    url('../../assets/parkday/C.webp') 50% 45% / cover;
+}
+.infoMain,
+.statMain {
+  font: 700 34px/1.15 var(--font-body);
+  color: #fff4d9;
+  margin: 13px 0 5px;
+}
+.infoBody,
+.placeholder,
+.placeholderInline,
+.achievementBody,
+.titleCardRule,
+.historyMeta {
+  color: #c9d1e0;
+  font: 500 17px/1.35 var(--font-body);
+  margin: 0;
+}
+.infoList,
+.historyList,
+.historyCard,
+.titleList,
+.titleCard,
+.achievementCard,
+.editGrid .field {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+}
+.infoList,
+.historyList,
+.titleList,
+.statGrid {
+  margin-top: 14px;
+}
+.infoMinorLabel,
+.achievementCategory,
+.achievementMeta,
+.sectionTitle,
+.statCardLabel,
+.editGrid .label,
+.deviceHeading {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.fieldWide {
-  grid-column: 1 / -1;
-}
-
-.label {
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  letter-spacing: 0.16em;
+  gap: 8px;
+  align-items: center;
+  font: 600 16px/1.2 var(--font-body);
   text-transform: uppercase;
-  color: var(--ui-gold-deep);
+  letter-spacing: 0.07em;
+  color: #f7cf8b;
 }
-
-.input,
-.select,
-.textarea {
+.infoMinorLabel {
+  font-size: 14px;
+  color: #b9c3d4;
+  margin-bottom: 4px;
+}
+.meter {
+  display: block;
   width: 100%;
-  padding: 0.75rem 0.8rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  color: var(--ui-parchment);
-  background: rgba(16, 37, 66, 0.072);
-  border: 1px solid rgb(var(--gold-rgb) / 0.18);
+  height: 6px;
+  accent-color: #f5c67e;
+  margin: 12px 0;
 }
-
+.statGrid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.statGrid span {
+  border-top: 1px solid #abb8d134;
+  padding: 6px 0;
+  font-size: 17px;
+}
+.historyCard,
+.titleCard,
+.achievementCard {
+  padding: 12px;
+  color: #fff1d8;
+  text-align: left;
+  background: #0b111e;
+  border: 1px solid #abb8d134;
+  border-radius: 7px;
+}
+button.titleCard {
+  cursor: pointer;
+}
+.historyResult,
+.achievementName,
+.titleCardName {
+  color: #fff0d3;
+  font: 600 20px/1.2 var(--font-body);
+}
+.achievementUnlocked,
+.titleCardSelected {
+  border: 1px solid #d9bc74;
+  background: #332b1f;
+}
+.titleCardLocked,
+.achievementLocked {
+  background: #0b111e80;
+}
+.titleCardLocked .titleCardName {
+  color: #bbc1d0;
+}
+.modChipIcon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.content .modChip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  padding: 6px 10px;
+}
+.editGrid {
+  gap: 18px;
+}
+.fieldWide,
+.editActions {
+  grid-column: 1/-1;
+}
+.editGrid .input,
+.editGrid .textarea,
+.editGrid .field button {
+  font: 500 18px/1.25 var(--font-body);
+  color: #fff2da;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #98a6c25c;
+  background: #0b111f;
+  box-shadow: none;
+  text-shadow: none;
+}
+.editGrid .field button :global(.park-picker-value) {
+  font: inherit;
+}
 .textarea {
   resize: vertical;
-  min-height: 110px;
-  font-family: var(--font-body);
 }
-
-.editActions {
-  grid-column: 1 / -1;
-  justify-content: flex-end;
+.input::placeholder,
+.textarea::placeholder {
+  color: #a0abc0;
 }
-
-@media (max-width: 980px) {
-  .heroCard {
-    grid-template-columns: 130px minmax(0, 1fr);
+.input:focus,
+.textarea:focus {
+  outline: 2px solid var(--ui-gold);
+}
+.linkBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 12px 16px;
+}
+.linkBannerText {
+  font-size: 17px;
+  flex: 1 1 300px;
+  margin: 0;
+  color: #d6dcec;
+}
+.panel :global(.park-empty) {
+  background:
+    linear-gradient(90deg, #0b101e 10%, #101122bf 53%, #0c0f1f14),
+    url('../../assets/parkday/B.webp') 70% 45% / cover;
+  min-height: 220px;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+.panel :global(.park-empty-bird) {
+  display: none;
+}
+.panel :global(.park-empty-text) {
+  max-width: 60%;
+  font: 600 23px/1.2 var(--font-body);
+  color: #fff1d8;
+  text-shadow: 0 2px 6px #050612;
+  margin: 0;
+}
+@media (hover: hover) {
+  .content .primaryBtn:not(:disabled):hover,
+  .content .secondaryBtn:hover,
+  .content .tab:hover,
+  button.titleCard:hover,
+  .content .modChip:hover {
+    border-color: #fdd48a;
+    filter: brightness(1.16);
   }
-
-  /* Phones and tablets: the card's buttons share one row under it, the same size. */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chipPulse {
+    animation: chipPulse 1.1s ease-out;
+  }
+  @keyframes chipPulse {
+    35% {
+      box-shadow: 0 0 18px #efc161;
+      transform: scale(1.09);
+    }
+  }
+}
+@media (max-width: 950px) {
+  .dashboard {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .content .heroCard {
+    display: grid;
+    grid-template-columns: min(20vw, 140px) minmax(0, 1fr) auto;
+    text-align: left;
+    gap: 10px;
+    background:
+      linear-gradient(90deg, #070a1770, #0a0e19f2 50%),
+      url('../../assets/parkday/rain.webp') center/cover;
+  }
   .heroActions {
-    grid-column: 1 / -1;
+    border: 0;
+    padding: 0;
+    flex-direction: column;
+  }
+  .heroMeta,
+  .discordRow {
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  .heroActions button {
+    width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  .scroll {
+    padding-inline: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  :root .root .content {
+    padding: 12px;
+  }
+  .header {
+    gap: 6px;
+    margin-bottom: 12px;
+    grid-template-columns: auto 1fr auto;
+  }
+  .heading .title {
+    font-size: clamp(17px, 5vw, 24px);
+  }
+  .heading .sub {
+    font-size: 15px;
+  }
+  .content .heroCard {
+    padding: 10px;
+    grid-template-columns: min(26vw, 120px) minmax(0, 1fr);
+  }
+  .heroActions {
+    grid-column: 1/-1;
     flex-direction: row;
+  }
+  .heroActions button {
+    width: auto;
+  }
+  .heroName {
+    font-size: 23px;
+  }
+  .heroTitle,
+  .heroMotto {
+    font-size: 15px;
+  }
+  .heroMeta,
+  .heroMotto {
+    margin-top: 6px;
+  }
+  .chip {
+    font-size: 14px;
+    padding: 2px 5px;
+  }
+  .content .tabBar {
     flex-wrap: wrap;
-    min-width: 0;
+    gap: 5px;
   }
-
-  .heroActions > * {
-    flex: 1 1 9rem;
+  .content .tab {
+    flex: 1 1 29%;
+    min-height: 44px;
+    font-size: 16px;
+    padding: 5px 2px;
   }
-
   .panelGrid,
   .titleGrid,
   .historyGrid,
-  .achievementGrid,
-  .editGrid {
-    grid-template-columns: 1fr;
+  .editGrid,
+  .achievementGrid {
+    grid-template-columns: 100%;
+    gap: 9px;
+  }
+  .infoMain,
+  .statMain {
+    font-size: 28px;
+    margin-top: 6px;
+  }
+  .editActions button,
+  .linkBanner button {
+    flex: 1;
+  }
+  .panel :global(.park-empty-text) {
+    max-width: 80%;
+    font-size: 21px;
   }
 }
-
-@media (max-width: 640px) {
-  .scroll {
-    padding: 0.65rem;
-  }
-
-  .header {
-    position: relative;
-    flex-direction: column;
-  }
-
-  /* Stacked header: the gear stays beside Back, in the top-right corner of the panel.
-     Doubled class: wins over the gear's own .inline position, whatever order the sheets load in. */
-  .gear.gear {
-    position: absolute;
-    top: 0;
-    right: 0;
-  }
-
-  .heroCard {
-    /* minmax(0, …): a long name or a row of chips never widens the card past the screen. */
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .avatarImage,
-  .avatarPigeon {
-    width: 140px;
-    height: 140px;
-  }
+.editGrid .field :global(.park-picker-caret) {
+  border-top-color: #e9c17c;
 }
-
-.linkBanner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.45);
-  border-radius: 12px;
-  background: rgb(var(--gold-rgb) / 0.1);
-}
-
-.linkBannerText {
-  flex: 1 1 16rem;
-  margin: 0;
-  color: rgb(var(--parchment-rgb) / 0.86);
-  font-family: var(--font-body);
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-/* Most played modifiers: icon and name; a tap opens the full rules. */
-.modChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-  padding: 0.3rem 0.7rem 0.3rem 0.35rem;
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ui-parchment);
-  background: var(--ui-surface-2);
-  border: 1px solid rgb(31 85 144 / 0.22);
-  border-left: 3px solid var(--cat);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.modChip:focus-visible {
-  outline: 3px solid var(--ui-gold-light);
-  outline-offset: 2px;
-}
-
-.modChipIcon {
-  padding: 3px;
-  color: color-mix(in srgb, var(--cat) 45%, #0b1726);
-  background: color-mix(in srgb, var(--cat) 18%, var(--ui-surface));
-  border-radius: 50%;
-  box-sizing: content-box;
-}
-
-/* Park skin: the navy hero card becomes dark wood. */
-:global(.park-screen) .heroCard {
-  background: linear-gradient(180deg, #3a2312, #5b3719);
-  border-color: #c79a5c;
-}
-:global(.park-screen) .primaryBtn {
-  color: var(--park-cream);
-  background: #1f5590;
-  border: 2px solid var(--park-wood-dark);
-}
-:global(.park-screen) .secondaryBtn {
-  color: #2e1c0c;
-  background: #fff4dc;
-  border: 2px solid var(--park-wood-dark);
-}
-
-:global(.park-screen) .avatarPigeon {
-  background:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.5), transparent 55%),
-    linear-gradient(180deg, #fff4dc, #e3c99a);
-  border-color: var(--park-wood-dark);
-}
-
-/* The player's own Discord link on their profile card. Only ever shown to them. */
-.discordRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem 0.6rem;
-}
-
-.discordBadge {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #e3ecf7;
-  background: #4752c4;
-  border: 1px solid rgba(227, 236, 247, 0.35);
-  padding: 0.3rem 0.5rem;
-}
-
-.discordName {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  color: rgba(185, 209, 236, 0.9);
-  overflow-wrap: anywhere;
-}
-
-.discordError {
-  flex-basis: 100%;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  color: #ffb4b4;
-}
-
-.deviceHeading {
-  margin: 1.2rem 0 0.5rem;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  color: var(--ui-gold-deep);
-}
-
-/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
-@media (min-width: 1024px) {
-  .scroll {
-    padding-top: var(--menu-panel-top);
-  }
-
-  .content {
-    width: min(100%, var(--menu-panel-wide));
-  }
-}
-
-/* "Profile saved." after Save: the player stays on Profile (round 17 retest). */
-.savedNote {
-  margin: 0;
-  align-self: center;
-  font-weight: 600;
-  color: #2f6b00;
-}
-
-.savedNote:focus {
-  outline: none;
-}
-
-
-/* After a level-up, the player's Level chip pulses once when the Roost opens (levelMoment.ts):
-   a small swell with a warm glow, then it settles. Transform and box-shadow only, about 700 ms
-   (Animation Speed scales it). Reduce Motion: no pulse. */
-.chipPulse {
-  animation: levelChipPulse calc(700ms * var(--motion-scale, 1)) ease-out calc(250ms * var(--motion-scale, 1)) 1 both;
-}
-
-@keyframes levelChipPulse {
-  0% { transform: none; box-shadow: 0 0 0 0 rgb(255 214 140 / 0); }
-  35% { transform: scale(1.14); box-shadow: 0 0 0 4px rgb(255 214 140 / 0.55); }
-  100% { transform: none; box-shadow: 0 0 0 10px rgb(255 214 140 / 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chipPulse { animation: none; }
-}
-
-:global(body.reduce-motion) .chipPulse { animation: none; }

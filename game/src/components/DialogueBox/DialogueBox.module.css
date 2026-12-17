@@ -92,56 +92,45 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: 1rem 1.4rem 0.9rem;
-  background:
-    radial-gradient(ellipse at 4% 0%, rgba(12, 32, 55, 0.055) 0%, transparent 45%),
-    linear-gradient(180deg, #e9f0f8 0%, #f3f7fc 100%);
-  border: 1px solid rgb(var(--gold-rgb) / 0.28);
-  border-top: 2px solid rgb(var(--gold-rgb) / 0.52);
+  --dlg-accent: #f9d491;
+  --dlg-nameplate-bg: linear-gradient(90deg, #5b351d, #392525);
+  background: radial-gradient(ellipse at 4% top, #72503650, transparent 52%),
+    linear-gradient(135deg, #1c2033, #0a0d18);
+  border: 1px solid #c29b65;
   border-radius: 16px;
   cursor: pointer;
   text-align: left;
   pointer-events: all;
   position: relative;
-  box-shadow:
-    0 8px 32px rgba(16, 37, 66, 0.216),
-    0 2px 8px rgb(var(--gold-rgb) / 0.07),
-    inset 0 1px 0 rgb(var(--cream-rgb) / 0.03);
-
-  /* Default theme (npc) */
-  --dlg-accent: #173f6c;
-  --dlg-nameplate-bg: linear-gradient(90deg, rgba(163, 198, 239, 0.9), rgba(207, 223, 241, 0.9));
+  box-shadow: 0 8px 32px #06081a9e, inset 0 0 0 3px #080c14, inset 0 0 0 4px #ffd78d40;
 }
 
-/* Player dialogue: right-align the nameplate row */
 .boxPlayer {
   align-items: flex-end;
 }
 
-/* ---- Themes ---- */
-
 .themePlayer {
-  --dlg-accent: rgba(130, 185, 235, 0.92);
-  --dlg-nameplate-bg: linear-gradient(90deg, rgba(24, 54, 100, 0.9), rgba(14, 34, 68, 0.9));
+  --dlg-accent: #c8e5ff;
+  --dlg-nameplate-bg: linear-gradient(90deg, #192248, #243e69);
 }
 
 .themeChick {
-  --dlg-accent: #1a4a80;
-  --dlg-nameplate-bg: linear-gradient(90deg, rgba(151, 191, 237, 0.9), rgba(196, 216, 238, 0.9));
+  --dlg-accent: #ffe293;
+  --dlg-nameplate-bg: linear-gradient(90deg, #77391b, #462419);
 }
 
 .themeMeasured {
-  --dlg-accent: rgba(96, 190, 172, 0.92);
-  --dlg-nameplate-bg: linear-gradient(90deg, rgba(20, 72, 66, 0.9), rgba(10, 46, 42, 0.9));
+  --dlg-accent: #a3f4de;
+  --dlg-nameplate-bg: linear-gradient(90deg, #144842, #102626);
 }
 
 .themeGrandmaster {
-  --dlg-accent: rgba(178, 138, 232, 0.92);
-  --dlg-nameplate-bg: linear-gradient(90deg, rgba(66, 30, 96, 0.9), rgba(40, 16, 62, 0.9));
+  --dlg-accent: #e3c8ff;
+  --dlg-nameplate-bg: linear-gradient(90deg, #421e60, #28103e);
 }
 
 .themeNpc {
-  --dlg-accent: #173f6c;
-  --dlg-nameplate-bg: linear-gradient(90deg, rgba(163, 198, 239, 0.9), rgba(207, 223, 241, 0.9));
+  --dlg-accent: #ffdb99;
 }
 
 /* ---- Nameplate row (avatar + name label) ---- */
@@ -191,13 +180,14 @@
   border-radius: 999px;
   background: var(--dlg-nameplate-bg);
   border: 1px solid rgb(var(--gold-rgb) / 0.28);
-  font-family: var(--font-display);
+  font-family: "Cinzel", serif;
+  font-weight: 700;
   font-size: 0.9rem;
   color: var(--dlg-accent);
 }
 
 .avatarImg {
-  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px var(--dlg-accent), 0 2px 10px #0009;
   width: 2.2rem;
   height: 2.2rem;
   border-radius: 50%;
@@ -215,7 +205,8 @@
   background: var(--dlg-nameplate-bg);
   border: 1px solid rgb(var(--gold-rgb) / 0.26);
   color: var(--dlg-accent);
-  font-family: var(--font-display);
+  font-family: "Cinzel", serif;
+  font-weight: 700;
   font-size: 0.875rem;
   letter-spacing: 0.04em;
   box-shadow: 0 3px 10px rgba(16, 37, 66, 0.158);
@@ -238,7 +229,7 @@
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.55;
-  color: rgba(12, 33, 57, 0.95);
+  color: #fff8ec;
 }
 
 .cursor {
@@ -266,7 +257,7 @@
   font-family: var(--font-body);
   font-size: 0.72rem;
   letter-spacing: 0;
-  color: #173f6c;
+  color: var(--dlg-accent);
   align-self: flex-end;
 }
 
@@ -363,8 +354,7 @@
 }
 
 .nameInline {
-  font-family: var(--font-display);
+  font-family: "Cinzel", serif;
   font-weight: 700;
-  /* Not the theme accent: some are light, made for the dark nameplate. */
-  color: #173f6c;
+  color: var(--dlg-accent);
 }

@@ -47,7 +47,7 @@
 }
 
 .abandon {
-  color: #a12a20;
+  color: var(--ui-chaos);
 }
 
 /* "Abandon run?" asked in the panel, not by the browser (Story audit). */
@@ -161,7 +161,7 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 0.88rem;
-  color: #a12a20;
+  color: var(--ui-chaos);
 }
 
 .scene {
@@ -300,7 +300,7 @@
   min-height: 40px;
   padding: 0.6rem 0.75rem;
   cursor: pointer;
-  color: #2c5585;
+  color: var(--ui-gold);
   text-decoration: underline;
 }
 

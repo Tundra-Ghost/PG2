@@ -30,7 +30,7 @@
     overflow: hidden;
     text-align: left;
     color: rgb(var(--parchment-rgb) / 0.82);
-    background: rgb(var(--ink-rgb) / 0.55);
+    background: var(--ui-surface-2);
     border: 1px solid rgb(var(--gold-rgb) / 0.14);
     border-radius: 8px;
     cursor: pointer;
@@ -160,3 +160,7 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.bar.bar,.ticker.ticker {background: #0b0c14ef;color: #fff1cf;border-color:#91724b}
+.bar .tab {background: #171925;color: #ffdd96;border-color:#836b45;border-radius:7px}
+.bar .tabOn {background: #523519;border-color:#ffcd75}
+.bar .grip {background: #e7c789}

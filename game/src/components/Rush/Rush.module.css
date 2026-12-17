@@ -1,0 +1,370 @@
+.run {
+  --art: url('../../assets/parkday/A.webp');
+  --magic: #ffbd58;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  color: #fff4d8;
+  background: #080b13;
+  font:
+    500 clamp(17px, 1.36vw, 23px)/1.2 'Barlow Condensed',
+    sans-serif;
+  overflow: auto;
+}
+.run[data-scene='1'] {
+  --art: url('../../assets/parkday/B.webp');
+  --magic: #68edff;
+}
+.run[data-scene='2'] {
+  --art: url('../../assets/parkday/C.webp');
+  --magic: #ff8962;
+}
+.run:before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#030710aa, transparent 29%, transparent 47%, #030610ed 91%),
+    var(--art) center/cover;
+}
+.run[data-fight='true']:before {
+  filter: blur(6px) brightness(0.32);
+}
+.head,
+.choices,
+.talk,
+.turn,
+.rival,
+.head span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.head {
+  height: 64px;
+  justify-content: space-between;
+  padding: 8px 2%;
+  background: linear-gradient(#070b13ed, transparent);
+}
+.head span {
+  color: #ff997d;
+  gap: 6px;
+}
+.head strong {
+  flex: 1;
+  text-align: center;
+}
+.head button,
+.choices button,
+.deck button,
+.side button,
+.link,
+.turn,
+.log,
+.goal,
+.count,
+.rival,
+.deck details,
+.talk {
+  font: inherit;
+  min-height: 44px;
+  background: linear-gradient(#171f30f5, #070a13f7);
+  color: #fff3dd;
+  border: 1px solid #d4a361;
+  border-radius: 10px;
+  padding: 10px 16px;
+  box-shadow:
+    0 6px 16px #0007,
+    inset 0 0 0 3px #07090e;
+}
+.head button,
+.deck button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.run button,
+.run summary {
+  cursor: pointer;
+}
+.run button:focus-visible {
+  outline: 3px solid white;
+}
+@media (hover: hover) {
+  .run button:enabled:hover {
+    filter: brightness(1.32);
+  }
+}
+.run button:active {
+  scale: 0.97;
+}
+.stage {
+  display: flex;
+  min-height: calc(100dvh - 64px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 24vh;
+}
+.crown {
+  font:
+    900 min(6vw, 9vh)/1 'Cinzel',
+    serif;
+  color: #ffe5a4;
+  text-shadow:
+    0 3px 0 #4c2611,
+    0 6px 16px #000;
+}
+.crown svg {
+  display: block;
+  margin: 0 auto 6px;
+  width: 1em;
+  height: 0.66em;
+}
+.bottom {
+  width: min(94%, 980px);
+  margin-bottom: 3vh;
+}
+.talk {
+  width: fit-content;
+  margin: 0 auto;
+  text-align: left;
+  padding: 0 20px 0 0;
+  max-width: 640px;
+  font-size: 1.22em;
+  animation: arrive 0.36s ease-out;
+}
+.portrait {
+  width: 112px;
+  height: 112px;
+  flex: none;
+  background: radial-gradient(#416268, transparent 70%);
+  overflow: hidden;
+}
+.portrait[data-rival='true'] {
+  background: radial-gradient(#673e81, transparent 70%);
+}
+.portrait canvas {
+  width: 100%;
+  height: 100%;
+}
+.run small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--magic);
+  font-weight: 700;
+  font-size: 0.84em;
+  margin-bottom: 0.2em;
+}
+.bottom p {
+  color: white;
+  text-shadow: 1px 2px 5px black;
+  margin: 10px auto;
+}
+.choices {
+  margin-top: 12px;
+  align-items: stretch;
+}
+.choices button {
+  min-height: 64px;
+  min-width: min(30vw, 260px);
+  font-size: 1.12em;
+}
+.choices .primary,
+.deck button:enabled {
+  background: linear-gradient(#b73a16, #731506);
+  color: #fff9db;
+  box-shadow:
+    0 0 19px #f3843577,
+    inset 0 0 0 3px #5c190b;
+}
+.link {
+  margin-top: 12px;
+  font-size: 0.85em;
+}
+.arena {
+  display: grid;
+  grid-template-columns: 15vw minmax(0, 1fr) 17vw;
+  gap: 1vw;
+  padding: 0 1vw 14px;
+  min-height: calc(100dvh - 64px);
+}
+.side,
+.deck,
+.center,
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.center {
+  align-items: center;
+  justify-content: center;
+  --board-size: min(63vw, calc(100dvh - 194px));
+}
+.center:has([data-board3d-tilted]) {
+  --board-size: min(63vw, calc((100dvh - 194px) / 0.87));
+}
+.center:has([data-steep]) {
+  --board-size: min(64vw, calc((100dvh - 194px) / 0.71));
+}
+.turn {
+  width: 72%;
+  color: var(--magic);
+  margin: auto auto 0;
+}
+.center > :last-child {
+  margin-bottom: auto;
+}
+.rival {
+  padding: 0;
+  overflow: hidden;
+}
+.rival .portrait {
+  width: 6vw;
+  height: 6vw;
+}
+.log {
+  margin-bottom: auto;
+}
+.log div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.count strong {
+  display: block;
+  font:
+    900 2em 'Cinzel',
+    serif;
+  color: var(--magic);
+}
+.goal {
+  padding: 7px 7px 16px;
+  border-color: var(--magic);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--magic) 38%, transparent);
+}
+.art {
+  aspect-ratio: 1;
+  background: var(--art) 85% center/cover;
+  border-radius: 6px;
+}
+.goal strong {
+  font-size: 1.2em;
+}
+.deck button:enabled {
+  animation: arrive 0.16s ease-out;
+}
+.deck button:disabled {
+  cursor: default;
+  color: #d6c4ac;
+}
+.help,
+.deck details {
+  font-size: 0.93em;
+  color: #fff1d0;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(10px);
+    opacity: 0.1;
+  }
+}
+@media (max-width: 979px) {
+  .arena {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 0 9px 12px;
+  }
+  .center,
+  .center:has([data-board3d-tilted]),
+  .center:has([data-steep]) {
+    --board-size: min(calc(100vw - 26px), max(340px, 62dvh));
+  }
+  .side {
+    order: 3;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+  .side .log,
+  .side .rival,
+  .art {
+    display: none;
+  }
+  .count strong {
+    display: inline;
+    font: inherit;
+  }
+  .deck {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 6px;
+  }
+  .goal {
+    gap: 2px;
+    padding: 10px;
+    grid-row: span 2;
+  }
+  .help,
+  .goal span {
+    font-size: 15px;
+  }
+  .turn {
+    width: 100%;
+    min-height: 34px;
+    padding: 5px;
+  }
+  .head {
+    height: 58px;
+    gap: 6px;
+  }
+  .head button,
+  .side button,
+  .count,
+  .deck button {
+    padding: 8px;
+  }
+  .run:before {
+    background:
+      linear-gradient(#070b12 0%, transparent 28%, transparent 43%, #070b12 72%),
+      var(--art) center 36% / auto min(51dvh, 85vw) no-repeat;
+  }
+  .crown {
+    font-size: min(10vw, 7vh);
+  }
+  .choices {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choices button {
+    padding: 9px;
+    flex: 1 1 140px;
+    font-size: 1em;
+  }
+  .portrait {
+    width: 80px;
+    height: 90px;
+  }
+  .talk {
+    font-size: 1em;
+    padding-right: 8px;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talk,
+  .deck button:enabled {
+    animation: none;
+  }
+}
+:global(.reduce-motion) .talk,
+:global(.reduce-motion) .deck button:enabled {
+  animation: none;
+}

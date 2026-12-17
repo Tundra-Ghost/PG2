@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CATEGORY_COLORS, getQuirk, type ModifierCard } from '@pigeon-chess/game-core';
-import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { illustration } from '../ModCard/illustration';
 import PointsMeter from './PointsMeter';
 import { usedText } from './draftNotes';
 import styles from './DraftSide.module.css';
@@ -99,7 +99,7 @@ export function DraftSide({
                 onClick={() => onOpen(card)}
                 aria-label={`Read ${card.name}, ${costText(card.cost)} points${quirk ? `. ${who === 'you' ? 'Your' : 'Their'} Quirk: ${quirk.name}` : ''}`}
               >
-                <ModifierIcon id={card.id} size={20} className={styles.rowIcon} />
+                <span className={styles.rowIcon} style={illustration(card.id)} aria-hidden="true" />
                 <span className={styles.rowText}>
                   <span className={styles.rowName}>{card.name}</span>
                   {quirk && <span className={styles.rowQuirk}>Quirk: {quirk.name}</span>}

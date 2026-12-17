@@ -172,7 +172,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   text-align: center;
-  color: var(--ui-ink);
+  color: #1f1722;
   background: var(--ui-parchment);
   border-radius: 999px;
 }
@@ -1114,8 +1114,8 @@
   }
 }
 
-/* One-tap Draft button under each card (a wooden plank). The card itself still opens the details. */
-.quick { display: grid; grid-template-rows: 44px minmax(calc(2 * 1.3 * 12px), auto); gap: 2px; }
+/* The card body opens details. Its action stays at least 44px tall for touch. */
+.quick { display: grid; grid-template-rows: 44px auto; gap: 2px; }
 /* A lighter outlined button, so the cards lead and Start match stays the one solid call to action.
    Wood on cream like the cards (audit 6). Drafted cards turn solid wood with a check, so your picks
    show at a glance. #6e4220 on #fffaf0 is about 8.2:1. */
@@ -1325,4 +1325,162 @@ details.rules p {
 /* The sort picker sits in a fixed-height toolbar: its label stays on one line and ends in "…". */
 .sortPicker :global(.park-picker-value) {
   white-space: nowrap;
+}
+
+.root .topBar,
+.root .body,
+.root .actionBar {
+  --ui-parchment: #fff2d6;
+  --parchment-rgb: 255 244 221;
+  --gold-rgb: 255 209 132;
+  --ui-gold: #ffce7a;
+  --ui-gold-light: #ffdfa5;
+  --ui-muted: #cfbfab;
+  --focus-ring: #ffdb85;
+  color: #fffaed;
+}
+.root .topBar,
+.root .actionBar {
+  background: linear-gradient(115deg, #1b2538f7, #090f1df7 60%);
+  border-bottom: 1px solid #b58c4d;
+  box-shadow: 0 8px 14px #07091185;
+}
+:root .root .body {
+  background: #0509148c;
+  box-shadow: none;
+  border: 1px solid #ac8e5a70;
+  border-radius: 14px;
+}
+.root .primaryBtn {
+  color: #fff5df;
+  text-shadow: 0 2px 3px #5a1d10;
+  font: 700 1.08rem var(--font-body);
+  border: 1px solid #ffda8b;
+  border-radius: 7px;
+  background: var(--burnish);
+  box-shadow: inset 0 0 0 3px #501b13, inset 0 0 0 4px #ffc06e66, 0 4px 16px #c74c181f;
+}
+.root .cardWrap > .card {
+  border-radius: 10px;
+  box-shadow: 0 6px 10px #07071480;
+}
+.root .chipOn {
+  color: #1f1722;
+  background: #ffce7a;
+}
+.root .sortButton {
+  color: #ffdda0;
+  background: #191921;
+  border: 1px solid #927344;
+  border-radius: 6px;
+}
+.root .search::placeholder {
+  color: #d0c5ba;
+}
+.root .star {
+  color: #ffeca7;
+  filter: drop-shadow(0 1px 2px black);
+}
+.root .side {
+  background: transparent;
+  border-radius: 9px;
+}
+.root .viktorText {
+  font: italic 1rem/1.45 var(--font-body);
+}
+
+.root .quickNote {
+  color: #ffbc95;
+}
+
+/* Keep the centre lane clear for draft bursts while the ledgers flank the cards. */
+:root .root.root {
+  background: linear-gradient(#060b15a8, #060a14df) fixed, url('../../assets/parkday/B.webp') center / cover fixed;
+}
+.root .viktor {
+  padding: 1rem;
+  background: linear-gradient(105deg, #0b1223, #1b2940de);
+  border-left-color: #86bde6;
+  border-radius: 0 10px 10px 0;
+}
+.root .quickBtn, .root .sideActions button:not(.primaryBtn), .root .secondaryBtn {
+  color: #ffe5b1;
+  background: var(--lacquer);
+  font: 600 1.08rem 'Barlow Condensed', sans-serif;
+  letter-spacing: .02em;
+  border: 1px solid var(--metal-edge);
+  box-shadow: var(--recess);
+}
+.root .quickBtn.quickOn {
+  background: linear-gradient(160deg, #79431f, #3a2212);
+  color: #ffecbb;
+  border-color: #ffcc76;
+}
+.root .quickBtn.quickBlocked {
+  background: #151d2b;
+  color: #c5cada;
+  border-color: #5d6980;
+}
+.root .chip, .root .turn, .root .sortButton, .total {
+  font: 600 1rem/1.05 'Barlow Condensed', sans-serif;
+  letter-spacing: .01em;
+}
+.root .turn, .total {
+  font-size: .93rem;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.total { color: #bfcbdf; padding-right: 1rem; border-right: 1px solid #c5a96988; }
+.root .turnYou { color: #ffce74; }
+.root .turnYou::before { content: '◆ '; font-size: .75em; }
+.root .searchField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.searchField > svg {
+  position: absolute;
+  left: 10px;
+  color: #edd6ae;
+  pointer-events: none;
+}
+.root .searchField .search[type=search] {
+  padding-inline: 33px 40px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.05rem;
+  width: 100%;
+  flex: 1;
+}
+.search::-webkit-search-cancel-button { display: none; }
+.clear, .reset {
+  cursor: pointer;
+  color: #ffda90;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: 600 1rem/1 'Barlow Condensed', sans-serif;
+  min-height: 44px;
+}
+.clear { position: absolute; right: 0; width: 44px; }
+.reset { display: block; margin: 12px auto; padding: 0 12px; border: 1px solid #ffda9099; }
+@media (max-width: 600px), (max-height: 520px) {
+  .total {display: none}
+  .root .chip {font-size: .93rem}
+  .root .turn {font-size: .8rem}
+  .root .searchField { flex: 1 1 110px; }
+}
+@media (hover: hover) {
+  .root .quickBtn:hover:not([aria-disabled='true']), .root .reset:hover {
+    border-color: #ffd890;
+    color: #fff5cd;
+    text-decoration: none;
+    background: linear-gradient(165deg, #684122, #352012);
+  }
+}
+@media (min-width: 961px) and (max-width: 1440px) {
+  .root .chip { padding-inline: .56rem; font-size: .94rem; }
+  .root .searchField { flex-basis: 175px; }
+  .root .sortPicker { width: 11.2rem; }
 }

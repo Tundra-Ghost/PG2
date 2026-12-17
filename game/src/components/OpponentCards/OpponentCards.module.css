@@ -59,8 +59,8 @@
   display: flex;
   flex-direction: column;
   padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
-  background: #f3f7fc;
-  color: #122030;
+  background: var(--ui-surface-2);
+  color: var(--ui-parchment);
   border: 1px solid rgba(31, 77, 135, 0.35);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -10px 30px rgba(16, 37, 66, 0.25);
@@ -90,7 +90,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.15rem;
-  color: #12304f;
+  color: var(--ui-parchment);
 }
 
 .close {
@@ -98,7 +98,7 @@
   height: 44px;
   font-size: 1.6rem;
   line-height: 1;
-  color: #12304f;
+  color: var(--ui-parchment);
   background: transparent;
   border: none;
   border-radius: 999px;
@@ -130,7 +130,7 @@
   text-align: left;
   font: inherit;
   color: inherit;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgba(31, 77, 135, 0.25);
   border-radius: 12px;
   cursor: pointer;
@@ -139,7 +139,7 @@
 .icon {
   flex: none;
   display: inline-flex;
-  color: #1f4d87;
+  color: var(--ui-gold);
 }
 
 .text {
@@ -153,20 +153,20 @@
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 0.95rem;
-  color: #12304f;
+  color: var(--ui-parchment);
 }
 
 .tag {
   font-weight: 400;
   font-size: 0.8rem;
-  color: #3d5875;
+  color: var(--ui-muted);
 }
 
 .line {
   font-family: var(--font-body);
   font-size: 0.85rem;
   line-height: 1.35;
-  color: #2a4058;
+  color: var(--ui-muted);
 }
 
 .rules {
@@ -174,7 +174,7 @@
   font-family: var(--font-body);
   font-size: 0.85rem;
   line-height: 1.4;
-  color: #122030;
+  color: var(--ui-parchment);
   border-top: 1px solid rgba(31, 77, 135, 0.18);
   padding-top: 0.35rem;
 }
@@ -183,7 +183,7 @@
   margin: 0.55rem 0 0;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #3d5875;
+  color: var(--ui-muted);
 }
 
 @keyframes sheetIn {
