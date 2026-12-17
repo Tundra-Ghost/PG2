@@ -1,3 +1,4 @@
+import { Hallmark } from '../PawnShop/Hallmark';
 import { useMemo, useState } from 'react';
 import {
   ALL_MODIFIERS,
@@ -196,6 +197,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             <div className={styles.resultLine}>
               <span>{filtered.length} cards shown</span>
               {showStatus && <span>{status === 'all' ? 'Playable and design cards' : status}</span>}
+              <Hallmark id="die" />
             </div>
 
             {filtered.length === 0 ? (

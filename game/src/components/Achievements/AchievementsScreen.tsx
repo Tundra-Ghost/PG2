@@ -1,3 +1,4 @@
+import { Hallmark } from '../PawnShop/Hallmark';
 import { Trophy } from 'lucide-react';
 import { visibleAchievements, type AchievementProgress } from '../../gameCoreLite';
 import { MAX_PINS } from '../../achievementPins';
@@ -70,6 +71,7 @@ export default function AchievementsScreen({
               <span className={styles.fill} style={{ width: `${(done / Math.max(1, visible.length)) * 100}%` }} />
             </span>
             <p className={styles.lede}>
+              <Hallmark id="cup" />
               Tap Track on up to {MAX_PINS} achievements to follow them during and after your games.
             </p>
           </div>

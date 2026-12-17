@@ -1,3 +1,4 @@
+import { Hallmark } from '../PawnShop/Hallmark';
 import { Crown, CalendarDays, Trophy, Layers } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -446,7 +447,7 @@ export default function ProfileSetup({
             <div className={styles.heading}>
               <span className={styles.kicker}>{editable ? (guest ? 'Guest Profile' : 'Profile') : 'Profile Viewer'}</span>
               <h2 className={styles.title}>{titleLabel}</h2>
-              <p className={styles.sub}>{titleSub}</p>
+              <p className={styles.sub}>{parkSkin && activeTab === 'stats' && <Hallmark id="sand" />}{titleSub}</p>
             </div>
             {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead.
                 Not in the profile viewer over a match (parkSkin false): the match has its own gear, and Settings would open under the viewer. */}
@@ -538,6 +539,7 @@ export default function ProfileSetup({
               {activeTab === 'overview' && (
                 <div className={styles.panelGrid}>
                   <article className={styles.infoCard}>
+                    {parkSkin && <Hallmark id="mirror" />}
                     <span className={styles.sectionTitle}><Crown aria-hidden size={19} />Current Title</span>
                     <div className={styles.infoMain}>{selectedTitle.name}</div>
                     <p className={styles.infoBody}>{selectedTitle.unlockText}</p>

@@ -1,0 +1,90 @@
+:root button.mark {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  position: relative;
+  float: right;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 4px 8px;
+  padding: 9px;
+  border: none;
+  background: radial-gradient(
+    ellipse at 50% 54%,
+    #331f20 28%,
+    #11101a 52%,
+    #7d5f37 54%,
+    #e9c77e 58%,
+    #4d3525 61%,
+    transparent 63%
+  );
+  box-shadow: none;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:root button.mark::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dotted #ebc98087;
+}
+:root button.mark::after {
+  content: '';
+  position: absolute;
+  height: 10px;
+  width: 10px;
+  top: 5px;
+  right: 6px;
+  clip-path: polygon(50% 0, 62% 39%, 100% 50%, 62% 61%, 50% 100%, 38% 61%, 0 50%, 38% 39%);
+  background: white;
+}
+:root button.mark[data-wound]::after {
+  background: #7bf7ef;
+  clip-path: none;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  right: 7px;
+  top: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(body:not(.reduce-motion)) button.mark:not([data-wound])::after {
+    animation: glint 4s ease-in-out 2;
+  }
+}
+@keyframes glint {
+  0%,
+  30%,
+  100% {
+    scale: 0.7;
+    opacity: 0.7;
+  }
+  15% {
+    scale: 1.45;
+    opacity: 1;
+  }
+}
+:root button.mark:focus-visible {
+  outline: 2px solid #fff6cd;
+  outline-offset: 2px;
+}
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  display: grid;
+  place-items: center;
+  background: #060715b8;
+}
+.loading button {
+  font:
+    600 18px Barlow,
+    sans-serif;
+  background: #161827;
+  color: #ffecc3;
+  border: 1px solid #c79859;
+  padding: 10px;
+}

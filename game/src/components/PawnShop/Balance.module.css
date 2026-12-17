@@ -1,0 +1,385 @@
+.game {
+  display: grid;
+  gap: 14px;
+}
+.machine {
+  position: relative;
+  isolation: isolate;
+  height: clamp(183px, 29dvh, 252px);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 39%, #3d2a34 0, #191725 48%, #0a0d17 86%);
+  box-shadow:
+    inset 0 0 0 1px #80542f,
+    inset 0 0 0 3px #100e19,
+    inset 0 0 0 4px #634426;
+}
+.score {
+  position: absolute;
+  inset: 7% 6% auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.score b {
+  font:
+    900 clamp(19px, 6vw, 28px)/1 Cinzel,
+    serif;
+  color: #9debe2;
+}
+.score b[data-heavy] {
+  color: #ffc582;
+}
+.post {
+  position: absolute;
+  left: 48%;
+  width: 4%;
+  top: 34%;
+  bottom: 9%;
+  background: linear-gradient(90deg, #4d2e20, #b88047 20%, #412619 40%, #71462b 60%, #f7c07c 72%, #582b1c);
+  border-radius: 4px;
+}
+.post::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: -300%;
+  width: 700%;
+  height: 26px;
+  background: linear-gradient(0deg, #502b1b, #dea969 26%, #59321d 29%, #724320 69%, #f5bd75);
+  clip-path: polygon(0% 100%, 9% 62%, 28% 61%, 42% 0%, 58% 0%, 72% 61%, 91% 62%, 100% 100%);
+}
+.bird {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: auto;
+  height: 35%;
+  top: 3%;
+  transform-origin: 50% 100%;
+}
+.bird svg,
+.safe svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pivot {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 37% 36%, #fff4d1, #ab682f 27%, #3e2217 38%, #ffcb92 68%, #231727);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.pendulum {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  height: 42%;
+  width: 2px;
+  transform-origin: 50% 0;
+  pointer-events: none;
+  background: linear-gradient(#0000 9px, #fdd296 10px);
+}
+.pendulum::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -4px;
+  width: 10px;
+  height: 14px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: #e6c582;
+}
+.arm {
+  position: absolute;
+  inset: 38% 6% auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 0.65fr repeat(3, minmax(0, 1fr));
+  height: 45%;
+  transform-origin: 50% 0;
+  rotate: var(--tilt);
+}
+.arm::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 100%;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(#ffe5a6, #764323 34%, #251614 70%, #be7b43);
+}
+.machine .arm button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  color: #ecc897;
+  rotate: calc(-1 * var(--tilt));
+  transform-origin: 50% 0;
+}
+.arm button:nth-child(4) {
+  grid-column: 5;
+}
+.arm button::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 84%;
+  top: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(#ffc882 0 4px, #966039 4px 6px);
+}
+.arm b {
+  margin-top: -9px;
+  display: block;
+  background: #361d1b;
+  color: #fff1c5;
+  font-size: 14px;
+  border: 1px solid #d69c5f;
+  border-radius: 12px;
+  padding: 2px 4px;
+}
+.arm span {
+  display: grid;
+  place-items: center;
+  width: clamp(29px, 8vw, 43px);
+  aspect-ratio: 1;
+  color: #ffeacf;
+  font-size: 19px;
+  border-radius: 50%;
+  border: 1px solid #dc9c53;
+  box-shadow:
+    inset 0 0 0 3px #170e13,
+    inset 0 0 0 4px #da9a5969,
+    0 3px 7px #0008;
+  background: linear-gradient(#643921, #2b1a20);
+}
+.arm button[data-armed] span,
+.controls .tray button[aria-pressed='true'] {
+  background: #164546;
+  border-color: #9afff2;
+  color: white;
+  opacity: 1;
+}
+.machine .arm button:disabled {
+  opacity: 1;
+}
+.controls {
+  display: grid;
+  gap: 10px;
+}
+.controls p {
+  font:
+    600 clamp(15px, 2.15vh, 18px)/1.25 Barlow,
+    sans-serif;
+}
+.controls .tip {
+  color: #f9dbab;
+  min-height: 2.5em;
+}
+.tray {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.controls .tray button {
+  min-width: 0;
+  padding: 4px 0 5px;
+  flex-direction: column;
+  gap: 1px;
+}
+.tray button[data-hanging] {
+  opacity: 0.65;
+}
+.controls .tray button svg {
+  width: clamp(24px, 7vw, 38px);
+  height: clamp(24px, 7vw, 38px);
+}
+.row {
+  display: grid;
+  grid-template-columns: 44px 1fr 1fr 44px;
+  gap: 6px;
+}
+.controls .row button {
+  padding: 4px;
+  gap: 3px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.prize {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.game .prize h3 {
+  font-size: 21px;
+  color: #ffd796;
+  margin-bottom: 8px;
+}
+.game .prize p {
+  font-size: 16px;
+}
+.safe {
+  position: relative;
+  width: min(140px, 100%);
+  justify-self: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #4f646f, #12121b 61%, #c17f45 63%, #331b18 67%, #fff1bf);
+  overflow: hidden;
+}
+.safe svg {
+  position: absolute;
+  width: 85%;
+  height: 85%;
+  top: 7%;
+  left: 7.5%;
+  filter: drop-shadow(0 3px 5px #09091299);
+}
+.safe::after {
+  position: absolute;
+  content: '';
+  inset: 5%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#472317 0deg 24deg, #9e5628 24deg 30deg);
+  scale: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arm,
+  .machine .arm button {
+    transition: rotate 0.52s cubic-bezier(0.23, 1.6, 0.6, 1);
+  }
+  .pendulum {
+    animation: swing 1.8s ease-in-out alternate 3;
+  }
+  .machine[data-open] .bird {
+    animation: hop 0.62s 0.28s ease;
+  }
+  .safe::after {
+    animation: rollout 1.05s cubic-bezier(0.4, 0.06, 0.2, 1);
+  }
+  .safe svg {
+    animation: soar 1.3s cubic-bezier(0.3, 0.8, 0.35, 1.1);
+  }
+}
+:global(.reduce-motion) .machine *,
+:global(.reduce-motion) .safe svg,
+:global(.reduce-motion) .safe::after {
+  transition: none;
+  animation: none;
+}
+@keyframes swing {
+  0% {
+    rotate: -9deg;
+  }
+  50% {
+    rotate: 7deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes soar {
+  0%,
+  35% {
+    scale: 0.15;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes hop {
+  0%,
+  100% {
+    translate: 0;
+  }
+  50% {
+    translate: 0 -5px;
+    rotate: 8deg;
+  }
+}
+@keyframes rollout {
+  0%,
+  22% {
+    scale: 1;
+    rotate: 0deg;
+  }
+  100% {
+    scale: 0;
+    rotate: 182deg;
+  }
+}
+@media (max-width: 345px) {
+  .arm {
+    inset-inline: 3%;
+  }
+  .tray {
+    gap: 3px;
+  }
+  .controls .row button svg {
+    width: 14px;
+  }
+  .prize {
+    gap: 8px;
+  }
+  .game .prize button {
+    padding-inline: 5px;
+    font-size: 15px;
+  }
+  .game .prize h3 {
+    font-size: 17px;
+  }
+  .game .prize p {
+    font-size: 15px;
+  }
+}
+@media (max-height: 520px) and (min-width: 620px) {
+  .game {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .machine {
+    height: clamp(178px, 57dvh, 220px);
+  }
+  .controls {
+    gap: 7px;
+  }
+  .controls .tray button svg {
+    width: 26px;
+    height: 26px;
+  }
+  .controls .tip {
+    min-height: 2.25em;
+  }
+  .prize {
+    gap: 6px;
+  }
+  .game .prize button {
+    padding-inline: 4px;
+  }
+  .game .prize h3 {
+    font-size: 18px;
+  }
+  .game .prize p {
+    font-size: 14px;
+  }
+}

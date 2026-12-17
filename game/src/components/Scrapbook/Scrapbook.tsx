@@ -1,3 +1,4 @@
+import { Hallmark } from '../PawnShop/Hallmark';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import NewHere, { NewShine, NewTag } from '../NewHere/NewHere';
 import { useNewMoments } from '../NewHere/newMoment';
@@ -409,6 +410,7 @@ export default function Scrapbook({ save, owned, session, onChange, onBack, onSk
         <h1 className={styles.title}>Scrapbook</h1>
         <NewHere notices={newHere} note={newHere.some(n => n.kind === 'style' || n.kind === 'quirk') ? 'Styles and Quirks live on Card Mastery.' : undefined} />
         <p className={styles.lede}>
+          <Hallmark id="post" />
           {found} of {total} found.{saved && ` ${saved}`}
           {onSkins && ' Put looks on in Skins.'}
         </p>

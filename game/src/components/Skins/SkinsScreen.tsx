@@ -1,3 +1,4 @@
+import { Hallmark } from '../PawnShop/Hallmark';
 import { Bird, Crown, Grid2X2 } from 'lucide-react';
 import { useState } from 'react';
 import NewHere from '../NewHere/NewHere';
@@ -104,6 +105,7 @@ export default function SkinsScreen({
           <SkinsPanel withPieces={false} newIds={newIds} />
         </section>
         <p className={skin.lede}>
+          <Hallmark id="thread" />
           Change how your pieces, board and pigeon look. Looks only: nothing here changes the rules.
           {saved && ` ${saved}`}
         </p>
