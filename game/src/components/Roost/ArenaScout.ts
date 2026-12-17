@@ -51,6 +51,12 @@ export function scout(b: Battle, selected: number | null) {
       summary.push((mover.at === selected ? 'Stay ' : 'Land ') + square(b, mover.at));
     if (mover && mover.hp < ally.hp) summary.push('Down to ' + mover.hp + ' HP');
     else if (mover && (mover.shield ?? 0) < (ally.shield ?? 0)) summary.push('Shield spent');
+    if (b.spec.goal === 'heist' && next.phase !== 'won' && next.phase !== 'lost') {
+      if (next.collected > b.collected && b.collected < 3)
+        summary.push(next.collected >= 3 ? 'Bread secured · return home' : next.collected + ' / 3 bread');
+      else if (b.collected >= 3 && b.targets.includes(selected) && !next.units.some((p) => p.at === selected))
+        summary.push('Opens ' + square(b, selected) + ' for escape');
+    }
     if (next.phase === 'won') summary.push('Objective met');
     else if (next.phase === 'lost') summary.push('Battle lost');
     else if (next.phase === 'player') summary.push('Extra action');

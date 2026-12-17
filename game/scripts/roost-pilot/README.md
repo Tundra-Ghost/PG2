@@ -19,3 +19,5 @@ The first output line gives the temporary results directory. Watch `summary.json
 `events.jsonl` contains the action trace, save fingerprints, battle counters and browser diagnostics. The test also captures screenshots of major transitions. Failures leave the final screenshot and visible text when possible. Success requires a victory with all 60 wins, both reload checks, consistent saves and no uncaught browser errors.
 
 For per-chapter and per-objective medians during or after a run, use `node scripts/roost-pilot/pacing.cjs DIR` with that results directory. An attempt runs from the first draft save through settlement, including animation and dialogue interruptions before settlement. Results include losses and omit unfinished attempts. These breakdowns are also in the victory summary.
+
+For Bread Heist after the third loaf, the pilot uses the same legal example offered by the mission guide when one is available. This includes opening a gap on a crowded home rank. The balance simulation policies remain independent.

@@ -21,7 +21,7 @@ async function local(output) {
     await server.listen();
     const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
     const game = {};
-    for (const file of ['campaign', 'battle', 'lore', 'hand', 'Chapter', 'archive']) {
+    for (const file of ['campaign', 'battle', 'lore', 'hand', 'Chapter', 'archive', 'getaway']) {
       const lib = await server.ssrLoadModule('/src/components/Roost/' + file + '.ts');
       Object.assign(game, lib);
     }

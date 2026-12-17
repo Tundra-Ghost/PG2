@@ -2,6 +2,7 @@ import { ChevronRight, Crown, Flag, Heart, Hourglass, ShieldAlert } from 'lucide
 import type { Battle } from './types';
 import { bossStepHint } from './battle';
 import { goals } from './lore';
+import { getawayTip } from './getaway';
 import { mission } from './objectives';
 import { square } from './scouting';
 import s from './Mission.module.css';
@@ -43,6 +44,7 @@ export function MissionCard({ b, briefing: m, bonus, open }: Props & { open: () 
   );
 }
 export function MissionBrief({ b, briefing: m, bonus }: Props) {
+  const tip = getawayTip(b);
   return (
     <div className={s.brief}>
       <small>Mission · {goals[b.spec.goal][0]}</small>
@@ -52,6 +54,7 @@ export function MissionBrief({ b, briefing: m, bonus }: Props) {
       </strong>
       <Flags b={b} briefing={m} showOwner />
       <p>{m.lesson}</p>
+      {tip && <strong>{tip}</strong>}
       {b.bossPreview && <p>{b.bossPreview}</p>}
       {bossStepHint(b) && <p>{bossStepHint(b)}</p>}
       <h3>

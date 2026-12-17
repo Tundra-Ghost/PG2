@@ -1,3 +1,4 @@
+import { getawayTip } from './getaway';
 import { it, expect } from 'vitest';
 import { mission, objectiveHint } from './objectives';
 import { flagScore, kingRequired } from './victory';
@@ -91,4 +92,30 @@ it('keeps the marked magician concealed', () => {
   const brief = mission(b);
   expect(brief.status).toBe('Target concealed');
   expect(JSON.stringify(brief)).not.toContain('17');
+});
+it('teaches an exit without committing moves when the flock fills its own home rank', () => {
+  const b = testBoard('heist');
+  b.collected = 3;
+  for (const at of [30, 32, 33, 34]) b.units.push({ ...b.units[1], id: 'bird' + at, at });
+  const before = structuredClone(b);
+  expect(mission(b).task).toBe('Open a gap on rank 1');
+  expect(objectiveHint(b, 31)).toContain('move out');
+  expect(getawayTip(b)).toContain('rook b1 → b2');
+  expect(scout(b, 31).forecasts[25].summary).toContain('Opens b1 for escape');
+  expect(b).toEqual(before);
+  b.turn = b.limit;
+  expect(getawayTip(b)).toBe('');
+  b.units[1].at = 25;
+  expect(mission(b).task).toBe('Move onto rank 1');
+  expect(getawayTip(b)).toContain('Escape now · rook b2 → b1');
+  expect(objectiveHint(b, 31)).toContain('land here');
+  b.phase = 'lost';
+  expect(getawayTip(b)).toBe('');
+});
+it('forecasts the pickup that changes the heist objective', () => {
+  const b = testBoard('heist');
+  b.collected = 2;
+  b.bread = [25];
+  expect(scout(b, 31).forecasts[25].summary).toContain('Bread secured · return home');
+  expect(getawayTip(b)).toBe('');
 });

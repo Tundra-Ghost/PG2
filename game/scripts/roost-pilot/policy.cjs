@@ -108,6 +108,9 @@ function draft(g, b, retries) {
 }
 function play(g, r) {
   const b = r.battle;
+  // Follow only the move offered by the same mission guide available in the UI.
+  const tip = g.getawayMove(b);
+  if (tip) return { from: tip.from, to: tip.to };
   for (const card of ['heal', 'blast']) {
     if (card === 'heal' && r.relics.includes('armor')) continue;
     if (r.hand.includes(card) && !g.cardBlock(b, card)) return { card };

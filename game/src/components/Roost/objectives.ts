@@ -1,3 +1,4 @@
+import { packed } from './getaway';
 import type { Battle } from './types';
 import { square, danger } from './scouting';
 import { flagScore, kingRequired, territory } from './victory';
@@ -52,13 +53,23 @@ export function mission(b: Battle) {
         targets: territory(b),
       };
     case 'heist':
+      if (b.collected >= 3 && packed(b)) {
+        return {
+          ...common,
+          task: 'Open a gap on rank 1',
+          status: '3 bread · Home full',
+          caption: 'Move out, then back in',
+          lesson:
+            'Every landing spot is blocked. Move a bird off rank 1, then land any ally in the gap. Leave time for both moves. Clearing the rivals alone won’t get the bread home.',
+        };
+      }
       return {
         ...common,
         task: b.collected < 3 ? 'Take 3 bread, then get home' : 'Move onto rank 1',
         status: b.collected < 3 ? Math.min(3, b.collected) + ' / 3 bread' : 'Bread secured',
         caption: 'Any bird can return',
         lesson:
-          'Collect three loaves across the flock. Then move an ally onto your home rank. A bird already standing there must move to count.',
+          'Collect three loaves across the flock. Then move an ally onto your home rank. A bird already home must move to count. Keep a landing spot free on rank 1.',
       };
     case 'escort':
       return {
@@ -139,7 +150,11 @@ export function objectiveHint(b: Battle, at: number) {
     case 'hold':
       return 'Perch · hold for 3 replies in a row';
     case 'heist':
-      return b.collected >= 3 ? 'Home rank · move here to escape' : 'Home rank · collect 3 bread first';
+      if (b.collected < 3) return 'Home rank · collect 3 bread first';
+      if (b.holes.includes(at) || b.terrain[at] === 'wall') return 'Home rank · blocked';
+      if (b.units.some((p) => p.at === at && !p.enemy))
+        return packed(b) ? 'Home full · move out, then back in' : 'Home rank · move onto another home square';
+      return 'Home rank · land here to escape';
     case 'escort':
       return 'Bring your king here to escape';
     default:
