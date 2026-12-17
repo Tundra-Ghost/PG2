@@ -21,3 +21,5 @@ The first output line gives the temporary results directory. Watch `summary.json
 For per-chapter and per-objective medians during or after a run, use `node scripts/roost-pilot/pacing.cjs DIR` with that results directory. An attempt runs from the first draft save through settlement, including animation and dialogue interruptions before settlement. Results include losses and omit unfinished attempts. These breakdowns are also in the victory summary.
 
 For Bread Heist after the third loaf, the pilot uses the same legal example offered by the mission guide when one is available. This includes opening a gap on a crowded home rank. The balance simulation policies remain independent.
+
+Set `PILOT_MAGPIE=1` to start the same Street test as Magpie. This substitutes her ordinary starting squad and a targeting policy that compares visible legal destinations before and after a theft. Pilfer uses the live two-tap confirmation, verifies that a preview spends no charge, and avoids copying the same pattern repeatedly. The checkpoint still starts at the first scene. The harness does not exercise unlocking this captain.

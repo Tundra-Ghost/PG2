@@ -13,21 +13,23 @@ const { trace } = require('./roost-pilot/trace.cjs');
 const pilot = require('./roost-pilot/play.cjs');
 
 async function run() {
+  const hero = process.env.PILOT_MAGPIE === '1' ? 5 : 0;
   const seed = Number(process.env.PILOT_SEED ?? 2);
   const pace = Number(process.env.PILOT_PACE ?? 0);
   const webgl = process.env.PILOT_WEBGL === '1';
   assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647, 'Invalid PILOT_SEED');
   assert.ok(Number.isFinite(pace) && pace >= 0 && pace <= 5, 'Invalid PILOT_PACE');
   const output = fs.mkdtempSync(path.join(tmpdir(), 'roost-pilot-'));
-  console.log('Pilot output:', output, { seed, pace, webgl });
+  console.log('Pilot output:', output, { seed, pace, webgl, hero });
   const env = await local(output);
   const { origin, game: g } = env;
   const t = trace(output, seed, pace, webgl);
+  t.stats.captain = g.heroes[hero][0];
   let browser, page;
   try {
     browser = await chromium.launch({ args: [webgl ? '--enable-unsafe-swiftshader' : '--disable-webgl'] });
-    const fresh = g.fresh('campaign', 0, 0, seed);
-    // Exactly one ordinary, untouched Pip/Street introduction and its checkpoint.
+    const fresh = g.fresh('campaign', hero, 0, seed);
+    // One unmodified Street introduction and its checkpoint.
     // There is no persistent profile and no storage injection on later visits.
     const raw = JSON.stringify({
       version: 2,

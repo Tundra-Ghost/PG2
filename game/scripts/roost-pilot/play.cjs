@@ -182,8 +182,13 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       await tap(g.cards[x.card].join(' · '));
     } else if (x.power !== undefined) {
       expected = g.usePower(b, x.power);
-      await tap(/^Wingbeat ·/);
+      await tap(g.heroes[b.spec.hero][1] + ' · ' + b.power);
       await tap(cell(x.power));
+      if (b.spec.hero === 5 && !b.spec.blitz) {
+        await p.getByText(/again to cast/).waitFor();
+        assert.equal((await read()).r.battle.power, b.power);
+        await tap(cell(x.power));
+      }
     } else if (x.pass) {
       expected = g.tickTimeout(b);
       await think(3);

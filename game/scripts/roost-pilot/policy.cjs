@@ -106,6 +106,29 @@ function draft(g, b, retries) {
   const attempt = b.spec.goal === 'boss' ? retries : Math.floor(retries / 2);
   return hands[attempt % hands.length].hand;
 }
+// Take one useful pattern at a time. Target information is exactly what
+// the player sees in the movement preview. Unknown rivals stay unknown.
+function pilfer(g, b, options) {
+  const king = b.units.find((u) => u.id === b.leader);
+  if (!king || !options.length || b.fx.some((f) => f.cue === 'pilfer')) return;
+  const before = g.legal(b, king);
+  const score = (reach) => {
+    const exposed = b.units.filter((u) => u.enemy && reach.includes(u.at));
+    const goals = reach.filter((i) => b.targets.includes(i)).length;
+    return (
+      goals * 6 + reach.length + 3 * exposed.length + (exposed.some((u) => !u.hidden && u.boss) ? 16 : 0)
+    );
+  };
+  const labels = options.map((at) => {
+    const u = b.units.find((p) => p.at === at);
+    if (u.hidden) return { at, gain: king.movement ? 0 : 1 };
+    const movement = g.mobility(b, u);
+    const reward = !b.used?.includes('pilferGuard') && (u.shield || (!king.shield && u.kind === 'pawn'));
+    return { at, gain: score(g.legal(b, { ...king, movement })) - score(before) + (reward ? 9 : 0) };
+  });
+  const best = rank(labels, (u) => u.gain);
+  return best.gain > 0 ? best.at : undefined;
+}
 function play(g, r) {
   const b = r.battle;
   // Follow only the move offered by the same mission guide available in the UI.
@@ -115,7 +138,8 @@ function play(g, r) {
     if (card === 'heal' && r.relics.includes('armor')) continue;
     if (r.hand.includes(card) && !g.cardBlock(b, card)) return { card };
   }
-  const [at] = g.powerTargets(b);
+  const options = g.powerTargets(b);
+  const at = b.spec.hero === 5 ? pilfer(g, b, options) : options[0];
   if (at !== undefined) return { power: at }; // Pip's Wingbeat accepts any ally.
   const { goal } = b.spec;
   const enemies = b.units.filter((p) => p.enemy);
