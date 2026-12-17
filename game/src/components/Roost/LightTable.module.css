@@ -72,7 +72,13 @@
   border-color: #aaa392;
   opacity: 1;
 }
-.table .letter button:enabled:is(:hover, :focus-visible) {
+@media (hover: hover) {
+  .table .letter button:enabled:hover {
+    border-color: #ffe9bd;
+    box-shadow: 0 0 16px #f7a84959;
+  }
+}
+.table .letter button:enabled:focus-visible {
   border-color: #ffe9bd;
   box-shadow: 0 0 16px #f7a84959;
 }
