@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { chessSet } from '../Board3D/staunton';
+import { tableSet } from '../Board3D/silversmith';
 import { webglAvailable } from '../Board3D/webgl';
 import { prefersCalm, motionScale } from '../../settings';
 import { makeSeals } from './ArenaSeals';
@@ -107,7 +107,7 @@ function table(scene: T.Scene, canvas: HTMLCanvasElement, w: number, h: number, 
 
 function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, b: Battle) {
   const scene = new T.Scene();
-  const set = chessSet(scene, b.spec.finish);
+  const set = tableSet(scene, b.spec.finish);
   const district = b.spec.district;
   set.light([1, 3, 4, 5, 7, 8].includes(district));
   gl.shadowMap.type = T.PCFShadowMap;
@@ -123,6 +123,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
   const decor = ornaments(set);
   const board = table(scene, canvas, b.w, b.h, district);
   const actors = new T.Group();
+  actors.matrixAutoUpdate = false;
   const fx = arenaFx(scene);
   const focus = new T.PointLight(0xffc065, 0, 2.87);
   const ambience = new T.DirectionalLight(districtLight[b.spec.district] ?? '#f9b171', 0.48);
@@ -212,6 +213,10 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
     speed: number,
   ) {
     const battle = options.battle;
+    // Use an oblique projection for figures in Top view. Their feet stay on
+    // the exact tap grid while crowns, horses and mitres show their profiles.
+    actors.matrix.makeShear(0, 0, 0, angle === 0 ? -0.31 : 0, 0, 0);
+    actors.matrixWorldNeedsUpdate = true;
     const time = calm || quality === 'Battery' ? 0 : performance.now() * 0.001;
     const shadowChange = gl.shadowMap.enabled !== profiles[quality].shadows;
     gl.shadowMap.enabled = profiles[quality].shadows;

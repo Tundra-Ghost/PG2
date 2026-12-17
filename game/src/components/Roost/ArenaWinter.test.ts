@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import * as T from 'three';
-import { chessSet } from '../Board3D/staunton';
+import { tableSet } from '../Board3D/silversmith';
 import { districtStyle, districtTexture } from './ArenaArt';
 import { brokenTiles, fracture } from './ArenaBreak';
 import { districts, fittings } from './ArenaDistrict';
@@ -31,7 +31,7 @@ it('maps every district to distinct valid artwork and table fittings', () => {
 
 it('bakes an individual mesh for every mutation and keeps it concealed under a cup', () => {
   const scene = new T.Scene(),
-    set = chessSet(scene),
+    set = tableSet(scene),
     decor = ornaments(set);
   const hashes = new Set<string>();
   for (const evo of Object.keys(mutations)) {

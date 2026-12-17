@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import * as T from 'three';
-import { chessSet } from '../Board3D/staunton';
+import { tableSet } from '../Board3D/silversmith';
 import { webglAvailable } from '../Board3D/webgl';
 import { prefersCalm, type AppSettings } from '../../settings';
 import { ornaments } from './ArenaOrnaments';
@@ -42,7 +42,7 @@ export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(29, 1, 0.1, 20);
     camera.position.set(0, 1.57, 3.73);
-    const set = chessSet(scene, finish),
+    const set = tableSet(scene, finish),
       decor = ornaments(set);
     const piece = decor.fighter({ at: 0, hp: 1, maxHp: 1, enemy: false, ...unit }, false, phase);
     piece.rotation.y = 0;
@@ -51,9 +51,19 @@ export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
     // A turntable pivot through the axis, independent of an asymmetric weapon.
     const focus = size.y * 0.5;
     piece.position.y = 0.096;
+    // Shade into the foot without running a shadow pass on a second renderer.
+    const plinth = new T.CylinderGeometry(0.54, 0.62, 0.094, 48);
+    const positions = plinth.getAttribute('position');
+    const colors = new T.BufferAttribute(new Float32Array(3 * positions.count), 3);
+    for (let i = 0; i < positions.count; ++i) {
+      const edge = Math.hypot(positions.getX(i), positions.getZ(i)) > 0.5;
+      const light = edge ? 1 : 0.03;
+      colors.setXYZ(i, light, light, light);
+    }
+    plinth.setAttribute('color', colors);
     const base = new T.Mesh(
-      new T.CylinderGeometry(0.54, 0.62, 0.094, 48),
-      new T.MeshPhongMaterial({ color: 0x332740, specular: 0x705336, shininess: 72 }),
+      plinth,
+      new T.MeshPhongMaterial({ color: 0x332740, vertexColors: true, specular: 0x705336, shininess: 72 }),
     );
     const trim = new T.Mesh(
       new T.TorusGeometry(0.542, 0.016, 6, 50),

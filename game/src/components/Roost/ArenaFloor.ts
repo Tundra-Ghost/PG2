@@ -473,9 +473,18 @@ export function makeFloor(invalidate: () => void) {
       for (const u of b.units) {
         c.save();
         c.translate((u.at % w) + 0.5, Math.floor(u.at / w) + 0.5);
-        c.rotate(-0.68);
-        c.translate(u.kind === 'pawn' ? 0.21 : 0.31, 0);
-        c.scale(u.kind === 'pawn' ? 0.97 : 1.31, 0.581);
+        // Anchor the ivory foot even on Battery, where the directional
+        // shadow map is off. A cup always casts the same shadow.
+        const pawn = !u.hidden && u.kind === 'pawn';
+        const radius = pawn ? 0.263 : 0.318;
+        const contact = c.createRadialGradient(0, 0, radius * 0.86, 0, 0, radius * 1.53);
+        contact.addColorStop(0, '#0c040dff');
+        contact.addColorStop(0.31, '#0c040da6');
+        contact.addColorStop(1, '#12051c00');
+        disc(c, 0, 0, radius * 1.53, contact);
+        c.rotate(-0.58);
+        c.translate(pawn ? 0.22 : 0.33, 0);
+        c.scale(pawn ? 0.97 : 1.32, 0.65);
         const shadow = c.createRadialGradient(0, 0, 0.095, 0, 0, 0.488);
         shadow.addColorStop(0, '#130921ad');
         shadow.addColorStop(0.65, '#10061677');

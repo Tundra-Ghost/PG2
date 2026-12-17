@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { chessSet, classicPiece } from './staunton';
+import { classicPiece } from './staunton';
+import { candlelight, tableSet } from './silversmith';
 import Phaser from 'phaser';
 import * as THREE from 'three';
 import type { Color } from '@pigeon-chess/game-core';
@@ -263,6 +264,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
     top.minFilter = THREE.LinearFilter;
     top.generateMipmaps = false;
     const board = new THREE.Mesh(new THREE.PlaneGeometry(files, ranks), new THREE.MeshBasicMaterial({ map: top }));
+    const wash = candlelight(board.material);
     board.rotation.x = -Math.PI / 2;
     scene.add(board);
     renderer.shadowMap.enabled = true;
@@ -406,8 +408,8 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
     };
 
     // Standing pieces, mirrored from the flat board's sprites.
-    const set = chessSet(scene);
-    type Stand = { model?: THREE.Mesh; sprite: THREE.Sprite; shadow: THREE.Mesh; source: unknown; cup: boolean; trailAt: number };
+    const set = tableSet(scene);
+    type Stand = { model?: THREE.Mesh; sprite: THREE.Sprite; shadow: THREE.Mesh; pawn?: boolean; source: unknown; cup: boolean; trailAt: number };
     /** Revealed cups lifting off: a copy of the cup's picture that rises and fades, then is freed. */
     const cupGhosts: { sprite: THREE.Sprite; at: THREE.Vector3; h: number; a0: number; made: number; born: number | null }[] = [];
     const liftCup = (from: THREE.Sprite) => {
@@ -461,9 +463,10 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
     pad.width = pad.height = 64;
     const ink = pad.getContext('2d')!;
     const shade = ink.createRadialGradient(32,32,0,32,32,32);
-    shade.addColorStop(0, '#170c16cc');
-    shade.addColorStop(.55, '#170c1677');
-    shade.addColorStop(1, '#170c1600');
+    shade.addColorStop(0, '#08040cff');
+    shade.addColorStop(.55, '#08040ceb');
+    shade.addColorStop(.73, '#0a040d55');
+    shade.addColorStop(1, '#0a040d00');
     ink.fillStyle = shade;
     ink.fillRect(0,0,64,64);
     const shadowMap = new THREE.CanvasTexture(pad);
@@ -491,6 +494,10 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
       arriving = false;
       let print = '';
       const seen = new Set<Phaser.GameObjects.Image>();
+      const standing = cur.tilt > 12;
+      // Overhead symbols sit at the square centre. Ease sprite-only sets
+      // back to their foot pivot as the table turns upright.
+      const pivot = .5 + (FOOT - .5) * Math.min(1, Math.max(0, (cur.tilt - 12) / 23));
       // Pieces standing still on a square: their sneeze and infected-reach badges stand beside them (look3d).
       const still = new Map<number, StillPiece>();
       for (const img of flatScene.standingSprites()) {
@@ -517,14 +524,15 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
           }
           const map = baseFor(source).clone();
           const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
-          sprite.center.set(0.5, FOOT);
           const shadow = new THREE.Mesh(shadowGeo, shadowMat);
           shadow.rotation.x = -Math.PI / 2;
+          shadow.renderOrder = -1;
           scene.add(sprite, shadow);
           stand = { sprite, shadow, source, cup, trailAt: 0 };
           const spec = classicPiece(img.texture.key);
           if (spec) {
             stand.model = set.make(spec.kind, spec.white);
+            stand.pawn = spec.kind === 'pawn';
             stand.model.rotation.y = spec.white ? 0 : Math.PI;
             scene.add(stand.model);
           }
@@ -533,6 +541,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
         // The flat board hides pieces from its own picture; three draws them.
         flatScene.cameras.main.ignore(img);
         const { sprite, shadow } = stand;
+        sprite.center.y = pivot;
         const frame = img.frame;
         const map = sprite.material.map!;
         const w = frame.source.width;
@@ -565,7 +574,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
           const centre = cellToWorld(standCell, files, ranks);
           if (Math.abs(spot.x - centre.x) < 0.04 && Math.abs(spot.z - centre.z) < 0.04) {
             // The head: the picture's top less a little, so the badge sits beside it, not above.
-            still.set(standCell, { x: spot.x, z: spot.z, headY: sprite.position.y + sprite.scale.y * (1 - FOOT) - 0.16 });
+            still.set(standCell, { x: spot.x, z: spot.z, headY: sprite.position.y + sprite.scale.y * (1 - pivot) - 0.16 });
           }
         }
         shadow.position.set(spot.x, standOn + 0.003, spot.z);
@@ -578,12 +587,12 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
           stand.trailAt = performance.now();
           trailAt(spot.x, standOn + lift + sprite.scale.y * 0.35, spot.z);
         }
-        shadow.visible = sprite.visible;
+        shadow.visible = sprite.visible && standing;
         // Keep the exact Phaser motion and visibility (including fog and
         // captures). The overhead preset uses the unambiguous flat symbols.
         if (stand.model) {
           const model = stand.model;
-          model.visible = sprite.visible && cur.tilt > 12;
+          model.visible = sprite.visible && standing;
           if (model.visible) {
             sprite.visible = false;
             model.userData.cell = sprite.userData.cell;
@@ -598,11 +607,16 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
               }
             }
             model.rotation.z = -img.rotation;
-            const size = img.displayWidth / (CELL * .8) * Math.sqrt(img.alpha);
-            model.scale.set(size, size * Math.min(1, 46 / cur.tilt), size);
-            shadow.scale.multiplyScalar(1.38);
-            shadow.position.x += .085;
-            shadow.position.z += .04;
+            // Keep both ranks legible at the lower camera presets.
+            const size = .947 * img.displayWidth / (CELL * .8) * Math.sqrt(img.alpha);
+            const foreshortening = Math.min(1, (stand.pawn ? 49 : 41) / cur.tilt);
+            model.scale.set(size, size * foreshortening, size);
+            // Tight contact under the foot, separate from the cast shadow.
+            // Compensate for the sprite's oval pad to keep this disk round.
+            const diameter = (stand.pawn ? 1.03 : 1.24) * size * shadowSize;
+            shadow.scale.set(diameter / .86, diameter / .76, 1);
+            shadow.position.x += .024;
+            shadow.position.z -= .018;
           }
         }
       }
@@ -775,6 +789,13 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
       for (const m of labelMeshes) m.visible = labelShows(m.position.x, m.position.z, v, files, ranks);
     };
 
+    const renderTable = () => {
+      const ice = latest.current.views.some(v => v.isFrozenZone);
+      const harbour = latest.current.skins.board === DEFAULT_BOARD_SKINS.board;
+      wash.set(harbour ? Math.min(cur.tilt / 35, 1) : 0, ice ? 1 : 0);
+      set.light(ice);
+      renderer.render(scene, camera);
+    };
     let drawn = false;
     const resize = () => {
       const r = wrap.getBoundingClientRect();
@@ -789,8 +810,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
       if (drawn) {
         place(cur);
         layoutSquares();
-        set.light(latest.current.views.some(v=>v.isFrozenZone));
-      renderer.render(scene, camera);
+        renderTable();
       }
     };
     resize();
@@ -894,8 +914,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
         layoutSquares();
       }
       if (upload) top.needsUpdate = true;
-      set.light(latest.current.views.some(v=>v.isFrozenZone));
-      renderer.render(scene, camera);
+      renderTable();
       renders++;
       drawn = true;
     };

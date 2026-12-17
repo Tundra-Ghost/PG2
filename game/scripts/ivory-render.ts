@@ -1,6 +1,6 @@
 // Loaded on demand by render-ivory.cjs. Not part of runtime code.
 import * as T from 'three';
-import { chessSet } from '../src/components/Board3D/staunton';
+import { tableSet } from '../src/components/Board3D/silversmith';
 import { ornaments } from '../src/components/Roost/ArenaOrnaments';
 import { models, columns, rows } from '../src/components/Roost/pieceAtlas';
 
@@ -9,7 +9,7 @@ export function render() {
   const gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   gl.setSize(cell * 2, cell * 2);
   const scene = new T.Scene();
-  const chess = chessSet(scene);
+  const chess = tableSet(scene);
   const group = ornaments(chess);
   const canvas = document.createElement('canvas');
   canvas.width = columns * cell;
@@ -51,5 +51,5 @@ export function render() {
   group.dispose();
   chess.dispose();
   gl.dispose();
-  return canvas.toDataURL('image/webp', 0.93).split(',')[1];
+  return canvas.toDataURL('image/webp', 0.91).split(',')[1];
 }

@@ -1,8 +1,8 @@
-import { inlay, lacquer } from './ArenaCarving';
+import { inlay } from './ArenaCarving';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Fighter } from './types';
-import type { chessSet } from '../Board3D/staunton';
+import type { tableSet } from '../Board3D/silversmith';
 
 const BRASS = 0xe3ad51,
   SILVER = 0xdbe3ff,
@@ -422,10 +422,8 @@ function sculpt(id: string) {
   return combined;
 }
 
-export function ornaments(set: ReturnType<typeof chessSet>) {
+export function ornaments(set: ReturnType<typeof tableSet>) {
   const carvings = new Map<T.BufferGeometry, T.BufferGeometry>();
-  const ivory = lacquer(true),
-    obsidian = lacquer(false);
   const geos = new Map<string, T.BufferGeometry>();
   const polish = new T.MeshPhongMaterial({
     vertexColors: true,
@@ -450,7 +448,6 @@ export function ornaments(set: ReturnType<typeof chessSet>) {
       const original = model.geometry;
       if (!carvings.has(original)) carvings.set(original, inlay(original, unit.kind, !unit.enemy));
       model.geometry = carvings.get(original)!;
-      model.material = unit.enemy ? obsidian : ivory;
       group.add(model);
       if (unit.boss) group.add(make('boss'));
       if (unit.boss && phase > 1) group.add(make('enraged'));
@@ -466,8 +463,6 @@ export function ornaments(set: ReturnType<typeof chessSet>) {
     fighter,
     make,
     dispose() {
-      ivory.dispose();
-      obsidian.dispose();
       carvings.forEach((g) => g.dispose());
       polish.dispose();
       geos.forEach((g) => g.dispose());

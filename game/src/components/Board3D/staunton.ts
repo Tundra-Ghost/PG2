@@ -159,12 +159,28 @@ function carve(kind: Kind, white: boolean, palette = 0) {
   return model;
 }
 
-export function chessSet(scene: T.Scene, palette = 0) {
+// Only the playing table uses the silversmith's finish. The park has its
+// own lighting, gold accents and calibrated hero silhouettes.
+export function chessSet(
+  scene: T.Scene,
+  palette = 0,
+  table?: {
+    model: typeof carve;
+    material: (white: boolean) => T.MeshPhongMaterial;
+  },
+) {
   const sky = new T.HemisphereLight(0xffeeee, 0xffb481, 1.05);
   const key = new T.DirectionalLight(0xffe2bb, 1.95);
   key.position.set(-4, 7, 3);
   const rim = new T.DirectionalLight(0x99bfff, 2.55);
   rim.position.set(3, 4, -5);
+  if (table) {
+    sky.intensity = 0.8;
+    key.position.set(-5.8, 7.5, 3.8);
+    key.intensity = 2.42;
+    rim.position.set(3.6, 4.15, -6.8);
+    rim.intensity = 2.33;
+  }
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -7, right: 7, bottom: -7, top: 7, near: 0.2, far: 22 });
@@ -173,7 +189,10 @@ export function chessSet(scene: T.Scene, palette = 0) {
   key.shadow.bias = -0.0005;
   scene.add(sky, key, rim);
   const geometries = new Map<string, T.BufferGeometry>();
-  const finish = new T.MeshPhongMaterial({ vertexColors: true, shininess: 62, specular: 0x68605a });
+  const finish = table
+    ? table.material(true)
+    : new T.MeshPhongMaterial({ vertexColors: true, shininess: 62, specular: 0x68605a });
+  const dark = table ? table.material(false) : finish;
   return {
     light(ice: boolean) {
       sky.color.setHex(ice ? 0x9cbeff : 0xffeeee);
@@ -183,14 +202,15 @@ export function chessSet(scene: T.Scene, palette = 0) {
     },
     make(kind: Kind, white: boolean) {
       const id = kind + white;
-      if (!geometries.has(id)) geometries.set(id, carve(kind, white, palette));
-      const piece = new T.Mesh(geometries.get(id)!, finish);
+      if (!geometries.has(id)) geometries.set(id, (table?.model ?? carve)(kind, white, palette));
+      const piece = new T.Mesh(geometries.get(id)!, white ? finish : dark);
       piece.castShadow = piece.receiveShadow = true;
       return piece;
     },
     dispose() {
       for (const g of geometries.values()) g.dispose();
       finish.dispose();
+      if (dark !== finish) dark.dispose();
       key.shadow.dispose();
       scene.remove(sky, key, rim);
     },

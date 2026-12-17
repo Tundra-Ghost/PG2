@@ -1,13 +1,13 @@
 import { it, expect } from 'vitest';
 import * as T from 'three';
-import { chessSet } from '../Board3D/staunton';
+import { tableSet } from '../Board3D/silversmith';
 import { ornaments } from './ArenaOrnaments';
 import { arenaFx } from './ArenaFx';
 import type { Battle, Fighter } from './types';
 
 it('gives each evolution its own reusable model and never shows its identity under a cup', () => {
   const scene = new T.Scene();
-  const set = chessSet(scene),
+  const set = tableSet(scene),
     decor = ornaments(set);
   const ids = [
     'phantom',
@@ -69,7 +69,7 @@ it('caps particle bursts during a mob wipe and releases the effect pool', () => 
 
 it('keeps lacquered inlays batched per carving and reuses their materials', () => {
   const scene = new T.Scene(),
-    set = chessSet(scene),
+    set = tableSet(scene),
     decor = ornaments(set);
   for (const kind of ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const) {
     const u = { kind, enemy: false, id: 'pearl', xp: 0, hp: 1, maxHp: 1, at: 0 };
@@ -77,6 +77,9 @@ it('keeps lacquered inlays batched per carving and reuses their materials', () =
     const clone = decor.fighter(u, false).children[0] as T.Mesh;
     expect(model.geometry).toBe(clone.geometry);
     expect(model.material).toBe(clone.material);
+    expect(model.material).toBe(set.make(kind, true).material);
+    expect(model.geometry.getIndex()?.array).toBeInstanceOf(Uint16Array);
+    expect(model.geometry.getAttribute('uv').count).toBe(model.geometry.getAttribute('position').count);
     expect(model.geometry.getAttribute('position').count).toBeGreaterThan(
       set.make(kind, true).geometry.getAttribute('position').count,
     );
