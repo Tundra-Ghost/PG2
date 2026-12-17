@@ -1,5 +1,5 @@
 import { ArrowRight, RotateCcw, Target, Trophy } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   buildPuzzleState,
   chessEngine,
@@ -36,6 +36,10 @@ interface PuzzlePlayProps {
   nextLabel?: string;
   /** Remember the solve for "Next puzzle". Off for an editor test. */
   rememberSolve?: boolean;
+  /** Optional workshop clues, hidden once the puzzle is solved. */
+  extraHint?: ReactNode;
+  /** Optional workshop discovery on success. */
+  solvedExtra?: ReactNode;
 }
 
 /**
@@ -59,6 +63,8 @@ export default function PuzzlePlay({
   onNext,
   nextLabel = 'Next puzzle',
   rememberSolve = true,
+  extraHint,
+  solvedExtra,
 }: PuzzlePlayProps) {
   const start = useMemo(() => buildPuzzleState(puzzle), [puzzle]);
   const [state, setState] = useState<GameState>(start);
@@ -176,6 +182,7 @@ export default function PuzzlePlay({
                 {puzzle.title}
               </h2>
               <p className={styles.solvedLine}>{solvedLine(puzzle, progress.used)}</p>
+              {solvedExtra}
               <div className={styles.solvedActions}>
                 {onNext && (
                   <button
@@ -216,6 +223,7 @@ export default function PuzzlePlay({
                 {turnLine && <p className={styles.turn}>{turnLine}</p>}
               </div>
               {info && <p className={styles.info}>{info}</p>}
+              {extraHint}
               {finished && (
                 <button
                   type="button"
