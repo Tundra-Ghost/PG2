@@ -6,32 +6,13 @@ import { playSigils } from './SigilAudio';
 import { SigilBadge } from './SigilBadge';
 import { sigils, type Sigil } from './sigils';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Backpack,
-  BookOpen,
-  Feather,
-  Heart,
-  Settings,
-  Wheat,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Backpack, BookOpen, Feather, Heart, Settings, Wheat } from 'lucide-react';
 import { useClaimSettingsCorner } from '../SettingsGear/SettingsGear';
 import type { AppSettings } from '../../settings';
 import { setMusic, menuTrackFor } from '../../music';
 import { playClick } from '../../sound';
 import { roostMusic, roostCue } from './audio';
-import {
-  canUpgrade,
-  district,
-  ending,
-  finale,
-  journey,
-  launch,
-  stop,
-  type Mode,
-  type Run,
-} from './campaign';
+import { canUpgrade, district, ending, finale, journey, launch, stop, type Mode, type Run } from './campaign';
 import { heroes, districts, modes } from './lore';
 import { Performance, Portrait } from './Cast';
 import { Library, Flock, time } from './Library';
@@ -42,7 +23,7 @@ import { Epilogue } from './Epilogue';
 import { Decisions } from './Decisions';
 import { districtStyle } from './ArenaArt';
 import { advanceScene, sequence } from './Chapter';
-import { loadArchive, saveArchive, type Archive } from './archive';
+import { loadArchive, saveArchive, archiveChanged, type Archive } from './archive';
 const Cinema = lazy(() => import('./Cinema'));
 const Journal = lazy(() => import('./Journal'));
 type Props = {
@@ -159,7 +140,14 @@ function Scene({ r, onNext }: { r: Run; onNext: () => void }) {
 }
 export default function Roost(props: Props) {
   useClaimSettingsCorner();
-  const [{ archive: initial, blocked }] = useState(loadArchive);
+  const [instance, reset] = useState(0);
+  return <Session key={instance} {...props} reload={() => reset((i) => i + 1)} />;
+}
+
+function Session(props: Props & { reload: () => void }) {
+  const [{ archive: initial, blocked, source }] = useState(loadArchive);
+  const saved = useRef(source);
+  const [changed, conflict] = useState(false);
   const [archive, save] = useState(initial);
   const [journal, read] = useState(false);
   const [films, filmList] = useState(false);
@@ -182,7 +170,7 @@ export default function Roost(props: Props) {
   const d = r ? district(r) : 0;
   const activeScene = r ? sequence(r)[r.cinema?.index ?? 0] : undefined;
   const cinematic = replay?.scene ?? activeScene;
-  const paused = (journal && !replay) || open || props.paused || !visible;
+  const paused = changed || (journal && !replay) || open || props.paused || !visible;
   const phase = r?.phase === 'fight' && r.draft ? 'draft' : r?.phase;
   const boss = r?.battle?.spec.goal === 'boss' || phase === 'duel';
   const chaos =
@@ -191,6 +179,25 @@ export default function Roost(props: Props) {
         ? 100
         : r.battle.meter
       : 0;
+  useEffect(() => {
+    if (blocked || changed) return;
+    function check() {
+      if (archiveChanged(saved.current)) conflict(true);
+    }
+    // Beta storage is namespaced. Check the filtered store instead of
+    // trusting the event key, including after a clear or a restored tab.
+    window.addEventListener('storage', check);
+    window.addEventListener('pageshow', check);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    check();
+    return () => {
+      window.removeEventListener('storage', check);
+      window.removeEventListener('pageshow', check);
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [blocked, changed]);
   useEffect(() => {
     function change() {
       show(!document.hidden);
@@ -239,9 +246,36 @@ export default function Roost(props: Props) {
           ? record
           : archive.checkpoint,
     };
+    if (changed) return;
+    if (!blocked) {
+      const result = saveArchive(data, saved.current);
+      if (result.status === 'changed') {
+        conflict(true);
+        return;
+      }
+      if (result.status === 'saved') saved.current = result.source;
+      error(result.status === 'failed');
+    }
     save(data);
-    error(blocked || !saveArchive(data));
   }
+  if (changed)
+    return (
+      <main className={s.root} data-phase="conflict">
+        <section className={s.conflict} aria-labelledby="roost-changed" role="alert">
+          <BookOpen size={37} />
+          <h1 id="roost-changed">Save changed</h1>
+          <p>
+            Another tab changed or cleared your runs. This tab has stopped saving to protect the latest
+            progress.
+          </p>
+          {failed && <p>Unsaved moves in this tab will be lost when you load the latest save.</p>}
+          <button className={s.gold} onClick={props.reload}>
+            Load latest save
+          </button>
+          <button onClick={props.onMenu}>Back to park</button>
+        </section>
+      </main>
+    );
   if (short)
     return (
       <Suspense fallback={null}>
@@ -362,7 +396,11 @@ export default function Roost(props: Props) {
           slots={archive.slots}
           meta={archive.meta}
           onStart={(x) => {
-            commit(x);
+            if (x !== archive.slots[mode]) commit(x);
+            else if (!blocked && archiveChanged(saved.current)) {
+              conflict(true);
+              return;
+            } else then.current = Date.now();
             enterRun(true);
             roostCue('travel');
           }}

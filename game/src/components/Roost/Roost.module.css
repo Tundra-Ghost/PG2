@@ -1159,3 +1159,27 @@
     background: url('../../assets/roost/map.webp') center/cover;
   }
 }
+
+.root[data-phase='conflict'] {
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+}
+.root .conflict {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 15px;
+  padding: clamp(18px, 4vw, 35px);
+  text-align: center;
+  width: min(100%, 430px);
+}
+.root .conflict > svg {
+  color: var(--gilt);
+  margin: auto;
+}
+.root .conflict h1 {
+  font-size: clamp(24px, 5vw, 32px);
+}
