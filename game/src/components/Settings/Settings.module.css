@@ -698,3 +698,30 @@ label.row {
     grid-template-rows: auto minmax(0, 1fr);
   }
 }
+
+.offline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+  border-bottom: 1px solid #abb1cf24;
+}
+.offline .rowBody {
+  flex-basis: min(185px, 100%);
+}
+.offline .rowLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffe29b;
+}
+.offline[data-offline='ready'] .rowLabel {
+  color: #a5edd4;
+}
+.offline progress {
+  margin-top: 4px;
+  width: 100%;
+  height: 9px;
+  accent-color: #e2b366;
+}

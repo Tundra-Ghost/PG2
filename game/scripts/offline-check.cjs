@@ -27,6 +27,8 @@ if (!fs.existsSync(path.join(DIST, 'sw.js'))) {
 
 /** Set to make the server act as a newer deploy. */
 let newBuild = false;
+let metered = false;
+let failAsset = false;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, BASE);
@@ -36,6 +38,8 @@ const server = http.createServer((req, res) => {
   const isFile = file.startsWith(DIST) && fs.existsSync(file) && fs.statSync(file).isFile();
   const page = !isFile || rel === 'index.html';
   let body = fs.readFileSync(page ? path.join(DIST, 'index.html') : file);
+  if (metered && rel === 'sw.js') body = Buffer.from(body.toString().replace('const link = self.navigator.connection;', "const link = {type:'cellular'};"));
+  if (failAsset && rel === 'icons/icon-512-maskable.png') return res.writeHead(503).end();
   if (page && newBuild) body = Buffer.from(body.toString().replace('</head>', '<meta name="offline-check" content="new-build"></head>'));
   if (rel === 'version.json' && newBuild) body = Buffer.from(JSON.stringify({ ...JSON.parse(body.toString()), commit: 'newbuild' }));
   const status = isFile || rel === 'index.html' ? 200 : 404; // GitHub Pages answers a screen's address from 404.html
@@ -140,6 +144,10 @@ async function storyMatch(page) {
     const live = await page.evaluate(() => fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()));
     check(live.commit === 'newbuild', 'online again: the update check reads the live version.json');
     check(errors.length === 0, `no page errors${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);
+    await context.close();
+    newBuild = false;
+    metered = true;
+    await require('./offline-download.cjs')({ browser, base: BASE, check, failAsset: on => { failAsset = on; } });
   } finally {
     await browser.close();
     server.close();

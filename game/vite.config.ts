@@ -45,12 +45,19 @@ const offlineList: Plugin = {
     const swPath = path.join(outDir, 'sw.js');
     if (!fs.existsSync(swPath)) return;
     const list = precacheList(outDir);
+    const sizes = list.map(file => fs.statSync(path.join(outDir, file)).size);
     const build = `${BUILD.version}-${BUILD.commit}-${createHash('sha256').update(list.join('\n')).digest('hex').slice(0, 12)}`;
     const sw = fs.readFileSync(swPath, 'utf8');
     const filled = sw
       .replace('const PRECACHE = []; /* __PRECACHE__ */', `const PRECACHE = ${JSON.stringify(list)};`)
+      .replace('const SIZES = []; /* __SIZES__ */', `const SIZES = ${JSON.stringify(sizes)};`)
       .replace("const BUILD = 'dev'; /* __BUILD__ */", `const BUILD = ${JSON.stringify(build)};`);
-    if (filled === sw || !filled.includes('const PRECACHE = [')) throw new Error('sw.js: the PRECACHE or BUILD placeholder is missing');
+    if (
+      !list.length ||
+      !filled.includes(`const SIZES = ${JSON.stringify(sizes)};`) ||
+      !filled.includes(`const PRECACHE = ${JSON.stringify(list)};`) ||
+      !filled.includes(`const BUILD = ${JSON.stringify(build)};`)
+    ) throw new Error('sw.js: missing list, sizes or build placeholder');
     fs.writeFileSync(swPath, filled);
   },
 };

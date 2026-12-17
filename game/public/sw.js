@@ -9,6 +9,8 @@ const PRECACHE = []; /* __PRECACHE__ */
 /** The build this list belongs to. A new build changes this file, so the browser installs it again. */
 const BUILD = 'dev'; /* __BUILD__ */
 
+// Uncompressed sizes aligned with PRECACHE. Never estimate a download from the number of files.
+const SIZES = []; /* __SIZES__ */
 const CACHE = 'pigeon-offline-v1';
 const FONT_CACHE = 'pigeon-fonts-v1';
 const OFFLINE = PRECACHE.length > 0;
@@ -29,7 +31,7 @@ function bulkAllowed() {
 }
 
 /** Keeps the files not kept yet, 6 at a time. A failed file throws. */
-async function keep(paths) {
+async function keep(paths, progress) {
   const cache = await caches.open(CACHE);
   const urls = paths.map(path => new URL(path, scope()).href);
   for (let i = 0; i < urls.length; i += 6) {
@@ -37,10 +39,12 @@ async function keep(paths) {
       urls.slice(i, i + 6).map(async url => {
         if (await cache.match(url)) return;
         const res = await fetch(url);
-        if (!res.ok) throw new Error(`sw: ${url} ${res.status}`);
+        if (!res.ok || res.status === 206 || (res.headers.get('content-type') || '').includes('text/html'))
+          throw new Error(`sw: ${url} ${res.status}`);
         await cache.put(url, res);
       }),
     );
+    progress?.(Math.min(urls.length, i + 6));
   }
 }
 
@@ -50,6 +54,10 @@ async function keep(paths) {
  */
 async function keepPage(page) {
   const html = await page.clone().text();
+  // A previous worker can serve the live page while its replacement is still
+  // installing. Never replace the last working shell with an unknown build.
+  const entry = html.match(/<script[^>]+src=["'](?:\.\/)?(assets\/index-[^"']+\.js)["']/)?.[1];
+  if (!entry || !PRECACHE.includes(entry)) throw new Error('sw: page belongs to another build');
   const own = PRECACHE.filter(path => html.includes(`./${path}`) || html.includes(`"${path}"`));
   await keep(own);
   await (await caches.open(CACHE)).put(shellUrl(), page);
@@ -175,7 +183,43 @@ self.addEventListener('fetch', event => {
   }
 });
 
+// A port keeps progress on the requesting page, including when another tab is open.
+async function reportOffline(port, download, commit) {
+  const cache = await caches.open(CACHE);
+  const kept = new Set((await cache.keys()).map(req => req.url));
+  const missing = PRECACHE.filter(path => !kept.has(new URL(path, scope()).href));
+  const total = PRECACHE.length;
+  const left = new Set(missing);
+  const bytes = PRECACHE.reduce((n, path, i) => n + (left.has(path) ? SIZES[i] : 0), 0);
+  if (!OFFLINE || !BUILD.includes('-' + commit + '-')) {
+    port.postMessage({ state: 'updating' });
+    return;
+  }
+  const shell = kept.has(shellUrl());
+  if (!download) {
+    port.postMessage({ state: missing.length || !shell ? 'partial' : 'ready', total, missing: missing.length, bytes });
+    return;
+  }
+  await keep(missing, count => port.postMessage({ state: 'saving', total, missing: missing.length - count, bytes }));
+  if (!shell) {
+    const page = await fetch(shellUrl(), { cache: 'no-store' });
+    if (!page.ok) throw new Error('sw: shell missing');
+    await keepPage(page);
+  }
+  // Check again in case the browser evicted data while making room.
+  await reportOffline(port, false, commit);
+}
+
 self.addEventListener('message', event => {
+  if (event.data?.type === 'check-offline' && event.ports[0]) {
+    const port = event.ports[0];
+    event.waitUntil(
+      reportOffline(port, event.data.download === true, event.data.commit)
+        .catch(() => port.postMessage({ state: 'failed' }))
+        .finally(() => port.close()),
+    );
+    return;
+  }
   // The page tells the worker the phone is on Wi-Fi now: keep the rest of the build.
   if (event.data && event.data.type === 'keep-all') {
     if (OFFLINE && bulkAllowed()) event.waitUntil(keep(PRECACHE).catch(() => undefined));

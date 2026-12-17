@@ -7,6 +7,7 @@ import { playClick } from '../../sound';
 import styles from './Settings.module.css';
 import { LoadError, Skeleton, WAKING_NOTE_TEXT } from '../LoadState/LoadState';
 import ExportSave from './ExportSave';
+import OfflinePlay from './OfflinePlay';
 import ResetProgress from './ResetProgress';
 import AchievementFeedRow from './AchievementFeedRow';
 
@@ -483,6 +484,7 @@ export default function AccountPanel({
           <p>{import.meta.env.VITE_ROOST_BETA === '1' ? 'This playtest saves in this browser. Return to this beta address to continue. Your regular game stays separate.' : 'You’re playing the offline edition. Keep this file and your browser data to continue your runs.'}</p>
           <span className={styles.localNote}><WifiOff size={17} aria-hidden="true" />No sign-in required</span>
         </div>
+        <OfflinePlay />
         <ExportSave />
         <ResetProgress accountId={null} />
         <p className={styles.accountNote}>For online matches and account linking, open the main Pigeon Chess site.</p>
@@ -569,6 +571,7 @@ export default function AccountPanel({
         <p className={styles.accountNote}>
           Your profile, stats, titles and online games follow you to any device you sign in on.
         </p>
+        <OfflinePlay />
         <ExportSave />
         <ResetProgress accountId={controls.account.id ?? controls.account.username} />
       </>
@@ -710,6 +713,7 @@ export default function AccountPanel({
       </div>
       <p className={styles.accountNote}>{NOTE[mode]}</p>
     </form>
+    <OfflinePlay />
     <ExportSave />
     <ResetProgress accountId={null} />
     </>
