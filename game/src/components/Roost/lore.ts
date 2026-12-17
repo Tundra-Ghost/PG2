@@ -69,14 +69,14 @@ export const districts = [
   [
     'The Underground',
     'Rat Regent',
-    'Seal the iron grates before the swarm arrives.',
+    'Occupy grates to block reinforcements there.',
     'Every train carries a sack to the tower. Every sack used to be yours.',
     'A wax seal from the exchange. Someone sold the whole winter store.',
   ],
   [
     'The Exchange',
     'The Grandmaster',
-    'One forecast move is forbidden each turn.',
+    'Check for a forbidden move each turn.',
     'I bought the park for half a sandwich. You haven’t seen tomorrow’s prices.',
     'The ledger is blank until a neon sign flickers over it. Six names glow.',
   ],
@@ -90,7 +90,7 @@ export const districts = [
   [
     'Cathedral Square',
     'High Inquisitor',
-    'The fallen guard can rise from their graves.',
+    'Fallen guards can return through empty graves.',
     'We locked the bread away to teach the flock patience.',
     'One toll shakes crumbs from every gargoyle. The last thief flees to the roof.',
   ],
@@ -134,14 +134,14 @@ export const districts = [
 export const bossPhases = [
   'Broom sweeps every round',
   'Knights emerge from open grates',
-  'The Grandmaster gains knight jumps and charges toll every round',
-  'The Magician shuffles every round',
-  'Fallen guards rise every round',
+  'The Grandmaster gains knight jumps and charges tolls every round',
+  'The Magician shuffles every round with a decoy',
+  'One fallen guard can rise each round',
   'The Crown moves like a queen',
-  'Four new roots grow each round',
+  'Roots can add four tiles per round',
   'High water strikes two ranks',
   'Up to two abandoned knights wake each round',
-  'The clock tracks two positions at once',
+  'The clock can track two positions at once',
 ] as const;
 export const goals: Record<Goal, [string, string]> = {
   heist: ['Bread heist', 'Collect the marked bread and get away.'],

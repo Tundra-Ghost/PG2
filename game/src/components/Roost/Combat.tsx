@@ -1,3 +1,5 @@
+import { TableBriefing } from './TableBriefing';
+import briefStyle from './TableBriefing.module.css';
 import { powerScout } from './PowerScout';
 import { guardedLoaf, keepsSteps } from './battle';
 import { MissionCard, MissionBrief } from './Mission';
@@ -95,7 +97,8 @@ export function Combat({
   const powers = useMemo(() => (power ? powerScout(b, powerSquares) : undefined), [power, b, powerSquares]);
   const targets = power ? powerSquares : selected !== null ? moves(b, selected) : [];
   const unit = b.units.find((p) => p.at === selected);
-  const sideStep = b.fx.find((f) => f.cue === 'sidestepBoss');
+  const [alsoArmed, setAlsoArmed] = useState(false);
+  const teachingSheet = sheet === 'phase' || sheet === 'powder';
   const bossUnit = b.units.find((u) => u.boss && u.enemy && !u.hidden);
   const { risk, forecasts } = useMemo(() => scout(b, selected), [b, selected]);
   // Scouting is opt-in on touch. A normal tap still plays immediately.
@@ -172,8 +175,12 @@ export function Combat({
     } else if (next.fx.some((e) => e.type === 'move')) playMove();
     else if (next.warning && next.warning !== b.warning) roostCue('warning');
     if (!b.spec.blitz && r.mode === 'campaign') {
-      if (next.bossPhase === 2 && b.bossPhase === 1 && !['lost', 'won'].includes(next.phase)) open('phase');
-      else if (
+      if (next.bossPhase === 2 && b.bossPhase === 1 && !['lost', 'won'].includes(next.phase)) {
+        // Both thresholds may cross on one move. Keep the existing single
+        // interruption and teach the bands before their seen flag persists.
+        setAlsoArmed(!b.charged && !!next.charged && !meta.seen?.includes('powder-seen'));
+        open('phase');
+      } else if (
         !b.charged &&
         next.charged &&
         !meta.seen?.includes('powder-seen') &&
@@ -616,7 +623,9 @@ export function Combat({
         <dialog
           key={sheet}
           ref={sheetRef}
-          className={s.dialog + ' ' + readout.sheet}
+          className={s.dialog + ' ' + readout.sheet + (teachingSheet ? ' ' + briefStyle.briefing : '')}
+          data-lesson={teachingSheet ? sheet : undefined}
+          aria-labelledby={teachingSheet ? 'roost-table-lesson' : undefined}
           data-fatal={sheet === 'fatal' || undefined}
           aria-label={
             sheet === 'mission' ? 'Mission details' : sheet === 'fatal' ? 'Certain defeat' : 'Battle options'
@@ -681,40 +690,8 @@ export function Combat({
               ))}
               <button onClick={() => open('log')}>Full battle log</button>
             </>
-          ) : sheet === 'phase' || sheet === 'powder' ? (
-            <>
-              <small>{sheet === 'phase' ? districts[d][1] : 'The Covenant · 50% chaos'}</small>
-              <h2>{sheet === 'phase' ? 'Phase II' : 'The bands are armed'}</h2>
-              <p>
-                {sheet === 'phase'
-                  ? b.bossPreview
-                  : 'Both flocks wear the Crown’s bands. When a pawn falls, its band deals a hit to each neighbour, including allies and diagonal pieces.'}
-              </p>
-              <p>
-                {sheet === 'phase'
-                  ? districts[d][2]
-                  : 'Spread out or strike from a distance. A shield absorbs a hit.'}
-              </p>
-              {sheet === 'phase' && sideStep?.from !== undefined && (
-                <>
-                  <div className={readout.escape} aria-hidden="true">
-                    <b>{square(b, sideStep.from)}</b>
-                    <ArrowRight />
-                    <b>
-                      <Portrait id={8 + d} />
-                      {square(b, sideStep.at)}
-                    </b>
-                  </div>
-                  <p>
-                    The hit landed. The boss stepped out of your attack line.{' '}
-                    {b.phase === 'player'
-                      ? 'You still have ' + (1 + b.bonus) + (b.bonus ? ' moves.' : ' move.')
-                      : 'The rival will reply next.'}
-                  </p>
-                </>
-              )}
-              {b.warning && <strong>{b.warning}</strong>}
-            </>
+          ) : teachingSheet ? (
+            <TableBriefing b={b} topic={sheet === 'phase' && alsoArmed ? 'both' : sheet} calm={calm} />
           ) : sheet === 'piece' && study ? (
             <>
               <small>
