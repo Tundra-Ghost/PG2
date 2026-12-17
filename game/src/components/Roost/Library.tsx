@@ -1,4 +1,5 @@
 import { LightArchive } from './LightTable';
+import { NightLine } from './NightLine';
 import { PiecePortrait } from './PiecePortrait';
 import { districtStyle } from './ArenaArt';
 import { challenges, destinies, rivals, rivalMemory, vault } from './winter';
@@ -180,6 +181,7 @@ function Legacy({ meta }: { meta: Meta }) {
           35 and 60 wins.
         </p>
       </details>
+      <NightLine />
     </>
   );
 }

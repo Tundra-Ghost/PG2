@@ -1,0 +1,211 @@
+.box {
+  display: grid;
+  gap: 9px;
+  max-width: 590px;
+  width: 100%;
+  margin: auto;
+  text-align: center;
+  scroll-margin-block: 12px;
+}
+.title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.44em;
+  font:
+    700 clamp(13px, 2vw, 18px) 'Cinzel',
+    serif;
+  color: #ecc889;
+}
+.title::before,
+.title::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(to right, transparent, #b59260);
+}
+.title::after {
+  transform: rotate(180deg);
+}
+.keys {
+  display: flex;
+  gap: clamp(4px, 1vw, 11px);
+  justify-content: center;
+}
+.keys button[data-lit] {
+  width: clamp(44px, 13vw, 58px);
+  min-height: 54px;
+  padding: 0;
+  position: relative;
+  border-radius: 5px;
+  color: #ffdfa2;
+  font:
+    700 18px 'Cinzel',
+    serif;
+  background:
+    linear-gradient(135deg, transparent 28%, #ecc58717 47%, transparent 60%),
+    radial-gradient(ellipse at 50% 126%, #844e26, transparent 78%), #271b1c;
+  box-shadow:
+    inset 0 0 0 3px #180f13,
+    inset 0 0 0 4px #ffde9540,
+    0 3px 6px #02030c;
+  touch-action: manipulation;
+}
+.keys button[data-lit]::before,
+.keys button[data-lit]::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  position: absolute;
+  top: 7px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.keys button[data-lit]::after {
+  top: auto;
+  bottom: 7px;
+}
+.keys button[data-lit='true'] {
+  background: linear-gradient(125deg, #ffd876, #fff2be 48%, #d5a35d);
+  color: #381819;
+  box-shadow:
+    inset 0 0 0 3px #593321,
+    inset 0 0 0 4px #d9ad70,
+    0 0 12px #ffb24455;
+}
+.clue {
+  color: #edddc1;
+  font-size: clamp(15px, 1.1vw, 18px);
+}
+.stops {
+  margin: auto;
+  width: min(89%, 282px);
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(#97744b, #97744b) center/100% 1px no-repeat;
+}
+.stops i {
+  width: 24px;
+  height: 24px;
+  font:
+    800 13px/23px 'Cinzel',
+    serif;
+  background: #ffdf94;
+  color: #2b1d1c;
+  border: 1px solid #ac8852;
+  border-radius: 50%;
+}
+.stops i:empty {
+  background: #121523;
+  transform: scale(0.65);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ticket {
+  display: grid;
+  gap: 3px;
+  padding: 9px 16px;
+  margin: auto;
+  width: min(100%, 450px);
+  color: #301a21;
+  background: linear-gradient(115deg, #ebbb70, #fff0c8 36%, #f6d596 74%, #d5a765);
+  border-radius: 3px;
+  mask:
+    radial-gradient(circle at left, transparent 7px, black 8px) left/51% 100% no-repeat,
+    radial-gradient(circle at right, transparent 7px, black 8px) right/51% 100% no-repeat;
+  box-shadow:
+    inset 0 0 0 3px #edc993,
+    inset 0 0 0 4px #7b492f99;
+  font-size: clamp(15px, 1.2vw, 18px);
+}
+.ticket b {
+  font:
+    800 0.88em 'Cinzel',
+    serif;
+  letter-spacing: 0.08em;
+}
+.show {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.show > svg {
+  display: block;
+  width: 100%;
+  max-width: 100dvh;
+  border: 1px solid #bf8d55;
+  border-radius: 48% 48% 6px 6px / 18% 18% 6px 6px;
+  overflow: hidden;
+  background: #0b1020;
+}
+.show[data-running='true'] .train {
+  animation: arrive var(--duration) both;
+}
+@keyframes arrive {
+  0%,
+  5% {
+    transform: translateX(612px);
+    animation-timing-function: cubic-bezier(0.32, 0.58, 0.44, 1);
+  }
+  79% {
+    transform: translateX(-3px);
+  }
+  83%,
+  100% {
+    transform: none;
+  }
+}
+.singer circle {
+  opacity: 0;
+}
+.singer[data-voice='true'] {
+  animation: hop 390ms both;
+}
+@keyframes hop {
+  15% {
+    transform: translateY(2px);
+  }
+  48% {
+    transform: translateY(-10px);
+  }
+  85% {
+    transform: translateY(2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.singer[data-voice='true'] circle {
+  opacity: 1;
+}
+@media (max-height: 480px) {
+  .box {
+    gap: 5px;
+  }
+  .show > svg {
+    max-width: 98dvh;
+  }
+  .keys button[data-lit] {
+    min-height: 46px;
+  }
+}
+@media (max-height: 480px) and (min-width: 480px) {
+  .box[data-solved='true'] {
+    grid-template-columns: minmax(236px, 1fr) minmax(144px, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    max-width: 860px;
+  }
+  .box[data-solved='true'] .show {
+    grid-area: 1 / 2 / span 4 / 3;
+  }
+  .box[data-solved='true'] .keys {
+    gap: 4px;
+  }
+}
