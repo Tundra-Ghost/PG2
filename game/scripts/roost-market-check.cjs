@@ -1,5 +1,5 @@
 // Test with a local Vite dev server. These are standalone browser guest
-// fixtures for two otherwise distant campaign stops.
+// fixtures for otherwise distant campaign stops.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -52,6 +52,47 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('L
       }
       throw Error('No bakery');
     });
+    const veteran = await p.evaluate(async () => {
+      const { blank, fresh, launch, settle } = await import('/src/components/Roost/campaign.ts');
+      const r = fresh('campaign', 0, 0, 237);
+      r.winter.route = [0, 1, 2, 3, 4, 5];
+      Object.assign(r, {
+        chapter: 2,
+        step: 1,
+        path: [0],
+        wins: 21,
+        nextId: 10,
+        life: 6,
+        crumbs: 111,
+        squad: Array.from({ length: 10 }, (_, i) =>
+          i
+            ? { id: 'p' + i, kind: 'pawn', xp: 17, evo: 'union', mutation: 'march' }
+            : { id: 'p0', kind: 'king', xp: 22 },
+        ),
+        hand: ['heal', 'heal', 'heal', 'heal', 'time'],
+      });
+      const won = launch(r);
+      won.battle.phase = 'won';
+      const [campaign, meta] = settle(won, blank());
+      return { version: 2, slots: { campaign }, meta };
+    });
+    for (const sale of [false, true]) {
+      if (sale) veteran.slots.campaign.hand[0] = 'time';
+      await resume(veteran);
+      await phase('loot');
+      await tap(sale ? /Sell a spare Aegis/ : /Swap for Overtime/);
+      const dialog = p.getByRole('dialog');
+      assert.match(await dialog.innerText(), sale ? /Aegis · 3 → 2/ : /Overtime · 1 → 2/);
+      await shot(sale ? 'Sale' : 'Swap');
+      await tap(sale ? 'Sell one card' : 'Swap cards');
+      await phase('map');
+      await resume();
+      await phase('map');
+      const state = await slot();
+      assert.equal(state.crumbs, veteran.slots.campaign.crumbs + (sale ? 12 : 0));
+      assert.equal(state.hand.length, sale ? 4 : 5);
+      assert.equal(state.hand.filter((k) => k === 'time').length, 2);
+    }
     await resume(shop);
     await phase('shop');
     await shot('Bakery');
@@ -154,7 +195,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('L
     assert.ok(await p.getByRole('button', { name: 'Use original' }).isDisabled());
     assert.deepEqual(errors, []);
     console.log(
-      'Checked repeated purchases, restock, independent supplies, saved reservation, completed duel, wager settlement, retry, Encore preview, unlock and restore.',
+      'Checked late card exchanges and sales, repeated purchases, restock, independent supplies, saved reservation, completed duel, wager settlement, retry, Encore preview, unlock and restore.',
     );
   } catch (e) {
     await shot('Market-blocked');

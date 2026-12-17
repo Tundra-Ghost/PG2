@@ -5,6 +5,7 @@ import { playCardFlip, playClick } from '../../sound';
 import { roostCue } from './audio';
 import {
   canUpgrade,
+  courierPrice,
   deals,
   district,
   next,
@@ -42,7 +43,7 @@ function Units({ r, focus, inspect }: Pick<Props, 'r' | 'focus' | 'inspect'>) {
         const line = (
           <>
             <span className={s.piece} aria-hidden="true">
-              <PiecePortrait unit={unit} size="1.32em"/>
+              <PiecePortrait unit={unit} size="1.32em" />
             </span>
             <span className={s.record}>
               <b>{unitName(unit, r.squad)}</b>
@@ -50,6 +51,7 @@ function Units({ r, focus, inspect }: Pick<Props, 'r' | 'focus' | 'inspect'>) {
                 {earned > 0 && prior + ' → '}
                 {unit.xp} XP{earned > 0 && <em> +{earned}</em>}
               </span>
+              {!progress && <span>{unit.mutation ? 'Fully trained' : 'No upgrade path'}</span>}
               {progress && (
                 <span className={s.track}>
                   <i style={{ width: Math.min(100, (100 * unit.xp) / progress.goal) + '%' }} />
@@ -117,7 +119,7 @@ function Confirm({
       <div className={s.review}>
         {deal && (
           <div className={s.emblem}>
-            <Treasure id={deal.id} />
+            <Treasure id={deal.art ?? deal.id} />
           </div>
         )}
         <small>{review.type}</small>
@@ -152,6 +154,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
   const loot = r.phase === 'loot';
   const offers = deals(r, focus);
   const shelf = relicShelf(r);
+  const reserve = r.winter?.marketVersion === 2 && !r.winter.chargedDistricts?.includes(district(r));
   const recurring = !loot && !['mystery', 'statue'].includes(node.kind);
   const paidRelic = !!shelf && offers.some((d) => reviewOffer(r, d).type === 'Relic');
   const remaining = offers.filter((d) => !d.blocked && d.cost <= r.crumbs).length;
@@ -237,6 +240,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
                 <Wheat size={16} aria-hidden />
                 {r.crumbs} crumbs · {remaining} available now
               </span>
+              {reserve && <span>Bell courier at boss · {courierPrice(r)} crumbs</span>}
               {shelf && (
                 <span>
                   {!paidRelic
@@ -266,7 +270,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
                   }}
                 >
                   <span className={s.emblem}>
-                    <Treasure id={deal.id} />
+                    <Treasure id={deal.art ?? deal.id} />
                   </span>
                   <span className={s.copy}>
                     <small>{type}</small>
@@ -281,7 +285,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
                       </span>
                     )}
                     {blocked ||
-                      (deal.cost
+                      (deal.cost || deal.id === 'swap'
                         ? 'Review'
                         : loot
                           ? 'Claim'

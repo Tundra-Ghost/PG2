@@ -157,6 +157,7 @@ export function fresh(
           winter: {
             itineraryVersion: 2 as const,
             marketVersion: 2 as const,
+            servicesVersion: 2 as const,
             bossVersion: 2 as const,
             route: [0, -1, 2, -1, 4, 5],
             secrets: [],
@@ -206,6 +207,18 @@ export function district(r: Run) {
   return [0, ...sample([1, 2, 3, 4], String(r.seed + Math.floor(r.chapter / 6)), 4), 5][r.chapter % 6];
 }
 const routes = Object.keys(goals).filter((k) => k !== 'boss') as Goal[];
+// A continuous cycle of five services makes all five reachable by the third
+// district. The two stalls are spaced apart. Avoid starting at the one
+// cashless pair so both the opening and final district have a relic store.
+function servicePair(r: Run) {
+  const tag = r.seed + ':roost-shops:';
+  const [a, b] = sample<keyof typeof stops>(['bakery', 'market'], tag + 'stall', 2);
+  const [c, d, e] = sample<keyof typeof stops>(['alley', 'nest', 'fountain'], tag + 'service', 3);
+  const cycle = [a, c, b, d, e];
+  const offset = ([0, 1, 2, 4][hash(tag + 'phase') % 4] + r.chapter * 2) % 5;
+  return [cycle[offset], cycle[(offset + 1) % 5]];
+}
+
 export function route(r: Run): Stop[][] {
   const w = r.winter;
   const d = district(r);
@@ -225,15 +238,19 @@ export function route(r: Run): Stop[][] {
     );
   }
   const wheel = sample(routes, tag, 8);
-  const forks = w?.itineraryVersion === 2
-    ? itinerary(r.chapter, wheel, sample(routes, tag + ':first', 8), sample(routes, tag + ':second', 8))
-    : undefined;
+  const forks =
+    w?.itineraryVersion === 2
+      ? itinerary(r.chapter, wheel, sample(routes, tag + ':first', 8), sample(routes, tag + ':second', 8))
+      : undefined;
   const shops = sample(Object.keys(stops) as (keyof typeof stops)[], tag, 7);
   // One letter per rest row. The other lane always includes a chance
   // to sacrifice a bird before the end of each district.
-  const services = w
-    ? sample<keyof typeof stops>(['bakery', 'market', 'fountain', 'nest', 'alley'], tag, 2)
-    : [];
+  const services =
+    w?.servicesVersion === 2
+      ? servicePair(r)
+      : w
+        ? sample<keyof typeof stops>(['bakery', 'market', 'fountain', 'nest', 'alley'], tag, 2)
+        : [];
   if (w) services.splice(1, 0, 'statue');
   const letters = w
     ? sample(
@@ -328,6 +345,7 @@ export function spec(r: Run): Spec {
 }
 // Reserve on the approach. Charge the wallet and seal the power into the
 // opening in one save, whether the player sees, skips or resumes the duel.
+export const courierPrice = (r: Run) => 50 + 30 * r.chapter;
 export function courierOffer(r: Run) {
   if (
     r.mode !== 'campaign' ||
@@ -337,7 +355,7 @@ export function courierOffer(r: Run) {
     r.winter.chargedDistricts?.includes(district(r))
   )
     return;
-  const price = 50 + 30 * r.chapter;
+  const price = courierPrice(r);
   const affordable = r.crumbs >= price;
   const reserved = affordable && !!r.winter.chargeReserved;
   return { price, affordable, reserved, after: r.crumbs - (reserved ? price : 0) };
@@ -714,12 +732,53 @@ export function cleanse(r: Run, key: Relic): Run {
 }
 export type Deal = {
   id: string;
+  art?: Card;
   title: string;
   desc: string;
   cost: number;
   blocked?: string;
   apply: (r: Run) => Run;
 };
+export function gainsXP(unit: Unit) {
+  return (
+    !unit.mutation && unit.xp < 14 && !!evolutions[unit.kind] && (!unit.evo || !!mutations[unit.evo]?.length)
+  );
+}
+
+// Free exchanges are sidegrades. Trade just one duplicate and always show
+// the exact outgoing and incoming cards before the player commits.
+function exchange(r: Run, incoming?: Card) {
+  const count = (k: Card) => r.hand.filter((x) => x === k).length;
+  const outgoing = (['heal', 'time', 'blast'] as Card[]).sort((a, b) => count(b) - count(a))[0];
+  const target =
+    incoming ??
+    (outgoing === 'time' ? 'heal' : outgoing === 'heal' || count('time') <= count('heal') ? 'time' : 'heal');
+  if (outgoing === target || count(outgoing) < 2 || (incoming && count(outgoing) <= count(target))) return;
+  // At 3 vs 2, repeated swaps would just alternate the same hand forever.
+  // Sell one duplicate instead. The ordinary cash award still pays more.
+  if (!incoming && count(outgoing) - count(target) < 2) {
+    return {
+      art: outgoing,
+      title: 'Sell a spare ' + cards[outgoing][0],
+      desc: 'Trade one of your ' + count(outgoing) + ' copies for 12 crumbs and open a hand slot.',
+      apply: (x: Run) => {
+        const hand = x.hand.slice();
+        hand.splice(hand.indexOf(outgoing), 1);
+        return { ...x, hand, crumbs: x.crumbs + 12 };
+      },
+    };
+  }
+  return {
+    art: target,
+    title: 'Swap for ' + cards[target][0],
+    desc: 'Trade one of your ' + count(outgoing) + ' ' + cards[outgoing][0] + ' cards. ' + cards[target][1],
+    apply: (x: Run) => {
+      const hand = x.hand.slice();
+      hand[hand.indexOf(outgoing)] = target;
+      return { ...x, hand };
+    },
+  };
+}
 function eventReward(r: Run, value: Payment, tag: string): Pick<Deal, 'cost' | 'desc' | 'apply'> {
   const cash = (amount: number) => ({
     cost: 0,
@@ -735,6 +794,16 @@ function eventReward(r: Run, value: Payment, tag: string): Pick<Deal, 'cost' | '
       squad: x.squad.map((p) => ({ ...p, xp: p.xp + xp })),
     }),
   });
+  if (r.winter?.servicesVersion === 2 && !r.squad.some(gainsXP)) {
+    if (
+      (value === 'field' && !r.injured.length) ||
+      value === 'train' ||
+      value === 'tithe' ||
+      (r.life >= 6 && (value === 'meal' || value === 'wind'))
+    ) {
+      return cash(value === 'tithe' ? 40 : 15);
+    }
+  }
   switch (value) {
     case 'field':
       return train(1, 0, true);
@@ -907,12 +976,17 @@ export function deals(r: Run, focus: string): Deal[] {
       hire(sample<Kind>(['pawn', 'knight', 'rook', 'bishop'], tag, 1)[0], 0);
     if (r.hand.length < 5) card(sample<Card>(['time', 'blast', 'heal'], tag, 1)[0], 0);
     if (offers.length < 3 && r.life < 4) life(0);
-    if (r.squad.length === 10 && r.hand.length === 5)
-      add('supply', 'Field hospital', 'Heal the injured and give everyone 1 XP.', 0, (x) => ({
-        ...x,
-        injured: [],
-        squad: x.squad.map((p) => ({ ...p, xp: p.xp + 1 })),
-      }));
+    if (r.squad.length === 10 && r.hand.length === 5) {
+      if (r.winter?.servicesVersion === 2 && !r.injured.length && !r.squad.some(gainsXP)) {
+        const shift = exchange(r);
+        if (shift && offers.length < 2) offers.push({ id: 'swap', cost: 0, ...shift });
+      } else
+        add('supply', 'Field hospital', 'Heal the injured and give everyone 1 XP.', 0, (x) => ({
+          ...x,
+          injured: [],
+          squad: x.squad.map((p) => ({ ...p, xp: p.xp + 1 })),
+        }));
+    }
     add('cash', 'Pocket change', 'Bank 20 crumbs for later.', 0, (x) => ({ ...x, crumbs: x.crumbs + 20 }));
     return offers.slice(0, 3);
   }
@@ -930,12 +1004,23 @@ export function deals(r: Run, focus: string): Deal[] {
       break;
     case 'nest':
       life(35);
-      practice(14);
-      add('rest', 'Tend wounds', 'Return all injured birds.', 0, (x) => ({ ...x, injured: [] }));
+      if (r.winter?.servicesVersion !== 2 || r.squad.some(gainsXP)) practice(14);
+      else if (r.hand.length < 5) card('blast', 22);
+      else {
+        const shift = exchange(r, 'blast');
+        if (shift) offers.push({ id: 'swap', cost: 22, ...shift });
+        else {
+          const free = exchange(r);
+          if (free) offers.push({ id: 'swap', cost: 0, ...free });
+        }
+      }
+      if (r.winter?.servicesVersion !== 2 || r.injured.length)
+        add('rest', 'Tend wounds', 'Return all injured birds.', 0, (x) => ({ ...x, injured: [] }));
       break;
     case 'market':
       card('blast', 35);
-      item(bargains[0], 0);
+      if (r.winter?.servicesVersion !== 2 || !r.spent.some((id) => cursed.includes(id as Relic)))
+        item(bargains[0], 0);
       stock(60);
       hire('queen', 85);
       life(50);

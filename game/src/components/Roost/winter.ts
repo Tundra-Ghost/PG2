@@ -5,6 +5,7 @@ import type { Meta } from './campaign';
 export type Winter = {
   itineraryVersion?: 2;
   marketVersion?: 2;
+  servicesVersion?: 2;
   /** Purchased boss retry deals. A district can unlock its alternate packet once. */
   encores?: number[];
   bossVersion?: 2;

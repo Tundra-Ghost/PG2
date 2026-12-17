@@ -1,5 +1,5 @@
-import { canUpgrade, relicShelf, type Deal, type Run } from './campaign';
-import { cursed, evolutions, mutations, relics, traits } from './lore';
+import { canUpgrade, courierPrice, district, relicShelf, type Deal, type Run } from './campaign';
+import { cards, cursed, evolutions, mutations, relics, traits } from './lore';
 import type { Unit } from './types';
 
 export function unitName(u: Unit, squad: Unit[]) {
@@ -56,29 +56,33 @@ export function reviewOffer(r: Run, deal: Deal): Preview {
   const letter = deal.id === 'share' || deal.id === 'keep';
   const card = result.hand.length > r.hand.length;
   const type =
-    deal.id === 'trade'
-      ? 'Sacrifice'
-      : lost
-        ? 'Retirement'
-        : curse
-          ? 'Cursed relic'
-          : letter
-            ? r.winter
-              ? deal.id === 'share'
-                ? 'Alliance'
-                : 'Feud'
-              : 'Letter'
-            : relic
-              ? 'Relic'
-              : joined
-                ? 'Recruit'
-                : card
-                  ? 'One use'
-                  : training.length
-                    ? 'Training'
-                    : result.crumbs > r.crumbs
-                      ? 'Savings'
-                      : 'Recovery';
+    deal.id === 'swap'
+      ? result.hand.length < r.hand.length
+        ? 'Card sale'
+        : 'Card exchange'
+      : deal.id === 'trade'
+        ? 'Sacrifice'
+        : lost
+          ? 'Retirement'
+          : curse
+            ? 'Cursed relic'
+            : letter
+              ? r.winter
+                ? deal.id === 'share'
+                  ? 'Alliance'
+                  : 'Feud'
+                : 'Letter'
+              : relic
+                ? 'Relic'
+                : joined
+                  ? 'Recruit'
+                  : card
+                    ? 'One use'
+                    : training.length
+                      ? 'Training'
+                      : result.crumbs > r.crumbs
+                        ? 'Savings'
+                        : 'Recovery';
   const details: string[] = [];
   const change = (label: string, before: number, after: number, max = '') => {
     if (before !== after) details.push(label + ' · ' + before + ' → ' + after + max);
@@ -104,9 +108,34 @@ export function reviewOffer(r: Run, deal: Deal): Preview {
   }
   change('Flock', r.squad.length, result.squad.length, ' / 10');
   change('Hand', r.hand.length, result.hand.length, ' / 5');
+  if (deal.id === 'swap') {
+    for (const key of Object.keys(cards) as (keyof typeof cards)[]) {
+      change(
+        cards[key][0],
+        r.hand.filter((c) => c === key).length,
+        result.hand.filter((c) => c === key).length,
+      );
+    }
+    if (result.hand.length === 5) details.push('Hand stays full · 5 / 5');
+  }
   change('Lives', r.life, result.life, ' / 6');
   change('Resting', r.injured.length, result.injured.length);
   change('Crumbs', r.crumbs, result.crumbs);
+  if (
+    deal.cost &&
+    result.crumbs >= 0 &&
+    r.winter?.marketVersion === 2 &&
+    r.phase === 'shop' &&
+    !r.winter.chargedDistricts?.includes(district(r))
+  ) {
+    const after = result.crumbs - courierPrice(r);
+    details.push(
+      'Bell courier · ' +
+        courierPrice(r) +
+        ' at the boss · ' +
+        (after < 0 ? 'earn ' + -after + ' more' : 'covered'),
+    );
+  }
   if (deal.id === 'rest' && !r.injured.length) details.push('No birds need rest.');
   if (training.length === 1) {
     const u = training[0],
@@ -149,12 +178,16 @@ export function reviewOffer(r: Run, deal: Deal): Preview {
     ? deal.id === 'trade'
       ? 'Sacrifice'
       : 'Retire piece'
-    : r.phase === 'loot'
-      ? 'Claim reward'
-      : letter
-        ? 'Send reply'
-        : deal.cost
-          ? 'Pay ' + deal.cost + ' crumbs'
-          : 'Claim';
+    : deal.id === 'swap' && !deal.cost
+      ? result.hand.length < r.hand.length
+        ? 'Sell one card'
+        : 'Swap cards'
+      : r.phase === 'loot'
+        ? 'Claim reward'
+        : letter
+          ? 'Send reply'
+          : deal.cost
+            ? 'Pay ' + deal.cost + ' crumbs'
+            : 'Claim';
   return { type, action, details, warning };
 }

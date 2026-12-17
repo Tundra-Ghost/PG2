@@ -193,6 +193,7 @@ const path = n(2).array().max(12);
 const winter = z.strictObject({
   itineraryVersion: z.literal(2).optional(),
   marketVersion: z.literal(2).optional(),
+  servicesVersion: z.literal(2).optional(),
   bossVersion: z.literal(2).optional(),
   chargeReserved: z.boolean().optional(),
   chargedDistricts: location.array().max(10).optional(),

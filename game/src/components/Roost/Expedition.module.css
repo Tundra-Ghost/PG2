@@ -135,6 +135,7 @@
   color: #d8dced;
   font-size: 0.95em;
 }
+.offers .lock,
 .offers [data-costly] b {
   color: #ff9d82;
 }

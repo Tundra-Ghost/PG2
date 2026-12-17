@@ -18,6 +18,8 @@ import { playCardFlip, playClick } from '../../sound';
 import { startBattle } from './battle';
 import {
   courierOffer,
+  courierPrice,
+  gainsXP,
   reserveCharge,
   canUpgrade,
   deals,
@@ -125,7 +127,9 @@ function Stat({ icon: Icon, children }: { icon: LucideIcon; children: React.Reac
 }
 
 function Market({ run, node }: { run: Run; node: Stop }) {
-  const offers = deals({ ...run, phase: 'shop', spent: [] }, run.squad[1]?.id);
+  const focus = node.kind === 'nest' ? run.squad.find(gainsXP) : run.squad.find((u) => u.kind !== 'king');
+  const offers = deals({ ...run, phase: 'shop', spent: [] }, focus?.id ?? run.squad[1]?.id);
+  const reserve = run.winter?.marketVersion === 2 && !run.winter.chargedDistricts?.includes(district(run));
   const letter = node.kind === 'mystery',
     sacrifice = node.kind === 'statue';
   return (
@@ -133,14 +137,23 @@ function Market({ run, node }: { run: Run; node: Stop }) {
       <p>{node.event !== undefined ? note(run) : stops[node.kind as keyof typeof stops][1]}</p>
       <div className={e.offers}>
         {offers.map((o) => (
-          <div key={o.id} data-costly={o.cost > run.crumbs || undefined}>
+          <div key={o.id} data-costly={o.cost > run.crumbs || !!o.blocked || undefined}>
             <span>{o.title}</span>
             <b>{sacrifice ? 'One bird' : o.cost ? o.cost + ' crumbs' : 'Free'}</b>
-            {(letter || sacrifice || o.id === 'retire' || o.title.startsWith('Cursed')) && <p>{o.desc}</p>}
-            {sacrifice && o.blocked && <p>{o.blocked}</p>}
+            {(letter ||
+              sacrifice ||
+              o.id === 'retire' ||
+              o.id === 'swap' ||
+              o.title.startsWith('Cursed')) && <p>{o.desc}</p>}
+            {o.blocked && <p className={e.lock}>{o.blocked}</p>}
           </div>
         ))}
       </div>
+      {reserve && offers.some((o) => o.cost > 0) && (
+        <p className={s.forecast}>
+          Wallet · {run.crumbs} crumbs. The Bell courier costs {courierPrice(run)} at the boss.
+        </p>
+      )}
       {sacrifice && run.winter && (
         <p className={s.forecast}>{run.blessings}/2 sacrifices for Empty Sky. Sacrifices are permanent.</p>
       )}
@@ -380,7 +393,7 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
         >
           {r.squad.map((u) => (
             <span key={u.id} data-ready={canUpgrade(u)} data-rest={r.injured.includes(u.id)}>
-              <PiecePortrait unit={u}/>
+              <PiecePortrait unit={u} />
             </span>
           ))}
           <small>{r.squad.some(canUpgrade) ? '✦ Upgrade ready' : 'Manage flock'}</small>
