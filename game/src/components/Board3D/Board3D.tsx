@@ -1050,6 +1050,12 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
       endGesture = stop;
     };
     canvas.addEventListener('pointerdown', onDown);
+    // A touch already commits on pointerup. Suppress its compatibility
+    // click here, before it can be retargeted to a new result button.
+    const finishTouch = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault();
+    };
+    canvas.addEventListener('touchend', finishTouch, { passive: false });
     // A long press reads a square: never the phone's own long-press menu.
     const noMenu = (e: Event) => e.preventDefault();
     canvas.addEventListener('contextmenu', noMenu);
@@ -1131,6 +1137,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
       endGesture?.();
       latest.current.onHold?.(null);
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('touchend', finishTouch);
       canvas.removeEventListener('contextmenu', noMenu);
       renderer.domElement.removeEventListener('pointermove', onHover);
       renderer.domElement.removeEventListener('pointerleave', onLeave);
