@@ -1,0 +1,282 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const policy = require('./policy.cjs');
+const { stage, fields } = require('./trace.cjs');
+
+module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw }) {
+  const bytes = () => p.evaluate((key) => localStorage.getItem(key), g.archiveKey);
+  async function read() {
+    t.check();
+    const { slots, meta } = g.restoreArchive(await bytes());
+    return { r: slots.campaign, meta };
+  }
+  const button = (name) => p.getByRole('button', { name, exact: typeof name === 'string' });
+  const cell = (n) => p.locator('[data-square="' + n + '"]');
+  const visible = (phase) => p.locator('[data-phase="' + phase + '"]').waitFor();
+  async function tap(target) {
+    t.check();
+    const control = typeof target === 'string' || target instanceof RegExp ? button(target) : target;
+    await control.tap();
+    t.stats.inputs++;
+  }
+  async function think(seconds) {
+    if (!pace) return;
+    const ms = Math.round(seconds * 1000 * pace);
+    t.stats.pausesMs += ms;
+    await p.waitForTimeout(ms);
+  }
+  const shots = new Set();
+  async function snap(label) {
+    if (shots.has(label)) return;
+    shots.add(label);
+    await p.screenshot({ path: path.join(output, label + '.jpg'), quality: 87, timeout: 15000 });
+  }
+  async function open(expected) {
+    await button('Rule the Roost').waitFor({ timeout: 90000 });
+    await tap('Rule the Roost');
+    await visible('hub');
+    assert.equal(await bytes(), expected, 'Save changed on load');
+    await snap('resume');
+    await tap('Continue run');
+    await visible(stage(JSON.parse(expected).slots.campaign));
+    assert.equal(await bytes(), expected, 'Save changed on resume');
+  }
+  async function resume() {
+    const archive = await bytes();
+    t.action('resume', { hash: t.hash(archive) });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    await open(archive);
+    t.stats.reloads++;
+  }
+  async function upgrades(r, meta) {
+    if (!r.squad.some(g.canUpgrade)) return;
+    await tap('Your flock');
+    const sheet = p.getByRole('dialog', { name: 'Flock' });
+    await sheet.waitFor();
+    await snap('upgrade');
+    for (const [i, piece] of r.squad.entries()) {
+      const key = policy.upgrade(g, piece, meta);
+      if (!key) continue;
+      t.action('upgrade', { piece: piece.id, key });
+      await tap(sheet.locator('button[aria-pressed]').nth(i));
+      const option = sheet.getByText(g.traits[key][0], { exact: true });
+      await think(12);
+      await tap(option);
+      const unit = (await read()).r.squad[i];
+      assert.equal(unit.mutation ?? unit.evo, key);
+    }
+    await tap('Done');
+  }
+
+  let retries = 0;
+  async function map(r, meta) {
+    if (!shots.has('map-' + r.chapter)) await t.sample(r);
+    await upgrades(r, meta);
+    const lane = policy.lane(g, r, retries);
+    const node = g.route(r)[r.step][lane];
+    t.action('route', { lane, id: node.id, kind: node.kind });
+    await think(6);
+    if (lane !== r.choice) await tap(p.locator('[data-current="true"] button[data-kind]').nth(lane));
+    assert.equal((await read()).r.choice, lane, 'Wrong sector selected');
+    await think(4);
+    await snap('map-' + r.chapter);
+    await tap(/^(Visit|Face the boss|Start battle)$/);
+  }
+  async function draft(r) {
+    const hand = policy.draft(g, r.battle, retries);
+    t.action('draft', { ...fields(r), hand });
+    assert.equal(await p.locator('[data-rule]').count(), 5);
+    assert.deepEqual(r.draft, hand.slice(0, r.draft.length));
+    for (const id of hand.slice(r.draft.length)) {
+      await think(5);
+      await tap(p.locator('[data-rule="' + id + '"]'));
+      const saved = (await read()).r;
+      assert.deepEqual(saved.draft, hand.slice(0, hand.indexOf(id) + 1));
+      if (!t.stats.reloads && saved.draft.length === 2) await resume();
+    }
+    await snap('draft-' + r.chapter);
+    await think(3);
+    await tap('Lock hand');
+    const start = (await read()).r;
+    t.compareBattle(start.battle, g.lockHand({ ...r, draft: hand }).battle);
+    await visible('fight');
+    const arena = p.locator('[data-arena-grid] canvas[data-arena-renderer]');
+    await arena.waitFor();
+    t.log('arena', { renderer: await arena.getAttribute('data-arena-renderer') });
+    await snap((start.battle.spec.goal === 'boss' ? 'boss-' : 'opening-') + r.chapter);
+  }
+
+  async function confirm() {
+    const dialog = p.locator('dialog[open]');
+    await dialog.waitFor();
+    await think(3);
+    await tap(dialog.getByRole('button').last());
+    await dialog.waitFor({ state: 'hidden' });
+  }
+  async function visit(r, meta) {
+    const focus = r.squad[1].id;
+    const id = policy.buy(g, r);
+    const phase = r.phase;
+    t.action(phase, { id: id ?? 'skip', ...fields(r) });
+    await snap(phase + '-' + r.chapter);
+    await think(8);
+    if (id) {
+      const deals = g.deals(r, focus);
+      const index = deals.findIndex((d) => d.id === id);
+      const offer = p.locator('button[data-risk][aria-haspopup="dialog"]').nth(index);
+      assert.ok(
+        (await offer.innerText()).toLowerCase().includes(deals[index].title.toLowerCase()),
+        'Wrong deal: ' + deals[index].title,
+      );
+      await tap(offer);
+      await confirm();
+      const current = (await read()).r;
+      const [expected] = g.trade(r, meta, focus, id);
+      assert.deepEqual(current, JSON.parse(JSON.stringify({ ...expected, elapsed: current.elapsed })));
+      t.stats.verified++;
+      r = current;
+    }
+    if (r.phase === 'shop' || r.phase === 'loot') {
+      await tap(phase === 'loot' ? 'Skip reward' : /^(Leave|Finish here)$/);
+      if (await p.locator('dialog[open]').count()) await confirm();
+    }
+  }
+  async function scene(r, name) {
+    t.action('scene', { scene: name });
+    const screen = p.locator('[data-cinema]:not([data-cinema=waiting])');
+    await screen.waitFor();
+    await snap('scene-' + name);
+    if (!pace) await tap('Skip scene');
+    else {
+      // Watch natural automatic playback, including shots with no dialogue.
+      await p.waitForFunction(
+        ({ key, phase, index }) => {
+          const r = JSON.parse(localStorage.getItem(key)).slots.campaign;
+          return r.phase !== phase || (r.cinema?.index ?? 0) !== index;
+        },
+        { key: g.archiveKey, phase: r.phase, index: r.cinema?.index ?? 0 },
+        { timeout: 240000, polling: 300 },
+      );
+    }
+  }
+  async function decide(r) {
+    const choice = policy.gate(g, r);
+    t.action('gate', { id: choice.id });
+    await snap('gate-' + choice.id);
+    await think(14);
+    const i = g.choices(r).findIndex((c) => c.id === choice.id);
+    await tap(p.locator('[data-phase=decision] section button[aria-pressed]').nth(i));
+    await think(4);
+    await tap(/^(Seal|Enter) · /);
+  }
+  async function move(r) {
+    const b = r.battle;
+    const x = policy.play(g, r);
+    const action = x.card ? 'card' : x.power !== undefined ? 'power' : x.pass ? 'pass' : 'move';
+    t.action(action, { ...fields(r), ...x });
+    await think(x.card || x.power !== undefined ? 4 : 11);
+    let expected;
+    if (x.card) {
+      expected = g.useCard(b, x.card);
+      await tap(g.cards[x.card].join(' · '));
+    } else if (x.power !== undefined) {
+      expected = g.usePower(b, x.power);
+      await tap(/^Wingbeat ·/);
+      await tap(cell(x.power));
+    } else if (x.pass) {
+      expected = g.tickTimeout(b);
+      await think(3);
+      await tap('Pass');
+    } else {
+      expected = g.act(b, x.from, x.to);
+      await tap(cell(x.from));
+      await think(3);
+      await tap(cell(x.to));
+    }
+    const result = (await read()).r;
+    // A slow machine can show the enemy reply before the round trip returns.
+    if (expected.phase === 'enemy' && result.battle.seq > expected.seq) expected = g.enemyTurn(expected);
+    t.compareBattle(result.battle, expected);
+    if (x.card) assert.equal(result.hand.length, r.hand.length - 1);
+  }
+
+  async function fight(r) {
+    const b = r.battle;
+    const modal = p.locator('dialog[open]');
+    if (await modal.count()) {
+      await think(8);
+      if (await button('Back to fight').count()) {
+        t.action('tutorial');
+        await snap('tutorial-' + r.chapter);
+        await tap('Back to fight');
+      } else {
+        t.action('accept-loss');
+        await snap('minute');
+        await tap(/^Accept loss/);
+      }
+      return;
+    }
+    if (b.phase === 'player') {
+      if (t.stats.reloads === 1 && r.wins >= 20 && b.seq > 0) await resume();
+      return move(r);
+    }
+    await p.waitForFunction(
+      ({ key, seq }) => {
+        const r = JSON.parse(localStorage.getItem(key)).slots.campaign;
+        return r.phase !== 'fight' || r.battle.seq !== seq || document.querySelector('dialog[open]');
+      },
+      { key: g.archiveKey, seq: b.seq },
+      { polling: 80 },
+    );
+  }
+
+  await p.goto(origin, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await open(raw);
+  for (let i = 0; i < 3500; i++) {
+    const { r, meta } = await read();
+    const phase = stage(r);
+    await visible(phase);
+    const name = g.sequence(r)[r.cinema?.index ?? 0];
+    if (name) {
+      await scene(r, name);
+      continue;
+    }
+    switch (phase) {
+      case 'map':
+        await map(r, meta);
+        break;
+      case 'draft':
+        await draft(r);
+        break;
+      case 'fight':
+        await fight(r);
+        break;
+      case 'shop':
+      case 'loot':
+        retries = 0;
+        await visit(r, meta);
+        break;
+      case 'decision':
+        await decide(r);
+        break;
+      case 'lost':
+        retries++;
+        t.action('loss', fields(r));
+        await snap('loss-' + r.chapter);
+        await think(12);
+        await tap('Change route');
+        break;
+      case 'victory':
+        await snap('victory');
+        await t.sample(r);
+        assert.equal(r.wins, 60);
+        assert.equal(meta.clears, 1);
+        assert.equal(t.stats.actions.loot, 60);
+        assert.equal(t.stats.reloads, 2);
+        return;
+      default:
+        throw Error('Unexpected campaign stage: ' + phase + ' after ' + r.wins + ' wins');
+    }
+  }
+  throw Error('Too many transitions');
+};

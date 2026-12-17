@@ -1,0 +1,92 @@
+// From game/: node scripts/roost-pilot.cjs
+// PILOT_PACE=1 plays all scenes and pauses to consider choices (~3 h on seed 2).
+// PILOT_SAVES=1 writes a raw guest archive per line to saves.jsonl.
+// PILOT_WEBGL=1 uses software WebGL. PILOT_SEED overrides the campaign seed.
+// Only QA code imports local TS modules. Chromium gets the ordinary dev app.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { tmpdir } = require('node:os');
+const { chromium } = require('playwright');
+const local = require('./roost-pilot/local.cjs');
+const { trace } = require('./roost-pilot/trace.cjs');
+const pilot = require('./roost-pilot/play.cjs');
+
+async function run() {
+  const seed = Number(process.env.PILOT_SEED ?? 2);
+  const pace = Number(process.env.PILOT_PACE ?? 0);
+  const webgl = process.env.PILOT_WEBGL === '1';
+  assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647, 'Invalid PILOT_SEED');
+  assert.ok(Number.isFinite(pace) && pace >= 0 && pace <= 5, 'Invalid PILOT_PACE');
+  const output = fs.mkdtempSync(path.join(tmpdir(), 'roost-pilot-'));
+  console.log('Pilot output:', output, { seed, pace, webgl });
+  const env = await local(output);
+  const { origin, game: g } = env;
+  const t = trace(output, seed, pace, webgl);
+  let browser, page;
+  try {
+    browser = await chromium.launch({ args: [webgl ? '--enable-unsafe-swiftshader' : '--disable-webgl'] });
+    const fresh = g.fresh('campaign', 0, 0, seed);
+    // Exactly one ordinary, untouched Pip/Street introduction and its checkpoint.
+    // There is no persistent profile and no storage injection on later visits.
+    const raw = JSON.stringify({
+      version: 2,
+      meta: g.blank(),
+      slots: { campaign: fresh },
+      checkpoint: fresh,
+    });
+    const context = await browser.newContext({
+      viewport: { width: 1360, height: 840 },
+      hasTouch: true,
+      reducedMotion: pace ? 'no-preference' : 'reduce',
+      serviceWorkers: 'block',
+      storageState: {
+        cookies: [],
+        origins: [{ origin, localStorage: [{ name: g.archiveKey, value: raw }] }],
+      },
+    });
+    await context.route('**/*', (route) => {
+      const u = new URL(route.request().url());
+      return u.origin === origin || u.protocol === 'data:'
+        ? route.continue()
+        : route.abort('blockedbyclient');
+    });
+    await context.routeWebSocket(/.*/, (socket) => socket.close());
+    page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.on('pageerror', (e) => t.error(e.stack || e.message));
+    page.on('crash', () => t.error('Chromium page crashed'));
+    page.on('response', (res) => {
+      if (res.status() >= 400 && res.url().startsWith(origin))
+        t.log('http', { status: res.status(), url: res.url() });
+    });
+    page.on('console', (msg) => {
+      if (['warning', 'error'].includes(msg.type()) && !msg.text().includes('ERR_BLOCKED_BY_CLIENT'))
+        t.log('console', { kind: msg.type(), message: msg.text().slice(0, 500) });
+    });
+    await t.watch(page, g, JSON.parse(raw));
+    await pilot({ page, g, t, origin, output, pace, raw });
+    t.check();
+    assert.deepEqual(t.stats.errors, []);
+    console.log(JSON.stringify(t.summary('victory'), null, 2));
+  } catch (e) {
+    t.error(e.stack || e.message);
+    t.summary('failed');
+    if (page && !page.isClosed()) {
+      await page.screenshot({ path: path.join(output, 'failure.jpg'), timeout: 5000 }).catch(() => {});
+      const text = await page
+        .locator('body')
+        .innerText({ timeout: 4000 })
+        .catch(() => '');
+      fs.writeFileSync(path.join(output, 'failure.txt'), text);
+    }
+    throw e;
+  } finally {
+    await browser?.close();
+    await env.close();
+  }
+}
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

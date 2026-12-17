@@ -1,0 +1,21 @@
+# Rule the Roost campaign pilot
+
+Run from `game/` after installing workspace dependencies and Playwright Chromium.
+
+```sh
+node scripts/roost-pilot.cjs
+PILOT_PACE=1 node scripts/roost-pilot.cjs
+```
+
+The pilot starts its own loopback Vite server with a private cache. It launches a fresh, nonpersistent Chromium context, blocks connections outside the local app, and seeds one guest save and its matching checkpoint at Pip’s first Street introduction. No extra inventory, XP or unlocks are granted. After that the driver only reads saves, taps visible controls, and reloads the tab twice to check that the partial draft and a live battle survive unchanged. The campaign policy sees current choices and legal moves through local game modules. It never plays ahead to see future replies, restarts a district or restores a prior position.
+
+- `PILOT_SEED` defaults to 2. A different seed or ruleset may defeat the pilot. It accepts losses and tries the other lane when available. Losing all lives fails the run.
+- `PILOT_PACE=0` skips scenes, requests reduced motion and adds no thinking time. Real application timers still run. With positive pace the pilot watches full scenes at their natural speed. At 1 it spends 14 seconds on an ordinary play, 4 on a card or power, 18 per draft, 10 per route and 8–12 on most purchases and upgrades. Fractional values scale only those deliberation delays. This is a reproducible pacing model, not observed human playtime.
+- `PILOT_SAVES=1` writes `saves.jsonl` with one guest archive per line in the private output directory. Line one is the initial introduction. Subsequent lines are the browser’s serialized archive on every changed save, in `events.jsonl` save order. No wrappers or transformations are added.
+- `PILOT_WEBGL=1` requests software WebGL. The default disables WebGL for a faster run through the fallback renderer.
+
+The first output line gives the temporary results directory. Watch `summary.json` for progress. It tracks wall time, requested thinking delays, time by phase, save and input counts, memory samples, errors and the game's saved clock. Phase totals include browser startup in the introduction and page reloads in their respective phases. The game rounds time at each save, so its clock can differ from wall time. Heap and DOM samples are observations across separate page lifetimes, not a leak detector.
+
+`events.jsonl` contains the action trace, save fingerprints, battle counters and browser diagnostics. The test also captures screenshots of major transitions. Failures leave the final screenshot and visible text when possible. Success requires a victory with all 60 wins, both reload checks, consistent saves and no uncaught browser errors.
+
+For per-chapter and per-objective medians during or after a run, use `node scripts/roost-pilot/pacing.cjs DIR` with that results directory. An attempt runs from the first draft save through settlement, including animation and dialogue interruptions before settlement. Results include losses and omit unfinished attempts. These breakdowns are also in the victory summary.
