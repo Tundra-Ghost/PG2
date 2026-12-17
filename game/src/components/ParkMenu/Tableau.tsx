@@ -22,6 +22,9 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
     resync.current?.();
   }, [paused]);
   const host = useRef<HTMLDivElement>(null);
+  // Switching lighting rebuilds the park. Keep a photographer's chosen angle
+  // so short exposure comparisons use the same perspective.
+  const lastShot = useRef<{ az: number; elevation: number; view: Framing }>();
   useEffect(() => {
     const el = host.current;
     if (!el || !webglAvailable()) return;
@@ -35,7 +38,7 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
       camera = new T.PerspectiveCamera(35, 1, 0.1, 95);
     let dirty = true,
       disposed = false;
-    let view: Framing | null = null;
+    let view: Framing | null = lastShot.current?.view ?? null;
     function invalidate() {
       dirty = true;
       if (!disposed && !id && !suspended && stopped === undefined && !document.hidden)
@@ -78,10 +81,10 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
       last = -100,
       focus = -1,
       tapped = -Infinity;
-    let az = 0,
-      elevation = 0,
-      yaw = 0,
-      tilt = 0;
+    let az = lastShot.current?.az ?? 0,
+      elevation = lastShot.current?.elevation ?? 0,
+      yaw = az,
+      tilt = elevation;
     let drag:
       { pointer: number; x: number; y: number; az: number; elevation: number; moved: boolean } | undefined;
     const target = new T.Vector2(),
@@ -186,8 +189,19 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
         if (suspended || !park.ready() || !view || !canvas.width || !canvas.height) return;
         // Read only this canvas, in the same task as render. Keep the normal
         // swap chain discardable on mobile and never include any profile UI.
-        gl.render(scene, camera);
-        return canvas.toDataURL('image/jpeg', 0.96);
+        const density = gl.getPixelRatio();
+        const size = gl.getSize(new T.Vector2());
+        const capture = Math.max(density, Math.min(3, 1400 / Math.max(1, size.x, size.y)));
+        try {
+          if (capture !== density) gl.setPixelRatio(capture);
+          gl.render(scene, camera);
+          return canvas.toDataURL('image/jpeg', 0.96);
+        } finally {
+          if (capture !== density) {
+            gl.setPixelRatio(density);
+            invalidate();
+          }
+        }
       },
     };
     function sync() {
@@ -253,6 +267,7 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
     sync();
     invalidate();
     return () => {
+      lastShot.current = view ? { az, elevation, view } : undefined;
       disposed = true;
       lens.current = undefined;
       ready(false);
@@ -264,6 +279,8 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
       resize.disconnect();
       park.dispose();
       gl.dispose();
+      // Release the old surface immediately on repeated light changes.
+      gl.forceContextLoss();
       canvas.remove();
     };
   }, [sky, lens, ready]);

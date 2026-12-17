@@ -484,6 +484,19 @@ export function soundsForUpdate(tracker: SoundTracker, update: SoundUpdate): Sfx
   return sounds;
 }
 
+/** Two short, different transients for the opening and closing shutter. */
+export function playShutter() {
+  const { sfxEnabled, sfxVolume } = getSoundOptions();
+  if (!sfxEnabled || !sfxVolume || effectsHidden()) return;
+  const ac = audio();
+  if (!ac) return;
+  const out = effectOutput(ac);
+  hiss(ac, out, { attack: 0.001, release: 0.07, peak: 0.26 * sfxVolume }, { freq: 4900, to: 1300 });
+  tone(ac, out, 440, { attack: 0.001, release: 0.06, peak: 0.11 * sfxVolume }, { to: 140, type: 'triangle' });
+  hiss(ac, out, { at: 0.078, attack: 0.002, release: 0.06, peak: 0.2 * sfxVolume }, { freq: 1900, to: 720 });
+  tone(ac, out, 265, { at: 0.076, attack: 0.002, release: 0.055, peak: 0.095 * sfxVolume }, { to: 92 });
+}
+
 // The two birds speak in different registers, in time with the beak rig.
 export function coo(raven:boolean){
  const {sfxEnabled,sfxVolume}=getSoundOptions()

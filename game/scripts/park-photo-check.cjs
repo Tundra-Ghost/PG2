@@ -67,7 +67,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     await button('Take photo').tap();
     const img = dialog.locator('img');
     await img.waitFor();
-    assert.ok(await img.evaluate((e) => e.naturalWidth > 300 && e.naturalHeight > 280));
+    assert.ok(await img.evaluate((e) => e.naturalWidth > 1000 && e.naturalHeight > 1000));
     await shot('05-proof');
     const download = page.waitForEvent('download');
     await dialog.getByRole('link', { name: 'Save photo' }).tap();

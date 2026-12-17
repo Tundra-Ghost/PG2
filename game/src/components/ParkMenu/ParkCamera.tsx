@@ -15,6 +15,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useModalSheet } from '../../a11y/useModalSheet';
+import { playShutter } from '../../sfx';
 import { playClick } from '../../sound';
 import type { ParkLens, Subject } from './ParkLens';
 import s from './ParkCamera.module.css';
@@ -78,7 +79,7 @@ export default function ParkCamera({ lens, sky, ready, cycle, exit, proof, previ
       warn(true);
       return;
     }
-    playClick();
+    playShutter();
     warn(false);
     show(result);
     preview();
