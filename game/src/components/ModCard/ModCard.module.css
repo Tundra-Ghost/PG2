@@ -194,8 +194,9 @@
 }
 
 .catBadge {
-  color: var(--cat-ink);
-  background: color-mix(in srgb, var(--cat) 16%, #fff);
+  color: #ffe8c1;
+  background: #070b12;
+  border: 1px solid #766247;
 }
 
 .dot {
@@ -432,12 +433,6 @@
 }
 .tall.card .subtitle {
   color: #ddd6ce;
-}
-.sheet .catBadge,
-.tall.card .catBadge {
-  color: #ffe8c1;
-  background: #070b12;
-  border: 1px solid #766247;
 }
 .sheet .cost,
 .tall.card .cost {

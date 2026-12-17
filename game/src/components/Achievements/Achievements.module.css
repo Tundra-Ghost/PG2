@@ -530,7 +530,7 @@
 .toastCoo {
   font-family: var(--font-body);
   font-size: 0.78rem;
-  color: #2f4560;
+  color: var(--ui-muted);
 }
 
 /* Rare: a navy card with a light ring. */
@@ -541,7 +541,7 @@
 
 .toastRare .toastLabel,
 .toastRare .toastCoo {
-  color: #d1dbe7;
+  color: var(--ui-surface);
 }
 
 .toastRare .toastName {
