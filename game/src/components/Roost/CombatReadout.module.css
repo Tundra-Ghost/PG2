@@ -112,3 +112,44 @@ dialog.sheet::backdrop {
     min-height: 44px;
   }
 }
+
+.escape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #ffc4eb;
+  border: 1px solid #ce7ca8;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #251b30, #130e24);
+  padding: 10px;
+}
+.escape > b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    700 22px/1.2 Cinzel,
+    serif;
+}
+.escape > b > span {
+  width: 48px !important;
+  height: 48px !important;
+  border: 1px solid #ffd879;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .escape > b:last-child {
+    animation: swoop 450ms ease-out both;
+  }
+}
+@keyframes swoop {
+  from {
+    transform: translateX(-24px);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { AppSettings } from '../../settings';
-import { Crosshair, ArrowLeftRight } from 'lucide-react';
+import { Crosshair, ArrowLeftRight, Crown } from 'lucide-react';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
 import type { Forecast } from './ArenaScout';
@@ -127,12 +127,14 @@ export default function Arena(props: ArenaProps) {
         const swap = props.formation?.allies.includes(i) && (props.formation.planned || i !== selected);
         const forecast = props.forecasts?.[i];
         const source = props.attackers?.includes(i);
+        const sidestep = props.preview != null && props.forecasts?.[props.preview]?.sidestep === i;
         const text = [
           description(b, i, u, available),
           swap ? (props.formation?.planned ? 'Swapped here' : 'Swap available') : '',
           forecast?.summary,
           alert,
           source ? 'Threatens preview square' : '',
+          sidestep ? 'Boss will sidestep here' : '',
           inspected ? (props.inspectLabel ?? 'Rival move') : '',
         ]
           .filter(Boolean)
@@ -168,6 +170,11 @@ export default function Arena(props: ArenaProps) {
             }}
             onKeyDown={(e) => navigate(e, i)}
           >
+            {sidestep && (
+              <span className={s.sidestep} data-boss-step="" aria-hidden="true">
+                <Crown size="68%" />
+              </span>
+            )}
             {swap && (
               <span className={s.swap} data-planned={props.formation?.planned} aria-hidden>
                 <ArrowLeftRight size="81%" />

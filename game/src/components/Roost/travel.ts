@@ -76,6 +76,7 @@ const spec = z.strictObject({
   difficulty: n(4),
   goal: keys(goals),
   elite: z.boolean(),
+  bossVersion: z.literal(2).optional(),
   hero,
   units: squad,
   relics: items,
@@ -190,6 +191,7 @@ const chapter = n(5);
 const path = n(2).array().max(12);
 const winter = z.strictObject({
   marketVersion: z.literal(2).optional(),
+  bossVersion: z.literal(2).optional(),
   chargeReserved: z.boolean().optional(),
   chargedDistricts: location.array().max(10).optional(),
   route: z.tuple([

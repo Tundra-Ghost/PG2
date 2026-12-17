@@ -1,5 +1,6 @@
 import { ChevronRight, Crown, Flag, Heart, Hourglass, ShieldAlert } from 'lucide-react';
 import type { Battle } from './types';
+import { bossStepHint } from './battle';
 import { goals } from './lore';
 import { mission } from './objectives';
 import { square } from './scouting';
@@ -52,6 +53,7 @@ export function MissionBrief({ b, briefing: m, bonus }: Props) {
       <Flags b={b} briefing={m} showOwner />
       <p>{m.lesson}</p>
       {b.bossPreview && <p>{b.bossPreview}</p>}
+      {bossStepHint(b) && <p>{bossStepHint(b)}</p>}
       <h3>
         <Crown size={19} aria-hidden /> {m.health}
       </h3>

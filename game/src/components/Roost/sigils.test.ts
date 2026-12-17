@@ -24,6 +24,7 @@ it('scores a distinct illustrated, named motif for each effect', () => {
     ...Object.keys({ ...relics, ...traits, ...cards, ...modifiers }),
     ...combinations.map((c) => c.id),
     'bossPhase',
+    'sidestepBoss',
     ...heroSigils,
     ...Object.values(hazardSigils),
     ...mayhemSigils,

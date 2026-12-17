@@ -231,3 +231,19 @@
   color: #e3fffb;
   border-color: #94faed;
 }
+
+.sidestep {
+  position: absolute;
+  inset: 15%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: #471033e8;
+  border: 2px dashed #ff98d7;
+  border-radius: 50%;
+  color: #ffd7ee;
+  box-shadow:
+    0 0 0 2px #35132b,
+    0 0 14px #f75bba;
+  pointer-events: none;
+}

@@ -16,7 +16,7 @@ import { FieldGuide } from './Recap';
 import { lastLoss, lossSummary, square, threats, label } from './scouting';
 import { scout, lesson } from './ArenaScout';
 import readout from './CombatReadout.module.css';
-import { legal } from './battle';
+import { legal, bossStepHint } from './battle';
 import { lazy, useMemo, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, SkipForward, ScrollText, Orbit, Flag } from 'lucide-react';
 import { act, enemyTurn, tickTimeout, moves, powerTargets, powerHint, usePower, useCard } from './battle';
@@ -83,6 +83,7 @@ export function Combat({
   const enabled = own && !paused && !sheet;
   const targets = power ? powerTargets(b) : selected !== null ? moves(b, selected) : [];
   const unit = b.units.find((p) => p.at === selected);
+  const sideStep = b.fx.find((f) => f.cue === 'sidestepBoss');
   const bossUnit = b.units.find((u) => u.boss && u.enemy && !u.hidden);
   const { risk, forecasts } = useMemo(() => scout(b, selected), [b, selected]);
   // Scouting is opt-in on touch. A normal tap still plays immediately.
@@ -568,6 +569,24 @@ export function Combat({
                   ? districts[d][2]
                   : 'Spread out or strike from a distance. A shield absorbs a hit.'}
               </p>
+              {sheet === 'phase' && sideStep?.from !== undefined && (
+                <>
+                  <div className={readout.escape} aria-hidden="true">
+                    <b>{square(b, sideStep.from)}</b>
+                    <ArrowRight />
+                    <b>
+                      <Portrait id={8 + d} />
+                      {square(b, sideStep.at)}
+                    </b>
+                  </div>
+                  <p>
+                    The hit landed. The boss stepped out of your attack line.{' '}
+                    {b.phase === 'player'
+                      ? 'You still have ' + (1 + b.bonus) + (b.bonus ? ' moves.' : ' move.')
+                      : 'The rival will reply next.'}
+                  </p>
+                </>
+              )}
               {b.warning && <strong>{b.warning}</strong>}
             </>
           ) : sheet === 'piece' && study ? (
@@ -588,6 +607,7 @@ export function Combat({
               {study.boss && (
                 <>
                   <strong>{b.bossPreview}</strong>
+                  {bossStepHint(b) && <p>{bossStepHint(b)}</p>}
                   <p>{districts[d][2]}</p>
                 </>
               )}

@@ -9,6 +9,7 @@ export interface Forecast {
   loss: boolean;
   /** These are source squares on the current board, never predicted AI destinations. */
   attackers: number[];
+  sidestep?: number;
 }
 
 // Use the same pure action as the real turn, stopping before environment and AI.
@@ -44,6 +45,8 @@ export function scout(b: Battle, selected: number | null) {
       else if ((after.shield ?? 0) < (victim.shield ?? 0)) summary.push('Break shield');
       else summary.push('Strike ' + victim.kind);
     }
+    const sidestep = next.fx.find((f) => f.cue === 'sidestepBoss')?.at;
+    if (sidestep !== undefined) summary.push('Boss sidesteps to ' + square(b, sidestep));
     if (mover && mover.at !== to)
       summary.push((mover.at === selected ? 'Stay ' : 'Land ') + square(b, mover.at));
     if (mover && mover.hp < ally.hp) summary.push('Down to ' + mover.hp + ' HP');
@@ -91,7 +94,7 @@ export function scout(b: Battle, selected: number | null) {
       }
     }
     if (alert) risk[to] = alert;
-    forecasts[to] = { summary: summary.join(' · '), risk: alert, attackers, loss: !!losses.length };
+    forecasts[to] = { summary: summary.join(' · '), risk: alert, attackers, loss: !!losses.length, sidestep };
   }
   return { forecasts, risk };
 }
