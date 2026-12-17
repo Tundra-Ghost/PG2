@@ -1,0 +1,59 @@
+.grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+.plan {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.route {
+  stroke: #ffb28f;
+  stroke-width: 2.4;
+}
+.shadow {
+  stroke: #45091b;
+  stroke-width: 5.1;
+}
+.line {
+  stroke: #01ffc9;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 2px #021514);
+}
+.plan [data-danger] .route {
+  stroke: #ffe2a0;
+  stroke-width: 3.4;
+}
+.plan [data-danger] .shadow {
+  stroke: #a81223;
+  stroke-width: 7;
+}
+.plan [data-focus='false'] {
+  opacity: 0.12;
+}
+.plan [data-focus='true'] {
+  filter: drop-shadow(0 0 4px #ffae50);
+}
+.grid[data-frozen] .route {
+  stroke: #9bfff3;
+}
+.grid[data-frozen] .shadow {
+  stroke: #024d78;
+}
+.grid[data-frozen] .plan {
+  opacity: 0.65;
+}
+@media (min-width: 900px) and (min-height: 660px) {
+  .shadow {
+    stroke-width: 7;
+  }
+  .route {
+    stroke-width: 3.5;
+  }
+}
