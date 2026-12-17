@@ -1,3 +1,4 @@
+import { portable } from '../portable';
 import { apiCall } from './account';
 
 /**
@@ -19,6 +20,7 @@ const reported = new Set<string>();
 
 /** Sends one event. With a key, the same key is only sent once per page load. */
 export function reportUsage(kind: UsageKind, key?: string): void {
+  if (portable) return;
   if (key) {
     if (reported.has(`${kind}:${key}`)) return;
     reported.add(`${kind}:${key}`);

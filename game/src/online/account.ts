@@ -1,3 +1,4 @@
+import { portable } from '../portable';
 import { FRESH_OFFER_RULES, LONG_MAP_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, STALEMATE_REMATCH_RULES, TEACHING_LINKS_RULES } from '../gameCoreLite';
 import { appBase, pathFor } from '../routes';
 import { SERVER_URL } from './serverUrl';
@@ -43,6 +44,7 @@ function writeToken(token: string | null): void {
 }
 
 function send(path: string, init: { method?: string; body?: unknown }): Promise<Response> {
+  if (portable) return Promise.reject(new Error('offline'));
   const token = readToken();
   return fetch(`${SERVER_URL}${path}`, {
     method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
@@ -95,6 +97,7 @@ async function healthy(): Promise<boolean> {
  * the game loads, so it is usually awake by the time a player signs in.
  */
 export function wakeServer(): Promise<boolean> {
+  if (portable) return Promise.resolve(false);
   if (awake) return Promise.resolve(true);
   if (waking) return waking;
   waking = (async () => {
@@ -120,6 +123,7 @@ export function wakeServer(): Promise<boolean> {
 
 /** A server call that waits for a sleeping server to wake up, then tries once more. */
 export async function apiCall(path: string, init: { method?: string; body?: unknown } = {}): Promise<Response> {
+  if (portable) throw new Error('offline');
   try {
     const res = await send(path, init);
     if (!BOOTING.has(res.status)) {
@@ -416,6 +420,7 @@ export interface AccountFeatures {
 
 export async function fetchAccountFeatures(): Promise<AccountFeatures> {
   const none = { discord: false, email: false, known: false };
+  if (portable) return none;
   try {
     const res = await apiCall('/api/account/features');
     if (!res.ok) return none;

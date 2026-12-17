@@ -9,6 +9,13 @@ if (!url?.endsWith('/beta/play/')) throw Error('Expected the isolated beta addre
   const p = await browser.newPage({ ...devices['Pixel 7'], reducedMotion: 'reduce' });
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => {
+    if (m.type() === 'error' && /Content Security Policy|localhost:3001/i.test(m.text())) errors.push(m.text());
+  });
+  p.on('response', (r) => {
+    if (r.status() >= 400) console.warn('HTTP', r.status(), r.url());
+  });
+  p.on('requestfailed', (r) => console.warn('Load failed', r.url(), r.failure()?.errorText));
   const press = (name) => p.getByRole('button', { name, exact: true }).first().tap();
   const phase = (name) => p.locator('[data-phase="' + name + '"]').waitFor();
   const snap = (name) => p.screenshot({ path: 'phone-' + name + '.jpg', quality: 90 });
@@ -39,6 +46,7 @@ if (!url?.endsWith('/beta/play/')) throw Error('Expected the isolated beta addre
     await phase('hub');
     await press('Start run');
     await phase('intro');
+    await p.getByRole('button', { name: 'Skip scene', exact: true }).first().waitFor();
     await snap('scene');
     await press('Skip scene');
     await press('Skip scene');

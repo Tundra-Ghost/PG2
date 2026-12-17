@@ -1,3 +1,4 @@
+import { portable } from '../portable';
 import { ALL_MODIFIERS, modifierOfTheWeek } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
 
@@ -32,6 +33,7 @@ function cardFor(id: unknown, ends?: unknown): WeeklyCard | null {
 
 /** The server decides the week, so every player sees the same card even with a wrong device clock. */
 export async function fetchWeeklyCard(): Promise<WeeklyCard | null> {
+  if (portable) return localWeeklyCard();
   try {
     const res = await fetch(`${SERVER_URL}/api/modifier-of-the-week`, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
