@@ -11,6 +11,9 @@ const base = process.env.BASE_URL ?? 'http://localhost:5173/';
       viewport: { width: 360, height: 740 },
       hasTouch: true,
       reducedMotion: 'reduce',
+      // The offline worker can return a cached sky without reaching the
+      // route below. This probe deliberately needs a delayed download.
+      serviceWorkers: 'block',
     });
     p.setDefaultTimeout(45000);
     const button = (name) => p.getByRole('button', { name, exact: true });
@@ -88,10 +91,12 @@ const base = process.env.BASE_URL ?? 'http://localhost:5173/';
     // Hold sunrise while rotating a single-bird portrait. Replacing the
     // canvas briefly shows the painted pair behind it on slow connections.
     let release;
+    let intercepted = false;
     const blocked = new Promise((resolve) => {
       release = resolve;
     });
     await p.route(/\/park(?:-[\w-]+)?\.webp$/, async (route) => {
+      intercepted = true;
       await blocked;
       await route.continue();
     });
@@ -110,7 +115,8 @@ const base = process.env.BASE_URL ?? 'http://localhost:5173/';
     try {
       await button('Change lighting').tap();
       await p.locator('[data-park-changing]').waitFor();
-      assert.ok(await button('Take photo').isDisabled());
+      await p.waitForFunction(() => document.querySelector('button[aria-label="Take photo"]')?.disabled);
+      assert.ok(intercepted, 'The network fixture must hold the requested sky');
       await continuity();
       const draws = await p.evaluate(() => window.draws);
       await p.setViewportSize({ width: 740, height: 360 });
