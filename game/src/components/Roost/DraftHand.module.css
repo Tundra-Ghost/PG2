@@ -571,3 +571,15 @@
   color: #9af1e1;
   font-size: .95em;
 }
+.encore {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  color:var(--accent);
+  margin-top:7px;
+}
+.encore button {
+  font-size: .93em;
+  white-space:nowrap;
+}

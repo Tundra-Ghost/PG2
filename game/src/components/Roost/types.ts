@@ -78,6 +78,7 @@ export type Spec = {
 export type Battle = {
   openingSwap?: [string, string];
   handVersion?: 2;
+  encore?: true;
   rules?: Rule[];
   sheltered?: boolean;
   bossPhase?: 1 | 2;

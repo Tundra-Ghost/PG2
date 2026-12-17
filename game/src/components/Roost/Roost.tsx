@@ -25,6 +25,7 @@ import { Decisions } from './Decisions';
 import { districtStyle } from './ArenaArt';
 import { advanceScene, sequence } from './Chapter';
 import { loadArchive, saveArchive, archiveChanged, type Archive } from './archive';
+const FlightReview = lazy(() => import('./FlightReview'));
 const Cinema = lazy(() => import('./Cinema'));
 const Journal = lazy(() => import('./Journal'));
 type Props = {
@@ -451,51 +452,28 @@ function Session(props: Props & { reload: () => void }) {
           inventory={() => inventory(true)}
           commit={commit}
         />
+      ) : (phase === 'lost' || phase === 'defeated') && r.battle ? (
+        <Suspense fallback={<div className={s.market}>Reviewing the table…</div>}>
+          <FlightReview
+            run={r} settings={props.settings} paused={paused} commit={commit} back={back}
+            restart={r.mode === 'campaign' && phase === 'defeated' && !r.difficulty && archive.checkpoint
+              ? () => commit(archive.checkpoint!) : undefined}
+          />
+        </Suspense>
       ) : (
         <div className={s.market}>
           <div className={s.brand}>
             <small>
               {modes[r.mode][0]} · {time(r.elapsed)} · {r.wins} wins
             </small>
-            <h1>
-              {phase === 'victory'
-                ? r.mode === 'campaign'
-                  ? ending(r)
-                  : 'Victory'
-                : phase === 'lost'
-                  ? 'Table lost'
-                  : 'Run over'}
-            </h1>
+            <h1>{phase === 'victory' ? r.mode === 'campaign' ? ending(r) : 'Victory' : 'Run over'}</h1>
           </div>
           {phase === 'victory' && <Epilogue r={r} />}
           <div className={s.panel}>
             <small>{r.receipt || zone[0]}</small>
-            {r.battle && (
-              <p>
-                {r.battle.progress} · {r.battle.kills} taken
-              </p>
-            )}
+            {r.battle && <p>{r.battle.progress} · {r.battle.kills} taken</p>}
             {r.battle && <Recap b={r.battle} inline />}
-            {phase === 'lost' ? (
-              <>
-                <p>{r.life} lives left. Retry this fight or choose a different route.</p>
-                <button className={s.gold} onClick={() => commit(launch(r))}>
-                  Retry
-                </button>
-                <button onClick={() => commit({ ...r, phase: 'map', battle: undefined, wager: false })}>
-                  Change route
-                </button>
-              </>
-            ) : (
-              <>
-                {r.mode === 'campaign' && phase === 'defeated' && !r.difficulty && archive.checkpoint && (
-                  <button className={s.gold} onClick={() => commit(archive.checkpoint!)}>
-                    Restart district
-                  </button>
-                )}
-                <button onClick={back}>Run menu</button>
-              </>
-            )}
+            <button onClick={back}>Run menu</button>
           </div>
         </div>
       )}

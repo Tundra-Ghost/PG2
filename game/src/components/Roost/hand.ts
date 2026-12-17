@@ -29,6 +29,24 @@ const original: Rule[] = [
 // Every deal contains a complete named combo, a card of each role, and a
 // wildcard. Ranking by ID rather than roll order keeps save/reload stable.
 export function offer(b: Battle): Rule[] {
+  const base = deal(b, b.spec.seed);
+  if (!b.encore || b.spec.goal !== 'boss' || b.handVersion !== 2) return base;
+  // Alter only the deal, never combat randomness. Reject a near-repeat.
+  // A tightly restricted party still gets the most different valid deal.
+  let best = base,
+    overlap = 5;
+  for (let i = 0; i < 12 && overlap > 2; i++) {
+    const packet = deal(b, b.spec.seed + '-encore' + (i || ''));
+    const same = packet.filter((id) => base.includes(id)).length;
+    if (same < overlap) {
+      best = packet;
+      overlap = same;
+    }
+  }
+  return best;
+}
+
+function deal(b: Battle, seed: string | number): Rule[] {
   const squad = b.units.filter((u) => !u.enemy);
   const legacy = b.handVersion !== 2;
   const pool = (legacy ? original : (Object.keys(modifiers) as Rule[]))
@@ -44,7 +62,8 @@ export function offer(b: Battle): Rule[] {
           return squad.some((u) => u.kind === 'pawn' && (legacy || u.mutation !== 'march'));
         case 'portcullis':
           return (
-            !b.spec.relics.includes('vault') && squad.some((u) => u.kind === 'rook' && u.mutation !== 'breach')
+            !b.spec.relics.includes('vault') &&
+            squad.some((u) => u.kind === 'rook' && u.mutation !== 'breach')
           );
         case 'fuse':
           return b.units.some((u) => u.kind === 'pawn');
@@ -79,7 +98,7 @@ export function offer(b: Battle): Rule[] {
           return true;
       }
     })
-    .map((id) => ({ id, rank: hash(b.spec.seed + '-hand-' + id) }))
+    .map((id) => ({ id, rank: hash(seed + '-hand-' + id) }))
     .sort((a, c) => a.rank - c.rank)
     .map((x) => x.id);
 
@@ -91,7 +110,7 @@ export function offer(b: Battle): Rule[] {
     return pool.filter((id) => five.includes(id));
   }
   const eligible = combinations.filter((c) => c.pair.every((x) => pool.includes(x)));
-  const chosen = eligible[hash(b.spec.seed + '-winter') % eligible.length];
+  const chosen = eligible[hash(seed + '-winter') % eligible.length];
   const selected = new Set<Rule>(chosen.pair);
   const roles = new Set([...selected].map((x) => modifiers[x][1]));
   // Some deals pit two complete builds against each other. Only offer a
@@ -99,8 +118,8 @@ export function offer(b: Battle): Rule[] {
   const alternatives = eligible.filter(
     (c) => c.id !== chosen.id && new Set([...roles, ...c.pair.map((id) => modifiers[id][1])]).size >= 3,
   );
-  if (alternatives.length && hash(b.spec.seed + '-fork') % 3 === 0) {
-    for (const id of alternatives[hash(b.spec.seed + '-alt') % alternatives.length].pair) {
+  if (alternatives.length && hash(seed + '-fork') % 3 === 0) {
+    for (const id of alternatives[hash(seed + '-alt') % alternatives.length].pair) {
       selected.add(id);
       roles.add(modifiers[id][1]);
     }

@@ -9,6 +9,8 @@ import s from './Arena.module.css';
 
 export interface ArenaProps {
   battle: Battle;
+  /** Loss review can inspect the final squares without enabling game actions. */
+  review?: boolean;
   selected: number | null;
   legal: number[];
   risk?: Record<number, string>;
@@ -75,10 +77,11 @@ export default function Arena(props: ArenaProps) {
   useLayoutEffect(() => {
     view.current?.update(props);
   });
+  const interactive = b.phase === 'player' || (props.review === true && b.phase === 'lost');
   function enter(e: MouseEvent<HTMLButtonElement>, at: number) {
     // A tall piece can extend over the square behind it. Honour a highlighted
     // landing pad first, then allow a click on a projecting crown.
-    if (e.detail && !legal.includes(at) && !b.units.some((u) => u.at === at)) {
+    if (!props.review && e.detail && !legal.includes(at) && !b.units.some((u) => u.at === at)) {
       at = view.current?.pick(e.clientX, e.clientY) ?? at;
     }
     setTab(at);
@@ -164,9 +167,9 @@ export default function Arena(props: ArenaProps) {
             title={text}
             tabIndex={i === focused ? 0 : -1}
             aria-pressed={selected === i}
-            aria-disabled={b.holes.includes(i) || b.phase !== 'player'}
+            aria-disabled={b.holes.includes(i) || !interactive}
             onClick={(e) => {
-              if (!b.holes.includes(i) && b.phase === 'player') enter(e, i);
+              if (!b.holes.includes(i) && interactive) enter(e, i);
             }}
             onKeyDown={(e) => navigate(e, i)}
           >

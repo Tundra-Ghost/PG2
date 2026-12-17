@@ -265,7 +265,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
         t.action('loss', fields(r));
         await snap('loss-' + r.chapter);
         await think(12);
-        await tap('Change route');
+        await tap(/^(Change route|Review approach)$/);
         break;
       case 'victory':
         await snap('victory');

@@ -109,13 +109,52 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('L
       .tap();
     await phase('lost');
     assert.equal((await slot()).crumbs, 76);
+    assert.equal((await slot()).wager, false);
+    await p.locator('[data-square]').first().waitFor();
+    const before = await slot();
+    await shot('loss');
+    const reviewCell = p.locator('[data-square][aria-disabled="false"]').first();
+    await reviewCell.tap();
+    assert.equal(await reviewCell.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await slot(), before);
+    const alt = p.getByRole('button', { name: /Preview Encore/ });
+    await alt.tap();
+    const preview = p.getByRole('dialog');
+    await preview.waitFor();
+    assert.equal(await preview.locator('li').count(), 5);
+    await shot('encore');
+    await tap('Close preview');
+    assert.deepEqual(await slot(), before);
     await tap('Retry');
     await phase('draft');
     assert.equal((await slot()).battle.power, 1);
+    assert.equal((await slot()).wager, false);
     assert.equal((await slot()).crumbs, 76);
+    const original = await p.locator('[data-rule]').evaluateAll((rows) => rows.map((el) => el.dataset.rule));
+    await resume({ ...boss, slots: { campaign: before } });
+    await phase('lost');
+    await alt.tap();
+    await tap(/Unlock & retry/);
+    await phase('draft');
+    await shot('second-deal');
+    const changed = await p.locator('[data-rule]').evaluateAll((rows) => rows.map((el) => el.dataset.rule));
+    assert.ok(changed.filter((id) => !original.includes(id)).length >= 3);
+    assert.equal((await slot()).crumbs, 26);
+    await tap('Use original');
+    assert.deepEqual(
+      await p.locator('[data-rule]').evaluateAll((rows) => rows.map((el) => el.dataset.rule)),
+      original,
+    );
+    await tap('Use Encore');
+    await p.locator('[data-rule]').first().tap();
+    await resume();
+    await phase('draft');
+    assert.deepEqual((await slot()).draft, [changed[0]]);
+    assert.equal((await slot()).crumbs, 26);
+    assert.ok(await p.getByRole('button', { name: 'Use original' }).isDisabled());
     assert.deepEqual(errors, []);
     console.log(
-      'Checked repeated purchases, restock, independent supplies, saved reservation, completed duel, exact wager and retry.',
+      'Checked repeated purchases, restock, independent supplies, saved reservation, completed duel, wager settlement, retry, Encore preview, unlock and restore.',
     );
   } catch (e) {
     await shot('Market-blocked');

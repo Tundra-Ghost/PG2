@@ -1,3 +1,4 @@
+import { canChangeDeal, changeDeal } from './encore';
 import { useState, type CSSProperties } from 'react';
 import { Check, ArrowRight, Clock3, Heart, Flame, Link2, Wheat } from 'lucide-react';
 import { illustration } from '../ModCard/illustration';
@@ -159,6 +160,24 @@ export function DraftHand({
         </div>
         <h1>Draft your hand</h1>
         <p>{b.objective}</p>
+        {canChangeDeal(r) && (
+          <div className={s.encore}>
+            <span>
+              {b.encore ? 'Encore' : 'Original'} deal · {picked.length ? 'Unpick to switch' : 'Both unlocked'}
+            </span>
+            <button
+              type="button"
+              disabled={!!picked.length}
+              onClick={() => {
+                inspect(undefined);
+                playCardFlip();
+                commit(changeDeal(r));
+              }}
+            >
+              {b.encore ? 'Use original' : 'Use Encore'}
+            </button>
+          </div>
+        )}
         {b.spec.courierCharge && <p className={s.delivery}>Bell courier delivered · +1 power charge</p>}
       </header>
       <div className={s.deck}>

@@ -73,6 +73,7 @@ it('shows the after-price wager and charges once at the duel-to-draft boundary',
   const retry = launch(loss);
   expect(retry.battle!.power).toBe(before.battle!.power);
   expect(retry.crumbs).toBe(76);
+  expect(retry.wager).toBe(false);
   expect(courierOffer({ ...loss, phase: 'map' })).toBeUndefined();
 });
 it('blocks invalid orders and rechecks balance if the player cleanses a curse after reserving', () => {

@@ -90,6 +90,7 @@ const position = z
   .strictObject({
     openingSwap: z.tuple([member, member]).optional(),
     handVersion: z.literal(2).optional(),
+    encore: z.literal(true).optional(),
     rules: picks.optional(),
     sheltered: z.boolean().optional(),
     bossPhase: z.union([z.literal(1), z.literal(2)]).optional(),
@@ -195,6 +196,7 @@ const winter = z.strictObject({
   bossVersion: z.literal(2).optional(),
   chargeReserved: z.boolean().optional(),
   chargedDistricts: location.array().max(10).optional(),
+  encores: location.array().max(10).optional(),
   route: z.tuple([
     z.literal(0),
     z.union([z.literal(-1), z.literal(1), z.literal(6)]),
@@ -283,6 +285,16 @@ const run = z
     }
     if (r.phase === 'decision' && !r.winter) return false;
     if (r.phase === 'duel' && node.kind !== 'boss') return false;
+    if (
+      r.battle?.encore &&
+      (r.mode !== 'campaign' ||
+        node.kind !== 'boss' ||
+        r.battle.spec.goal !== 'boss' ||
+        r.battle.handVersion !== 2 ||
+        !r.winter?.encores?.includes(r.battle.spec.district))
+    )
+      return false;
+    if (r.lastTurn && r.lastTurn.battle.encore !== r.battle?.encore) return false;
     if (r.phase === 'shop' && !(node.kind in stops)) return false;
     if (['fight', 'loot', 'lost', 'defeated'].includes(r.phase) !== !!r.battle) return false;
     if (

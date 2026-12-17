@@ -364,6 +364,9 @@ export function launch(r: Run, s = spec(r)): Run {
   return {
     ...r,
     winter,
+    // A stake authorizes one table. Older saves can still have the bit
+    // set on their loss screen. Retrying must never place a second bet.
+    wager: r.phase === 'lost' ? false : r.wager,
     crumbs: offer?.after ?? r.crumbs,
     lastTurn: undefined,
     battle: startBattle(paid ? { ...s, courierCharge: true } : s),
@@ -598,6 +601,7 @@ export function settle(r: Run, meta: Meta): [Run, Meta] {
     life,
     injured,
     squad,
+    wager: false,
     crumbs: r.crumbs + pay - penalty,
     bestCombo: Math.max(r.bestCombo, b.combo),
     contracts: r.contracts + Number(won && r.wager && !failed),

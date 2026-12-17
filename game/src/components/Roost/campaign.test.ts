@@ -30,7 +30,8 @@ it('generates six unique districts and 60 tables, with routes stable over reload
       expect(rows[12][0].kind).toBe('boss');
       expect(
         rows.filter(
-          (row) => row[0].kind in { bakery: 1, market: 1, nest: 1, statue: 1, alley: 1, fountain: 1, mystery: 1 },
+          (row) =>
+            row[0].kind in { bakery: 1, market: 1, nest: 1, statue: 1, alley: 1, fountain: 1, mystery: 1 },
         ),
       ).toHaveLength(3);
       districts.add(district(run));
@@ -89,4 +90,21 @@ it('loss halves wagered savings and costs a life without granting progress', () 
   expect(loss.crumbs).toBe(50);
   expect(loss.phase).toBe('defeated');
   expect(meta).toEqual(blank());
+});
+
+it('settles a wager once per opt-in, including retries restored from an older loss screen', () => {
+  const first = launch(enter({ ...fresh('campaign'), step: 12, phase: 'map', wager: true, crumbs: 500 }));
+  const lose = (r: Run) => settle({ ...r, battle: { ...r.battle!, phase: 'lost' } }, blank())[0];
+  const loss = lose(first);
+  expect(loss.receipt).toContain('−250');
+  expect(loss.wager).toBe(false);
+  for (const after of [loss, { ...loss, wager: true }]) {
+    const retry = launch(after);
+    expect(retry.wager).toBe(false);
+    const second = lose(retry);
+    expect(second.crumbs).toBe(250);
+    expect(second.receipt).not.toContain('Wager');
+    const again = enter({ ...second, phase: 'map', battle: undefined, wager: true });
+    expect(lose(launch(again)).crumbs).toBe(125);
+  }
 });
