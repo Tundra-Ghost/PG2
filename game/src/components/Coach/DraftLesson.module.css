@@ -1,0 +1,51 @@
+/* The five real modifier cards can be tall. The budget and the coach must
+   stay in reach while players compare the last two cards. */
+@media (max-height: 900px), (max-width: 899px) {
+  .lesson.lesson {
+    display: grid;
+    grid-template-rows: auto auto minmax(190px, 1fr);
+    height: 100dvh;
+    gap: 0;
+  }
+  .lesson .lessonLayout {
+    min-height: 0;
+    align-items: stretch;
+  }
+  .lesson .draftBoard {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .lesson .draftCards {
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    grid-auto-rows: max-content;
+    scrollbar-color: #b58e53 #111a2c;
+    padding: 4px;
+    scroll-padding-block: 6px;
+  }
+  .lesson .lessonLayout .sheet {
+    position: static;
+    flex: 0 0 auto;
+    max-height: 42dvh;
+  }
+  .lesson .sheetTalk {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .lesson .sheetActions { flex-shrink: 0; }
+}
+@media (min-width: 900px) and (max-height: 900px),
+       (orientation: landscape) and (max-height: 520px) {
+  .lesson .lessonLayout {
+    align-items: flex-start;
+  }
+  .lesson .draftBoard {
+    height: 100%;
+    max-width: 600px;
+  }
+  .lesson .lessonLayout .sheet {
+    max-height: 100%;
+    flex: 0 0 clamp(222px,38vw,340px);
+  }
+}

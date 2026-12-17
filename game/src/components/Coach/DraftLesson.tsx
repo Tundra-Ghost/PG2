@@ -7,6 +7,7 @@ import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
 import { coachText } from '@pigeon-chess/game-core';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
+import layout from './DraftLesson.module.css';
 import { BackButton } from '../ParkUI/ParkUI';
 
 /**
@@ -34,6 +35,7 @@ export default function DraftLesson({
   const [line, setLine] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [done, setDone] = useState(false);
+  const [full, setFull] = useState(false);
   const [tries, setTries] = useState(0);
   const talking = line < lesson.lines.length;
   const spent = picked.reduce((sum, id) => sum + (cards.find(card => card.id === id)?.cost ?? 0), 0);
@@ -41,9 +43,12 @@ export default function DraftLesson({
   const over = left < 0;
 
   let say: string;
-  if (done) say = lesson.done;
+  if (done) say = lesson.id === 'M2'
+    ? 'You stayed within budget. In Modifier draft you get up to five picks.'
+    : lesson.done;
   else if (talking) say = coachText(lesson.lines[line], touch);
-  else if (over) say = tries >= 2 ? lesson.hint : 'Too many points. Put one back.';
+  else if (full) say = 'All slots are full. Choose a picked card again to put it back.';
+  else if (over) say = tries >= 2 ? lesson.hint : 'Over budget. Choose a picked card again to put it back.';
   else if (picked.length < lesson.pick) say = `Pick ${lesson.pick - picked.length} more.`;
   else say = 'That fits. Press Done.';
   useCoo(say);
@@ -51,8 +56,9 @@ export default function DraftLesson({
   function toggle(id: string) {
     if (talking || done) return;
     playClick();
+    setFull(false);
     if (picked.includes(id)) return setPicked(picked.filter(other => other !== id));
-    if (picked.length >= lesson.pick) return;
+    if (picked.length >= lesson.pick) return setFull(true);
     const next = [...picked, id];
     const cost = next.reduce((sum, card) => sum + (cards.find(c => c.id === card)?.cost ?? 0), 0);
     if (cost > lesson.budget) setTries(t => t + 1);
@@ -60,7 +66,7 @@ export default function DraftLesson({
   }
 
   return (
-    <div className={styles.lesson}>
+    <div className={`${styles.lesson} ${layout.lesson}`}>
       <header className={styles.topBar}>
         <BackButton label="Lessons" onClick={() => { playClick(); onBack(); }} />
         <h1 className={styles.lessonTitle}>
@@ -72,14 +78,15 @@ export default function DraftLesson({
         <SettingsGear inline />
       </header>
       <p className={styles.goal} aria-live="polite">
-        <strong>Goal:</strong> {lesson.goalText}
+        <strong>Goal</strong> · {lesson.goalText}
       </p>
-      <main className={styles.lessonLayout}>
-        <section className={styles.draftBoard} aria-label="Cards to draft">
+      <main className={`${styles.lessonLayout} ${layout.lessonLayout}`}>
+        <section className={`${styles.draftBoard} ${layout.draftBoard}`} aria-label="Cards to draft">
           <p className={`${styles.budget} ${over ? styles.over : ''}`} aria-live="polite">
-            Budget: <strong>{left}</strong> of {lesson.budget} points left · {picked.length} of {lesson.pick} picked
+            <strong>{spent} of {lesson.budget} points</strong>
+            {over && ` · ${-left} over`} · {picked.length} of {lesson.pick} picked
           </p>
-          <div className={styles.draftCards}>
+          <div className={`${styles.draftCards} ${layout.draftCards}`}>
             {cards.map(card => {
               const mine = picked.includes(card.id);
               return (
@@ -98,8 +105,8 @@ export default function DraftLesson({
             })}
           </div>
         </section>
-        <aside className={styles.sheet} aria-label="Coach">
-          <div className={styles.sheetTalk} aria-live="polite">
+        <aside className={`${styles.sheet} ${layout.sheet}`} aria-label="Coach">
+          <div className={`${styles.sheetTalk} ${layout.sheetTalk}`} aria-live="polite">
             <CoachPortrait hop={done} />
             <div className={styles.sheetText}>
               <span className={styles.speaker}>Pigeon</span>
@@ -107,7 +114,7 @@ export default function DraftLesson({
               {done && <span className={styles.tick} aria-label="Lesson done">✓</span>}
             </div>
           </div>
-          <div className={styles.sheetActions}>
+          <div className={`${styles.sheetActions} ${layout.sheetActions}`}>
             {talking && (
               <button type="button" className={styles.primary} onClick={() => { playClick(); setLine(line + 1); }}>
                 {line + 1 >= lesson.lines.length ? 'Start' : 'Next'}
