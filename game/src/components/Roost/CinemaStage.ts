@@ -110,7 +110,29 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'berth' || shot.moment === 'listing' || shot.moment === 'bridge') {
+    if (shot.moment === 'suspended' || shot.moment === 'collapse' || shot.moment === 'topple') {
+      h = Math.max(419, 533 / aspect);
+      y = -11;
+      pitch = shot.moment === 'topple' ? 0.173 - pan * 0.19 : 0.324 + pan * 0.16;
+      yaw = 0.102 + pan * 0.24;
+    } else if (shot.moment === 'bind' || shot.moment === 'unlock') {
+      h = Math.max(h, 421);
+      y = 8;
+      pitch = 0.169 - pan * 0.134;
+      yaw = pan * 0.226;
+    } else if (shot.moment === 'circuit') {
+      h = Math.max(h, 402);
+      pitch = 0.597 + pan * 0.291;
+      y = -27;
+    } else if (shot.moment === 'tea') {
+      h = Math.max(h, 403);
+      pitch = 0.258 - pan * 0.25;
+      y = 0;
+    } else if (shot.moment === 'windows') {
+      h = Math.max(h, 391);
+      pitch = 0.113 - pan * 0.071;
+      y = 12;
+    } else if (shot.moment === 'berth' || shot.moment === 'listing' || shot.moment === 'bridge') {
       h = Math.max(413, 538 / aspect);
       y = -10;
       pitch = shot.moment === 'listing' ? 0.47 - pan * 0.18 : 0.219 - pan * 0.176;

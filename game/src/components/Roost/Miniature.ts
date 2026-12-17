@@ -1,3 +1,7 @@
+import { circuit, windows } from './RooftopCity';
+import { tea } from './RooftopTea';
+import { summit } from './CrownBoard';
+import { coronet } from './CrownLock';
 import { berth, bridge } from './NightFerry';
 import { depth, waterline, rations } from './FerryDeck';
 import { graft } from './Graft';
@@ -271,6 +275,14 @@ function sweep() {
 }
 
 const moments: Record<Moment, () => Miniature> = {
+  circuit,
+  tea,
+  suspended: () => summit('wait'),
+  collapse: () => summit('break'),
+  topple: () => summit('fall'),
+  bind: () => coronet(),
+  unlock: () => coronet(true),
+  windows,
   berth: () => berth(),
   listing: () => berth(true),
   depth,

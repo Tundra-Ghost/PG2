@@ -1,4 +1,12 @@
 export type Moment =
+  | 'circuit'
+  | 'tea'
+  | 'suspended'
+  | 'bind'
+  | 'collapse'
+  | 'topple'
+  | 'unlock'
+  | 'windows'
   | 'berth'
   | 'depth'
   | 'listing'
