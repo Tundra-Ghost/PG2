@@ -238,6 +238,7 @@ function Session(props: Props & { reload: () => void }) {
     };
     then.current = now;
     const data: Archive = {
+      previous: archive.previous,
       version: 2,
       meta,
       slots: { ...archive.slots, [mode]: record },
@@ -379,6 +380,19 @@ function Session(props: Props & { reload: () => void }) {
       {journal && (
         <Suspense fallback={null}>
           <Journal
+            archive={archive}
+            apply={
+              blocked
+                ? undefined
+                : (next) => {
+                    const result = saveArchive(next, saved.current);
+                    if (result.status === 'changed') conflict(true);
+                    if (result.status !== 'saved') return false;
+                    saved.current = result.source;
+                    props.reload();
+                    return true;
+                  }
+            }
             meta={archive.meta}
             r={archive.slots.campaign}
             close={() => read(false)}

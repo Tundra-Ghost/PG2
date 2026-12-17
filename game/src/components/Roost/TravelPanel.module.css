@@ -1,0 +1,93 @@
+.panel {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 580px);
+  margin: 6px auto;
+  line-height: 1.35;
+  font-size: max(17px, 1em);
+}
+.panel h3 {
+  font:
+    700 clamp(21px, 3vw, 28px)/1.2 Cinzel,
+    serif;
+  color: var(--gilt);
+  outline: none;
+}
+.panel p,
+.panel h3 {
+  margin: 0;
+}
+.panel [role='status'] {
+  color: var(--gilt);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.actions button {
+  flex: 1 1 165px;
+}
+.actions button.primary {
+  background: linear-gradient(#914322, #511b14);
+  border-color: #ffcb78;
+}
+.summary {
+  border: 1px solid #a9804b;
+  border-radius: 10px;
+  background:
+    linear-gradient(95deg, #070c16 1%, #070c16cc 60%, #070c1640),
+    var(--scene) var(--col) var(--row) / var(--district-size);
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  text-shadow: 0 1px 3px #000;
+}
+.summary strong {
+  font-size: 1.15em;
+}
+.summary small {
+  color: var(--gilt);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.panel [role='status']:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  .panel {
+    gap: 10px;
+    margin: 0 auto;
+    line-height: 1.22;
+  }
+  .summary {
+    padding: 10px;
+  }
+  .actions button {
+    flex: 1 1 0;
+    padding: 6px;
+    gap: 4px;
+  }
+  .actions button.primary {
+    flex: 2 1 0;
+  }
+  .actions button svg {
+    flex: none;
+  }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  .panel {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .panel h3,
+  .panel [role='status'],
+  .panel .actions {
+    grid-column: 1/-1;
+  }
+  .summary {
+    padding: 9px;
+  }
+}

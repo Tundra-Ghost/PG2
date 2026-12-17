@@ -1,10 +1,15 @@
 import { blank, type Run, type Mode, type Meta } from './campaign';
 export const archiveKey = 'pigeon-chess:roost:1';
+export interface CampaignSlot {
+  campaign: Run;
+  checkpoint?: Run;
+}
 export interface Archive {
   version: 2;
   slots: Partial<Record<Mode, Run>>;
   meta: Meta;
   checkpoint?: Run;
+  previous?: CampaignSlot;
 }
 
 export function restoreArchive(raw: string): Archive {

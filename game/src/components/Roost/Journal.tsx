@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Clapperboard, Search, X, ScrollText, Play, Volume2 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { BookOpen, Clapperboard, Search, X, HardDrive, ScrollText, Play, Volume2 } from 'lucide-react';
 import { districts, heroes, relics, traits, cursed, goals, evolutions, mutations } from './lore';
 import { modifiers, combinations } from './winterRules';
 import { rivals, challenges, rivalMemory } from './winter';
@@ -12,6 +12,10 @@ import type { Meta, Run } from './campaign';
 import type { Relic } from './types';
 import { Trials } from './Trials';
 import s from './Journal.module.css';
+
+import type { Archive } from './archive';
+
+const TravelPanel = lazy(() => import('./TravelPanel'));
 
 type Entry = { group: string; id: string; title: string; body: string; tag: string };
 const entries: Entry[] = [
@@ -69,7 +73,11 @@ export default function Journal({
   close,
   play,
   films,
+  archive,
+  apply,
 }: {
+  archive: Archive;
+  apply?: (next: Archive) => boolean;
   films: boolean;
   r?: Run;
   meta: Meta;
@@ -77,7 +85,9 @@ export default function Journal({
   play: (id: string, hero: number) => void;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
-  const [tab, select] = useState<'Journey' | 'Scenes' | 'Guide' | 'Practice'>(films ? 'Scenes' : 'Journey');
+  const [tab, select] = useState<'Journey' | 'Scenes' | 'Guide' | 'Practice' | 'Saves'>(
+    films ? 'Scenes' : 'Journey',
+  );
   const [query, filter] = useState('');
   const [scope, set] = useState('All');
   const w = r?.winter;
@@ -107,6 +117,13 @@ export default function Journal({
           <small>The Winter Crown</small>
           <h2>Journal</h2>
         </div>
+        <button
+          style={{ marginLeft: 'auto' }}
+          aria-pressed={tab === 'Saves'}
+          onClick={() => select(tab === 'Saves' ? 'Journey' : 'Saves')}
+        >
+          <HardDrive size={17} /> Saves
+        </button>
         <button onClick={close} aria-label="Close journal">
           <X />
         </button>
@@ -123,6 +140,11 @@ export default function Journal({
         })}
       </nav>
       <section key={tab}>
+        {tab === 'Saves' && (
+          <Suspense fallback={<p role="status">Opening saves…</p>}>
+            <TravelPanel archive={archive} apply={apply} />
+          </Suspense>
+        )}
         {tab === 'Journey' && (
           <>
             <div className={s.banner}>
@@ -233,7 +255,9 @@ export default function Journal({
                 ))}
               </select>
             </div>
-            <small aria-live="polite">{results.length} {results.length === 1 ? 'entry' : 'entries'}</small>
+            <small aria-live="polite">
+              {results.length} {results.length === 1 ? 'entry' : 'entries'}
+            </small>
             {results.length === 0 && (
               <button
                 onClick={() => {
