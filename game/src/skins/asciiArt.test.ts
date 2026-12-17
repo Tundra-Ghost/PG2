@@ -43,11 +43,13 @@ describe('ASCII Set', () => {
   it('only uses glyphs and tones the atlas has', () => {
     for (const type of types) {
       for (let f = 0; f < ASCII_FRAMES; f++) {
-        for (const cell of asciiCells(type, f / ASCII_FRAMES)) {
-          expect(ASCII_GLYPHS).toContain(cell.glyph);
-          expect(cell.tone).toBeGreaterThanOrEqual(0);
-          expect(cell.tone).toBeLessThan(ASCII_TONES);
-        }
+        // Validate every cell, reporting the frame and offending entries
+        // without constructing three separate matchers for each pixel.
+        const cells = asciiCells(type, f / ASCII_FRAMES);
+        const invalid = cells.filter(({ glyph, tone }) =>
+          !ASCII_GLYPHS.includes(glyph) || !Number.isInteger(tone) || tone < 0 || tone >= ASCII_TONES
+        );
+        expect(invalid, `${type} frame ${f}`).toEqual([]);
       }
     }
   });
