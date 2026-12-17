@@ -6,7 +6,9 @@ Choose **Rule the Roost** in the park or visit the campaign from the beta at `/b
 
 The campaign follows your chosen captain. Tap **Pause scene** to change speed, replay or exit. **Dialogue so far** lets you jump back to any line you have reached in this scene. **Manual** waits for a tap after each line. **Skip** moves past the scene. Skipping stops before a route or verdict. Choose **Journal** from the run menu for practice, searchable rules and unlocked scenes. Replays do not change your campaign.
 
-**Try Practice → Chaos** if you are unsure why pieces disappear. Take the pawn at c4 and look at d4. The bishop is inside the blast. Reset the practice board and move somewhere else to keep it safe.
+Open **Journal → Practice** for eight basic lessons and one playable lesson for every mission type. The **Practice** button beside the draft objective opens the relevant lesson directly. **Show move** demonstrates the next step. You can try a different move, reset, or return to your draft. Rehearsal leaves your cards, board and campaign timer alone.
+
+**Try Practice → Basics → Chaos** if you are unsure why pieces disappear. Take the pawn at c4 and look at d4. The bishop is inside the blast. Reset the practice board and move somewhere else to keep it safe.
 
 ## Plan a route
 
@@ -34,6 +36,8 @@ Pip’s Wingbeat grants an extra move to your side. Any ally can take it. If you
 
 Tap the mission card to see the scoring rule and your king’s health. For **Turf War**, only the position after the final rival reply counts. Occupy more flags than your opponent, since a tie loses. For **Hold the Perch**, finish three rival replies in a row on the marked square. An ally can take over during a bonus action. **Bread Heist** counts bread across the whole flock. Collect three, then move any ally onto your home rank.
 
+In **Bread Heist**, the whole flock shares the three loaves. After collecting them, land any ally on rank 1, even a bird that never touched the bread. A full home rank can trap you. Open a gap by moving one bird out and bring it back. Tap the mission for an example when one is available.
+
 Rotate a phone sideways to keep the full board in view. Scroll the right column for powers and consumables. In Preview, watch for a warning if moving an ally uncovers a line of attack on your king.
 
 An **!** flags an exposed ally or risky destination. An **×** on a destination means the move itself will cost you a piece. Select an ally and choose **Preview** to explore a move. Tap a lit square once for the forecast, then tap it again to play. Try another square to compare, or cancel to return to one-tap play. A mouse hover or keyboard focus also shows the forecast. Rival decisions and hazards can still surprise you. The Blitz clock keeps running in Preview.
@@ -47,6 +51,8 @@ Open **Guide** to try a practice knight jump and inspect threats. After a loss, 
 Tap the mission for the health threshold that starts Phase II. In new campaigns a boss can sidestep when your direct hit triggers Phase II and you could use a bonus move to hit it again. The boss needs an adjacent square outside that attacker’s reach. Your hit still counts, and you keep the bonus move.
 
 Select the attacker, tap **Preview**, then tap the boss. A pink crown shows the landing square if the boss will sidestep. Check whether a second bird can strike there. Tap the boss again to commit, or cancel the preview. A masked rival keeps its secrets.
+
+If a boss beats you, inspect the last position and open **Preview Encore** to see another five cards. Trying the original hand again is free. Buying an alternate hand costs 50 crumbs in the first district, then 10 more per district. Switch between unlocked hands before selecting cards. Neither retry renews your wager.
 
 ## A stolen minute
 
