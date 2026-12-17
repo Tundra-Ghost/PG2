@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useFinds, discover } from '../NightLine/finds';
+import { punchFare } from '../NightLine/mail';
+import { playRail } from '../../sfx';
 import { RotateCcw, SkipForward, Ticket } from 'lucide-react';
 import { crossing, duration, playCrossing, playSeat, punch, route } from './NightLineScore';
 import s from './NightLine.module.css';
@@ -125,7 +128,12 @@ function Theatre({ note, strike }: { note: number; strike: number }) {
 }
 
 export function NightLine() {
-  const [count, setCount] = useState(0);
+  const finds = useFinds();
+  const [fare, flip] = useState(false);
+  const [seats, stamp] = useState<number[]>([]);
+  const { ordered, sum } = punchFare(seats);
+  const paid = finds.has('fare');
+  const [count, setCount] = useState(finds.has('nightline') ? route.length : 0);
   const [last, setLast] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [{ voice, hits }, sound] = useState({ voice: 0, hits: 0 });
@@ -173,6 +181,14 @@ export function NightLine() {
     if (solved) {
       finish();
       setVoice(seat);
+      if (fare && !paid) {
+        const next = seats.length === 4 || !ordered ? [seat] : [...seats, seat];
+        stamp(next);
+        if (punchFare(next).paid) {
+          discover('fare');
+          playRail('train', 3);
+        }
+      }
       return;
     }
     const next = punch(count, seat);
@@ -203,10 +219,34 @@ export function NightLine() {
         ))}
       </div>
       <p className={s.clue} id={clue}>
-        {solved ? 'Play the seats to call the birds.' : 'Odd seats up. Even seats down. Home to the first.'}
+        {fare
+          ? 'Stamp four different seats in rising order. They must add up to the fare in the courier’s mail.'
+          : solved
+            ? 'Play the seats to call the birds.'
+            : 'Odd seats up. Even seats down. Home to the first.'}
       </p>
       <div role="status" aria-atomic="true">
-        {solved ? (
+        {fare ? (
+          <div className={s.ticket}>
+            {paid ? (
+              <>
+                <b>PAID · XIII</b>
+                <span>Take your ticket to Lost &amp; Found in the park. Look inside the mail.</span>
+              </>
+            ) : (
+              <>
+                <b>{seats.length ? seats.join(' + ') + ' = ' + sum : '○ · ○ · ○ · ○'}</b>
+                <span>
+                  {!ordered
+                    ? 'Only higher seats. Your next punch starts over.'
+                    : seats.length === 4
+                      ? 'Wrong fare. Your next punch starts over.'
+                      : 'Trip 00 · ' + seats.length + ' of 4 punches'}
+                </span>
+              </>
+            )}
+          </div>
+        ) : solved ? (
           <div className={s.ticket}>
             <b>NO. 00 · THE LAST LOCAL</b>
             <span>At midnight the lens sees what the eye forgets.</span>
@@ -228,7 +268,21 @@ export function NightLine() {
           </div>
         )}
       </div>
-      {solved && (
+      {solved && finds.has('mail') && (
+        <button
+          type="button"
+          className={s.turn}
+          onClick={() => {
+            finish();
+            stamp([]);
+            flip(!fare);
+            playRail('punch', 2);
+          }}
+        >
+          {fare ? 'Return to the theatre' : 'Turn the ticket over'}
+        </button>
+      )}
+      {solved && !fare && (
         <div
           className={s.show}
           data-running={playing}

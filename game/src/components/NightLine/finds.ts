@@ -10,6 +10,7 @@ const editions = [
   'gilt',
   'signal',
   'mail',
+  'fare',
   'crossing',
   'guard',
   'conductor',
@@ -72,6 +73,8 @@ export function listenForFinds() {
   window.addEventListener('storage', sync);
   registerLocalReset('lost property', (store) => {
     for (const id of editions) store.removeItem(prefix + id);
+    for (const mark of ['mirror', 'sand', 'thread', 'cup', 'post', 'die'])
+      store.removeItem(prefix + 'shop-' + mark);
     temporary.clear();
     refresh();
   });

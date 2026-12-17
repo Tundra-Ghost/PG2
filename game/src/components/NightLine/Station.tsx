@@ -5,6 +5,7 @@ import { playRail } from '../../sfx';
 import { playPageTurn } from '../../sound';
 import { useFinds, isTemporary } from './finds';
 import { exposures, develop } from './exposures';
+import Courier from './Courier';
 import Switchyard from './Switchyard';
 import s from './Night.module.css';
 import type { Subject } from '../ParkMenu/ParkLens';
@@ -42,7 +43,7 @@ export default function Station({ exit, camera, ready }: Props) {
   const panel = useModalSheet(true, exit);
   const ticket = finds.has('ticket');
   const full = exposures.every(({ id }) => finds.has(id));
-  const [page, select] = useState<'glass' | 'signal' | 'mail' | 'collection'>(
+  const [page, select] = useState<'glass' | 'signal' | 'mail' | 'courier' | 'collection'>(
     !ticket ? 'collection' : finds.has('signal') ? 'mail' : 'glass',
   );
   const [hint, showHint] = useState(false);
@@ -113,7 +114,7 @@ export default function Station({ exit, camera, ready }: Props) {
               </button>
             )}
             {finds.has('signal') && (
-              <button aria-pressed={page === 'mail'} onClick={() => to('mail')}>
+              <button aria-pressed={page === 'mail' || page === 'courier'} onClick={() => to('mail')}>
                 Mail
               </button>
             )}
@@ -165,17 +166,30 @@ export default function Station({ exit, camera, ready }: Props) {
             </div>
           )}
           {page === 'signal' && <Switchyard next={() => to('mail')} />}
+          {page === 'courier' && <Courier back={() => to('mail')} />}
           {page === 'mail' && (
-            <div className={s.letter}>
-              <small>Dead letter office · Platform 00</small>
-              <h3>To the night porter</h3>
-              <p>The little one is still on the platform. She thinks I left without her.</p>
-              <p>
-                I flew back along the tracks, but they’d taken the station off the map. I’ve ridden the same
-                line every night since.
-              </p>
-              <p>Please light the return signal. Ask the conductor who rode for free.</p>
-              <p>— The courier</p>
+            <div className={s.negative}>
+              <div className={s.letter}>
+                <small>Dead letter office · Platform 00</small>
+                <h3>To the night porter</h3>
+                <p>The little one is still on the platform. She thinks I left without her.</p>
+                <p>
+                  I flew back along the tracks, but they’d taken the station off the map. I’ve ridden the same
+                  line every night since.
+                </p>
+                <p>Please light the return signal. Ask the conductor who rode for free.</p>
+                <p>— The courier</p>
+              </div>
+              {finds.has('mail') && (
+                <p>
+                  {finds.has('fare')
+                    ? 'Paid in full. A platform opens under the park.'
+                    : 'The fare is THIRTEEN. Find five seats under Legacy in Rule the Roost. Wake the birds, then turn the ticket over.'}
+                </p>
+              )}
+              <button className={s.action} onClick={() => to('courier')}>
+                {finds.has('mail') ? 'Replay the route' : 'Follow the courier'}
+              </button>
             </div>
           )}
           {page === 'collection' && (
@@ -211,6 +225,12 @@ export default function Station({ exit, camera, ready }: Props) {
                 <article>
                   <h3>Chalk dust</h3>
                   <p>Five lessons and an encore. The coach knew the tune all along.</p>
+                </article>
+              )}
+              {finds.has('fare') && (
+                <article>
+                  <h3>Four punches</h3>
+                  <p>Thirteen in brass. The ink never dries.</p>
                 </article>
               )}
               {finds.has('signal') && (

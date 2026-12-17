@@ -209,3 +209,15 @@
     gap: 4px;
   }
 }
+.box .turn {
+ display:block;
+ margin:10px auto;
+ padding:6px 18px;
+ min-height:44px;
+ color:#ffe6ac;
+ border:1px solid #c48d56;
+ background:linear-gradient(#633520,#281720);
+ border-radius:6px;
+ font:inherit;
+ cursor:pointer;
+}
