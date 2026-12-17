@@ -110,7 +110,18 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'bags' || shot.moment === 'ledger') {
+    if (shot.moment === 'bill' || shot.moment === 'silver' || shot.moment === 'script') {
+      h = Math.max(393, 551 / aspect);
+      y = 11;
+      pitch = 0.168 - pan * 0.125;
+    } else if (shot.moment === 'shuffle' || shot.moment === 'landing' || shot.moment === 'curtain') {
+      h = Math.max(h, 413);
+      pitch = 0.228 - pan * 0.084;
+      y = 7;
+    } else if (shot.moment === 'doubleStep') {
+      h = Math.max(h, 384);
+      pitch = 0.253 - pan * 0.22;
+    } else if (shot.moment === 'pharmacy' || shot.moment === 'bags' || shot.moment === 'ledger') {
       h = Math.max(h, 378);
       y = 8;
       pitch = 0.132 - pan * 0.066;

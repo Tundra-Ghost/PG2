@@ -1,4 +1,12 @@
 export type Moment =
+  | 'script'
+  | 'silver'
+  | 'bill'
+  | 'pharmacy'
+  | 'shuffle'
+  | 'doubleStep'
+  | 'landing'
+  | 'curtain'
   | 'bags'
   | 'ledger'
   | 'prices'

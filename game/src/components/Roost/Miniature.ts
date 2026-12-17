@@ -1,3 +1,6 @@
+import { script, silver, bill } from './NeonMarks';
+import { pharmacy } from './NeonMarquee';
+import { doubleStep, shuffle, landing, curtain } from './NeonDance';
 import { bank, forecast, ticker, ledger, bags } from './ExchangeMoments';
 import { table, shadow } from './MiniatureSet';
 import { microphone, ticket, freight } from './SubwayMoments';
@@ -260,6 +263,14 @@ function sweep() {
 }
 
 const moments: Record<Moment, () => Miniature> = {
+  script,
+  silver,
+  bill,
+  pharmacy,
+  shuffle,
+  doubleStep,
+  landing,
+  curtain,
   prices: () => bank(),
   ticker,
   ledger,
