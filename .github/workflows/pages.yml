@@ -39,6 +39,31 @@ jobs:
         env:
           # Online play connects to the Fly.io game server (fly.toml).
           VITE_SERVER_URL: https://pigeon-chess-server.fly.dev
+      # A release pins the beta revision. Only a reviewed main commit can
+      # change what is served on the same origin as production saves.
+      - name: Read the beta release
+        id: beta
+        run: |
+          if test -f .github/roost-beta; then
+            revision=$(cat .github/roost-beta)
+            [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || exit 1
+            echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.beta.outputs.revision
+        with:
+          ref: ${{ steps.beta.outputs.revision }}
+          path: _winter
+          persist-credentials: false
+      - name: Build the standalone playtest
+        if: steps.beta.outputs.revision
+        working-directory: _winter
+        env:
+          VITE_ROOST_BETA: '1'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @pigeon-chess/web build
+          node game/scripts/bundle-size-check.cjs
       - name: Assemble site
         run: |
           mkdir -p _site/docs _site/game/dist
@@ -65,6 +90,14 @@ jobs:
           <meta http-equiv="refresh" content="0; url=../../play/">
           <a href="../../play/">Pigeon Chess has moved. Play here.</a>
           HTML
+      - name: Add the playtest without replacing stable routes
+        if: steps.beta.outputs.revision
+        run: |
+          mkdir -p _site/beta/play
+          cp -r _winter/game/dist/. _site/beta/play/
+          # A direct navigation must load its own app shell, even before
+          # the service worker has been installed.
+          node _winter/game/scripts/beta-pages.cjs _site/beta/play
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
