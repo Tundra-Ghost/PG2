@@ -1171,7 +1171,9 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
       ? b.units.filter((u) => u !== p && !u.enemy && u.kind === 'pawn' && dist(b, u.at, from) === 1)
       : [];
   const kind = keepsSteps(b, p) && dist(b, from, to) === 1 ? 'king' : mobility(b, p);
-  const title = p.hidden ? 'Illusion' : kind;
+  // The record follows the physical piece. A stolen gait doesn't turn
+  // Magpie's king into a rook or pass the escort objective to a new bird.
+  const title = p.hidden ? 'Illusion' : kind === p.kind ? kind : p.kind + ' as ' + kind;
   note(b, (p.enemy ? 'Rival · ' : '') + title + ' ' + name(b, from) + (victim ? ' × ' : ' → ') + name(b, to));
   addXp(b, p);
   // Mark only special movement, never a normal knight leap or bishop slide.
@@ -2097,7 +2099,7 @@ export function usePower(current: Battle, at: number): Battle {
       }
       note(
         b,
-        'Copied ' + captain.movement + (keepsSteps(b, captain) ? ' + king steps' : ' movement') + ' · +3',
+        'Copied ' + captain.movement + (keepsSteps(b, captain) ? ' + king steps' : ' movement') + ' · +3 crumbs',
       );
       break;
     }

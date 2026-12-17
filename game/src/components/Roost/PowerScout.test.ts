@@ -73,6 +73,21 @@ describe('Rat King', () => {
 });
 
 describe('Magpie', () => {
+  it('keeps the escort king identifiable after borrowing the last rank sprint', () => {
+    const b = table(5);
+    b.spec.goal = 'escort';
+    b.targets = [0, 1, 2, 3, 4];
+    const copy = usePower(b, 2);
+    const win = act(copy, 17, 2);
+    expect(win.phase).toBe('won');
+    expect(win.log).toContain('Copied rook + king steps · +3 crumbs');
+    expect(win.log).toContain('king as rook c2 × c5');
+    expect(win.units.find((unit) => unit.id === b.leader)?.kind).toBe('king');
+  });
+  it('reports an ordinary king step without attributing it to the borrowed rook', () => {
+    const king = usePower(table(5), 2);
+    expect(act(king, 17, 11).log).toContain('king c2 → b3');
+  });
   it('keeps ordinary steps, replaces borrowed lines, and gains protection just once', () => {
     const b = table(5);
     const original = moves(b, 17);
