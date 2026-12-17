@@ -215,7 +215,7 @@
    over the legend and the player banner, so the whole board stays visible
    and every square takes taps. Short phones keep it at the top, where it
    covers the opponent's side instead of the player's own pieces. */
-@media (max-width: 720px) and (min-height: 740px) {
+@media (max-width: 720px) and (min-height: 740px), (max-width: 360px) and (min-height: 640px) {
   .onGame.open {
     top: auto;
     bottom: calc(4.6rem + env(safe-area-inset-bottom));
@@ -229,12 +229,16 @@
   }
 }
 
-/* Small phones on their side (667x375 and the like): the full-width card above
-   covered the whole sideways draft grid. On the draft it stays a narrow panel
-   on the left instead, and the grid starts after it (DraftScreen.module.css). */
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+/* Keep the tour to the left of the sideways card row. DraftScreen reserves
+   its width, and the header stacks into two rows at 760px. */
+@media (orientation: landscape) and (max-height: 520px) {
   .stage.onDraft {
+    --draft-head: 4.25rem;
+    --draft-foot: calc(3.75rem + env(safe-area-inset-bottom));
+    left: 0.75rem;
     right: auto;
+    transform: none;
+    bottom: var(--draft-foot);
     width: min(300px, 46vw);
   }
 
@@ -242,7 +246,7 @@
   .onDraft .card {
     gap: 0.3rem;
     padding: 0.65rem 0.85rem;
-    max-height: calc(100dvh - 4rem - 4.75rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--draft-head) - var(--draft-foot));
   }
 
   .onDraft .title {
@@ -263,4 +267,57 @@
   .onDraft .next {
     min-height: 40px;
   }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .stage.onDraft { --draft-head: 7.25rem; }
+}
+
+@media (orientation: landscape) and (max-height: 355px) {
+  .onDraft .card { gap: 3px; padding: 6px 10px; }
+  .onDraft .title { font-size: 0.95rem; }
+  .onDraft .body { line-height: 1.2; }
+  .onDraft .actions { margin-top: 0; }
+}
+
+/* When the HUD flanks the board, keep the coach beside the squares.
+   Move it out of the way of the panel being explained. */
+@media (orientation: landscape) and (max-height: 520px),
+       (min-width: 980px) and (min-height: 600px) {
+  .stage.onGame {
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: clamp(182px, 17vw, 300px);
+  }
+  .stage.onGame[data-tour-step='match-modifiers'] {
+    left: max(8px, env(safe-area-inset-left));
+    right: auto;
+  }
+  .onGame .card {
+    gap: 4px;
+    padding: 8px;
+    max-height: calc(100dvh - 66px - env(safe-area-inset-bottom));
+  }
+  .onGame .body {
+    overflow-y: auto;
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+  .onGame .actions { gap: 4px; margin-top: 0; }
+  .onGame .next { min-height: 40px; padding: 0.3rem 0.65rem; }
+  .onGame .title { font-size: 1rem; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage.onGame {
+    width: clamp(162px, 50vw - 50dvh + 26px, 300px);
+  }
+  .onGame .count { letter-spacing: normal; }
+  .onGame .hide { padding-inline: 0.25rem; letter-spacing: 0.02em; }
+}
+
+@media (max-width: 360px) and (min-height: 640px) {
+  .onGame .card { gap: 3px; padding: 6px 10px; }
 }

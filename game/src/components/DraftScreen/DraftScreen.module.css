@@ -411,12 +411,12 @@
 .body > .grid { grid-column: 2; grid-row: 1; }
 
 /* The side columns show the budget and the opponent, so the header doesn't repeat them. */
-@media (min-width: 961px) {
+@media (min-width: 961px) and (height > 520px) {
   .root .opponent { display: none; }
 }
 /* With the side columns showing, the top row is short: the gear goes to the screen's
    top-right corner, the same place as on every other screen. */
-@media (min-width: 961px) {
+@media (min-width: 961px) and (height > 520px) {
   .root .settingsGear {
     position: fixed;
     top: max(8px, env(safe-area-inset-top));
@@ -761,8 +761,8 @@
   color: var(--ui-gold-light);
 }
 
-/* ── Tablets ───────────────────────────────────────────────────────────── */
-@media (max-width: 960px) {
+/* Tablets and short windows share the bottom bar so the card row has room. */
+@media (max-width: 960px), (max-height: 520px) {
   .body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1254,22 +1254,11 @@
   /* Keyboard focus never lands hidden under the pinned footer. */
   .sheet { scroll-padding-bottom: 7rem; }
 
-  /* Short windows wider than 960px keep the summary column: it scrolls on its own. */
-  .side { top: 0; max-height: 100%; overflow-y: auto; }
 }
 
-/* Wider phones on their side: the tour card sits over the left of the sideways
-   grid, so the cards start after it. (Narrower ones get the full-width phone card.) */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 721px) and (max-width: 960px) {
-  :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
-    padding-inline-start: 23.5rem;
-    scroll-padding-inline-start: 23.5rem;
-  }
-}
-
-/* Smaller phones on their side: the tour card is a narrower panel
-   (TutorialCoach.module.css, min(300px, 46vw) from 0.75rem), so the cards start after it. */
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+/* Reserve a lane next to the tour (TutorialCoach.module.css) also when
+   the device reports a tablet width but has a very shallow viewport. */
+@media (orientation: landscape) and (max-height: 520px) {
   :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
     padding-inline-start: calc(min(300px, 46vw) + 1.25rem);
     scroll-padding-inline-start: calc(min(300px, 46vw) + 1.25rem);
@@ -1290,7 +1279,7 @@ details.rules p {
 }
 
 /* ── Phones upright: a one-line header and a tighter grid (manager review, 2026-12-05) ──
-   Landscape phones keep their own one-line header (above). */
+   Landscape phones keep their own header. */
 @media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 520px))) {
   .heading { font-size: 1.1rem; line-height: 1.3; white-space: nowrap; margin: 0 2px; overflow: hidden; text-overflow: ellipsis; }
 
@@ -1483,4 +1472,61 @@ details.rules p {
   .root .chip { padding-inline: .56rem; font-size: .94rem; }
   .root .searchField { flex-basis: 175px; }
   .root .sortPicker { width: 11.2rem; }
+}
+
+/* A practice draft has two controls competing for the filter lane. Keep
+   the side selector on the upper row, with the whole lower row for filters. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topBar[data-practice] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+  }
+  .topBar[data-practice] .topRow { min-width: 0; }
+  .topBar[data-practice] .opponentStatus { display: none; }
+  .topBar[data-practice] .opponent { padding-block: 2px; }
+  .topBar[data-practice] .opponentAvatar { width: 34px; height: 34px; }
+  .topBar[data-practice] .toolbar { grid-column: 1 / -1; }
+  .topBar[data-practice] .sideName {
+    max-width: 15ch;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Reserving the field's actual minimum width prevents the clear control
+     from sliding over the typed search or the sort picker. */
+  .root .searchRow { flex: 0 0 auto; }
+  .root .searchField { flex: 0 0 clamp(126px, 19vw, 184px); }
+  .root .sortPicker { flex: 0 0 clamp(116px, 16vw, 152px); }
+  .toolbar .chips { overscroll-behavior-inline: contain; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .topBar:not([data-practice]) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .topBar:not([data-practice]) .toolbar { flex: none; }
+  .topBar[data-practice] .draftFor { display: none; }
+  .topBar[data-practice] .sideName { max-width: 10ch; text-transform: capitalize; }
+  .topBar[data-practice] .chip { padding-inline: 0.6rem; }
+  .topBar .opponent { max-width: 10rem; }
+  .topBar .turn { letter-spacing: 0.03em; }
+  .root .searchField { flex-basis: 124px; }
+}
+
+/* Leave the price, title and favourite star a predictable minimum footprint
+   even when a blocked pick needs a multi-line explanation below it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .grid {
+    overflow-y: auto;
+    padding-bottom: 6px;
+  }
+  .cardWrap > .card {
+    container: draft-face / size;
+    min-height: 78px;
+  }
+  .actionBar .picksBtn { padding-block: 0; }
+  .actionBar { padding-block: 4px max(4px, env(safe-area-inset-bottom)); }
 }

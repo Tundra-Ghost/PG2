@@ -463,3 +463,41 @@
     height: 70px;
   }
 }
+
+/* A sideways draft shares the card height with its pick button and a
+   variable-length rules note. Give the price and star their own band.
+   All omitted details remain available by opening the full card. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .card.tall.compact .artWithCost {
+    flex-shrink: 0;
+    height: 40px;
+    height: clamp(36px, 30cqh, 86px);
+  }
+  .card.tall.compact .artWithCost .icon {
+    right: 46px;
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .card.tall.compact .artWithCost + .body {
+    min-height: 0;
+    gap: 3px;
+    padding: 4px 6px;
+  }
+  .card.tall.compact .artWithCost + .body .name {
+    flex: none;
+    font-size: 1rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+@container draft-face (max-height: 202px) {
+  .body .subtitle { display: none; }
+}
+@container draft-face (max-height: 152px) {
+  .body .badges { display: none; }
+}
+@container draft-face (max-height: 115px) {
+  .body .lineDraft { display: none; }
+}

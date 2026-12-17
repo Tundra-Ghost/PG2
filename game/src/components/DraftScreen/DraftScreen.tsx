@@ -742,7 +742,7 @@ export default function DraftScreen({
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <DraftEffects cards={[...playerSelected, ...botSelected, ...partnerSelected]} />
-      <header className={styles.topBar}>
+      <header className={styles.topBar} data-practice={practice || undefined}>
         <div className={styles.topRow}>
           <BackButton
             className={styles.backBtn}
@@ -802,13 +802,15 @@ export default function DraftScreen({
                 key={side}
                 role="radio"
                 aria-checked={practiceSide === side}
+                aria-label={`Drafting for ${side === 'player' ? 'you' : opponentName}`}
                 className={`${styles.chip} ${practiceSide === side ? styles.chipOn : ''}`}
                 onClick={() => {
                   playClick();
                   setPracticeSide(side);
                 }}
               >
-                Drafting for {side === 'player' ? 'you' : opponentName}
+                <span className={styles.draftFor}>Drafting for</span>
+                <span className={styles.sideName}>{side === 'player' ? 'you' : opponentName}</span>
               </button>
             ))}
           </RadioGroup>
