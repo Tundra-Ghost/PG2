@@ -88,3 +88,27 @@
   display: block;
   align-self: center;
 }
+.count[data-final='true'] {
+  color: #ffb094;
+  font-weight: 700;
+}
+dialog.sheet {
+  color: var(--cream);
+  font: inherit;
+  margin: auto;
+  max-width: 94vw;
+}
+dialog.sheet::backdrop {
+  background: #02040bd9;
+  backdrop-filter: blur(6px);
+}
+@media (max-height: 575px) and (orientation: landscape) and (min-width: 510px) {
+  .readout {
+    flex-direction: column;
+    gap: 0;
+  }
+  .readout.readout button.preview {
+    order: -1;
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,148 @@
+import type { Battle } from './types';
+import { square, danger } from './scouting';
+import { flagScore, kingRequired, territory } from './victory';
+
+export function mission(b: Battle) {
+  const goal = b.spec.goal;
+  const king = b.units.find((p) => p.id === b.leader);
+  const mark = b.units.find((p) => p.id === b.mark);
+  const remaining = Math.max(0, b.limit - b.turn + 1);
+  const risk = king && kingRequired(b) ? danger(b, king.at) : '';
+  const crown =
+    king && kingRequired(b)
+      ? 'King ' + square(b, king.at) + ' · ' + king.hp + ' HP' + (king.shield ? ' + shield' : '')
+      : '';
+  const flock = b.units.filter((u) => !u.enemy).length;
+  const health = crown || (flock === 1 ? 'Last bird' : flock + ' birds left');
+  const stakes = kingRequired(b)
+    ? 'Your king must survive. You can move into danger, but losing the king costs the battle.'
+    : 'Any one bird can keep you in the fight. Lose your last piece and the battle ends.';
+  const clock = remaining === 1 ? 'Final reply' : remaining + ' replies left';
+  const common = { health, risk, stakes, clock, remaining };
+  switch (goal) {
+    case 'turf': {
+      const { ours, rivals } = flagScore(b);
+      return {
+        ...common,
+        task: 'Lead after the final reply',
+        status: 'Flags · ' + ours + ' to ' + rivals,
+        caption:
+          remaining <= 2
+            ? ours > rivals
+              ? 'Defend your lead'
+              : ours === rivals
+                ? 'A tie loses'
+                : 'Take a rival flag'
+            : 'Only the final score counts',
+        lesson:
+          'Occupy more flags than the rival at the end of turn ' +
+          b.limit +
+          '. A tie loses. Moving off a flag gives it up. Capturing on a rival flag can swing the score by two.',
+        targets: territory(b),
+      };
+    }
+    case 'hold':
+      return {
+        ...common,
+        task: 'Hold for 3 replies in a row',
+        status: b.held + ' / 3 held',
+        caption: b.held ? 'Keep the perch occupied' : 'Hold 3 replies in a row',
+        lesson:
+          'Finish three consecutive rival replies with an ally on the marked perch. An empty or rival-held perch resets the streak. Extra actions let you change guards before the reply.',
+        targets: territory(b),
+      };
+    case 'heist':
+      return {
+        ...common,
+        task: b.collected < 3 ? 'Take 3 bread, then get home' : 'Move onto rank 1',
+        status: b.collected < 3 ? Math.min(3, b.collected) + ' / 3 bread' : 'Bread secured',
+        caption: 'Any bird can return',
+        lesson:
+          'Collect three loaves across the flock. Then move an ally onto your home rank. A bird already standing there must move to count.',
+      };
+    case 'escort':
+      return {
+        ...common,
+        task: 'Bring your king to rank ' + b.h,
+        status: b.progress,
+        caption: 'Reach the far edge',
+        lesson:
+          'Only the king can finish the getaway. Clear a lane and use shields or bonus actions to move through danger.',
+      };
+    case 'survive':
+      return {
+        ...common,
+        task: 'Survive the last wave',
+        status: b.progress,
+        caption: 'One survivor wins',
+        lesson:
+          'You can lose the king here. Keep any piece alive through the final enemy wave. Extra actions let you move without advancing the wave.',
+      };
+    case 'clear':
+      return {
+        ...common,
+        task: 'Clear the board',
+        status: b.progress,
+        caption: 'Eliminate every rival',
+        lesson:
+          'Defeat all rivals before time runs out. Charmed rivals still count while they fight for you.',
+      };
+    case 'frenzy':
+      return {
+        ...common,
+        task: b.objective,
+        status: b.kills + ' taken',
+        caption: 'Keep a survivor',
+        lesson:
+          'Meet the capture quota, then survive until the end of the last turn or clear the rivals. One surviving ally is enough.',
+      };
+    case 'boss':
+    case 'hunt': {
+      const hidden = mark?.hidden;
+      const status = hidden
+        ? 'Target concealed'
+        : mark
+          ? square(b, mark.at) +
+            ' · ' +
+            mark.hp +
+            ' / ' +
+            mark.maxHp +
+            ' HP' +
+            (mark.shield ? ' + shield' : '')
+          : 'Target down';
+      return {
+        ...common,
+        task: hidden
+          ? 'Find the real boss'
+          : b.spec.fugitive
+            ? 'Corner the silver thief'
+            : goal === 'boss'
+              ? 'Defeat the district boss'
+              : 'Take the marked captain',
+        status,
+        caption: mark?.shield ? 'Break the shield first' : 'Strike until HP runs out',
+        lesson: hidden
+          ? 'The Magician hides among the guards. Test a target to find the real boss.'
+          : b.spec.fugitive
+            ? 'Each hit makes the thief teleport. Follow the new target square after every hit.'
+            : 'The marked rival is your only target. A shield blocks a hit. A strike that leaves the target standing keeps your attacker in place.',
+      };
+    }
+  }
+}
+
+export function objectiveHint(b: Battle, at: number) {
+  if (!b.targets.includes(at)) return '';
+  switch (b.spec.goal) {
+    case 'turf':
+      return 'Flag ' + square(b, at) + ' · score after the final reply';
+    case 'hold':
+      return 'Perch · hold for 3 replies in a row';
+    case 'heist':
+      return b.collected >= 3 ? 'Home rank · move here to escape' : 'Home rank · collect 3 bread first';
+    case 'escort':
+      return 'Bring your king here to escape';
+    default:
+      return '';
+  }
+}

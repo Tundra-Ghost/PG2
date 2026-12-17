@@ -1,3 +1,5 @@
+import { MissionCard, MissionBrief } from './Mission';
+import { mission, objectiveHint } from './objectives';
 import { StolenMinute } from './StolenMinute';
 import { canRewind, minuteAvailable, rememberTurn, rewind } from './reprise';
 import { HandList } from './DraftHand';
@@ -14,10 +16,10 @@ import { lastLoss, lossSummary, square, threats, label } from './scouting';
 import { scout, lesson } from './ArenaScout';
 import readout from './CombatReadout.module.css';
 import { legal } from './battle';
-import { lazy, useMemo, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, useMemo, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, SkipForward, ScrollText, Orbit, Flag } from 'lucide-react';
 import { act, enemyTurn, tickTimeout, moves, powerTargets, powerHint, usePower, useCard } from './battle';
-import { heroes, districts, goals, cards, traits } from './lore';
+import { heroes, districts, cards, traits } from './lore';
 import { settle, type Run, type Meta, type Card } from './campaign';
 import { Portrait } from './Cast';
 import type { Battle } from './types';
@@ -43,6 +45,7 @@ export function Combat({
   const b = r.battle!,
     boss = b.spec.goal === 'boss',
     d = b.spec.district;
+  const briefing = useMemo(() => mission(b), [b]);
   const node = stop(r);
   const challenge = node.challenge === undefined ? undefined : challenges[node.challenge];
   const activeCombo = combos(b.rules)[0];
@@ -62,9 +65,16 @@ export function Combat({
   const [rival, inspect] = useState<number | null>(null);
   const [power, aim] = useState(false);
   const [angle, tilt] = useState(50);
-  const [sheet, open] = useState<'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | null>(
-    null,
-  );
+  const [sheet, open] = useState<
+    'mission' | 'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | null
+  >(null);
+  const sheetRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const modal = sheetRef.current;
+    if (!modal) return;
+    modal.showModal();
+    return () => modal.close();
+  }, [sheet]);
   const [offerMinute, showMinute] = useState(false);
   const [hint, tell] = useState('');
   const [remaining, seconds] = useState(r.clock ?? 12);
@@ -211,7 +221,7 @@ export function Combat({
         ? b.warning
         : !u && b.bread.includes(at)
           ? 'Bread · collect for 2 crumbs'
-          : '',
+          : objectiveHint(b, at),
     );
     pick(selected === at || !u ? null : at);
   }
@@ -255,8 +265,8 @@ export function Combat({
       ) : (
         <b>{instruction}</b>
       )}
-      <span>
-        {b.turn} / {b.limit}
+      <span className={readout.count} data-final={briefing.remaining === 1 && own}>
+        {briefing.remaining === 1 && own ? 'Last turn' : Math.min(b.turn, b.limit) + ' / ' + b.limit}
         {b.spec.blitz ? ' · ' + remaining + 's' : ''}
       </span>
     </div>
@@ -392,9 +402,13 @@ export function Combat({
                         : exposed.length
                           ? 'In reach of ' + label(b, exposed[0])
                           : 'Preview a move before playing it'
-                      : b.warning
-                        ? tutorial
-                        : '! = risk · Red tiles trigger before rivals move'}
+                      : briefing.risk
+                        ? 'King · ' + briefing.risk
+                        : b.warning
+                          ? tutorial
+                          : b.turn === 1 && b.spec.goal === 'hunt'
+                            ? '! = risk · Red tiles trigger before rivals move'
+                            : briefing.caption + ' · ' + briefing.clock}
                 </span>
                 <b>{justLost ? 'Why?' : 'Guide'} ›</b>
               </button>
@@ -417,14 +431,7 @@ export function Combat({
         </div>
       </div>
       <aside className={s.right}>
-        <div className={s.mission}>
-          <div className={s.landscape} />
-          <small>{goals[b.spec.goal][0]}</small>
-          <strong>{b.objective}</strong>
-          <span>{b.progress}</span>
-          {b.bossPreview && <strong className={s.phase}>{b.bossPreview}</strong>}
-          {challenge && <span>Bonus · {challenge.task}</span>}
-        </div>
+        <MissionCard b={b} briefing={briefing} bonus={challenge?.task} open={() => open('mission')} />
         {b.rules && (
           <button className={s.handButton} aria-label="Active modifiers" onClick={() => open('hand')}>
             {b.rules.map((id) => (
@@ -487,159 +494,160 @@ export function Combat({
         </div>
       </aside>
       {sheet && (
-        <div className={s.shade}>
-          <section
-            className={s.dialog}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Battle options"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') open(null);
-            }}
-          >
-            {sheet === 'loss' && loss ? (
-              <>
-                <small>Turn {loss.turn} · Your flock</small>
-                <h2>
-                  {recent.length === 1 ? 'Why your ' + loss.target + ' fell' : recent.length + ' pieces lost'}
-                </h2>
-                {recent.map((death, i) => (
-                  <div className={readout.fall} key={i}>
-                    <b>{square(b, death.at)}</b>
-                    <div>
-                      <b>{death.target}</b>
-                      <span>{death.source}</span>
-                      <small>{death.reason}</small>
-                    </div>
+        <dialog
+          key={sheet}
+          ref={sheetRef}
+          className={s.dialog + ' ' + readout.sheet}
+          aria-label={sheet === 'mission' ? 'Mission details' : 'Battle options'}
+          onCancel={(e) => {
+            e.preventDefault();
+            open(null);
+          }}
+        >
+          {sheet === 'mission' ? (
+            <MissionBrief b={b} briefing={briefing} bonus={challenge?.task} />
+          ) : sheet === 'loss' && loss ? (
+            <>
+              <small>Turn {loss.turn} · Your flock</small>
+              <h2>
+                {recent.length === 1 ? 'Why your ' + loss.target + ' fell' : recent.length + ' pieces lost'}
+              </h2>
+              {recent.map((death, i) => (
+                <div className={readout.fall} key={i}>
+                  <b>{square(b, death.at)}</b>
+                  <div>
+                    <b>{death.target}</b>
+                    <span>{death.source}</span>
+                    <small>{death.reason}</small>
                   </div>
-                ))}
-                {[...new Set(recent.map((death) => lesson(death.reason)))].map((advice) => (
-                  <p key={advice}>{advice}</p>
-                ))}
-                <button onClick={() => open('log')}>Full battle log</button>
-              </>
-            ) : sheet === 'phase' || sheet === 'powder' ? (
-              <>
-                <small>{sheet === 'phase' ? districts[d][1] : 'The Covenant · 50% chaos'}</small>
-                <h2>{sheet === 'phase' ? 'Phase II' : 'The bands are armed'}</h2>
-                <p>
-                  {sheet === 'phase'
-                    ? b.bossPreview
-                    : 'Both flocks wear the Crown’s bands. When a pawn falls, its band deals a hit to each neighbour, including allies and diagonal pieces.'}
-                </p>
-                <p>
-                  {sheet === 'phase'
-                    ? districts[d][2]
-                    : 'Spread out or strike from a distance. A shield absorbs a hit.'}
-                </p>
-                {b.warning && <strong>{b.warning}</strong>}
-              </>
-            ) : sheet === 'piece' && study ? (
-              <>
-                <small>
-                  {study.enemy ? 'Rival' : 'Your flock'} · {square(b, study.at)} · {study.hp} / {study.maxHp}{' '}
-                  HP {study.shield ? ' · Shielded' : ''}
-                </small>
-                <h2>{study.boss ? districts[d][1] : study.kind}</h2>
-                <Suspense fallback={<p>Preparing the piece…</p>}>
-                  <ArenaInspect
-                    unit={study}
-                    settings={settings}
-                    phase={study.boss ? b.bossPhase : undefined}
-                    finish={r.finish}
-                  />
-                </Suspense>
-                {study.boss && (
-                  <>
-                    <strong>{b.bossPreview}</strong>
-                    <p>{districts[d][2]}</p>
-                  </>
-                )}
-                {[study.evo, study.mutation].map((id) =>
-                  id && traits[id] ? (
-                    <p key={id}>
-                      <strong>{traits[id][0]}</strong> · {traits[id][1]}
-                    </p>
-                  ) : null,
-                )}
-                {study.movement && <p>Moves like a {study.movement}</p>}
-                {b.danger.includes(study.at) && <strong>{b.warning}</strong>}
-                {targetsAtRisk.map((at) => (
-                  <p key={at}>
-                    <b>{square(b, at)}</b> · {forecasts[at]?.summary} · {risk[at]}
+                </div>
+              ))}
+              {[...new Set(recent.map((death) => lesson(death.reason)))].map((advice) => (
+                <p key={advice}>{advice}</p>
+              ))}
+              <button onClick={() => open('log')}>Full battle log</button>
+            </>
+          ) : sheet === 'phase' || sheet === 'powder' ? (
+            <>
+              <small>{sheet === 'phase' ? districts[d][1] : 'The Covenant · 50% chaos'}</small>
+              <h2>{sheet === 'phase' ? 'Phase II' : 'The bands are armed'}</h2>
+              <p>
+                {sheet === 'phase'
+                  ? b.bossPreview
+                  : 'Both flocks wear the Crown’s bands. When a pawn falls, its band deals a hit to each neighbour, including allies and diagonal pieces.'}
+              </p>
+              <p>
+                {sheet === 'phase'
+                  ? districts[d][2]
+                  : 'Spread out or strike from a distance. A shield absorbs a hit.'}
+              </p>
+              {b.warning && <strong>{b.warning}</strong>}
+            </>
+          ) : sheet === 'piece' && study ? (
+            <>
+              <small>
+                {study.enemy ? 'Rival' : 'Your flock'} · {square(b, study.at)} · {study.hp} / {study.maxHp} HP{' '}
+                {study.shield ? ' · Shielded' : ''}
+              </small>
+              <h2>{study.boss ? districts[d][1] : study.kind}</h2>
+              <Suspense fallback={<p>Preparing the piece…</p>}>
+                <ArenaInspect
+                  unit={study}
+                  settings={settings}
+                  phase={study.boss ? b.bossPhase : undefined}
+                  finish={r.finish}
+                />
+              </Suspense>
+              {study.boss && (
+                <>
+                  <strong>{b.bossPreview}</strong>
+                  <p>{districts[d][2]}</p>
+                </>
+              )}
+              {[study.evo, study.mutation].map((id) =>
+                id && traits[id] ? (
+                  <p key={id}>
+                    <strong>{traits[id][0]}</strong> · {traits[id][1]}
                   </p>
-                ))}
-              </>
-            ) : sheet === 'hand' ? (
+                ) : null,
+              )}
+              {study.movement && <p>Moves like a {study.movement}</p>}
+              {b.danger.includes(study.at) && <strong>{b.warning}</strong>}
+              {targetsAtRisk.map((at) => (
+                <p key={at}>
+                  <b>{square(b, at)}</b> · {forecasts[at]?.summary} · {risk[at]}
+                </p>
+              ))}
+            </>
+          ) : sheet === 'hand' ? (
+            <HandList b={b} />
+          ) : sheet === 'log' ? (
+            <>
+              <h2>Field guide</h2>
+              <button className={s.dismissGuide} autoFocus onClick={() => open(null)}>
+                Close guide
+              </button>
+              {r.winter && r.mode === 'campaign' && (
+                <p>
+                  <b>Stolen minute · </b>
+                  {minuteAvailable(r)
+                    ? 'Once per district, rewind the turn that cost you the battle. Conceding skips the rewind.'
+                    : 'Used in this district. Your next district grants another rewind.'}
+                </p>
+              )}
+              {b.bossPreview && <strong>{b.bossPreview}</strong>}
+              {r.winter && note(r) && <p>{note(r)}</p>}
+              <p>
+                Select a piece and tap Preview. Tap a destination to check the strike and the landing square.
+                Tap it again to play. A × means your action costs a piece. A ! means possible danger. Hidden
+                attackers and the rival’s next decision stay unknown.
+              </p>
+              <FieldGuide b={b} />
+              <ArenaQuality />
               <HandList b={b} />
-            ) : sheet === 'log' ? (
-              <>
-                <h2>Field guide</h2>
-                <button className={s.dismissGuide} autoFocus onClick={() => open(null)}>
-                  Close guide
-                </button>
-                {r.winter && r.mode === 'campaign' && (
-                  <p>
-                    <b>Stolen minute · </b>
-                    {minuteAvailable(r)
-                      ? 'Once per district, rewind the turn that cost you the battle. Conceding skips the rewind.'
-                      : 'Used in this district. Your next district grants another rewind.'}
-                  </p>
-                )}
-                {b.bossPreview && <strong>{b.bossPreview}</strong>}
-                {r.winter && note(r) && <p>{note(r)}</p>}
-                <p>
-                  Select a piece and tap Preview. Tap a destination to check the strike and the landing
-                  square. Tap it again to play. A × means your action costs a piece. A ! means possible
-                  danger. Hidden attackers and the rival’s next decision stay unknown.
-                </p>
-                <FieldGuide b={b} />
-                <ArenaQuality />
-                <HandList b={b} />
-                <h3>Table rules</h3>
-                <p>
-                  Check does not apply. Check the heart on your king for its remaining health. Losing it costs
-                  a life, except in Feeding Frenzy and Stampede. Gold marks objectives. Red warns of danger.
-                </p>
-                <p>
-                  Chaos rises with moves and captures. At 25% bread drops, at 50% pawns explode, at 75% you
-                  recover a power charge. At 100% a disaster hits the table.
-                </p>
-                {boss && <p>{districts[d][2]}</p>}
-                {Object.values(cards).map(([label, text]) => (
-                  <div key={label}>
-                    {label} · {text}
-                  </div>
-                ))}
-                {b.spec.relics.length > 0 && <p>Relics · {b.spec.relics.map(titleOf).join(' · ')}</p>}
-                <h3>Recent events</h3>
-                {b.log.map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
-              </>
-            ) : (
-              <>
-                <h2>Leave this table?</h2>
-                <p>
-                  {r.mode === 'sandbox'
-                    ? 'End this practice fight.'
-                    : 'Conceding costs one life. Return to the park instead to save your place.'}
-                </p>
-                <button
-                  onClick={() => {
-                    open(null);
-                    resolve({ ...b, phase: 'lost' }, r.hand, true);
-                  }}
-                >
-                  Concede <ArrowRight />
-                </button>
-              </>
-            )}
-            <button autoFocus={sheet !== 'log'} className={s.gold} onClick={() => open(null)}>
-              Back to fight
-            </button>
-          </section>
-        </div>
+              <h3>Table rules</h3>
+              <p>
+                Check does not apply. Check the heart on your king for its remaining health. Losing it costs
+                the battle, except in Feeding Frenzy and Stampede. Gold marks objectives. Red warns of danger.
+              </p>
+              <p>
+                Chaos rises with moves and captures. At 25% bread drops, at 50% pawns explode, at 75% you
+                recover a power charge. At 100% a disaster hits the table.
+              </p>
+              {boss && <p>{districts[d][2]}</p>}
+              {Object.values(cards).map(([label, text]) => (
+                <div key={label}>
+                  {label} · {text}
+                </div>
+              ))}
+              {b.spec.relics.length > 0 && <p>Relics · {b.spec.relics.map(titleOf).join(' · ')}</p>}
+              <h3>Recent events</h3>
+              {b.log.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </>
+          ) : (
+            <>
+              <h2>Leave this table?</h2>
+              <p>
+                {r.mode === 'sandbox'
+                  ? 'End this practice fight.'
+                  : 'Conceding costs one life. Return to the park instead to save your place.'}
+              </p>
+              <button
+                onClick={() => {
+                  open(null);
+                  resolve({ ...b, phase: 'lost' }, r.hand, true);
+                }}
+              >
+                Concede <ArrowRight />
+              </button>
+            </>
+          )}
+          <button autoFocus={sheet !== 'log'} className={s.gold} onClick={() => open(null)}>
+            Back to fight
+          </button>
+        </dialog>
       )}
     </div>
   );

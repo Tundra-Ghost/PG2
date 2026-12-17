@@ -146,7 +146,7 @@ export const bossPhases = [
 export const goals: Record<Goal, [string, string]> = {
   heist: ['Bread heist', 'Collect the marked bread and get away.'],
   hunt: ['Assassination', 'Bring down the marked enemy.'],
-  hold: ['Hold the perch', 'Occupy the marked perch through enemy turns.'],
+  hold: ['Hold the perch', 'Hold the marked perch for three replies in a row.'],
   survive: ['Stampede', 'Keep a survivor on the board until the stampede passes.'],
   escort: ['The getaway', 'Get your king to the far edge alive.'],
   frenzy: ['Feeding frenzy', 'Hit the capture quota before time runs out.'],

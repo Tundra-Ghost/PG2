@@ -1,3 +1,4 @@
+import { flagScore, kingRequired } from './victory';
 import { combinations, combos, type Rule, type Combo } from './winterRules';
 import type { Sigil } from './sigils';
 import { districts, bossPhases } from './lore';
@@ -376,7 +377,7 @@ export function moves(b: Battle, from: number) {
 const goals: Record<Goal, [string, number]> = {
   heist: ['Take 3 bread, then reach the home rank', 17],
   hunt: ['Eliminate the marked captain', 12],
-  hold: ['Hold the perch for 3 enemy replies', 14],
+  hold: ['Hold the perch for 3 rival replies in a row', 14],
   survive: ['Survive every enemy wave', 9],
   escort: ['Escort your king to the far rank', 15],
   frenzy: ['Take at least 2 before time runs out', 6],
@@ -559,7 +560,7 @@ function assess(b: Battle) {
   const captain = b.units.find((p) => p.id === b.mark);
   const done = b.turn > b.limit;
   let won = false;
-  let lost = !b.units.some((p) => !p.enemy) || (!hero && b.spec.goal !== 'frenzy' && b.spec.goal !== 'survive');
+  let lost = !b.units.some((p) => !p.enemy) || (!hero && kingRequired(b));
   const remaining = Math.max(0, b.limit - b.turn + 1);
   switch (b.spec.goal) {
     case 'heist':
@@ -594,10 +595,9 @@ function assess(b: Battle) {
       b.progress = b.kills + ' taken · ' + remaining + ' turns';
       break;
     case 'turf': {
-      const flags = b.units.filter((p) => b.targets.includes(p.at));
-      const ours = flags.filter((p) => !p.enemy).length;
-      won = done && ours > flags.length - ours;
-      b.progress = ours + ' yours · ' + (flags.length - ours) + ' rival';
+      const { ours, rivals } = flagScore(b);
+      won = done && ours > rivals;
+      b.progress = ours + ' yours · ' + rivals + ' rival';
       break;
     }
     case 'clear':

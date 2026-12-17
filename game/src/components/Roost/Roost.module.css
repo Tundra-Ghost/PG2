@@ -971,31 +971,6 @@
     font-size: 6vw;
   }
 }
-@media (max-height: 560px) and (orientation: landscape) {
-  .combat {
-    display: grid;
-    grid-template-columns: 20vw minmax(0, 1fr) 23vw;
-    font-size: 15px;
-  }
-  .left {
-    order: 0;
-  }
-  .left .player,
-  .events {
-    display: flex;
-  }
-  .right,
-  .commands {
-    display: flex;
-  }
-  .arena {
-    height: 70vh;
-  }
-  .turn,
-  .meter {
-    font-size: 14px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .root * {
     animation: none !important;
@@ -1182,4 +1157,135 @@
 }
 .root .conflict h1 {
   font-size: clamp(24px, 5vw, 32px);
+}
+
+/* On a phone held sideways, give the entire centre column to the board.
+   The command drawer can scroll without moving the table or its hit map. */
+@media (max-height: 575px) and (orientation: landscape) and (min-width: 510px) {
+  .root[data-phase='fight'] {
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+  .root[data-phase='fight'] .header {
+    height: 52px;
+    flex: none;
+    padding: 4px 8px;
+  }
+  .root .combat {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: clamp(140px, 22vw, 252px) minmax(0, 1fr) clamp(146px, 25vw, 278px);
+    grid-template-rows: auto minmax(0, 1fr) 44px;
+    grid-template-areas: 'turn board commands' 'meter board commands' 'tools board commands';
+    gap: 6px;
+    padding: 0 6px 6px;
+    font-size: 15px;
+  }
+  .combat .table,
+  .combat .left {
+    display: contents;
+  }
+  .combat .left .player,
+  .combat .events {
+    display: none;
+  }
+  .combat .turn {
+    grid-area: turn;
+    font-size: 15px;
+    padding: 8px;
+    min-height: 44px;
+    line-height: 1.08;
+  }
+  .combat .meter {
+    grid-area: meter;
+    align-self: start;
+    width: 100%;
+    max-height: 100%;
+    padding: 10px;
+    font-size: 15px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .combat .meter > div:first-child {
+    display: grid;
+    gap: 5px;
+  }
+  .combat .meter .recapLink {
+    display: grid;
+    gap: 5px;
+  }
+  .combat .left .tools {
+    grid-area: tools;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .combat .left .tools button {
+    padding: 3px;
+    font-size: 14px;
+    gap: 3px;
+  }
+  .combat .left .tools button:not(:last-child) svg {
+    display: none;
+  }
+  .combat .left .tools button:last-child {
+    flex: none;
+  }
+  .combat .table .arena {
+    grid-area: board;
+    height: 100%;
+    min-height: 0;
+  }
+  .combat .right {
+    grid-area: commands;
+    display: flex;
+    overflow: auto;
+    overscroll-behavior: contain;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) #0b0d18;
+  }
+  .combat .right > * {
+    flex: none;
+  }
+  .combat .right .commands {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 7px;
+    gap: 5px;
+  }
+  .combat .commands .tools {
+    grid-column: 1/-1;
+  }
+  .combat .commands .tools:empty {
+    display: none;
+  }
+  .combat .commands button {
+    padding: 4px;
+    gap: 3px;
+  }
+  .combat .commands > button:last-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .combat .commands > button:last-child svg {
+    display: none;
+  }
+  .combat .commands p {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .combat .commands .tools button {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 14px;
+  }
+  .combat .commands .tools svg {
+    display: none;
+  }
+  .combat .right .handButton {
+    padding: 5px;
+  }
 }

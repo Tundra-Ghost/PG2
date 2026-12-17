@@ -24,6 +24,10 @@ Draft picks last one battle. Relics carry through the run. Consumables such as A
 
 ## Read the board
 
+Tap the mission card to see the scoring rule and your king’s health. For **Turf War**, only the position after the final rival reply counts. Occupy more flags than your opponent, since a tie loses. For **Hold the Perch**, finish three rival replies in a row on the marked square. An ally can take over during a bonus action. **Bread Heist** counts bread across the whole flock. Collect three, then move any ally onto your home rank.
+
+Rotate a phone sideways to keep the full board in view. Scroll the right column for powers and consumables. In Preview, watch for a warning if moving an ally uncovers a line of attack on your king.
+
 An **!** flags an exposed ally or risky destination. An **×** on a destination means the move itself will cost you a piece. Select an ally and choose **Preview** to explore a move. Tap a lit square once for the forecast, then tap it again to play. Try another square to compare, or cancel to return to one-tap play. A mouse hover or keyboard focus also shows the forecast. Rival decisions and hazards can still surprise you. The Blitz clock keeps running in Preview.
 
 Tap a visible rival to inspect its moves. Red tiles resolve after you finish your actions and before rivals move. Hidden enemies, reinforcements and chain reactions can change the outcome.

@@ -58,3 +58,18 @@ it('distinguishes an immediate collateral death from a possible rival response',
   expect(blast.risk).toContain('Lose rook');
   expect(lesson('Exploding pawns hit all neighbours')).toContain('Diagonal');
 });
+
+it('warns when moving cover gives a visible rook a line to the king, without leaking a masked attacker', () => {
+  const b = setup();
+  b.units[2].at = 30;
+  const move = scout(b, 31).forecasts[25];
+  expect(move.risk).toContain('Exposes king to rook a1');
+  expect(move.attackers).toContain(30);
+  b.units[2].hidden = true;
+  const masked = scout(b, 31).forecasts[25];
+  expect(masked.risk).not.toContain('rook');
+  expect(masked.attackers).toEqual([]);
+  b.units[2].hidden = false;
+  b.spec.goal = 'survive';
+  expect(scout(b, 31).forecasts[25].risk).not.toContain('Exposes king');
+});

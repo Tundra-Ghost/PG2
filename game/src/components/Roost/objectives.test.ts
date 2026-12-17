@@ -1,0 +1,94 @@
+import { it, expect } from 'vitest';
+import { mission, objectiveHint } from './objectives';
+import { flagScore, kingRequired } from './victory';
+import { startBattle, tickTimeout, enemyTurn, useCard } from './battle';
+import { scout } from './ArenaScout';
+import type { Goal } from './types';
+function testBoard(goal: Goal) {
+  const b = startBattle({
+    goal,
+    size: 6,
+    district: 0,
+    hero: 0,
+    seed: 95,
+    level: 1,
+    difficulty: 0,
+    elite: false,
+    relics: [],
+    units: [
+      { id: 'a', kind: 'king', xp: 0 },
+      { id: 'b', kind: 'rook', xp: 0 },
+    ],
+  });
+  b.terrain = {};
+  b.bread = [];
+  b.danger = [];
+  b.holes = [];
+  b.hazard = undefined;
+  b.warning = '';
+  b.units = b.units.filter((u) => !u.enemy);
+  b.units[0].at = 35;
+  b.units[1].at = 31;
+  return b;
+}
+it('marks the final reply and distinguishes turf leads from ties', () => {
+  const b = testBoard('turf');
+  b.targets = [1, 4, 22];
+  b.turn = b.limit;
+  expect(flagScore(b)).toEqual({ ours: 0, rivals: 0 });
+  expect(mission(b).caption).toBe('A tie loses');
+  expect(mission(b).clock).toBe('Final reply');
+  expect(objectiveHint(b, 1)).toContain('Flag b6');
+  expect(objectiveHint(b, 0)).toBe('');
+  expect(scout(b, 31).forecasts[1].summary).toContain('Flags 1 to 0 before reply');
+  expect(enemyTurn(tickTimeout(b)).phase).toBe('lost');
+  b.units[1].at = 1;
+  expect(mission(b).caption).toBe('Defend your lead');
+  expect(enemyTurn(tickTimeout(b)).phase).toBe('won');
+});
+it('resets the streak when a reply passes with the perch empty', () => {
+  const b = testBoard('hold');
+  b.targets = [31];
+  b.held = 1;
+  const after = enemyTurn(tickTimeout(b));
+  expect(after.held).toBe(2);
+  // Isolate occupancy from the park sweep scheduled for the next reply.
+  after.danger = [];
+  after.hazard = undefined;
+  after.warning = '';
+  expect(scout(after, 31).forecasts[30].risk).toContain('streak');
+  const bonus = { ...after, bonus: 1 };
+  expect(scout(bonus, 31).forecasts[30].risk).toContain('Reoccupy');
+  expect(enemyTurn(tickTimeout(after)).phase).toBe('won');
+  after.units[1].at = 30;
+  const empty = enemyTurn(tickTimeout(after));
+  expect(mission(empty).status).toBe('0 / 3 held');
+  empty.units[1].at = 31;
+  expect(enemyTurn(tickTimeout(empty)).held).toBe(1);
+});
+it('briefs heist, wave skips and the two missions without a required king', () => {
+  const heist = testBoard('heist');
+  heist.collected = 3;
+  expect(mission(heist).task).toBe('Move onto rank 1');
+  expect(kingRequired(heist)).toBe(true);
+  const waves = testBoard('survive');
+  expect(kingRequired(waves)).toBe(false);
+  expect(mission(useCard(waves, 'time')).remaining).toBe(mission(waves).remaining - 3);
+  expect(kingRequired(testBoard('frenzy'))).toBe(false);
+});
+it('keeps the marked magician concealed', () => {
+  const b = testBoard('boss');
+  b.units.push({
+    ...b.units[1],
+    id: b.mark!,
+    at: 4,
+    enemy: true,
+    hidden: true,
+    boss: true,
+    hp: 17,
+    maxHp: 17,
+  });
+  const brief = mission(b);
+  expect(brief.status).toBe('Target concealed');
+  expect(JSON.stringify(brief)).not.toContain('17');
+});

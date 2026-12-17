@@ -1,3 +1,4 @@
+import { flagScore, kingRequired } from './victory';
 import { act, moves } from './battle';
 import { label, square, threats, warnings } from './scouting';
 import type { Battle } from './types';
@@ -18,6 +19,8 @@ export function scout(b: Battle, selected: number | null) {
   const risk: Record<number, string> = {};
   const ally = b.units.find((u) => u.at === selected && !u.enemy);
   if (!ally) return { forecasts, risk };
+  const king = kingRequired(b) && b.units.find((u) => u.id === b.leader);
+  const previous = king ? threats(b, king.at).map((p) => p.id) : [];
   for (const to of moves(b, selected)) {
     const victim = b.units.find((u) => u.at === to && u.enemy);
     if (victim?.hidden) {
@@ -41,10 +44,12 @@ export function scout(b: Battle, selected: number | null) {
       else if ((after.shield ?? 0) < (victim.shield ?? 0)) summary.push('Break shield');
       else summary.push('Strike ' + victim.kind);
     }
-    if (mover && mover.at !== to) summary.push((mover.at === selected ? 'Stay ' : 'Land ') + square(b, mover.at));
+    if (mover && mover.at !== to)
+      summary.push((mover.at === selected ? 'Stay ' : 'Land ') + square(b, mover.at));
     if (mover && mover.hp < ally.hp) summary.push('Down to ' + mover.hp + ' HP');
     else if (mover && (mover.shield ?? 0) < (ally.shield ?? 0)) summary.push('Shield spent');
     if (next.phase === 'won') summary.push('Objective met');
+    else if (next.phase === 'lost') summary.push('Battle lost');
     else if (next.phase === 'player') summary.push('Extra action');
     if (!summary.length) summary.push('Move ' + ally.kind);
     let alert = '';
@@ -61,7 +66,29 @@ export function scout(b: Battle, selected: number | null) {
     } else if (mover && next.phase !== 'won') {
       if (next.danger.includes(mover.at)) alert = next.warning || 'District hazard';
       else if (rivals.length)
-        alert = 'In reach of ' + label(next, rivals[0]) + (rivals.length > 1 ? ' + ' + (rivals.length - 1) : '');
+        alert =
+          'In reach of ' + label(next, rivals[0]) + (rivals.length > 1 ? ' + ' + (rivals.length - 1) : '');
+    }
+    if (next.phase !== 'won' && next.phase !== 'lost') {
+      if (b.spec.goal === 'turf') {
+        const { ours, rivals } = flagScore(next);
+        summary.push('Flags ' + ours + ' to ' + rivals + ' before reply');
+      }
+      if (b.spec.goal === 'hold' && b.held && !flagScore(next).ours) {
+        const warning =
+          next.phase === 'player' ? 'Reoccupy before the reply' : 'Empty perch risks your streak';
+        alert = [alert, warning].filter(Boolean).join(' · ');
+      }
+      const leader = king && ally.id !== king.id && next.units.find((u) => u.id === king.id);
+      if (leader) {
+        const line = threats(next, leader.at).filter((p) => !previous.includes(p.id));
+        const source = line.find((p) => b.units.some((u) => u.id === p.id && !u.hidden));
+        if (source) {
+          const from = b.units.find((u) => u.id === source.id)!;
+          if (!attackers.includes(from.at)) attackers.push(from.at);
+          alert = [alert, 'Exposes king to ' + label(b, from)].filter(Boolean).join(' · ');
+        }
+      }
     }
     if (alert) risk[to] = alert;
     forecasts[to] = { summary: summary.join(' · '), risk: alert, attackers, loss: !!losses.length };
