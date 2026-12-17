@@ -16,7 +16,7 @@ import { FieldGuide } from './Recap';
 import { lastLoss, lossSummary, square, threats, label } from './scouting';
 import { scout, lesson } from './ArenaScout';
 import readout from './CombatReadout.module.css';
-import { legal, bossStepHint } from './battle';
+import { legal, bossStepHint, cardBlock } from './battle';
 import { lazy, useMemo, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, SkipForward, ScrollText, Orbit, Flag } from 'lucide-react';
 import { act, enemyTurn, tickTimeout, moves, powerTargets, powerHint, usePower, useCard } from './battle';
@@ -81,7 +81,8 @@ export function Combat({
   const [remaining, seconds] = useState(r.clock ?? 12);
   const own = b.phase === 'player';
   const enabled = own && !paused && !sheet;
-  const targets = power ? powerTargets(b) : selected !== null ? moves(b, selected) : [];
+  const powerSquares = useMemo(() => powerTargets(b), [b]);
+  const targets = power ? powerSquares : selected !== null ? moves(b, selected) : [];
   const unit = b.units.find((p) => p.at === selected);
   const sideStep = b.fx.find((f) => f.cue === 'sidestepBoss');
   const bossUnit = b.units.find((u) => u.boss && u.enemy && !u.hidden);
@@ -468,7 +469,8 @@ export function Combat({
           <button
             className={s.power}
             aria-pressed={power}
-            disabled={!enabled || !b.power}
+            disabled={!enabled || !powerSquares.length}
+            aria-describedby="captain-power"
             onClick={() => {
               clearPreview();
               inspect(null);
@@ -480,15 +482,16 @@ export function Combat({
             <SigilIcon id={heroSigils[r.hero]} />
             {heroes[r.hero][1]} · {b.power}
           </button>
-          <p>{power && !targets.length ? 'No valid targets. Tap the power to cancel.' : powerHint(b)}</p>
+          <p id="captain-power">{power ? 'Tap a lit square or tap the power to cancel.' : powerHint(b)}</p>
           <div className={s.tools}>
             {[...new Set(r.hand)].map((id) => {
+              const blocked = cardBlock(b, id);
               return (
                 <button
-                  disabled={!enabled || b.usedCards?.includes(id)}
+                  disabled={!enabled || !!blocked}
                   key={id}
                   title={cards[id][1]}
-                  aria-label={cards[id].join(' · ')}
+                  aria-label={[...cards[id], blocked].filter(Boolean).join(' · ')}
                   onClick={() => cast(id)}
                 >
                   <SigilIcon id={id} />
@@ -498,13 +501,14 @@ export function Combat({
                       ? ' ×' + r.hand.filter((c) => c === id).length
                       : ''}
                     <span className={s.cardHelp}>
-                      {id === 'heal'
-                        ? 'Shield allies'
-                        : id === 'time'
-                          ? b.spec.goal === 'survive'
-                            ? 'Skip 3 waves'
-                            : '+3 turns'
-                          : 'Hit all grunts'}
+                      {blocked ||
+                        (id === 'heal'
+                          ? 'Shield allies'
+                          : id === 'time'
+                            ? b.spec.goal === 'survive'
+                              ? 'Skip 3 waves'
+                              : '+3 turns'
+                            : 'Hit all grunts')}
                     </span>
                   </span>
                 </button>

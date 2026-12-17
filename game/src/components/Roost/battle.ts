@@ -1864,7 +1864,7 @@ export function enemyTurn(current: Battle): Battle {
 }
 
 const hints = [
-  'Choose an ally to steal a bonus action.',
+  'Tap an ally to gain one extra move.',
   'Charm an ordinary enemy for two turns.',
   'Choose an empty square to return your last casualty with a shield.',
   'Choose a free square to summon two rats that move as pawns.',
@@ -1874,8 +1874,25 @@ const hints = [
   'Choose a tile to reroll the forecast and drop bread there.',
 ];
 export function powerHint(b: Battle) {
-  if (!b.power) return 'Out of charges. Reach 75% chaos for another.';
-  if (b.spec.hero === 2 && !b.fallen.length) return 'Revive a piece after it falls.';
+  if (!b.power) return b.meter >= 75 ? 'Recharge at 75% next cycle.' : 'Recharge at 75% chaos.';
+  if (b.phase === 'player' && !powerTargets(b).length) {
+    switch (b.spec.hero) {
+      case 0:
+        return b.volley >= 2 ? 'Bonus limit reached this turn.' : 'Use your extra move first.';
+      case 1:
+        return 'No ordinary rivals to charm.';
+      case 2:
+        return !b.fallen.length ? 'Ready after an ally falls.' : 'Free a square to revive an ally.';
+      case 3:
+        return 'The rats need two free squares.';
+      case 5:
+        return !leader(b) ? 'Your leader has fallen.' : 'No rival to copy.';
+      case 6:
+        return 'No wall or clear building site.';
+      case 7:
+        return 'No empty square for bread.';
+    }
+  }
   return hints[b.spec.hero] ?? hints[0];
 }
 export function powerTargets(b: Battle): number[] {
@@ -1960,8 +1977,16 @@ export function usePower(current: Battle, at: number): Battle {
   assess(b);
   return b;
 }
+// A duplicate travels to the next table. Don't burn a finite supply on
+// an empty board or overwrite a shield with another identical shield.
+export function cardBlock(b: Battle, id: 'heal' | 'time' | 'blast'): string {
+  if (b.usedCards?.includes(id)) return 'Next battle';
+  if (id === 'blast' && !b.units.some((p) => p.enemy && !p.boss)) return 'No grunts';
+  if (id === 'heal' && !b.units.some((p) => !p.enemy && !p.shield)) return 'All shielded';
+  return '';
+}
 export function useCard(current: Battle, id: 'heal' | 'time' | 'blast'): Battle {
-  if (current.phase !== 'player' || current.usedCards?.includes(id)) return current;
+  if (current.phase !== 'player' || cardBlock(current, id)) return current;
   const b = begin(current);
   b.usedCards = [...(current.usedCards ?? []), id];
   mark(b, id, id === 'blast' ? (b.units.find((p) => p.enemy && !p.boss)?.at ?? 0) : (leader(b)?.at ?? 0));
@@ -1980,7 +2005,8 @@ export function useCard(current: Battle, id: 'heal' | 'time' | 'blast'): Battle 
   }
   if (id === 'blast') {
     for (const p of [...b.units])
-      if (p.enemy && !p.boss) hit(b, p, { source: titleOf('blast'), reason: 'Card hits every non-boss rival' });
+      if (p.enemy && !p.boss)
+        hit(b, p, { source: titleOf('blast'), reason: 'Card hits every non-boss rival' });
     note(b, 'Shockwave');
   }
   assess(b);
