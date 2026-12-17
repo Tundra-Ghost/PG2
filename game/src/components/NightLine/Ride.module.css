@@ -1,0 +1,257 @@
+.ride {
+  z-index: 550;
+  --rail: #90f4f9;
+}
+.aisle {
+  min-height: calc(100dvh - 74px);
+  padding: 0 max(16px, 4vw) max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.scene {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.96fr) 1fr;
+  align-items: stretch;
+  position: relative;
+  isolation: isolate;
+  border-radius: clamp(18px, 2vw, 32px);
+  width: min(1070px, 100%);
+  padding: clamp(12px, 2vw, 25px);
+  border: 1px solid #ffd68d;
+  background: radial-gradient(ellipse at 14% 20%, #535576, #171926 46%, #0a0c18 97%);
+  box-shadow:
+    0 0 0 3px #120914,
+    inset 0 0 0 4px #301e1a,
+    inset 0 0 0 6px #875438,
+    0 13px 42px #000c;
+}
+.window {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(286px, 36vw, 500px);
+  border: 3px solid #130d12;
+  outline: 2px solid #b78c50;
+  border-radius: 44% 44% 14px 14px;
+  background: radial-gradient(circle at 33% 30%, #ffdd9d, #c2726c 10%, #533968 25%, #192447 52%, #070816);
+  box-shadow:
+    inset 0 0 0 7px #3c2530,
+    inset 0 0 0 8px #a47245;
+}
+.window:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, #ffffff33, transparent 43%, transparent 70%, #ffe5b620),
+    linear-gradient(transparent 73%, #0a0d1b);
+  pointer-events: none;
+}
+.bird {
+  position: absolute;
+  inset: 3% 0 -2%;
+  display: grid;
+  place-items: center;
+  animation: arrive 0.4s ease-out;
+}
+.bird > span {
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.city {
+  position: absolute;
+  left: 0;
+  right: -150%;
+  bottom: 0;
+  height: 70%;
+  display: flex;
+  align-items: end;
+  animation: rails 68s linear infinite alternate;
+}
+.city i {
+  width: 5%;
+  background:
+    repeating-linear-gradient(to right, transparent 0 4px, #101225 4px 8px),
+    repeating-linear-gradient(#11132a 0 6px, #d295676e 6px 9px);
+  border: 4px solid #111428;
+  opacity: 0.79;
+}
+.plate {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 15px;
+  border: 1px solid #ffe4a8;
+  z-index: 1;
+  white-space: nowrap;
+  border-radius: 6px;
+  color: #ffd38c;
+  background: #141526;
+  box-shadow: 0 2px 14px #000c;
+  font:
+    900 clamp(16px, 1.9vw, 25px) Cinzel,
+    serif;
+}
+.scene section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: clamp(10px, 3vw, 46px);
+  gap: 14px;
+}
+.ride .scene section h2 {
+  margin: 0;
+  color: #ffd77a;
+  font:
+    900 clamp(23px, 3vw, 42px)/1.12 Cinzel,
+    serif;
+}
+.ride .scene section p {
+  margin: 0;
+  font:
+    500 clamp(18px, 1.7vw, 25px)/1.32 Barlow,
+    sans-serif;
+}
+.ride .scene section small {
+  letter-spacing: 0.2em;
+  color: var(--rail);
+}
+.ride .scene section .call {
+  color: #c1fbf5;
+  font-size: clamp(16px, 1.3vw, 21px);
+  border-left: 2px solid var(--rail);
+  padding: 6px 10px;
+  background: #73c8e213;
+}
+.ride .scene section button {
+  min-height: 44px;
+}
+.aisle footer {
+  width: min(95%, 620px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+  isolation: isolate;
+}
+.aisle footer:before {
+  content: '';
+  position: absolute;
+  inset: 48% 5% auto;
+  height: 2px;
+  background: #c38f52;
+  z-index: -1;
+}
+.aisle footer span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  background: #141829;
+  border: 1px solid #584b41;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: clamp(14px, 1.4vw, 20px);
+}
+.aisle footer span[data-lit] {
+  color: var(--rail);
+  border-color: var(--rail);
+}
+.notice {
+  text-align: center;
+  color: #f6e1c4;
+  max-width: 94%;
+  font-size: clamp(15px, 1.45vw, 18px);
+  text-shadow: 0 2px 6px #000;
+}
+.confirm {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1500;
+  background: #030513be;
+}
+.confirm > div {
+  display: grid;
+  gap: 12px;
+  width: min(92vw, 390px);
+  border-radius: 16px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  padding: 22px;
+}
+.confirm > div :is(h2, p) {
+  margin: 0;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.35;
+    translate: -3% 0;
+  }
+}
+@keyframes rails {
+  to {
+    translate: -55%;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  .scene {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+  .window {
+    min-height: clamp(152px, 27dvh, 300px);
+    border-radius: 66px 66px 14px 14px;
+  }
+  .scene section {
+    gap: 10px;
+    padding: 16px 5px 6px;
+  }
+  .aisle {
+    gap: 10px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .scene {
+    grid-template-columns: 0.77fr 1.25fr;
+    gap: 12px;
+  }
+  .scene section {
+    gap: 7px;
+    padding: 3px;
+  }
+  .window {
+    min-height: 205px;
+  }
+  .ride .scene section h2 {
+    font-size: 21px;
+  }
+  .ride .scene section p {
+    font-size: 16px;
+  }
+  .ride .scene section small {
+    font-size: 13px;
+  }
+  .aisle {
+    justify-content: start;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird,
+  .city {
+    animation: none;
+  }
+}
+:global(.reduce-motion) .bird,
+:global(.reduce-motion) .city {
+  animation: none;
+}

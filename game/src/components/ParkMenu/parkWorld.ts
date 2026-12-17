@@ -1,3 +1,4 @@
+import { platformLamp } from '../NightLine/lamps';
 import { nightTicket } from '../NightLine/ticket';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -11,7 +12,7 @@ import { mapleCanopy } from './mapleCanopy';
 import { bird } from '../Rush/bird';
 
 // World units are roughly one chess square. Batch static park furniture by material.
-export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
+export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void, signalLamps = 0) {
   const night = sky === 1,
     red = sky === 2;
   const set = chessSet(scene);
@@ -243,12 +244,16 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     for (const g of list) g.dispose();
   }
   cube.dispose();
+  const lanterns: ReturnType<typeof platformLamp>[] = [];
+  if (signalLamps & 1) lanterns.push(platformLamp(scene, -1));
+  if (signalLamps & 2) lanterns.push(platformLamp(scene, 1));
   return {
     ticket: night ? nightTicket(scene) : undefined,
     ready: () => Boolean(park.image && marble.image && birds.every((b) => b.ready())),
     birds,
     knight,
     animate(t: number, focus: number, elapsed: number, zoom: number, x: number, y: number) {
+      lanterns.forEach((light) => light(t));
       const pulse = Math.sin(Math.PI * Math.min(elapsed, 1)) ** 2;
       birds.forEach((b, i) => {
         const active = i === focus;

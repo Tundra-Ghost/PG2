@@ -45,6 +45,7 @@ import ParkCamera from './ParkCamera';
 import s from './Clubhouse.module.css';
 
 import { discover, useFinds } from '../NightLine/finds';
+const Ride = lazy(() => import('../NightLine/Ride'));
 const Station = lazy(() => import('../NightLine/Station'));
 const Park = lazy(() => import('./ParkMenu'));
 const Tableau = lazy(() => import('./Tableau').catch(() => ({ default: () => <></> })));
@@ -54,8 +55,9 @@ type Props = ParkMenuProps & { covered?: boolean; sound: boolean; toggleSound: (
 export default function Clubhouse(p: Props) {
   const [sky, changeSky] = useState<number>(skyChoice);
   const Weather = [Sun, Moon, Flame][sky];
-  const { overlay, open, close, retake } = useParkOverlay();
+  const { overlay, open, close, retake, land } = useParkOverlay();
   const station = overlay === 'station';
+  const ride = overlay === 'ride';
   const stamp = useRef<HTMLButtonElement>(null);
   const finds = useFinds();
   const more = overlay === 'more';
@@ -100,7 +102,7 @@ export default function Clubhouse(p: Props) {
       className={s.home}
       data-photo={photo || undefined}
       data-sky={sky}
-      data-covered={p.covered || station || more || undefined}
+      data-covered={p.covered || station || ride || more || undefined}
       onPointerMove={(e) => {
         if (p.covered || overlay) return;
         e.currentTarget.style.setProperty('--x', e.clientX + 'px');
@@ -112,9 +114,10 @@ export default function Clubhouse(p: Props) {
         <div className={s.table}>
           <Suspense fallback={null}>
             <Tableau
+              lamps={Number(finds.has('east')) + 2 * Number(finds.has('west'))}
               stamp={stamp}
               sky={sky}
-              paused={!!p.covered || station || more || proof}
+              paused={!!p.covered || station || ride || more || proof}
               lens={lens}
               ready={setReady}
             />
@@ -301,6 +304,17 @@ export default function Clubhouse(p: Props) {
           </div>
         </div>
       )}
+      {ride && (
+        <Suspense
+          fallback={
+            <div className={s.scrim}>
+              <button onClick={land}>Return to the park</button>
+            </div>
+          }
+        >
+          <Ride exit={land} />
+        </Suspense>
+      )}
       {station && (
         <Suspense
           fallback={
@@ -309,7 +323,12 @@ export default function Clubhouse(p: Props) {
             </div>
           }
         >
-          <Station exit={() => close()} ready={ready} camera={() => open('photo')} />
+          <Station
+            board={() => open('ride')}
+            exit={() => close()}
+            ready={ready}
+            camera={() => open('photo')}
+          />
         </Suspense>
       )}
       {photo && (

@@ -13,8 +13,9 @@ type Props = {
   lens: MutableRefObject<ParkLens | undefined>;
   ready: (visible: boolean) => void;
   stamp: React.RefObject<HTMLButtonElement>;
+  lamps: number;
 };
-export default function Tableau({ sky, paused, lens, ready, stamp }: Props) {
+export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Props) {
   // Opening a sheet should not rebuild the world or reset a manually aimed camera.
   const covered = useRef(paused);
   const resync = useRef<() => void>();
@@ -45,7 +46,7 @@ export default function Tableau({ sky, paused, lens, ready, stamp }: Props) {
       if (!disposed && !id && !suspended && stopped === undefined && !document.hidden)
         id = requestAnimationFrame(frame);
     }
-    const park = parkWorld(scene, sky, invalidate);
+    const park = parkWorld(scene, sky, invalidate, lamps);
     gl.shadowMap.enabled = true;
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
@@ -293,6 +294,6 @@ export default function Tableau({ sky, paused, lens, ready, stamp }: Props) {
       gl.forceContextLoss();
       canvas.remove();
     };
-  }, [sky, lens, ready, stamp]);
+  }, [sky, lens, ready, stamp, lamps]);
   return <div ref={host} />;
 }

@@ -29,6 +29,11 @@ const original: Rule[] = [
 // Every deal contains a complete named combo, a card of each role, and a
 // wildcard. Ranking by ID rather than roll order keeps save/reload stable.
 export function offer(b: Battle): Rule[] {
+  // The lost train never pays crumbs. Each station has two possible
+  // strategies and a wild card, all of which work on this specific table.
+  if (b.spec.rail === 1) return ['gravecall', 'glide', 'mourning', 'lightning', 'watch'];
+  if (b.spec.rail === 2) return ['bunker', 'rocket', 'alarm', 'escort', 'ward'];
+  if (b.spec.rail === 3) return ['shunt', 'haunt', 'flare', 'thunder', 'apron'];
   const base = deal(b, b.spec.seed);
   if (!b.encore || b.spec.goal !== 'boss' || b.handVersion !== 2) return base;
   // Alter only the deal, never combat randomness. Reject a near-repeat.

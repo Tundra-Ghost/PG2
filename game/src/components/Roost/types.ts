@@ -59,6 +59,8 @@ export type Relic =
   | 'mirror'
   | 'laurel';
 export type Spec = {
+  // Only the isolated night train uses these rules. Never written into a run.
+  rail?: 1 | 2 | 3;
   seed: number;
   district: number;
   level: number;

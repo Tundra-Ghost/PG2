@@ -1476,6 +1476,34 @@ function forecast(b: Battle, reroll = false) {
         b.danger = b.units.filter((p) => p.kind === 'pawn').map((p) => p.at);
         break;
     }
+  } else if (b.spec.rail === 2) {
+    // Two services run in opposite directions, one rank per reply.
+    const up = b.turn % b.h;
+    const down = b.h - up - 1;
+    warn(
+      'train',
+      'Crossing trains · 1 damage on both red ranks',
+      cells(b).filter((i) => row(b, i) === up || row(b, i) === down),
+    );
+  } else if (b.spec.rail && d === 8) {
+    // Keep at least one warning within the current flock's reach. An
+    // occupied station protects its rescuer. An empty one wakes a guard.
+    const destinations = new Set(b.units.filter((p) => !p.enemy).flatMap((p) => legal(b, p)));
+    const stops = shuffle(
+      b,
+      free(b).filter(
+        (i) => row(b, i) < b.h - 1 && !b.targets.includes(i) && !b.bread.includes(i) && !b.terrain[i],
+      ),
+    );
+    const late = b.bossPhase === 2;
+    const reserve = Math.max(0, 10 - b.units.filter((p) => p.enemy).length);
+    const sites = stops
+      .sort((a, c) => Number(destinations.has(c)) - Number(destinations.has(a)))
+      .slice(0, Math.min(reserve, late ? 2 : 1));
+    if (sites.length) {
+      b.awakening = late ? 'knight' : 'pawn';
+      warn('abandoned', 'Red stop · stand here for a shield or wake a ' + b.awakening, sites);
+    }
   } else if (d === 6) {
     // The roots advance one connected layer. Once a patch fills up the
     // greenhouse, a fresh cutting starts in another part of the board.
@@ -1671,8 +1699,14 @@ function environment(b: Battle) {
       for (const at of b.danger) {
         const occupant = piece(b, at);
         if (occupant && !occupant.enemy) {
-          b.earned += 2;
-          note(b, 'Sealed abandoned guard on ' + name(b, at) + ' · +2');
+          if (b.spec.rail) {
+            shield(b, occupant);
+            mark(b, 'ward', at);
+            note(b, 'Passenger rescued on ' + name(b, at) + ' · shield');
+          } else {
+            b.earned += 2;
+            note(b, 'Sealed abandoned guard on ' + name(b, at) + ' · +2');
+          }
         } else if (!occupant) {
           const guard = spawn(b, b.awakening ?? 'pawn', at, true);
           if (guard) {

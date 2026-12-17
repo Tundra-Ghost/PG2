@@ -34,12 +34,14 @@ export function Combat({
   r,
   meta,
   commit,
+  onFinish,
   paused,
   settings,
 }: {
   r: Run;
   meta: Meta;
   commit: (run: Run, meta?: Meta) => void;
+  onFinish?: (b: Battle) => void;
   paused: boolean;
   settings: AppSettings;
 }) {
@@ -162,8 +164,9 @@ export function Combat({
     );
   }
   function finish() {
-    const [after, achievements] = settle(r, meta);
     playResult(b.phase === 'won' ? 'win' : 'loss');
+    if (onFinish) return onFinish(b);
+    const [after, achievements] = settle(r, meta);
     commit(after, achievements);
   }
   function takeMinute() {
@@ -686,7 +689,7 @@ export function Combat({
             <>
               <h2>Leave this table?</h2>
               <p>
-                {r.mode === 'sandbox'
+                {b.spec.rail ? 'You can retry this stop for free. Previous stops stay open.' : r.mode === 'sandbox'
                   ? 'End this practice fight.'
                   : 'Conceding costs one life. Return to the park instead to save your place.'}
               </p>

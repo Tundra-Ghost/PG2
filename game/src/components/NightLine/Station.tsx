@@ -10,7 +10,7 @@ import Switchyard from './Switchyard';
 import s from './Night.module.css';
 import type { Subject } from '../ParkMenu/ParkLens';
 
-type Props = { exit: () => void; camera: () => void; ready: boolean };
+type Props = { board: () => void; exit: () => void; camera: () => void; ready: boolean };
 const subjects = ['Courier', 'Table', 'Crown'];
 const skies = ['Sunrise', 'Nightfall', 'Autumn'];
 
@@ -38,7 +38,7 @@ function Darkroom() {
   );
 }
 
-export default function Station({ exit, camera, ready }: Props) {
+export default function Station({ board, exit, camera, ready }: Props) {
   const finds = useFinds();
   const panel = useModalSheet(true, exit);
   const ticket = finds.has('ticket');
@@ -187,6 +187,12 @@ export default function Station({ exit, camera, ready }: Props) {
                     : 'The fare is THIRTEEN. Find five seats under Legacy in Rule the Roost. Wake the birds, then turn the ticket over.'}
                 </p>
               )}
+              {finds.has('fare') && (
+                <button className={s.action} onClick={board}>
+                  <TrainFront size={18} />
+                  Board the last local
+                </button>
+              )}
               <button className={s.action} onClick={() => to('courier')}>
                 {finds.has('mail') ? 'Replay the route' : 'Follow the courier'}
               </button>
@@ -194,6 +200,18 @@ export default function Station({ exit, camera, ready }: Props) {
           )}
           {page === 'collection' && (
             <div className={s.relics}>
+              {finds.has('east') && (
+                <article>
+                  <h3>The amber lamp</h3>
+                  <p>Pip keeps watch at the park table. On a clear night the light reaches Moss Street.</p>
+                </article>
+              )}
+              {finds.has('west') && (
+                <article>
+                  <h3>The blue lamp</h3>
+                  <p>A signal for the last bird out. Find it on the park table by the crown.</p>
+                </article>
+              )}
               {ticket && (
                 <article>
                   <h3>Brass transfer</h3>
