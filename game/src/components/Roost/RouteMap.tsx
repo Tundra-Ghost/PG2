@@ -42,6 +42,9 @@ type RouteProps = {
   selected: number;
   onSelect: (index: number) => void;
   district: number;
+  preview?: { step: number; choice: number } | null;
+  onScout?: (step: number, choice: number) => void;
+  onReturn?: () => void;
 };
 
 const symbols: Record<string, LucideIcon> = {
@@ -90,8 +93,19 @@ function Insignia() {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export default function RouteMap({ rows, current, path, selected, onSelect, district }: RouteProps) {
+export default function RouteMap({
+  rows,
+  current,
+  path,
+  selected,
+  onSelect,
+  district,
+  preview,
+  onScout,
+  onReturn,
+}: RouteProps) {
   const scroll = useRef<HTMLDivElement | null>(null);
+  const scouting = useRef<HTMLDivElement | null>(null);
   const here = useRef<HTMLDivElement | null>(null);
   const summit = useRef<HTMLDivElement | null>(null);
   function center(target: HTMLDivElement | null, smooth: boolean) {
@@ -106,12 +120,12 @@ export default function RouteMap({ rows, current, path, selected, onSelect, dist
   useLayoutEffect(() => {
     const pane = scroll.current;
     if (!pane) return;
-    const place = () => center(here.current, false);
+    const place = () => center(preview ? scouting.current : here.current, false);
     place();
     const observer = new ResizeObserver(place);
     observer.observe(pane);
     return () => observer.disconnect();
-  }, [current, district, rows.length]);
+  }, [current, district, rows.length, preview]);
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -136,7 +150,9 @@ export default function RouteMap({ rows, current, path, selected, onSelect, dist
           type="button"
           title="View final sector"
           aria-label="View final sector"
-          onClick={() => center(summit.current, true)}
+          onClick={() =>
+            onScout && current < rows.length - 1 ? onScout(rows.length - 1, 0) : center(summit.current, true)
+          }
         >
           <Crown />
         </button>
@@ -144,7 +160,10 @@ export default function RouteMap({ rows, current, path, selected, onSelect, dist
           type="button"
           title="Return to current sector"
           aria-label="Return to current sector"
-          onClick={() => center(here.current, true)}
+          onClick={() => {
+            if (preview) onReturn?.();
+            center(here.current, true);
+          }}
         >
           <LocateFixed />
         </button>
@@ -168,6 +187,7 @@ export default function RouteMap({ rows, current, path, selected, onSelect, dist
                   className={s.sector}
                   ref={(node) => {
                     if (currentRow) here.current = node;
+                    if (i === preview?.step) scouting.current = node;
                     if (!next) summit.current = node;
                   }}
                   data-current={currentRow || undefined}
@@ -220,6 +240,7 @@ export default function RouteMap({ rows, current, path, selected, onSelect, dist
                     const attrs = {
                       'data-state': state,
                       'data-kind': stop.kind,
+                      'data-scout': (preview?.step === i && preview.choice === j) || undefined,
                       'data-elite': stop.elite || undefined,
                       'data-thief': stop.fugitive || undefined,
                       style: { left: x(j) + '%' },
@@ -255,6 +276,17 @@ export default function RouteMap({ rows, current, path, selected, onSelect, dist
                         aria-pressed={picked}
                         onClick={() => onSelect(j)}
                         onKeyDown={(e) => navigate(e, j)}
+                      >
+                        {face}
+                      </button>
+                    ) : i > current && onScout ? (
+                      <button
+                        {...attrs}
+                        type="button"
+                        tabIndex={-1}
+                        key={stop.id}
+                        aria-label={'Preview ' + attrs['aria-label']}
+                        onClick={() => onScout(i, j)}
                       >
                         {face}
                       </button>

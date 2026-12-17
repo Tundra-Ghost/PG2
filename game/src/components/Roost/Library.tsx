@@ -24,7 +24,13 @@ import {
 } from './campaign';
 import type { Goal, Kind, Relic } from './types';
 import { Treasure } from './Treasure';
-import { Portrait } from './Cast';
+import { Portrait, Performance } from './Cast';
+import { cast } from './CastData';
+import { heroSigils } from './sigils';
+import { playSigils } from './SigilAudio';
+import type { CSSProperties } from 'react';
+import { Heart, Wheat, Clock3, Trophy, TriangleAlert } from 'lucide-react';
+import c from './Captains.module.css';
 
 import s from './Roost.module.css';
 
@@ -229,6 +235,76 @@ function CampaignStatus({ r }: { r: Run }) {
   );
 }
 
+const powers = [
+  'Pick an ally to take an extra action before the rival replies.',
+  'Turn an ordinary rival into an ally for two turns.',
+  'Return your last fallen ally to an empty square with a shield.',
+  'Call up two rats on open tiles. They move like pawns.',
+  'Shield an ally and its neighbours against the next hit.',
+  'Copy a rival’s movement onto your leader and steal three crumbs.',
+  'Raise a wall on an empty tile or tear one down.',
+  'Reroll the danger forecast and drop bread on an empty tile.',
+];
+function nextAction(r: Run) {
+  switch (r.phase) {
+    case 'intro':
+      return 'Continue the opening scene';
+    case 'fight': {
+      const battle = r.battle!;
+      if (r.draft) return 'Finish your draft · ' + r.draft.length + ' of 3 picked';
+      if (battle.phase === 'won') return 'Claim your victory';
+      if (battle.phase === 'lost') return 'Review the last fight';
+      return goals[battle.spec.goal][0] + ' · Turn ' + battle.turn + ' of ' + battle.limit;
+    }
+    case 'map':
+      return 'Choose your next stop';
+    case 'duel':
+      return 'Face ' + districts[district(r)][1];
+    case 'loot':
+      return 'Pick your reward';
+    case 'shop':
+      return 'Finish your visit';
+    case 'lost':
+      return 'Regroup after your last loss';
+    case 'decision':
+      return r.winter?.council ? 'Decide the city’s fate' : 'Choose your next district';
+    case 'ending':
+      return 'Finish the chapter';
+    default:
+      return 'Return to the park';
+  }
+}
+function Stage({ id, region }: { id: number; region: number }) {
+  return (
+    <div className={c.stage} style={districtStyle(region)} aria-hidden>
+      <div className={c.halo} />
+      <div className={c.actor} key={id}>
+        <Performance id={id} speaking={false} />
+      </div>
+    </div>
+  );
+}
+function Lineup({ pieces }: { pieces: Kind[] }) {
+  return (
+    <div className={c.lineup}>
+      <small>Starting flock</small>
+      <div>
+        {[...new Set(pieces)].map((kind) => {
+          const n = pieces.filter((p) => p === kind).length;
+          return (
+            <span key={kind}>
+              <b aria-hidden>{glyph[kind]}</b>
+              {n > 1 ? n + ' ' : ''}
+              {kind}
+              {n > 1 ? 's' : ''}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Library({
   slots,
   meta,
@@ -271,7 +347,7 @@ export function Library({
   const resume =
     slot && !practice && (!daily || slot.date === dateKey()) && !['victory', 'defeated'].includes(slot.phase);
   const locked = (i: number) => !practice && !daily && !meta.roster.includes(i);
-  const hero = daily ? fresh('daily').hero : captain;
+  const hero = daily ? fresh('daily', 0, 0, 0).hero : captain;
   function start() {
     const r = fresh(mode, hero, difficulty, undefined, undefined, formation, meta);
     r.finish = finish;
@@ -298,14 +374,27 @@ export function Library({
       }),
     );
   }
+  const saved = resume && !reset ? slot : undefined;
+  const open = fresh(mode, hero, difficulty, 0, undefined, formation, meta);
+  const preview = practice ? lab : open.squad;
+  const id = saved?.hero ?? hero;
+  const palette = { '--plume': '#' + cast(id).accent.toString(16).padStart(6, '0') } as CSSProperties;
   return (
-    <section className={`${s.library} ${w.library}`}>
-      <div className={s.brand}>
-        <small>The Winter Crown</small>
-        <h1>Rule the Roost</h1>
+    <section className={c.library} style={palette}>
+      <div className={c.brand}>
+        <div>
+          <small>The Winter Crown</small>
+          <h1>Rule the Roost</h1>
+        </div>
+        {mode === 'campaign' && onJournal && !record && (
+          <button onClick={onJournal}>
+            <BookOpen size={17} aria-hidden />
+            Practice &amp; journal
+          </button>
+        )}
       </div>
-      <div className={s.lobby}>
-        <nav className={s.modes} aria-label="Run type">
+      <div className={c.lobby}>
+        <nav className={c.modes} aria-label="Run type">
           {(Object.keys(modes) as Mode[]).map((m) => (
             <button
               key={m}
@@ -322,7 +411,10 @@ export function Library({
               }}
             >
               {modes[m][0]}
-              {slots[m] && !['victory', 'defeated'].includes(slots[m]!.phase) && m !== 'sandbox' && <i />}
+              {slots[m] &&
+                (m !== 'daily' || slots[m]?.date === dateKey()) &&
+                !['victory', 'defeated'].includes(slots[m]!.phase) &&
+                m !== 'sandbox' && <i />}
             </button>
           ))}
           <button aria-pressed={record} onClick={() => view(!record)}>
@@ -340,263 +432,310 @@ export function Library({
             </button>
           </div>
         ) : (
-          <div className={`${s.setup} ${w.setup}`}>
-            {mode === 'campaign' ? (
-              <div className={w.quickStart}>
-                <small>A three-hour journey · Autosaves after every move</small>
-                {onJournal && (
-                  <button onClick={onJournal}>
-                    <BookOpen size={18} aria-hidden />
-                    Practice &amp; journal
-                  </button>
-                )}
-              </div>
-            ) : (
-              <small>{modes[mode][1]}</small>
-            )}
-            {resume && !reset ? (
-              <div className={s.continue}>
-                <div className={`${s.bigBird} ${w.portrait}`}>
-                  <Portrait id={slot.hero} />
+          <div className={c.panel}>
+            {saved ? (
+              <>
+                <div className={c.scene}>
+                  <Stage id={saved.hero} region={district(saved)} />
+                  <section className={c.profile}>
+                    <small>
+                      Saved run · {heroes[saved.hero][0]} · {diff[saved.difficulty]}
+                    </small>
+                    <h2>{districts[district(saved)][0]}</h2>
+                    <div className={c.stats}>
+                      <span>
+                        <Trophy />
+                        {saved.wins} won
+                      </span>
+                      <span>
+                        <Heart />
+                        {saved.life} {saved.life === 1 ? 'life' : 'lives'}
+                      </span>
+                      <span>
+                        <Wheat />
+                        {saved.crumbs} crumbs
+                      </span>
+                      <span>
+                        <Clock3 />
+                        {saved.elapsed < 60 ? 'Under 1m' : time(saved.elapsed)}
+                      </span>
+                    </div>
+                  </section>
                 </div>
-                <section>
-                  <small>
-                    {heroes[slot.hero][0]} · {time(slot.elapsed)} played
-                  </small>
-                  <h2>{districts[district(slot)][0]}</h2>
-                  <p>
-                    {slot.wins} tables freed · {slot.life} lives · {slot.crumbs} crumbs
+                <div className={c.body}>
+                  <div className={c.next}>
+                    <small>Up next</small>
+                    <strong>{nextAction(saved)}</strong>
+                    {saved.battle && saved.phase === 'fight' && <p>{saved.battle.objective}</p>}
+                  </div>
+                  <div className={c.actions}>
+                    <button className={s.gold} onClick={() => onStart(saved)}>
+                      Continue run <ArrowRight aria-hidden />
+                    </button>
+                    <button onClick={() => ask(true)}>Start over</button>
+                  </div>
+                  <p className={c.support}>
+                    {saved.squad.length} in your flock · {saved.relics.length}{' '}
+                    {saved.relics.length === 1 ? 'relic' : 'relics'} · {saved.hand.length}{' '}
+                    {saved.hand.length === 1 ? 'card' : 'cards'}
                   </p>
-                  {slot.winter && (
+                  {saved.winter && (
                     <>
+                      <CampaignStatus r={saved} />
                       <Recollection meta={meta} />
-                      <CampaignStatus r={slot} />
                     </>
                   )}
-                  <button className={s.gold} onClick={() => onStart(slot)}>
-                    Continue run <ArrowRight />
-                  </button>
-                  <button onClick={() => ask(true)}>Start over</button>
-                </section>
-              </div>
+                </div>
+              </>
             ) : (
               <>
                 {resume && reset && (
-                  <p>
-                    The new run will replace this mode’s progress.{' '}
+                  <div className={c.warning} role="alert">
+                    <TriangleAlert aria-hidden />
+                    <p>
+                      <b>Replace {heroes[slot.hero][0]}’s run?</b> You’ll lose this run in{' '}
+                      {districts[district(slot)][0]} ({slot.wins} {slot.wins === 1 ? 'win' : 'wins'}). Other saves
+                      and unlocks stay safe.
+                    </p>
                     <button onClick={() => ask(false)}>Keep save</button>
-                  </p>
-                )}
-                <div className={s.picker}>
-                  <div className={`${s.bigBird} ${w.portrait}`}>
-                    <Portrait id={hero} />
                   </div>
-                  <div>
+                )}
+                <div className={c.scene}>
+                  <Stage id={hero} region={practice ? region : district(open)} />
+                  <section className={c.profile} aria-live="polite">
                     <small>{daily ? dateKey() + ' · UTC' : 'Choose your captain'}</small>
                     <h2>{heroes[hero][0]}</h2>
-                    <p>
-                      <b>{heroes[hero][1]}</b> · {heroes[hero][2]}
-                    </p>
-                    {!daily && (
-                      <div className={s.heroes}>
-                        {heroes.map(([name], i) => (
-                          <button
-                            title={name}
-                            aria-label={name}
-                            key={name}
-                            aria-pressed={hero === i}
-                            onClick={() => select(i)}
-                          >
-                            <Portrait id={i} />
-                            {locked(i) && <Lock size={16} />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {locked(hero) && (
+                    <div className={c.power}>
+                      <SigilIcon id={heroSigils[hero]} />
+                      <strong>{heroes[hero][1]}</strong>
+                    </div>
+                    <p>{powers[hero]}</p>
+                  </section>
+                </div>
+                <div className={c.body}>
+                  {!daily && (
+                    <div className={c.heroes} role="group" aria-label="Captains">
+                      {heroes.map(([name], i) => (
+                        <button
+                          title={name}
+                          aria-label={name}
+                          key={name}
+                          aria-pressed={hero === i}
+                          data-locked={locked(i)}
+                          onClick={() => {
+                            if (i !== hero) playSigils([heroSigils[i]]);
+                            select(i);
+                          }}
+                        >
+                          <Portrait id={i} />
+                          {locked(i) && <Lock size={15} aria-hidden />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {locked(hero) ? (
+                    <div className={c.locked}>
+                      <Lock aria-hidden size={17} />
                       <p>
                         Defeat {districts[[4, 3, 5, 7, 2, 6].indexOf(hero)][1]}
-                        {hero === 3 ? ' or ' + districts[6][1] : hero === 7 ? ' or ' + districts[7][1] : ''} or try
-                        this captain in Sandbox.
+                        {hero === 3 ? ' or ' + districts[6][1] : hero === 7 ? ' or ' + districts[7][1] : ''} to
+                        recruit {heroes[hero][0]}.
                       </p>
-                    )}
-                  </div>
-                </div>
-                {!daily && (
-                  <div className={`${s.fields} ${w.options}`}>
-                    <label>
-                      Piece finish
-                      <select value={finish} onChange={(e) => paint(+e.target.value)}>
-                        <option value="0">Ivory</option>
-                        <option value="1" disabled={!practice && meta.feathers < 10}>
-                          Jade · 10 feathers
-                        </option>
-                        <option value="2" disabled={!practice && meta.feathers < 35}>
-                          Rose · 35 feathers
-                        </option>
-                        <option value="3" disabled={!practice && !meta.secrets}>
-                          Moonstone · Silver thief
-                        </option>
-                      </select>
-                    </label>
-                    <label>
-                      Difficulty
-                      <select value={difficulty} onChange={(e) => rank(+e.target.value)}>
-                        {diff.map((v, i) => (
-                          <option key={v} value={i} disabled={!practice && meta.wins < [0, 10, 35, 60][i]}>
-                            {v} · {4 - i} {i === 3 ? 'life' : 'lives'}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {!practice && (
-                      <label>
-                        Formation
-                        <select value={formation} onChange={(e) => deploy(+e.target.value)}>
-                          <option value="0">Captain’s own</option>
-                          <option disabled={meta.feathers < 8} value="1">
-                            Twin knights · 8 feathers
-                          </option>
-                          <option disabled={meta.feathers < 24} value="2">
-                            Fortified · 24 feathers
-                          </option>
-                          <option disabled={!meta.detours?.includes(8)} value="3">
-                            Choir · Two bishops · Aviary
-                          </option>
-                          <option disabled={!meta.detours?.includes(9)} value="4">
-                            Rookery · Two rooks · Belfry
-                          </option>
-                        </select>
-                      </label>
-                    )}
-                  </div>
-                )}
-                {mode === 'campaign' &&
-                  (meta.lastRival !== undefined ? (
-                    <Recollection meta={meta} />
-                  ) : (
-                    <p className={w.tip}>
-                      60 battles across six districts. Letters shape alliances. Skull trials unlock a secret route.
-                    </p>
-                  ))}
-                {practice && (
-                  <div className={s.lab}>
-                    <div className={s.fields}>
-                      <label>
-                        District
-                        <select value={region} onChange={(e) => city(+e.target.value)}>
-                          {districts.map(([n], i) => (
-                            <option key={n} value={i}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Objective
-                        <select value={goal} onChange={(e) => mission(e.target.value as Goal)}>
-                          {Object.entries(goals).map(([id, [n]]) => (
-                            <option value={id} key={id}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Size
-                        <select value={size} onChange={(e) => resize(+e.target.value)}>
-                          {[4, 6, 8].map((n) => (
-                            <option key={n} value={n}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
                     </div>
-                    <details>
-                      <summary>Set your army, evolutions & mutations</summary>
-                      {lab.slice(1).map((p, i) => (
-                        <div key={i} className={s.fields}>
-                          <select
-                            aria-label={'Piece ' + i}
-                            value={p.kind}
-                            onChange={(e) =>
-                              edit(lab.map((u, j) => (j === i + 1 ? { kind: e.target.value as Kind } : u)))
-                            }
-                          >
-                            {Object.keys(glyph)
-                              .slice(1)
-                              .map((k) => (
-                                <option key={k}>{k}</option>
-                              ))}
+                  ) : (
+                    <Lineup pieces={preview.map((p) => p.kind)} />
+                  )}
+                  {!daily && (
+                    <div className={`${s.fields} ${c.options}`}>
+                      <label>
+                        Piece finish
+                        <select value={finish} onChange={(e) => paint(+e.target.value)}>
+                          <option value="0">Ivory</option>
+                          <option value="1" disabled={!practice && meta.feathers < 10}>
+                            Jade · 10 feathers
+                          </option>
+                          <option value="2" disabled={!practice && meta.feathers < 35}>
+                            Rose · 35 feathers
+                          </option>
+                          <option value="3" disabled={!practice && !meta.secrets}>
+                            Moonstone · Silver thief
+                          </option>
+                        </select>
+                      </label>
+                      <label>
+                        Difficulty
+                        <select value={difficulty} onChange={(e) => rank(+e.target.value)}>
+                          {diff.map((v, i) => (
+                            <option key={v} value={i} disabled={!practice && meta.wins < [0, 10, 35, 60][i]}>
+                              {v} · {4 - i} {i === 3 ? 'life' : 'lives'}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {!practice && (
+                        <label>
+                          Formation
+                          <select value={formation} onChange={(e) => deploy(+e.target.value)}>
+                            <option value="0">Captain’s own</option>
+                            <option disabled={meta.feathers < 8} value="1">
+                              Twin knights · 8 feathers
+                            </option>
+                            <option disabled={meta.feathers < 24} value="2">
+                              Fortified · 24 feathers
+                            </option>
+                            <option disabled={!meta.detours?.includes(8)} value="3">
+                              Choir · Two bishops · Aviary
+                            </option>
+                            <option disabled={!meta.detours?.includes(9)} value="4">
+                              Rookery · Two rooks · Belfry
+                            </option>
                           </select>
-                          <select
-                            aria-label={'Evolution ' + i}
-                            value={p.evo ?? ''}
-                            onChange={(e) =>
-                              edit(
-                                lab.map((u, j) =>
-                                  j === i + 1
-                                    ? { ...u, evo: e.target.value || undefined, mutation: undefined }
-                                    : u,
-                                ),
-                              )
-                            }
-                          >
-                            <option value="">No evolution</option>
-                            {evolutions[p.kind]?.map((v) => (
-                              <option value={v} key={v}>
-                                {traits[v][0]}
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  {practice && (
+                    <div className={s.lab}>
+                      <div className={s.fields}>
+                        <label>
+                          District
+                          <select value={region} onChange={(e) => city(+e.target.value)}>
+                            {districts.map(([n], i) => (
+                              <option key={n} value={i}>
+                                {n}
                               </option>
                             ))}
                           </select>
-                          {p.evo && (
+                        </label>
+                        <label>
+                          Objective
+                          <select value={goal} onChange={(e) => mission(e.target.value as Goal)}>
+                            {Object.entries(goals).map(([id, [n]]) => (
+                              <option value={id} key={id}>
+                                {n}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Size
+                          <select value={size} onChange={(e) => resize(+e.target.value)}>
+                            {[4, 6, 8].map((n) => (
+                              <option key={n} value={n}>
+                                {n}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                      <details>
+                        <summary>Set your army, evolutions & mutations</summary>
+                        {lab.slice(1).map((p, i) => (
+                          <div key={i} className={s.fields}>
                             <select
-                              aria-label={'Mutation ' + i}
-                              value={p.mutation ?? ''}
+                              aria-label={'Piece ' + i}
+                              value={p.kind}
+                              onChange={(e) =>
+                                edit(lab.map((u, j) => (j === i + 1 ? { kind: e.target.value as Kind } : u)))
+                              }
+                            >
+                              {Object.keys(glyph)
+                                .slice(1)
+                                .map((k) => (
+                                  <option key={k}>{k}</option>
+                                ))}
+                            </select>
+                            <select
+                              aria-label={'Evolution ' + i}
+                              value={p.evo ?? ''}
                               onChange={(e) =>
                                 edit(
                                   lab.map((u, j) =>
-                                    j === i + 1 ? { ...u, mutation: e.target.value || undefined } : u,
+                                    j === i + 1
+                                      ? { ...u, evo: e.target.value || undefined, mutation: undefined }
+                                      : u,
                                   ),
                                 )
                               }
                             >
-                              <option value="">No mutation</option>
-                              {mutations[p.evo]?.map((v) => (
-                                <option key={v} value={v}>
+                              <option value="">No evolution</option>
+                              {evolutions[p.kind]?.map((v) => (
+                                <option value={v} key={v}>
                                   {traits[v][0]}
                                 </option>
                               ))}
                             </select>
-                          )}
-                        </div>
-                      ))}
-                    </details>
-                    <details>
-                      <summary>Relics · {items.length} selected</summary>
-                      <div className={s.chips}>
-                        {allRelics.map((key) => (
-                          <button
-                            title={relics[key][1]}
-                            key={key}
-                            aria-pressed={items.includes(key)}
-                            onClick={() =>
-                              carry(items.includes(key) ? items.filter((i) => i !== key) : [...items, key])
-                            }
-                          >
-                            {cursed.includes(key) ? 'Cursed · ' : ''}
-                            {relics[key][0]}
-                          </button>
+                            {p.evo && (
+                              <select
+                                aria-label={'Mutation ' + i}
+                                value={p.mutation ?? ''}
+                                onChange={(e) =>
+                                  edit(
+                                    lab.map((u, j) =>
+                                      j === i + 1 ? { ...u, mutation: e.target.value || undefined } : u,
+                                    ),
+                                  )
+                                }
+                              >
+                                <option value="">No mutation</option>
+                                {mutations[p.evo]?.map((v) => (
+                                  <option key={v} value={v}>
+                                    {traits[v][0]}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
                         ))}
-                      </div>
-                    </details>
+                      </details>
+                      <details>
+                        <summary>Relics · {items.length} selected</summary>
+                        <div className={s.chips}>
+                          {allRelics.map((key) => (
+                            <button
+                              title={relics[key][1]}
+                              key={key}
+                              aria-pressed={items.includes(key)}
+                              onClick={() =>
+                                carry(items.includes(key) ? items.filter((i) => i !== key) : [...items, key])
+                              }
+                            >
+                              {cursed.includes(key) ? 'Cursed · ' : ''}
+                              {relics[key][0]}
+                            </button>
+                          ))}
+                        </div>
+                      </details>
+                    </div>
+                  )}
+                  <div className={c.actions}>
+                    {locked(hero) ? (
+                      <button
+                        className={s.gold}
+                        onClick={() => {
+                          choose('sandbox');
+                          ask(false);
+                        }}
+                      >
+                        Try in Sandbox <ArrowRight aria-hidden />
+                      </button>
+                    ) : (
+                      <button className={s.gold} onClick={start}>
+                        {practice ? 'Test this build' : reset ? 'Replace save and start' : 'Start run'}
+                        <ArrowRight size={19} aria-hidden />
+                      </button>
+                    )}
                   </div>
-                )}
-                <button className={s.gold} disabled={locked(hero)} onClick={start}>
-                  {practice ? 'Test this build' : reset ? 'Replace save and start' : 'Start run'}
-                  <ArrowRight size={19} />
-                </button>
+                  <p className={c.support}>
+                    {mode === 'campaign' ? 'Free six districts. Dethrone the Black Crown.' : modes[mode][1]}
+                  </p>
+                  {mode === 'campaign' && (
+                    <>
+                      <p className={c.foot}>60 battles · About 3 hours · Autosaves every move</p>
+                      <Recollection meta={meta} />
+                    </>
+                  )}
+                </div>
               </>
             )}
           </div>

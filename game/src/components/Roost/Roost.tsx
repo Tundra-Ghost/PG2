@@ -1,3 +1,5 @@
+import { Aftermath } from './Aftermath';
+import { Expedition } from './Expedition';
 import { DraftHand } from './DraftHand';
 import { Recap } from './Recap';
 import { playSigils } from './SigilAudio';
@@ -12,38 +14,27 @@ import {
   Feather,
   Heart,
   Settings,
-  Skull,
   Wheat,
 } from 'lucide-react';
 import { useClaimSettingsCorner } from '../SettingsGear/SettingsGear';
 import type { AppSettings } from '../../settings';
 import { setMusic, menuTrackFor } from '../../music';
-import { playCardFlip, playClick } from '../../sound';
+import { playClick } from '../../sound';
 import { roostMusic, roostCue } from './audio';
 import {
-  note,
-  trade,
   canUpgrade,
-  deals,
   district,
   ending,
-  enter,
   finale,
   journey,
   launch,
-  next,
-  route,
   stop,
-  type Meta,
   type Mode,
   type Run,
 } from './campaign';
-import { heroes, districts, stops, goals, modes } from './lore';
-import type { Goal } from './types';
-import { Treasure } from './Treasure';
+import { heroes, districts, modes } from './lore';
 import { Performance, Portrait } from './Cast';
-import { Library, Flock, glyph, time } from './Library';
-import RouteMap from './RouteMap';
+import { Library, Flock, time } from './Library';
 import { Combat } from './Combat';
 import s from './Roost.module.css';
 const Short = lazy(() => import('../Rush/Rush'));
@@ -258,7 +249,6 @@ export default function Roost(props: Props) {
       </Suspense>
     );
   const node = r ? stop(r) : null;
-  const shop = node && node.kind in stops ? stops[node.kind as keyof typeof stops] : null;
   const liveId = r?.squad.find((u) => u.id === focus)?.id ?? r?.squad[1].id ?? '';
   function back() {
     if (open) inventory(false);
@@ -384,7 +374,7 @@ export default function Roost(props: Props) {
       ) : phase === 'decision' ? (
         <Decisions r={r} meta={archive.meta} commit={commit} />
       ) : phase === 'draft' ? (
-        <DraftHand r={r} commit={commit} />
+        <DraftHand r={r} commit={commit} settings={props.settings} />
       ) : phase === 'fight' ? (
         <Combat r={r} paused={paused} settings={props.settings} meta={archive.meta} commit={commit} />
       ) : phase === 'intro' || phase === 'duel' || phase === 'ending' ? (
@@ -397,144 +387,17 @@ export default function Roost(props: Props) {
           }}
         />
       ) : phase === 'map' ? (
-        <section className={s.explore}>
-          <div className={s.map}>
-            <RouteMap
-              rows={route(r)}
-              current={r.step}
-              path={r.path}
-              selected={r.choice}
-              onSelect={(choice) => {
-                playClick();
-                commit({ ...r, choice });
-              }}
-              district={d}
-            />
-          </div>
-          <div className={s.panel}>
-            <div className={s.landscape}>
-              <div className={s.rival}>
-                <Portrait id={d + 8} />
-              </div>
-            </div>
-            <small>
-              {r.winter?.detour
-                ? 'Secret district'
-                : r.mode === 'campaign'
-                  ? 'District ' + (r.chapter + 1) + ' / 6'
-                  : modes[r.mode][0]}{' '}
-              · {r.wins} wins
-            </small>
-            <h2>{node.title}</h2>
-            <p>
-              {node.event !== undefined
-                ? note(r)
-                : node.fugitive
-                  ? 'A secret bounty. Hit the teleporting thief three times to unlock moonstone pieces.'
-                  : shop
-                    ? shop[1]
-                    : node.kind === 'boss'
-                      ? zone[2]
-                      : goals[node.kind as Goal][1]}
-            </p>
-            {node.event === undefined && note(r) && <p className={s.forecast}>{note(r)}</p>}
-            {node.elite && (
-              <strong>
-                <Skull size={17} /> Elite guard · +18 crumbs
-              </strong>
-            )}
-            {!shop && (
-              <label className={s.bet}>
-                <input
-                  type="checkbox"
-                  checked={r.wager}
-                  onChange={(e) => commit({ ...r, wager: e.target.checked })}
-                />
-                Double payout for a flawless win. Otherwise lose half your crumbs.
-              </label>
-            )}
-            <button
-              className={s.gold}
-              onClick={() => {
-                inspect('');
-                playCardFlip();
-                const arrival = enter(r);
-                commit(arrival.phase === 'duel' && d >= 8 ? launch(arrival) : arrival);
-              }}
-            >
-              {shop ? 'Visit' : node.kind === 'boss' ? 'Face the boss' : 'Start battle'}
-              <ArrowRight size={18} />
-            </button>
-            <button className={s.pieces} aria-label="Manage flock" onClick={() => inventory(true)}>
-              {r.squad.map((u) => (
-                <span key={u.id} data-ready={canUpgrade(u)} data-rest={r.injured.includes(u.id)}>
-                  {glyph[u.kind]}
-                </span>
-              ))}
-            </button>
-            <small>{r.squad.some(canUpgrade) ? '✦ Upgrade ready' : 'Choose a stop on the map'}</small>
-          </div>
-        </section>
+        <Expedition r={r} commit={commit} inspect={inspect} inventory={inventory} />
       ) : phase === 'loot' || phase === 'shop' ? (
-        <section className={s.market}>
-          <div className={s.brand}>
-            <small>{phase === 'loot' ? 'Victory · Choose one reward' : zone[0]}</small>
-            <h1>{phase === 'loot' ? 'Table freed' : node.title}</h1>
-          </div>
-          {r.receipt && (
-            <p className={s.receipt} aria-live="polite">
-              {r.receipt}
-            </p>
-          )}
-          {phase === 'shop' && note(r) && <p className={s.receipt}>{note(r)}</p>}
-          {phase === 'loot' && r.battle && <Recap b={r.battle} inline />}
-          {phase === 'shop' && ['nest', 'statue', 'alley'].includes(node.kind) && (
-            <div className={s.chips}>
-              {r.squad.map((p) => (
-                <button key={p.id} aria-pressed={liveId === p.id} onClick={() => inspect(p.id)}>
-                  {glyph[p.kind]} {p.kind} · {p.xp} XP
-                </button>
-              ))}
-            </div>
-          )}
-          <div className={s.rewards}>
-            {deals(r, liveId).map((deal, i) => {
-              return (
-                <button
-                  key={deal.id}
-                  disabled={!!deal.blocked || deal.cost > r.crumbs}
-                  onClick={() => {
-                    if (!(deal.id in sigils) || deal.id === 'train') roostCue('buy');
-                    commit(...trade(r, archive.meta, liveId, deal.id));
-                  }}
-                >
-                  <Treasure id={deal.id} />
-                  <strong>{deal.title}</strong>
-                  <p>{deal.desc}</p>
-                  <small>
-                    {deal.blocked ||
-                      (deal.cost
-                        ? deal.cost + ' crumbs'
-                        : phase === 'loot'
-                          ? 'Claim'
-                          : deal.id === 'trade'
-                            ? 'Sacrifice'
-                            : 'Free')}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
-          <div className={s.row}>
-            <button onClick={() => inventory(true)}>
-              {r.squad.some(canUpgrade) ? '✦ Upgrade a piece' : 'Review flock'}
-            </button>
-            <button onClick={() => commit(next(r))}>
-              {phase === 'loot' ? 'Skip reward' : 'Leave'}
-              <ArrowRight size={16} />
-            </button>
-          </div>
-        </section>
+        <Aftermath
+          key={node.id + phase}
+          r={r}
+          meta={archive.meta}
+          focus={liveId}
+          inspect={inspect}
+          inventory={() => inventory(true)}
+          commit={commit}
+        />
       ) : (
         <div className={s.market}>
           <div className={s.brand}>

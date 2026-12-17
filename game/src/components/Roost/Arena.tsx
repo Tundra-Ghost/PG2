@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { AppSettings } from '../../settings';
+import { Crosshair, ArrowLeftRight } from 'lucide-react';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
 import type { Forecast } from './ArenaScout';
@@ -12,6 +13,8 @@ export interface ArenaProps {
   legal: number[];
   risk?: Record<number, string>;
   inspect?: number[];
+  inspectLabel?: string;
+  formation?: { allies: number[]; planned: boolean; friendlyReach: boolean };
   forecasts?: Record<number, Forecast>;
   preview?: number | null;
   attackers?: number[];
@@ -54,7 +57,8 @@ export default function Arena(props: ArenaProps) {
   const [lost, setLost] = useState(false);
   const [tab, setTab] = useState(-1);
   const leader = b.units.find((u) => u.id === b.leader)?.at;
-  const focused = tab >= 0 && tab < b.w * b.h && !b.holes.includes(tab) ? tab : (leader ?? b.units[0]?.at ?? 0);
+  const focused =
+    tab >= 0 && tab < b.w * b.h && !b.holes.includes(tab) ? tab : (leader ?? b.units[0]?.at ?? 0);
   useLayoutEffect(() => {
     if (!host.current) return;
     const v = mountArena(
@@ -120,14 +124,16 @@ export default function Arena(props: ArenaProps) {
         const available = legal.includes(i);
         const alert = props.risk?.[i];
         const inspected = props.inspect?.includes(i);
+        const swap = props.formation?.allies.includes(i) && (props.formation.planned || i !== selected);
         const forecast = props.forecasts?.[i];
         const source = props.attackers?.includes(i);
         const text = [
           description(b, i, u, available),
+          swap ? (props.formation?.planned ? 'Swapped here' : 'Swap available') : '',
           forecast?.summary,
           alert,
           source ? 'Threatens preview square' : '',
-          inspected ? 'Rival move' : '',
+          inspected ? (props.inspectLabel ?? 'Rival move') : '',
         ]
           .filter(Boolean)
           .join(' · ');
@@ -138,6 +144,7 @@ export default function Arena(props: ArenaProps) {
             key={i}
             data-square={i}
             data-inspect={inspected || undefined}
+            data-friendly={(inspected && props.formation?.friendlyReach) || undefined}
             data-preview={props.preview === i || undefined}
             data-source={source || undefined}
             data-risk={alert ? (forecast?.loss ? 'loss' : 'risk') : undefined}
@@ -161,6 +168,11 @@ export default function Arena(props: ArenaProps) {
             }}
             onKeyDown={(e) => navigate(e, i)}
           >
+            {swap && (
+              <span className={s.swap} data-planned={props.formation?.planned} aria-hidden>
+                <ArrowLeftRight size="81%" />
+              </span>
+            )}
             {alert && (
               <span aria-hidden className={s.alert}>
                 {forecast?.loss ? '×' : '!'}
@@ -168,6 +180,11 @@ export default function Arena(props: ArenaProps) {
             )}
             {u && !u.hidden && (
               <>
+                {u.id === b.mark && !u.cooldown && (
+                  <span className={s.marked} aria-hidden>
+                    <Crosshair size="82%" strokeWidth={2.6} />
+                  </span>
+                )}
                 {u.maxHp > 1 && (
                   <span className={s.hp} data-enemy={u.enemy} aria-hidden>
                     ♥ {u.hp}

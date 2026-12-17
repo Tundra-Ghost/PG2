@@ -51,6 +51,8 @@ export const blank = (): Meta => ({
   roster: [0, 1],
 });
 export type Run = {
+  lastTurn?: { battle: Battle; hand: Card[] };
+  minutesSpent?: number[];
   draft?: Rule[];
   cinema?: { index: number; beat: number };
   winter?: Winter;
@@ -302,7 +304,7 @@ export function spec(r: Run): Spec {
   };
 }
 export function launch(r: Run, s = spec(r)): Run {
-  return { ...r, battle: startBattle(s), draft: [], phase: 'fight', receipt: '', clock: s.blitz ? 12 : undefined };
+  return { ...r, lastTurn: undefined, battle: startBattle(s), draft: [], phase: 'fight', receipt: '', clock: s.blitz ? 12 : undefined };
 }
 export function enter(r: Run): Run {
   const node = stop(r);
@@ -523,6 +525,7 @@ export function settle(r: Run, meta: Meta): [Run, Meta] {
   const result: Run = {
     ...r,
     wins,
+    lastTurn: undefined,
     life,
     injured,
     squad,

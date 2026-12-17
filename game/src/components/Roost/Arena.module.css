@@ -188,3 +188,46 @@
   background: #b70e38;
   color: white;
 }
+
+.marked {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 5%;
+  bottom: 4%;
+  width: clamp(13px, 27cqw, 24px);
+  aspect-ratio: 1;
+  background: linear-gradient(#ffffd1, #ffc13b);
+  border: 1px solid #632707;
+  box-shadow: 0 0 7px #ffb700;
+  border-radius: 50%;
+  color: #4d1b08;
+  pointer-events: none;
+}
+.arena .cell[data-friendly]::before {
+  border-color: #96fffa;
+  box-shadow:
+    0 0 0 2px #17354f,
+    inset 0 0 0 1px #17354f;
+  background: #4beaff46;
+}
+.swap {
+  position: absolute;
+  bottom: 2%;
+  left: 4%;
+  background: #33200e;
+  color: #fff1b3;
+  border: 1px solid #ffcd69;
+  box-shadow: 0 1px 6px #170d08b5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  width: clamp(16px, 33cqw, 30px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.swap[data-planned='true'] {
+  background: #114057;
+  color: #e3fffb;
+  border-color: #94faed;
+}

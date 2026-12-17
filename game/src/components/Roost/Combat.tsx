@@ -1,3 +1,5 @@
+import { StolenMinute } from './StolenMinute';
+import { canRewind, minuteAvailable, rememberTurn, rewind } from './reprise';
 import { HandList } from './DraftHand';
 import { playSigils } from './SigilAudio';
 import { SigilBadge, SigilIcon } from './SigilBadge';
@@ -60,7 +62,10 @@ export function Combat({
   const [rival, inspect] = useState<number | null>(null);
   const [power, aim] = useState(false);
   const [angle, tilt] = useState(50);
-  const [sheet, open] = useState<'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | null>(null);
+  const [sheet, open] = useState<'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | null>(
+    null,
+  );
+  const [offerMinute, showMinute] = useState(false);
   const [hint, tell] = useState('');
   const [remaining, seconds] = useState(r.clock ?? 12);
   const own = b.phase === 'player';
@@ -104,7 +109,7 @@ export function Combat({
             ? 'Tap your piece, then a lit square'
             : 'Tap a rival to see its moves';
 
-  function resolve(next: Battle, hand = r.hand) {
+  function resolve(next: Battle, hand = r.hand, conceded = false) {
     if (next === b) return;
     const triggered = Array.from(new Set(activations(next).map((f) => f.cue)));
     if (triggered.length && next.seq !== b.seq) {
@@ -135,27 +140,34 @@ export function Combat({
     const clock = next.phase === 'player' && b.phase === 'player' ? remaining : 12;
     seconds(clock);
     commit(
-      { ...r, battle: next, hand, clock },
+      { ...r, battle: next, hand, clock, lastTurn: rememberTurn(r, next, conceded) },
       !b.charged && next.charged && r.mode === 'campaign' && !meta.seen?.includes('powder-seen')
         ? { ...meta, seen: [...(meta.seen ?? []), 'powder-seen'] }
         : meta,
     );
   }
+  function finish() {
+    const [after, achievements] = settle(r, meta);
+    playResult(b.phase === 'won' ? 'win' : 'loss');
+    commit(after, achievements);
+  }
+  function takeMinute() {
+    showMinute(false);
+    roostCue('rewind');
+    commit(rewind(r));
+  }
   useEffect(() => {
-    if (paused || sheet || own) return;
+    if (paused || sheet || own || offerMinute) return;
     const t = setTimeout(
       () => {
         if (b.phase === 'enemy') resolve(enemyTurn(b));
-        else {
-          const [after, achievements] = settle(r, meta);
-          playResult(b.phase === 'won' ? 'win' : 'loss');
-          commit(after, achievements);
-        }
+        else if (canRewind(r)) showMinute(true);
+        else finish();
       },
       b.phase === 'enemy' ? 630 : 940,
     );
     return () => clearTimeout(t);
-  }, [paused, sheet, b]);
+  }, [paused, sheet, b, offerMinute]);
   useEffect(() => {
     if (!b.spec.blitz || !enabled) return;
     const timer = setTimeout(() => {
@@ -195,7 +207,11 @@ export function Combat({
       return;
     }
     tell(
-      !u && b.danger.includes(at) ? b.warning : !u && b.bread.includes(at) ? 'Bread · collect for 2 crumbs' : '',
+      !u && b.danger.includes(at)
+        ? b.warning
+        : !u && b.bread.includes(at)
+          ? 'Bread · collect for 2 crumbs'
+          : '',
     );
     pick(selected === at || !u ? null : at);
   }
@@ -302,12 +318,15 @@ export function Combat({
           </button>
         </div>
       </div>
+      {offerMinute && canRewind(r) && (
+        <StolenMinute run={r} calm={calm} onTake={takeMinute} onAccept={finish} />
+      )}
       <div className={s.table}>
         {status}
         <div className={s.arena}>
           <Suspense fallback={<div className={s.wait}>Setting the table…</div>}>
             <Arena
-              paused={!!sheet || paused}
+              paused={!!sheet || paused || offerMinute}
               risk={power || examined ? undefined : risk}
               inspect={trail}
               forecasts={forecasts}
@@ -444,7 +463,9 @@ export function Combat({
                   <SigilIcon id={id} />
                   <span>
                     {cards[id][0]}
-                    {r.hand.filter((c) => c === id).length > 1 ? ' ×' + r.hand.filter((c) => c === id).length : ''}
+                    {r.hand.filter((c) => c === id).length > 1
+                      ? ' ×' + r.hand.filter((c) => c === id).length
+                      : ''}
                     <span className={s.cardHelp}>
                       {id === 'heal'
                         ? 'Shield allies'
@@ -516,8 +537,8 @@ export function Combat({
             ) : sheet === 'piece' && study ? (
               <>
                 <small>
-                  {study.enemy ? 'Rival' : 'Your flock'} · {square(b, study.at)} · {study.hp} / {study.maxHp} HP{' '}
-                  {study.shield ? ' · Shielded' : ''}
+                  {study.enemy ? 'Rival' : 'Your flock'} · {square(b, study.at)} · {study.hp} / {study.maxHp}{' '}
+                  HP {study.shield ? ' · Shielded' : ''}
                 </small>
                 <h2>{study.boss ? districts[d][1] : study.kind}</h2>
                 <Suspense fallback={<p>Preparing the piece…</p>}>
@@ -557,24 +578,32 @@ export function Combat({
                 <button className={s.dismissGuide} autoFocus onClick={() => open(null)}>
                   Close guide
                 </button>
+                {r.winter && r.mode === 'campaign' && (
+                  <p>
+                    <b>Stolen minute · </b>
+                    {minuteAvailable(r)
+                      ? 'Once per district, rewind the turn that cost you the battle. Conceding skips the rewind.'
+                      : 'Used in this district. Your next district grants another rewind.'}
+                  </p>
+                )}
                 {b.bossPreview && <strong>{b.bossPreview}</strong>}
                 {r.winter && note(r) && <p>{note(r)}</p>}
                 <p>
-                  Select a piece and tap Preview. Tap a destination to check the strike and the landing square. Tap
-                  it again to play. A × means your action costs a piece. A ! means possible danger. Hidden
-                  attackers and the rival’s next decision stay unknown.
+                  Select a piece and tap Preview. Tap a destination to check the strike and the landing
+                  square. Tap it again to play. A × means your action costs a piece. A ! means possible
+                  danger. Hidden attackers and the rival’s next decision stay unknown.
                 </p>
                 <FieldGuide b={b} />
                 <ArenaQuality />
                 <HandList b={b} />
                 <h3>Table rules</h3>
                 <p>
-                  Check does not apply. Check the heart on your king for its remaining health. Losing it costs a
-                  life, except in Feeding Frenzy and Stampede. Gold marks objectives. Red warns of danger.
+                  Check does not apply. Check the heart on your king for its remaining health. Losing it costs
+                  a life, except in Feeding Frenzy and Stampede. Gold marks objectives. Red warns of danger.
                 </p>
                 <p>
-                  Chaos rises with moves and captures. At 25% bread drops, at 50% pawns explode, at 75% you recover
-                  a power charge. At 100% a disaster hits the table.
+                  Chaos rises with moves and captures. At 25% bread drops, at 50% pawns explode, at 75% you
+                  recover a power charge. At 100% a disaster hits the table.
                 </p>
                 {boss && <p>{districts[d][2]}</p>}
                 {Object.values(cards).map(([label, text]) => (
@@ -599,7 +628,7 @@ export function Combat({
                 <button
                   onClick={() => {
                     open(null);
-                    resolve({ ...b, phase: 'lost' });
+                    resolve({ ...b, phase: 'lost' }, r.hand, true);
                   }}
                 >
                   Concede <ArrowRight />

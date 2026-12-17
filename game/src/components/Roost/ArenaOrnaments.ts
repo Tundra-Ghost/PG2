@@ -1,3 +1,4 @@
+import { inlay, lacquer } from './ArenaCarving';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Fighter } from './types';
@@ -64,6 +65,21 @@ function sculpt(id: string) {
         for (let j = 0; j < 3; j++)
           box(i === 1 ? 0x806977 : 0x514956, (j - 1) * 0.285, 0.07 + i * 0.12, 0, 0.269, 0.11, 0.38);
       for (const s of sides) box(BRASS, s * 0.322, 0.15, 0, 0.051, 0.298, 0.417);
+      break;
+    case 'bread':
+      oval(0xb5550f, 0, 0.082, 0, 0.356, 0.107, 0.193);
+      oval(0xffb638, 0, 0.122, 0, 0.345, 0.134, 0.181);
+      for (const x of [-0.15, 0, 0.15]) {
+        const surface = x === 0 ? 0.247 : 0.233;
+        add(new T.SphereGeometry(1, 10, 6).scale(0.031, 0.019, 0.105).rotateY(-0.48), 0x743810, x, surface, 0);
+        add(
+          new T.SphereGeometry(1, 10, 6).scale(0.022, 0.019, 0.095).rotateY(-0.48),
+          0xffeb97,
+          x + 0.024,
+          surface + 0.007,
+          0,
+        );
+      }
       break;
     case 'cup':
       add(new T.CylinderGeometry(0.217, 0.35, 0.72, 28), 0x402069, 0, 0.37, 0);
@@ -407,6 +423,9 @@ function sculpt(id: string) {
 }
 
 export function ornaments(set: ReturnType<typeof chessSet>) {
+  const carvings = new Map<T.BufferGeometry, T.BufferGeometry>();
+  const ivory = lacquer(true),
+    obsidian = lacquer(false);
   const geos = new Map<string, T.BufferGeometry>();
   const polish = new T.MeshPhongMaterial({
     vertexColors: true,
@@ -428,6 +447,10 @@ export function ornaments(set: ReturnType<typeof chessSet>) {
       group.add(make('cup'));
     } else {
       const model = set.make(unit.kind, !unit.enemy);
+      const original = model.geometry;
+      if (!carvings.has(original)) carvings.set(original, inlay(original, unit.kind, !unit.enemy));
+      model.geometry = carvings.get(original)!;
+      model.material = unit.enemy ? obsidian : ivory;
       group.add(model);
       if (unit.boss) group.add(make('boss'));
       if (unit.boss && phase > 1) group.add(make('enraged'));
@@ -443,6 +466,9 @@ export function ornaments(set: ReturnType<typeof chessSet>) {
     fighter,
     make,
     dispose() {
+      ivory.dispose();
+      obsidian.dispose();
+      carvings.forEach((g) => g.dispose());
       polish.dispose();
       geos.forEach((g) => g.dispose());
     },

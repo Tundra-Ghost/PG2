@@ -66,3 +66,38 @@ it('caps particle bursts during a mob wipe and releases the effect pool', () => 
   pool.dispose();
   expect(scene.children).toHaveLength(0);
 });
+
+it('keeps lacquered inlays batched per carving and reuses their materials', () => {
+  const scene = new T.Scene(),
+    set = chessSet(scene),
+    decor = ornaments(set);
+  for (const kind of ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const) {
+    const u = { kind, enemy: false, id: 'pearl', xp: 0, hp: 1, maxHp: 1, at: 0 };
+    const model = decor.fighter(u, false).children[0] as T.Mesh;
+    const clone = decor.fighter(u, false).children[0] as T.Mesh;
+    expect(model.geometry).toBe(clone.geometry);
+    expect(model.material).toBe(clone.material);
+    expect(model.geometry.getAttribute('position').count).toBeGreaterThan(
+      set.make(kind, true).geometry.getAttribute('position').count,
+    );
+    expect(model.geometry.getAttribute('color').count).toBe(model.geometry.getAttribute('position').count);
+  }
+  decor.dispose();
+  set.dispose();
+});
+
+it('spreads victory plumage with chain links and settles instantly for reduced motion', () => {
+  const scene = new T.Scene(),
+    pool = arenaFx(scene);
+  const fx = Array.from({ length: 12 }, (_, at) => ({ type: 'strike', at }));
+  pool.begin({ w: 8, h: 8, phase: 'won', fx } as Battle);
+  expect(pool.tick(252)).toBe(true);
+  const trails = scene.children.find((x) => x instanceof T.Mesh && x.geometry.type === 'BufferGeometry') as T.Mesh;
+  expect(trails.visible).toBe(true);
+  expect(trails.geometry.drawRange.count).toBeGreaterThan(0);
+  expect(trails.geometry.drawRange.count).toBeLessThanOrEqual(trails.geometry.getAttribute('position').count);
+  expect(pool.tick(1000)).toBe(false);
+  expect(trails.visible).toBe(false);
+  pool.dispose();
+  expect(scene.children).toHaveLength(0);
+});

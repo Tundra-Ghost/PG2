@@ -459,3 +459,21 @@
 .map .sector .node[data-thief] .medal {
   filter: drop-shadow(0 0 9px #3edfff98);
 }
+.map .sector .node[data-scout] .medal {
+  color: #a3fff8;
+  filter: drop-shadow(0 0 10px #2fdecf);
+}
+.map .sector .node[data-scout] .name {
+  color: #c1fcf8;
+  border-color: #b8fff9;
+  background: linear-gradient(#206367, #133c49);
+}
+.map .sector .node[data-scout] .halo {
+  opacity: 1;
+  inset: -5px;
+  border: 2px dashed #adf8f6;
+}
+.map .sector[data-current] .index {
+  background: #ffd582;
+  color: #1a0f0c;
+}

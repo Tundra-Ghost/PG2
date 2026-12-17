@@ -119,6 +119,15 @@ function stone(
     c.fillStyle = accent + (light ? '0d' : '12');
     c.fillRect(x, y, 1, 1);
   }
+  if (!contrast) {
+    // Chiselled top edges catch the key light; the opposite edge recedes.
+    c.fillStyle = light ? '#fff8e09c' : '#ffe3b53e';
+    c.fillRect(x + 0.012, y + 0.014, 0.977, 0.021);
+    c.fillRect(x + 0.011, y + 0.021, 0.017, 0.949);
+    c.fillStyle = '#10071471';
+    c.fillRect(x, y + 0.965, 1, 0.033);
+    c.fillRect(x + 0.97, y, 0.029, 0.968);
+  }
   line(c, x + 0.006, y + 0.006, 0.988, 0.988, '#13071796', 0.012);
   line(c, x + 0.016, y + 0.016, 0.968, 0.968, light ? '#fff2d9a8' : '#c0a38050', 0.009);
 }
@@ -250,12 +259,52 @@ export const hazardMark: Record<string, string> = {
 function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOptions) {
   const { battle: b, selected, legal, flat } = options;
   if (b.targets.includes(at)) {
-    c.fillStyle = '#f9af1e72';
+    const capture = unit?.enemy && !unit.hidden;
+    const halo = c.createRadialGradient(0, 0, 0.05, 0, 0, 0.68);
+    halo.addColorStop(0, '#632304b5');
+    halo.addColorStop(0.68, '#ffac14b8');
+    halo.addColorStop(1, '#ffad0fac');
+    c.fillStyle = halo;
     c.fillRect(-0.49, -0.49, 0.98, 0.98);
+    line(c, -0.471, -0.471, 0.942, 0.942, '#6b3405', 0.052);
+    line(c, -0.46, -0.46, 0.92, 0.92, '#ffed8b', 0.031);
+    ring(c, '#562404', 0.077, 0.369);
+    ring(c, '#ffe480', 0.035, 0.37);
     c.save();
-    c.rotate(Math.PI / 4);
-    line(c, -0.316, -0.316, 0.632, 0.632, '#571d04', 0.072);
-    line(c, -0.316, -0.316, 0.632, 0.632, '#ffde67', 0.041);
+    if (!unit && !b.danger.includes(at) && !b.bread.includes(at) && !b.terrain[at]) {
+      disc(c, 0, 0, 0.231, '#4e2609');
+      const rank = b.spec.goal === 'escort' || b.spec.goal === 'heist';
+      if (rank) c.rotate(b.spec.goal === 'heist' ? Math.PI : 0);
+      c.beginPath();
+      if (rank) {
+        c.moveTo(-0.174, 0.027);
+        c.lineTo(0, -0.15);
+        c.lineTo(0.174, 0.027);
+        c.lineTo(0.102, 0.1);
+        c.lineTo(0, 0.009);
+        c.lineTo(-0.102, 0.1);
+      } else
+        for (let n = 0; n < 8; n++) {
+          const a = (n * Math.PI) / 4,
+            r = n % 2 ? 0.071 : 0.205;
+          c.lineTo(r * Math.cos(a), r * Math.sin(a));
+        }
+      c.fillStyle = '#ffeb8d';
+      c.fill();
+    }
+    for (let i = 0; i < 4; i++) {
+      c.rotate(Math.PI * 0.5);
+      c.beginPath();
+      c.moveTo(-0.102, -0.47);
+      c.lineTo(0.102, -0.47);
+      c.lineTo(0, -0.305);
+      c.closePath();
+      c.lineWidth = 0.033;
+      c.strokeStyle = '#632404';
+      c.stroke();
+      c.fillStyle = capture ? '#fff5be' : '#ffdf61';
+      c.fill();
+    }
     c.restore();
   }
   if (b.terrain[at]) terrain(c, b.terrain[at]);
@@ -301,8 +350,9 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
   }
   if (unit) {
     c.save();
-    c.translate(0.065, 0.032);
-    c.scale(1.25, 0.94);
+    c.rotate(-0.46);
+    c.translate(0.106, 0);
+    c.scale(1.29, 0.94);
     const shade = c.createRadialGradient(0, 0, 0.18, 0, 0, 0.46);
     shade.addColorStop(0, '#140415cf');
     shade.addColorStop(1, '#10031400');
@@ -348,7 +398,15 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
       c.translate(-0.26, 0.24);
       c.scale(0.68, 0.68);
     }
-    loaf(c);
+    if (flat || unit || b.danger.includes(at)) loaf(c);
+    else {
+      c.rotate(-0.55);
+      c.scale(1, 0.62);
+      const g = c.createRadialGradient(0, 0, 0.12, 0, 0, 0.43);
+      g.addColorStop(0, '#210b00e0');
+      g.addColorStop(1, '#11050800');
+      disc(c, 0, 0.018, 0.43, g);
+    }
     c.restore();
   }
   if (unit?.evo && !unit.hidden && flat) {
@@ -397,6 +455,32 @@ export function makeFloor(invalidate: () => void) {
         if (b.storm?.startsWith('Fault') && b.danger.includes(at))
           for (let j = 0; j < 4; j++) fissure(c, j, at + j);
       }
+      c.restore();
+    }
+    if (!contrast && !options.flat) {
+      c.save();
+      c.beginPath();
+      for (let i = 0; i < w * h; i++) if (!b.holes.includes(i)) c.rect(i % w, Math.floor(i / w), 1, 1);
+      c.clip();
+      for (const u of b.units) {
+        c.save();
+        c.translate((u.at % w) + 0.5, Math.floor(u.at / w) + 0.5);
+        c.rotate(-0.68);
+        c.translate(u.kind === 'pawn' ? 0.21 : 0.31, 0);
+        c.scale(u.kind === 'pawn' ? 0.97 : 1.31, 0.581);
+        const shadow = c.createRadialGradient(0, 0, 0.095, 0, 0, 0.488);
+        shadow.addColorStop(0, '#130921ad');
+        shadow.addColorStop(0.65, '#10061677');
+        shadow.addColorStop(1, '#13051c00');
+        disc(c, 0, 0, 0.49, shadow);
+        c.restore();
+      }
+      c.restore();
+    }
+    for (let at = 0; at < w * h; at++) {
+      if (b.holes.includes(at)) continue;
+      c.save();
+      c.translate((at % w) + 0.5, Math.floor(at / w) + 0.5);
       mark(
         c,
         at,

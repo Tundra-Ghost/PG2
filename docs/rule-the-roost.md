@@ -8,9 +8,15 @@ The campaign follows your chosen captain. Tap **Pause scene** to change speed, r
 
 **Try Practice → Chaos** if you are unsure why pieces disappear. Take the pawn at c4 and look at d4. The bishop is inside the blast. Reset the practice board and move somewhere else to keep it safe.
 
+## Plan a route
+
+Tap a later stop to preview its mission without changing your current pick. The crown shows who guards the district. A wager doubles the battle payout only if you win without casualties. A loss or casualty costs half your bank, rounded down. The mission panel shows the exact stake.
+
 ## Draft your first hand
 
 Choose three modifiers from five, then tap **Lock hand**. Read the mission and watch how your starting health, chaos and turn budget change as you choose. Tap a selected card to remove it. A retry offers the same five so you can change strategy.
+
+In a Winter Crown campaign or Sandbox, tap **Scout** during the draft to see the board with your current picks. Tap a rival for its reach. Tap one of your squad pieces and then a marked ally to swap them. Your leader and temporary recruits stay in place. **Undo** lets you try a different pair. Only one pair can trade places. The draft, swap and deal survive a reload. **Lock hand** commits the opening.
 
 Every hand includes movement, guard, tempo, a gambit and one extra option. The deal takes your roster and the mission into account. Try Bodyguard with Glass crown to cover the health penalty, or use Night courier to let pawns attack sideways. Gambits pay out only on victory. The 48 modifiers form 24 named pairs. Bodyguard and Air raid shelter together create Citadel, granting a starting shield. Tap **Hand** or the active pair name during play to reread the three rules.
 
@@ -23,6 +29,12 @@ An **!** flags an exposed ally or risky destination. An **×** on a destination 
 Tap a visible rival to inspect its moves. Red tiles resolve after you finish your actions and before rivals move. Hidden enemies, reinforcements and chain reactions can change the outcome.
 
 Open **Guide** to try a practice knight jump and inspect threats. After a loss, tap **Why?** to see which piece fell, its square, the turn, and the cause. Look for a recap on the result or rewards screen, too.
+
+## A stolen minute
+
+Once per district in The Winter Crown, a defeat offers a rewind. It takes you back to the start of the fatal turn, before any cards, powers, bonus moves or enemy replies. You get back whatever you spent that turn. The opening hazards and the random sequence are the same, so try a different action. Accepting the loss saves your minute for later in the district and costs a life. Conceding skips the rewind.
+
+On victory, open **Flock XP** to see who earned experience. Inspect a reward or market offer to see how your bank, roster or equipment would change before you confirm.
 
 ## First battle
 

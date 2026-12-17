@@ -74,6 +74,7 @@ export type Spec = {
   fugitive?: boolean;
 };
 export type Battle = {
+  openingSwap?: [string, string];
   handVersion?: 2;
   rules?: Rule[];
   sheltered?: boolean;

@@ -5,7 +5,10 @@ import { playCardFlip, playClick } from '../../sound';
 import { type Run } from './campaign';
 import { type Battle } from './types';
 import { combos, chooseRule, lockHand, modifiers, offer, type Rule } from './hand';
-import { applyDraft } from './battle';
+import { canScout, opening } from './formation';
+import { Opening } from './Opening';
+import { ScanEye } from 'lucide-react';
+import type { AppSettings } from '../../settings';
 import { playSigils } from './SigilAudio';
 import { SigilIcon } from './SigilBadge';
 import { sigils } from './sigils';
@@ -79,14 +82,22 @@ function Change({ from, to, inverse = false }: { from: number; to: number; inver
   );
 }
 
-export function DraftHand({ r, commit }: { r: Run; commit: (run: Run) => void }) {
+export function DraftHand({
+  r,
+  commit,
+  settings,
+}: {
+  r: Run;
+  settings: AppSettings;
+  commit: (run: Run) => void;
+}) {
   const b = r.battle!,
     options = offer(b),
     picked = r.draft!.filter((id) => options.includes(id)),
     full = picked.length === 3;
   // Evaluate the real opening, including relics and survival wave limits.
-  // applyDraft copies the snapshot and never advances its random stream.
-  const projected = applyDraft(b, picked);
+  const projected = opening(r, picked);
+  const [scouting, scout] = useState(false);
   const hp = (state: Battle) => state.units.find((u) => u.id === state.leader)!.hp;
   const survival = b.spec.goal === 'survive';
   // Only include guaranteed victory rewards. Other gambits depend on
@@ -111,11 +122,27 @@ export function DraftHand({ r, commit }: { r: Run; commit: (run: Run) => void })
       : 'Choose three of five';
   return (
     <section className={s.draft} aria-label="Modifier draft">
+      {scouting && (
+        <Opening run={r} picks={picked} settings={settings} commit={commit} close={() => scout(false)} />
+      )}
       <header>
         <div className={s.stats} aria-live="polite" aria-label="Opening conditions">
-          <span>
-            {b.w} × {b.h}
-          </span>
+          {canScout(r) ? (
+            <button
+              className={s.scout}
+              onClick={() => {
+                playClick();
+                scout(true);
+              }}
+              aria-haspopup="dialog"
+            >
+              <ScanEye aria-hidden /> {b.openingSwap ? 'Swap set' : 'Scout'}
+            </button>
+          ) : (
+            <span>
+              {b.w} × {b.h}
+            </span>
+          )}
           <span>
             <Clock3 aria-hidden />
             <Change from={b.limit} to={projected.limit} inverse={survival} /> {survival ? 'waves' : 'turns'}

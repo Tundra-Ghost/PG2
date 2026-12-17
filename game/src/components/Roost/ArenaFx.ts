@@ -1,3 +1,4 @@
+import { flashTrails } from './ArenaFlash';
 import * as T from 'three';
 import { sigils, type Sigil } from './sigils';
 import type { Battle } from './types';
@@ -19,6 +20,8 @@ type Pulse = {
   span: number;
   tint: number;
   scale: number;
+  link?: T.Vector3;
+  finish: boolean;
   ring: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>;
 };
 
@@ -53,6 +56,7 @@ export function arenaFx(scene: T.Scene) {
     return m;
   });
   scene.add(shards, flash, ...waves);
+  const trails = flashTrails(scene);
   let active: Pulse[] = [];
   const dummy = new T.Object3D(),
     color = new T.Color();
@@ -60,6 +64,13 @@ export function arenaFx(scene: T.Scene) {
     const hits = b.fx
       .filter((f) => f.type in tints || (f.cue && f.cue in sigils))
       .sort((a, b) => Number(b.type === 'mayhem') - Number(a.type === 'mayhem'));
+    const victory = b.phase === 'won';
+    const finalAt =
+      b.fx.find((f) => f.type === 'strike')?.at ??
+      b.fx.find((f) => f.type === 'move')?.at ??
+      b.units?.find((u) => u.id === b.leader)?.at;
+    if (victory && finalAt !== undefined) hits.unshift({ type: 'finish', at: finalAt });
+    let previous: T.Vector3 | undefined;
     for (const m of waves) m.visible = false;
     const delay = b.fx.some((f) => f.type === 'move') ? 135 : 0;
     active = hits.slice(0, waves.length).map((f, i) => {
@@ -68,15 +79,21 @@ export function arenaFx(scene: T.Scene) {
       ring.position.copy(center);
       ring.position.y = 0.077;
       const sigil = f.cue && sigils[f.cue as Sigil];
-      const tint = sigil ? Number.parseInt(sigil.color.slice(1), 16) : tints[f.type];
+      const finish = f.type === 'finish';
+      const tint = finish ? 0xffbd37 : sigil ? Number.parseInt(sigil.color.slice(1), 16) : tints[f.type];
       ring.material.color.setHex(tint);
-      const grand = f.type === 'mayhem' || f.cue === 'bossPhase';
+      const grand = finish || f.type === 'mayhem' || f.cue === 'bossPhase';
+      const impact = f.type === 'strike' || f.type === 'boom';
+      const link = impact && previous && !previous.equals(center) ? previous : undefined;
+      if (impact) previous = center;
       return {
         center,
         ring,
         tint,
-        start: delay + i * 17,
-        span: grand ? 655 : 391,
+        link,
+        finish,
+        start: finish ? 162 : delay + i * (impact ? 26 : 17),
+        span: finish ? 735 : grand ? 598 : 391,
         scale: grand ? 4.1 : f.type === 'boom' ? 1.63 : 0.89,
       };
     });
@@ -93,6 +110,7 @@ export function arenaFx(scene: T.Scene) {
       const { center, ring, scale, tint } = pulse;
       ring.visible = t >= 0 && t < 1;
       if (!ring.visible) continue;
+      trails.burst(center, t, tint, scale, pulse.link);
       ring.scale.setScalar(scale * (0.22 + 1.11 * (1 - (1 - t) ** 2)));
       ring.material.opacity = 0.96 * (1 - t);
       if (flash.intensity < 6 * (1 - t)) {
@@ -101,7 +119,24 @@ export function arenaFx(scene: T.Scene) {
         flash.color.setHex(tint);
         flash.intensity = 6 * (1 - t);
       }
+      // The final strike unfurls two fans of gilt feathers above the board.
       for (let j = 0; j < 20; j++) {
+        if (pulse.finish) {
+          const k = Math.floor(j / 2) / 9,
+            side = j % 2 ? 1 : -1;
+          const spread = 1 - (1 - t) ** 4;
+          dummy.position.set(
+            center.x + side * (0.29 + 2.1 * k) * spread,
+            0.29 + spread * (0.31 + 1.14 * k) + t * 0.54,
+            center.z + 0.057 * Math.sin(j + t * 7) - k * 0.59 * spread,
+          );
+          dummy.rotation.set(-0.8, 0.04, -side * (0.05 + 0.94 * k));
+          dummy.scale.setScalar((0.81 + 0.53 * k) * Math.min(1, t * 9, (1 - t) * 4));
+          dummy.updateMatrix();
+          shards.setMatrixAt(count, dummy.matrix);
+          shards.setColorAt(count++, color.setHex(j % 4 < 2 ? 0xffc959 : 0xffffcf));
+          continue;
+        }
         const phi = j * 2.399;
         const range = Math.min(2.6, scale) * (0.11 + (0.76 + (j % 5) * 0.18) * t);
         const lift = (j % 4) * 0.65 + 1.92;
@@ -117,6 +152,7 @@ export function arenaFx(scene: T.Scene) {
         shards.setColorAt(count++, color.setHex(j % 3 === 0 ? 0xfff4db : j % 3 === 1 ? tint : 0xc98d52));
       }
     }
+    trails.show();
     shards.count = count;
     shards.instanceMatrix.needsUpdate = true;
     if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
@@ -126,6 +162,7 @@ export function arenaFx(scene: T.Scene) {
     begin,
     tick,
     dispose() {
+      trails.dispose();
       shards.dispose();
       plume.dispose();
       shards.material.dispose();

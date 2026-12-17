@@ -1,5 +1,5 @@
 import { hash, type Run } from './campaign';
-import { applyDraft } from './battle';
+import { opening } from './formation';
 import { combinations, modifiers, type Rule } from './winterRules';
 import type { Battle } from './types';
 export { combinations, combos, modifiers, type Family, type Combo, type Rule } from './winterRules';
@@ -140,5 +140,5 @@ export function lockHand(r: Run): Run {
     return r;
   const options = offer(r.battle);
   if (!r.draft.every((x) => options.includes(x))) return r;
-  return { ...r, draft: undefined, battle: applyDraft(r.battle, r.draft) };
+  return { ...r, draft: undefined, battle: opening(r, r.draft) };
 }

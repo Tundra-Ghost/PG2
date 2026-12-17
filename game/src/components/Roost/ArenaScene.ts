@@ -248,6 +248,13 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
       units.clear();
       flights = [];
       board.pits(battle);
+      for (const at of battle.bread) {
+        if (battle.units.some((u) => u.at === at) || battle.danger.includes(at)) continue;
+        const reward = decor.make('bread');
+        reward.position.copy(position(at));
+        reward.rotation.y = 0.55;
+        actors.add(reward);
+      }
       for (const [index, value] of Object.entries(battle.terrain)) {
         if (value === 'wall') {
           const obstacle = decor.make('wall');
@@ -288,7 +295,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
       warnings.begin(battle, prior);
       const shattered = shards.begin(battle, prior);
       kick =
-        shattered || battle.fx.some((f) => f.cue === 'bossPhase' || f.type === 'mayhem')
+        battle.phase === 'won' || shattered || battle.fx.some((f) => f.cue === 'bossPhase' || f.type === 'mayhem')
           ? 1
           : battle.fx.some((f) => f.type === 'boom')
             ? 0.66
@@ -305,7 +312,8 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
     if (gl.shadowMap.enabled && (refresh || shadowChange || moving || ms < 650)) gl.shadowMap.needsUpdate = true;
     // A brief dolly on impact. Return the camera to the exact tactical projection
     // before seals, square hit tests or subsequent frames use it.
-    const recoil = kick * Math.max(0, 1 - ms / 362) ** 2;
+    const impact = ms - (battle.fx.some((f) => f.type === 'move') ? 113 : 0);
+    const recoil = impact < 0 ? 0 : kick * Math.max(0, 1 - impact / 362) ** 2;
     if (recoil > 0) {
       const pos = camera.position.clone();
       camera.position.multiplyScalar(1 - 0.014 * recoil);

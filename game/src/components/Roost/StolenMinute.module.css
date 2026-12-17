@@ -1,0 +1,107 @@
+.minute {
+  width: min(94vw, 475px);
+  max-width: 100vw;
+  max-height: 95dvh;
+  padding: clamp(16px, 4.4vw, 28px);
+  margin: auto;
+  font: inherit;
+  color: var(--cream);
+  background:
+    radial-gradient(ellipse farthest-side at top, #263d4b99, transparent),
+    linear-gradient(#08152aab 0%, #0b1020f9 38%, #0b0c14),
+    var(--scene) var(--col) var(--row) / var(--district-size, 200% 300%);
+  box-shadow:
+    var(--shadow),
+    0 0 65px #59b5ff25;
+  border: 1px solid #ddb161;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+  text-align: center;
+}
+.minute::backdrop {
+  background: #020514bf;
+}
+.minute header {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.minute .clock {
+  margin: auto;
+  color: #ffe4a8;
+  display: flex;
+  padding: 10px;
+  border: 1px dotted var(--gilt);
+  border-radius: 50%;
+  background: #0d1423;
+  box-shadow: 0 0 30px #81caf33d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .minute[data-calm='false'] .clock {
+    animation: back 1s cubic-bezier(0.2, 0.8, 0.5, 1);
+  }
+}
+@keyframes back {
+  from {
+    transform: rotate(270deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+.minute header small {
+  color: #ffe3aa;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.minute h2 {
+  font-size: clamp(23px, 6vw, 36px);
+  margin: 0;
+}
+.minute section {
+  background: #090a12c7;
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid #ba76476b;
+}
+.minute strong {
+  color: #ffbf9b;
+}
+.minute section p {
+  margin: 5px 0 0;
+  color: #f6e7dd;
+}
+.minute > p {
+  margin: 13px 0;
+  line-height: 1.3;
+}
+.minute .refund {
+  color: #a0eceb;
+}
+.minute button {
+  width: 100%;
+  margin-top: 9px;
+}
+.minute > small {
+  display: block;
+  margin: 10px auto 0;
+  color: #cbd2e4;
+}
+@media (max-height: 520px) {
+  .minute {
+    font-size: 16px;
+    width: min(94vw, 680px);
+    padding: 14px;
+  }
+  .minute .clock,
+  .minute header small {
+    display: none;
+  }
+  .minute h2 {
+    font-size: 22px;
+  }
+  .minute header,
+  .minute > p {
+    margin: 5px 0;
+  }
+}

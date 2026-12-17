@@ -1,0 +1,128 @@
+.modal {
+  font: inherit;
+  color: var(--cream);
+  margin: auto;
+  width: min(96vw, 1100px);
+  max-width: none;
+  max-height: 96dvh;
+  padding: 0;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background:
+    linear-gradient(120deg, #080d1aec, #11121dbc, #070b14fa),
+    var(--scene) var(--col) var(--row) / var(--district-size, 200% 300%);
+  box-shadow:
+    var(--shadow),
+    0 24px 60px #000b;
+}
+.modal::backdrop {
+  background: #050810de;
+}
+.warRoom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 33%);
+  grid-template-areas: 'board heading' 'board details' 'board action';
+  padding: clamp(14px, 2vw, 30px);
+  gap: 16px;
+  align-items: center;
+}
+.warRoom .field {
+  grid-area: board;
+  height: clamp(350px, 78dvh, 720px);
+}
+.title {
+  grid-area: heading;
+  align-self: end;
+}
+.title small {
+  color: var(--gilt);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 0.78em;
+}
+.title h2 {
+  font-size: clamp(23px, 2.4vw, 32px);
+  margin: 5px 0;
+}
+.modal p {
+  margin: 3px 0 0;
+  line-height: 1.22;
+  color: #e7e3d9;
+}
+.details {
+  grid-area: details;
+  display: grid;
+  gap: 10px;
+  align-self: start;
+}
+.details > div {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 13px;
+  border: 1px solid #98765478;
+  border-radius: 10px;
+  background: #070a14cc;
+  line-height: 1.2;
+}
+.details > div > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.details .plan {
+  color: var(--gilt);
+}
+.details .threat {
+  color: #a9e7ec;
+  border-color: #94c8f348;
+}
+.details button {
+  margin-left: auto;
+  align-self: center;
+}
+.warRoom .back {
+  grid-area: action;
+  align-self: end;
+}
+@media (max-width: 730px) and (orientation: portrait), (max-width: 610px) {
+  .warRoom {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'heading' 'board' 'details' 'action';
+    gap: 9px;
+    padding: 13px;
+    font-size: 16px;
+  }
+  .warRoom .field {
+    height: clamp(240px, min(48dvh, 95vw), 500px);
+  }
+  .title {
+    text-align: center;
+  }
+  .title h2 {
+    margin: 2px 0;
+  }
+  .details {
+    gap: 6px;
+  }
+  .details > div {
+    padding: 9px;
+  }
+}
+@media (min-width: 611px) and (max-height: 520px) {
+  .warRoom {
+    font-size: 15px;
+    gap: 7px;
+    padding: 12px;
+  }
+  .warRoom .field {
+    height: max(270px, 84dvh);
+  }
+  .details {
+    gap: 5px;
+  }
+  .details > div {
+    padding: 6px;
+  }
+}
