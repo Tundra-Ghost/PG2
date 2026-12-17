@@ -111,3 +111,46 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-playtest:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read pinned browser check
+        id: beta
+        run: |
+          if test -f .github/roost-beta; then
+            echo "revision=$(cat .github/roost-beta)" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.beta.outputs.revision
+        with:
+          path: _winter
+          ref: ${{ steps.beta.outputs.revision }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: steps.beta.outputs.revision
+      - uses: actions/setup-node@v4
+        if: steps.beta.outputs.revision
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Signed-out Android Chrome emulation
+        if: steps.beta.outputs.revision
+        working-directory: _winter
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @pigeon-chess/web exec playwright install --with-deps chromium
+          node game/scripts/public-beta.cjs "https://pigeonchess.app/beta/play/" "${{ steps.beta.outputs.revision }}"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.beta.outputs.revision
+        with:
+          name: signed-out-playtest
+          path: _winter/phone-*.jpg
+          if-no-files-found: ignore
