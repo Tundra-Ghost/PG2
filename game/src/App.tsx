@@ -528,7 +528,9 @@ export default function App() {
   const coachMatch = useRef<{ track: CoachTrack; gameId: string | null } | null>(readCoachMatch());
   /** Show the placement question only after a new player chooses Learn. */
   const [placementLater, setPlacementLater] = useState(true);
-  /** A graduation just finished: the coach sends the player to Story Tower 1 (section 8). */
+  // Only the actual graduation result gets the invitation. Leaving to
+  // inspect a replay must not turn an unrelated win into another graduation.
+  const [graduationResult, setGraduationResult] = useState<{ gameId: string; track: CoachTrack }>();
   const [handoffDue, setHandoffDueState] = useState(readHandoffDue);
   const setHandoffDue = (due: boolean) => {
     writeHandoffDue(due);
@@ -1534,7 +1536,7 @@ export default function App() {
       setDebriefReady(null);
       return;
     }
-    if (screen !== 'game' || !settings.postGameSurveys) return;
+    if (portable || screen !== 'game' || !settings.postGameSurveys) return;
     if (surveyedIds.current.has(gameState.id)) return;
     surveyedIds.current.add(gameState.id);
     const context: GameSurveyContext = {
@@ -1667,6 +1669,7 @@ export default function App() {
     const lesson = graduationLesson(graduation, { id: gameId, bot: selectedBot, myMoves }, GRADUATION_MIN_MOVES);
     if (!lesson) return;
     coach.mark(lesson, 'done');
+    setGraduationResult({ gameId, track: graduation.track });
     if (!progression.save.coach.handoff) setHandoffDue(true);
   }
 
@@ -1868,6 +1871,17 @@ export default function App() {
         selectBot('chick', runtime, 'quick', 'white');
       });
     }
+  }
+
+  function acceptGraduation() {
+    coach.handedOff();
+    setHandoffDue(false);
+  }
+
+  function visitCampaign() {
+    acceptGraduation();
+    setLastStoryMatch(null);
+    setScreen('story');
   }
 
   function handleMenuPlay(mode: 'run' | 'quick') {
@@ -2559,6 +2573,8 @@ export default function App() {
       }}
     />
   );
+  const graduated = graduationResult && graduationResult.gameId === gameState.id && !storyMatch
+    ? graduationResult.track : undefined;
   const achievementTracker = (
     <AchievementTracker progress={achievements.progress} pins={achievementPins} compact />
   );
@@ -2623,23 +2639,11 @@ export default function App() {
     ) : handoffDue && screen === 'menu' ? (
       <CoachPrompt
         label="The coach"
-        lines={['You are ready.', 'There is a tower. At the top is a child who loves birds.', 'Go and climb it.']}
-        onDismiss={() => {
-          coach.handedOff();
-          setHandoffDue(false);
-        }}
+        lines={['Lesson complete. Pip needs a wing in Rule the Roost.', 'Pick three cards from five. Each table has its own goal.', 'Watch the red squares. You can try the practice table for free.']}
+        onDismiss={acceptGraduation}
         choices={[
-          {
-            label: 'Start Tower 1',
-            primary: true,
-            onPick: () => {
-              coach.handedOff();
-              setHandoffDue(false);
-              setLastStoryMatch(null);
-              setScreen('story');
-            },
-          },
-          { label: 'Later', onPick: () => { coach.handedOff(); setHandoffDue(false); } },
+          { label: 'Try Rule the Roost', primary: true, onPick: visitCampaign },
+          { label: 'Later', onPick: acceptGraduation },
         ]}
       />
     ) : null;
@@ -3572,7 +3576,14 @@ export default function App() {
             )}
             <GameStatus
               state={gameState}
-              onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}
+              onNewGame={storyMatch ? () => returnToStory(rt) : graduated ? visitCampaign : handleNewGame}
+              {...(graduated ? {
+                actionLabel: 'Try Rule the Roost',
+                graduation: {
+                  lesson: graduated === 'basics' ? 'Basics' : 'Modifiers',
+                  replay: () => { acceptGraduation(); handleNewGame(); },
+                },
+              } : {})}
               {...(storyMatch ? { actionLabel: storyRematch ? 'Rematch' : 'Back to the tower' } : {})}
               {...(storyRematch && storyMatch?.stalemateRematch ? { resultNote: `Stalemate. Rematch? Same cards, no Composure lost (rematch ${storyRematch} of ${storyMatch.stalemateRematch.cap}).` } : {})}
               onWatchReplay={
@@ -3587,7 +3598,7 @@ export default function App() {
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
               closing={storyRematch && storyMatch ? [{ id: 'story.rematch', speaker: storyMatch.npcName, text: 'Again. From the top.' }] : storyClosing}
-              hideReview={storyRematch !== null}
+              hideReview={storyRematch !== null || !!graduated}
               onClosingRead={onClosingRead}
               levelKey={gameState.id}
               levelUps={levelUps && levelUps.gameId === gameState.id

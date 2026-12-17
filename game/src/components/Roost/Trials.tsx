@@ -35,11 +35,17 @@ export { practice } from './practice';
 
 const Arena = lazy(() => import('./Arena'));
 
-export function Trials() {
-  const [settings] = useState(loadSettings);
+// Keep the index and check marks for this journal visit. Only the active
+// table needs to unmount when the player consults another page.
+export function usePracticeIndex() {
   const [missions, switchPage] = useState(false);
-  const [active, open] = useState<number>();
   const [cleared, mark] = useState<number[]>([]);
+  return { missions, switchPage, cleared, mark };
+}
+
+export function Trials({ missions, switchPage, cleared, mark }: ReturnType<typeof usePracticeIndex>) {
+  const [settings] = useState(loadSettings);
+  const [active, open] = useState<number>();
   const available = lessons.flatMap(({ goal }, id) => (!!goal === missions ? [id] : []));
   return (
     <div className={s.school}>

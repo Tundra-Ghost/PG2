@@ -10,7 +10,7 @@ import { playSigils } from './SigilAudio';
 import { districtStyle } from './ArenaArt';
 import type { Meta, Run } from './campaign';
 import type { Relic } from './types';
-import { Trials } from './Trials';
+import { Trials, usePracticeIndex } from './Trials';
 import s from './Journal.module.css';
 
 import type { Archive } from './archive';
@@ -84,6 +84,7 @@ export default function Journal({
   close: () => void;
   play: (id: string, hero: number) => void;
 }) {
+  const index = usePracticeIndex();
   const panel = useRef<HTMLDialogElement>(null);
   const [tab, select] = useState<'Journey' | 'Scenes' | 'Guide' | 'Practice' | 'Saves'>(
     films ? 'Scenes' : 'Journey',
@@ -285,7 +286,7 @@ export default function Journal({
             </div>
           </>
         )}
-        {tab === 'Practice' && <Trials />}
+        {tab === 'Practice' && <Trials {...index} />}
       </section>
     </dialog>
   );

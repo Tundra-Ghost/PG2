@@ -473,12 +473,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.confirmResign}
                 onChange={v => update({ confirmResign: v })}
               />
-              <Toggle
+              {!portable && <Toggle
                 label="Post-game surveys"
                 sub="A short optional debrief after each finished game"
                 value={s.postGameSurveys}
                 onChange={v => update({ postGameSurveys: v })}
-              />
+              />}
             </>
           )}
 

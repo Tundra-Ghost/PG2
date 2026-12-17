@@ -20,6 +20,7 @@ interface GameStatusProps {
   infoInTicker?: boolean;
   /** Label for the restart button. Online play uses it to leave the room. */
   actionLabel?: string;
+  graduation?: { lesson: string; replay: () => void };
   /** Extra match controls shown next to the action button (online resign / draw). */
   controls?: ReactNode;
   /** Who the player is, so the result says "You win" or "Chick wins" instead of a colour. */
@@ -74,6 +75,7 @@ export default function GameStatus({
   infoMessage,
   infoInTicker = false,
   actionLabel = 'New game',
+  graduation,
   controls,
   sides,
   turnNames,
@@ -230,6 +232,11 @@ export default function GameStatus({
           onSeeBoard={() => setSeeBoard(true)}
           links={
             <>
+              {graduation && (
+                <button type="button" className={styles.overlayLink} onClick={graduation.replay}>
+                  Play Chick again
+                </button>
+              )}
               {onWatchReplay && (
                 <button
                   type="button"
@@ -284,6 +291,12 @@ export default function GameStatus({
             </>
           }
         >
+            {graduation && (
+              <div className={styles.graduation}>
+                <strong>{graduation.lesson} · Lesson 10 complete</strong>
+                Join Pip in the park. Draft three cards from five and play for a different goal at each table.
+              </div>
+            )}
             {resultNote && <EloLine text={resultNote} />}
             {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} onRead={onClosingRead} />}
             {review && (

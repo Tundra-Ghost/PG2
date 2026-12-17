@@ -990,3 +990,18 @@
     display: none;
   }
 }
+
+.graduation {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.4rem;
+  padding: 0.85rem;
+  border: 1px solid #be9359;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #29354b, #0f172b);
+  color: #fcf2e0;
+  font: 500 1rem/1.32 Barlow, sans-serif;
+}
+.graduation strong {
+  color: #ffd894;
+}
