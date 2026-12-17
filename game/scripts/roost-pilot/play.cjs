@@ -246,10 +246,14 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
 
   await p.goto(origin, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await open(raw);
+  const start = JSON.parse(raw).slots.campaign;
+  const claimed = start.wins - Number(start.phase === 'loot');
   for (let i = 0; i < 3500; i++) {
     const { r, meta } = await read();
     const phase = stage(r);
-    await visible(phase);
+    // A reply or a final blow can settle between read() and the locator.
+    // fight() already waits for that exact sequence to advance or open a modal.
+    if (phase !== 'fight' || r.battle.phase === 'player') await visible(phase);
     const name = g.sequence(r)[r.cinema?.index ?? 0];
     if (name) {
       await scene(r, name);
@@ -285,7 +289,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
         await t.sample(r);
         assert.equal(r.wins, 60);
         assert.equal(meta.clears, 1);
-        assert.equal(t.stats.actions.loot, 60);
+        assert.equal(t.stats.actions.loot, 60 - claimed);
         assert.equal(t.stats.reloads, 2);
         return;
       default:

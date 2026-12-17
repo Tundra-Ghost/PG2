@@ -1,6 +1,7 @@
 // From game/: node scripts/roost-pilot.cjs
 // PILOT_PACE=1 plays all scenes and pauses to consider choices (~3 h on seed 2).
 // PILOT_SAVES=1 writes a raw guest archive per line to saves.jsonl.
+// PILOT_RESUME accepts a single saved guest archive at a reward or map before table 59.
 // PILOT_WEBGL=1 uses software WebGL. PILOT_SEED overrides the campaign seed.
 // Only QA code imports local TS modules. Chromium gets the ordinary dev app.
 const assert = require('node:assert/strict');
@@ -31,12 +32,23 @@ async function run() {
     const fresh = g.fresh('campaign', hero, 0, seed);
     // One unmodified Street introduction and its checkpoint.
     // There is no persistent profile and no storage injection on later visits.
-    const raw = JSON.stringify({
+    let raw = JSON.stringify({
       version: 2,
       meta: g.blank(),
       slots: { campaign: fresh },
       checkpoint: fresh,
     });
+    if (process.env.PILOT_RESUME) {
+      raw = fs.readFileSync(process.env.PILOT_RESUME, 'utf8').trim();
+      const { slots, meta } = g.restoreArchive(raw);
+      const r = slots.campaign;
+      assert.ok(r && ['map', 'loot'].includes(r.phase) && !r.draft && r.wins < 59);
+      assert.equal(r.seed, seed);
+      assert.equal(r.hero, hero);
+      assert.equal(meta.wins, r.wins);
+      assert.equal(meta.clears, 0);
+      t.log('restart', { hash: t.hash(raw), wins: r.wins, phase: r.phase });
+    }
     const context = await browser.newContext({
       viewport: { width: 1360, height: 840 },
       hasTouch: true,
