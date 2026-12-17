@@ -24,9 +24,9 @@ const key = 'pigeon-chess:park-light';
 export function skyChoice() {
   try {
     const n = localStorage.getItem(key);
-    return n === '1' ? 1 : n === '2' ? 2 : 0;
+    return n === '0' ? 0 : n === '1' ? 1 : 2;
   } catch {
-    return 0;
+    return 2;
   }
 }
 export function rememberSky(n: number) {

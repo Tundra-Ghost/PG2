@@ -126,13 +126,14 @@ export default function Clubhouse(p: Props) {
           {badge(p.newDots?.has('profile'))}
         </button>
         {p.ongoingCount > 0 && (
-          <button onClick={go(p.onOngoing)} aria-label="Resume">
+          <button onClick={go(p.onOngoing)} data-park-resume="" aria-label="Resume">
             <RotateCcw />
             <b>Resume</b>
           </button>
         )}
         {(ready || photo) && (
           <button
+            data-park-camera=""
             ref={trigger}
             aria-label="Park camera"
             onClick={() => {

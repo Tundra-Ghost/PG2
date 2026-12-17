@@ -564,7 +564,7 @@
     font-size: min(10.5vw, 7dvh);
   }
 }
-@media (max-width: 690px) and (min-aspect-ratio: 6/5) {
+@media (max-width: 930px) and (min-aspect-ratio: 6/5) {
   .top .profile:has(b) {
     padding: 0;
   }
@@ -697,5 +697,39 @@
   }
   .top button {
     min-width: 44px;
+  }
+}
+
+/* In landscape the title shares a row with the controls. Keep Resume
+   on the profile side, and split the six buttons evenly on short screens. */
+@media (min-aspect-ratio: 1201/1000) {
+  .top:has([data-park-resume]) .profile:has(b) {
+    margin-right: 0;
+  }
+  .top [data-park-resume] {
+    margin-right: auto;
+  }
+}
+@media (min-aspect-ratio: 1201/1000) and (max-width: 1200px) {
+  .top [data-park-resume]:has(b) {
+    padding: 0;
+  }
+  .top [data-park-resume] b {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1201/1000) and (max-width: 930px) {
+  .top {
+    gap: 8px;
+  }
+  .top:has([data-park-camera]) :is(.profile:has(b), [data-park-resume]) {
+    margin-right: 0;
+  }
+  .top [data-park-camera] {
+    margin-right: auto;
+  }
+  .top button {
+    min-width: 44px;
+    height: 44px;
   }
 }

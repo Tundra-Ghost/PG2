@@ -36,15 +36,22 @@ const sizes = [
   [2560, 1080],
   [3840, 2160],
 ];
-function inspect() {
+function inspect(live) {
   const faults = [];
   const home = document.querySelector('[data-sky]');
   const layers = [home, ...home.children].flatMap((el) =>
     [null, '::before', '::after']
-      .filter((pseudo) => getComputedStyle(el, pseudo).backgroundImage.includes('url('))
+      .filter((pseudo) => {
+        const style = getComputedStyle(el, pseudo);
+        return (!pseudo || style.content !== 'none') && style.backgroundImage.includes('url(');
+      })
       .map(() => el),
   );
-  if (layers.length !== 1 || layers[0] === home)
+  if (live) {
+    const canvas = home.querySelectorAll('[data-park-ready]');
+    if (layers.length || canvas.length !== 1 || getComputedStyle(canvas[0]).opacity !== '1')
+      faults.push('WebGL park must draw once with no painted duplicates');
+  } else if (layers.length !== 1 || layers[0] === home)
     faults.push('Expected a single painted park in the fallback');
   const boxes = [];
   const title = document.querySelector('main h1');
@@ -87,20 +94,36 @@ function inspect() {
   return faults;
 }
 (async () => {
-  const browser = await chromium.launch({ args: ['--disable-webgl'] });
+  const live = process.env.LIVE_PARK === '1';
+  const browser = await chromium.launch({ args: [live ? '--enable-unsafe-swiftshader' : '--disable-webgl'] });
   try {
     const page = await browser.newPage({ hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const faults = [];
     page.on('pageerror', (e) => faults.push(e.message));
     await page.goto(url);
     await page.getByRole('button', { name: 'Rule the Roost' }).waitFor();
+    if (live) await page.getByRole('button', { name: 'Park camera', exact: true }).waitFor();
+    if (process.env.FULL_BAR === '1') {
+      // Size the fullest header even on a new guest profile with no save.
+      await page.evaluate(() => {
+        const header = document.querySelector('[data-park-top]');
+        if (header.querySelector('[aria-label="Resume"]')) return;
+        const button = header.querySelector('[aria-label="Settings"]').cloneNode(true);
+        button.setAttribute('aria-label', 'Resume');
+        button.setAttribute('data-park-resume', '');
+        const text = document.createElement('b');
+        text.textContent = 'Resume';
+        button.append(text);
+        header.firstElementChild.after(button);
+      });
+    }
     await page.evaluate(() => document.fonts.ready);
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       await page.evaluate(
         () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
       );
-      const results = await page.evaluate(inspect);
+      const results = await page.evaluate(inspect, live);
       const size = width + 'x' + height;
       if (results.length) faults.push(size + ' ' + results.join(', '));
       if (process.env.SHOTS && (results.length || [393, 540, 720, 820, 1180].includes(width))) {
