@@ -2,7 +2,7 @@ import { registerLocalReset } from '../../accountReset';
 import { fresh, restore, type Score } from './score';
 
 const key = 'pigeon-chess:belfry:1';
-let memory: Score | undefined;
+let memory: { recording: Score; previous: string | null } | undefined;
 
 registerLocalReset('music box', (store) => {
   memory = undefined;
@@ -12,21 +12,24 @@ registerLocalReset('music box', (store) => {
 // If another tab takes over, preserve that newer recording on disk and let
 // this one continue as a rehearsal. Manual replay starts at the first shot.
 export function load() {
-  let prior: string | null = null;
-  let saved = !memory;
+  let prior: string | null = memory?.previous ?? null;
+  let blocked = false;
   try {
     prior = localStorage.getItem(key);
   } catch {
-    saved = false;
+    blocked = true;
   }
-  const recording = memory ?? (prior ? restore(prior) : undefined);
+  // A full disk can leave a newer local take in memory. Recheck the
+  // baseline before resuming it, in case another window has since saved.
+  if (memory && prior !== memory.previous) memory = undefined;
+  const recording = memory?.recording ?? (prior ? restore(prior) : undefined);
   const damaged = !!prior && !recording;
   let competing = false;
   return {
     initial: recording ?? fresh(),
     message: damaged
       ? 'This recording could not be read. Starting a new take.'
-      : saved
+      : !blocked && !memory
         ? ''
         : 'Storage blocked · keep this tab open.',
     save(next: Score) {
@@ -41,7 +44,7 @@ export function load() {
             return '';
           }
         } catch {
-          memory = next;
+          memory = { recording: next, previous: prior };
           return 'Storage blocked · keep this tab open.';
         }
       }

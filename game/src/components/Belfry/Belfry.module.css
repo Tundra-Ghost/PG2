@@ -534,3 +534,100 @@
     font-size: 15px;
   }
 }
+
+.echoes {
+  display: grid;
+  gap: 4px;
+}
+.tower .echoes small {
+  font:
+    600 14px/1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+  color: var(--quiet);
+}
+.echoes > div {
+  --echo: #8be6ff;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4em repeat(4, 1fr);
+  text-align: center;
+  gap: 3px;
+  color: var(--echo);
+  font:
+    600 16px/1.1 'Barlow Condensed',
+    sans-serif;
+}
+.echoes > [data-part='1'] {
+  --echo: #deb7ff;
+}
+.echoes b {
+  text-align: left;
+  text-transform: capitalize;
+  padding-left: 6px;
+  border-left: 3px solid currentColor;
+}
+.echoes span {
+  border-radius: 4px;
+  padding: 4px 0;
+  background: #040a1966;
+  position: relative;
+}
+.echoes [aria-current] {
+  background: var(--echo);
+  color: #051625;
+  font-weight: 800;
+}
+.echoes [data-key]::after {
+  content: '';
+  width: 6px;
+  aspect-ratio: 1;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: var(--warm);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 1px #7c4f27;
+}
+@media (max-height: 690px), (max-width: 560px) and (max-height: 750px) {
+  .echoes {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-height: 691px) {
+  .part:has(.echoes) {
+    gap: 12px;
+  }
+}
+
+/* Reserve the staves before fitting the board, even with the full
+   counterpoint open and a two-line rewind hint. */
+@media (max-aspect-ratio: 1/1) and (min-height: 691px) {
+  .game:has(.echoes) .piano {
+    width: min(100%, 100dvh - 365px);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 761px) {
+  .part .staff span {
+    padding: 4px 0;
+  }
+  .part .staff b {
+    font-size: 22px;
+  }
+  .part .who strong {
+    font-size: 20px;
+  }
+  .part .prompt {
+    min-height: 3.5em;
+  }
+  .game:has(.echoes) .piano {
+    width: min(100%, 100dvh - 410px);
+  }
+}
+@media (max-width: 560px) and (min-height: 691px) and (max-height: 750px) {
+  .game:has(.echoes) .piano {
+    width: min(100%, 100dvh - 328px);
+  }
+}

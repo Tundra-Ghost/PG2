@@ -86,14 +86,14 @@ export function mount(canvas: HTMLCanvasElement, initial: Snapshot, failed: () =
   const brass = new T.MeshPhongMaterial({ color: 0xc28a49, shininess: 46, specular: 0xffdeab });
   const slate = new T.MeshPhongMaterial({ map: skin, shininess: 15, specular: 0x1c1925 });
   const dark = new T.MeshPhongMaterial({ color: 0x18233a, shininess: 22, specular: 0x343e6d });
-  const echoGlass = [0x56c3ea, 0xb79afa].map(
+  const echoGlass = [0x23a5df, 0xb483f9].map(
     (color) =>
       new T.MeshPhongMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 0.45,
+        emissiveIntensity: 0.19,
         transparent: true,
-        opacity: 0.73,
+        opacity: 0.81,
         shininess: 80,
         side: T.FrontSide,
       }),
@@ -171,7 +171,7 @@ export function mount(canvas: HTMLCanvasElement, initial: Snapshot, failed: () =
           mesh.castShadow = false;
         }
         mesh.scale.setScalar(echo ? 0.71 : 1.04);
-        if (kind === 'knight') mesh.rotation.y = -0.49;
+        if (kind === 'knight') mesh.rotation.y = 0.19;
         mesh.position.copy(to);
         scene.add(mesh);
         models.set(key, mesh);

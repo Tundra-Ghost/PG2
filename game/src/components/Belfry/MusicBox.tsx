@@ -164,7 +164,26 @@ export function MusicBox({ score, three, commit, explain, leave, paused }: Props
           <p className={s.task}>
             <Music2 aria-hidden /> Land on both notes. <Bell aria-hidden /> Ring on move 4.
           </p>
-          <div className={s.staff} aria-label="Your four beats">
+          {channel > 0 && (
+            <div className={s.echoes}>
+              <small>Recorded echoes</small>
+              {b.echoes.map((path, track) => (
+                <div key={track} data-part={track}>
+                  <b>{study.parts[track].kind}</b>
+                  {path.map((pos, i) => (
+                    <span
+                      key={i}
+                      data-key={(track === channel - 1 && pos === gate?.key) || undefined}
+                      aria-current={(playing ? now - 1 : now) === i ? 'step' : undefined}
+                    >
+                      {nameOf(pos)}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={s.staff} role="group" aria-label="Your four beats">
             {Array.from({ length: beats }, (_, i) => {
               const stamp = score.path[i];
               return (

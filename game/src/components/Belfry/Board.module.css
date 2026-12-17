@@ -249,3 +249,31 @@
     transform: translateY(18%);
   }
 }
+
+/* An echo is a legal landing, even though there is a figure in the square. */
+.tile[data-echo] .pip {
+  width: 17%;
+  bottom: 7%;
+  right: 7%;
+}
+.tile[data-echo='bishop'] .ghost {
+  color: #dbb4ff;
+}
+.tile[data-echo='rook'] .echoRing {
+  border-color: #54e8ff;
+}
+.tile[data-wall]::before {
+  position: absolute;
+  content: '';
+  width: 58%;
+  aspect-ratio: 1;
+  top: 11%;
+  border-radius: 50%;
+  border: 0.25cqw solid #c99256;
+  background: repeating-conic-gradient(from -4deg, #dbb47e 0deg 4deg, transparent 4deg 30deg);
+  mask: radial-gradient(transparent 0 52%, black 54% 62%, transparent 64% 66%, black 68%);
+}
+.wall {
+  width: 40%;
+  top: 15%;
+}
