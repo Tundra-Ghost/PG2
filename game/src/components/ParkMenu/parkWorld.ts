@@ -5,6 +5,7 @@ import rain from '../../assets/parkday/rain.webp';
 import maple from '../../assets/parkday/maple.webp';
 import parkUrl from '../../assets/parkday/park.webp';
 import marbleUrl from '../../assets/boards/marble.webp';
+import { parkTable, contactShadows } from './parkFurniture';
 import { bird } from '../Rush/bird';
 
 // World units are roughly one chess square. Batch static park furniture by material.
@@ -40,7 +41,9 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     const u = uv.getX(i) - 0.5,
       v = uv.getY(i) - 0.5;
     const x = extend(u, 6) * 1.38,
-      y = extend(v, 40) * 0.79;
+      // The viewfinder sees above the usual gate. Spread the canopy
+      // over the curved top bank instead of stretching its last row.
+      y = extend(v, 6) * 0.79;
     const depth = Math.min(43, 8.4 / Math.max(0.05, 0.18 - y * 0.98), 9 / Math.max(0.05, Math.abs(x) - 0.1));
     pos.setXYZ(i, x * depth, 3.96 + (y * 0.98 - 0.198) * depth, 11 - (0.98 + 0.198 * y) * depth);
   }
@@ -65,20 +68,19 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     if (!batches.has(c)) batches.set(c, []);
     batches.get(c)!.push(geo);
   }
-  // Park chess table, bevels and inlaid tiles
-  for (const [y, w, d, h, c] of [
-    [-2.6, 3.8, 2.5, 3.8, 0x433644],
-    [-0.93, 5.1, 3.3, 0.54, 0x382529],
-    [-1.22, 4.6, 3, 0.08, gold],
-    [-0.49, 11.4, 6.55, 0.52, 0x321e25],
-    [-0.23, 11.5, 6.62, 0.07, gold],
-    [-0.11, 11.43, 6.54, 0.18, 0x9a7453],
-    [-0.01, 6.26, 6.26, 0.08, gold],
-  ])
-    block(c, 0, y, 0, w, h, d);
+  parkTable(block, gold, glow);
+  const contacts = [[0, -4.49, 0, 5.1, 3.2]];
   for (let i = 0; i < 8; i++)
     for (let j = 0; j < 8; j++) {
-      block((i + j) % 2 ? 0xffefc3 : 0x241a26, (i - 3.5) * 0.76, 0.049, (j - 3.5) * 0.76, 0.758, 0.054, 0.758);
+      block(
+        (i + j) % 2 ? 0xffefc3 : 0x241a26,
+        (i - 3.5) * 0.76,
+        0.049,
+        (j - 3.5) * 0.76,
+        0.758,
+        0.054,
+        0.758,
+      );
     }
   const pieces: [Kind, number, number, boolean][] = [
     ['king', 0, 5, true],
@@ -96,6 +98,7 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     const m = set.make(kind, white);
     m.position.set((i - 3.5) * 0.76, 0.08, (j - 3.5) * 0.76);
     m.scale.setScalar(0.82);
+    contacts.push([m.position.x + 0.045, 0.078, m.position.z, 0.4, 0.35]);
     scene.add(m);
   }
   const knight = set.make('knight', sky !== 1);
@@ -105,16 +108,9 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
   birds.forEach(({ body }, i) => {
     body.position.set(i ? 3.46 : -3.46, 1.25, 0.05);
     body.scale.setScalar(1.16);
-    // A contact shadow follows the feet without projecting any keyed sky.
-    const shadow = new T.Mesh(
-      new T.CircleGeometry(1, 36),
-      new T.MeshBasicMaterial({ color: 0x110913, transparent: true, opacity: 0.48, depthWrite: false }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.scale.set(0.75, 0.46, 1);
-    shadow.position.set(body.position.x, 0.002, 0.045);
-    scene.add(shadow);
+    contacts.push([body.position.x, -0.015, 0.045, 1.12, 0.57]);
   });
+  contactShadows(scene, contacts);
   const stars = new T.Group();
   const flare = document.createElement('canvas');
   flare.width = flare.height = 128;
@@ -214,9 +210,9 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
     const geo = mergeGeometries(list);
     const mat = new T.MeshPhongMaterial({
       color,
-      map: color === gold ? null : marble,
+      map: color === gold || color === glow ? null : marble,
       shininess: color === gold ? 50 : 8,
-      emissive: color === 0xffecab ? color : 0,
+      emissive: color === glow ? glow : color === gold ? 0x37200a : 0,
     });
     const m = new T.Mesh(geo, mat);
     m.receiveShadow = list.length < 100;
