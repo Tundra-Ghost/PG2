@@ -7,7 +7,7 @@ import { useFinds, isTemporary } from './finds';
 import { exposures, develop } from './exposures';
 import { LastPost } from './LastPost';
 import Courier from './Courier';
-import { readRoute } from './waybill';
+import { readRoute, replayStop } from './waybill';
 import Switchyard from './Switchyard';
 import s from './Night.module.css';
 import type { Subject } from '../ParkMenu/ParkLens';
@@ -44,6 +44,7 @@ export default function Station({ board, exit, camera, ready }: Props) {
   const finds = useFinds();
   const panel = useModalSheet(true, exit);
   const ticket = finds.has('ticket');
+  const replay = finds.has('conductor') ? replayStop() : undefined;
   const arrived = finds.has('east') || finds.has('west');
   const full = exposures.every(({ id }) => finds.has(id));
   const [page, select] = useState<'glass' | 'signal' | 'mail' | 'courier' | 'collection'>(
@@ -197,7 +198,11 @@ export default function Station({ board, exit, camera, ready }: Props) {
               {finds.has('fare') && (
                 <button className={s.action} onClick={board}>
                   <TrainFront size={18} />
-                  {arrived ? 'Revisit the ending' : 'Board the last local'}
+                  {replay !== undefined
+                    ? 'Restart stop ' + (replay + 1)
+                    : arrived
+                      ? 'Revisit the ending'
+                      : 'Board the last local'}
                 </button>
               )}
               <button className={s.action} onClick={() => to('courier')}>

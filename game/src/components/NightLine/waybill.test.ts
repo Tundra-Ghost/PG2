@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { readRoute, readSignal, clearPages, storePage } from './waybill';
+import { replayStop, saveReplay, readRoute, readSignal, clearPages, storePage } from './waybill';
 import { initial } from './mail';
 import { start, tracks, turn } from './switchboard';
 
@@ -36,4 +36,17 @@ it('validates every capture and every switch when restoring a tab', () => {
   load([0, 22], [...tracks, 0]);
   expect(readRoute()).toEqual(initial);
   expect(readSignal()).toEqual(start);
+});
+
+it('retains only a valid stop on a repeat ride until the final win', () => {
+  vi.stubGlobal('sessionStorage', { getItem: () => '12' });
+  expect(replayStop()).toBeUndefined();
+  saveReplay(0);
+  expect(replayStop()).toBe(0);
+  saveReplay(1);
+  expect(replayStop()).toBe(1);
+  saveReplay(2);
+  expect(replayStop()).toBe(2);
+  saveReplay(null);
+  expect(replayStop()).toBeUndefined();
 });

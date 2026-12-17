@@ -6,6 +6,7 @@ type ParkOverlay = 'ride' | 'station' | 'more' | 'photo' | 'proof';
 // photo to the viewfinder. Never put the actual image in browser history.
 export function useParkOverlay() {
   const [overlay, set] = useState<ParkOverlay>();
+  const rideBack = useRef<(() => void) | undefined>();
   const pending = useRef<(() => void) | undefined>();
   const closing = useRef(false);
   const depth = useRef(0);
@@ -20,6 +21,17 @@ export function useParkOverlay() {
     if (!overlay) return;
     const popped = (event: PopStateEvent) => {
       if (overlay === 'ride' && depth.current > 1 && event.state?.clubhouse === 'station') {
+        // A native Back in combat needs the same leave choice as the arrow.
+        // Re-arm the popped entry only while that choice is pending.
+        if (!closing.current && rideBack.current) {
+          try {
+            history.pushState({ ...history.state, clubhouse: 'ride' }, '', location.href);
+            rideBack.current();
+            return;
+          } catch {
+            // Browser disallows pushState. Keep the stop checkpoint.
+          }
+        }
         depth.current--;
         finish('station');
       } else if (depth.current === 2 && event.state?.clubhouse === 'photo') {
@@ -88,5 +100,5 @@ export function useParkOverlay() {
       history.back();
     } else finish('station');
   };
-  return { overlay, open, close, retake, land };
+  return { overlay, open, close, retake, land, rideBack };
 }

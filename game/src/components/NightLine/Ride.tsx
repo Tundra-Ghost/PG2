@@ -1,4 +1,12 @@
-import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { saveReplay, replayStop } from './waybill';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useLayoutEffect,
+  type MutableRefObject,
+  type CSSProperties,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Ticket, TrainFront } from 'lucide-react';
 import { useModalSheet } from '../../a11y/useModalSheet';
@@ -82,10 +90,19 @@ const curtain = {
 } as const;
 
 type Scene = 'story' | 'table' | 'lost' | 'end' | 'east' | 'west';
-export default function Ride({ exit }: { exit: () => void }) {
+export default function Ride({
+  exit,
+  back,
+}: {
+  exit: () => void;
+  back: MutableRefObject<(() => void) | undefined>;
+}) {
   const finds = useFinds();
-  const [index, at] = useState<StationIndex>(finds.has('guard') ? 2 : finds.has('crossing') ? 1 : 0);
-  const [scene, cut] = useState<Scene>(finds.has('conductor') ? 'end' : 'story');
+  const [resume] = useState(() => (finds.has('conductor') ? replayStop() : undefined));
+  const [index, at] = useState<StationIndex>(
+    resume ?? (finds.has('guard') ? 2 : finds.has('crossing') ? 1 : 0),
+  );
+  const [scene, cut] = useState<Scene>(resume === undefined && finds.has('conductor') ? 'end' : 'story');
   const [beat, cue] = useState(0);
   const [settings] = useState(loadSettings);
   const [meta] = useState(blank);
@@ -95,6 +112,12 @@ export default function Ride({ exit }: { exit: () => void }) {
   const run = scene === 'table' && trial;
   const [hidden, cover] = useState(document.hidden);
   const close = () => (run ? ask(!confirm) : exit());
+  useLayoutEffect(() => {
+    if (run) back.current = () => ask((shown) => !shown);
+    return () => {
+      back.current = undefined;
+    };
+  }, [back, !!run]);
   const panel = useModalSheet<HTMLDivElement>(!practice && !confirm, close);
   const service = line[index];
   const phase = run ? (run.draft ? 'draft' : 'fight') : 'passage';
@@ -128,6 +151,7 @@ export default function Ride({ exit }: { exit: () => void }) {
   }
   function again(next: StationIndex) {
     playPageTurn();
+    if (finds.has('conductor')) saveReplay(next);
     at(next);
     cue(0);
     cut('story');
@@ -176,7 +200,11 @@ export default function Ride({ exit }: { exit: () => void }) {
             meta={meta}
             paused={paused}
             commit={(next) => {
-              if (next.battle?.phase === 'won') discover(service.id);
+              if (next.battle?.phase === 'won') {
+                discover(service.id);
+                if (index === 2) saveReplay(null);
+                else if (finds.has('conductor')) saveReplay(index === 0 ? 1 : 2);
+              }
               play(next);
             }}
             onFinish={(b) => {
@@ -276,7 +304,10 @@ export default function Ride({ exit }: { exit: () => void }) {
               </span>
             ))}
           </footer>
-          <div className={s.notice}>Free retries · {isTemporary() ? 'Progress lasts for this visit' : 'Saved after each stop'} · Campaign untouched</div>
+          <div className={s.notice}>
+            Free retries · {isTemporary() ? 'Progress lasts for this visit' : 'Saved after each stop'} ·
+            Campaign untouched
+          </div>
         </div>
       )}
       {confirm && <Leave stay={() => ask(false)} exit={exit} />}

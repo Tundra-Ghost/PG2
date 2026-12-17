@@ -16,6 +16,7 @@ export function storePage(page: Page, numbers: number[]) {
 }
 export function clearPages() {
   memory.clear();
+  saveReplay(null);
   try {
     sessionStorage.removeItem(key('signal'));
     sessionStorage.removeItem(key('mail'));
@@ -48,4 +49,28 @@ export function readRoute() {
     if (!itinerary(path.slice(0, i)).legal.includes(path[i])) return initial;
   }
   return path;
+}
+
+// Replay progress is distinct from the first successful trip. Completed
+// keepsakes cannot identify which stop of a repeat journey is underway.
+type Stop = 0 | 1 | 2;
+let remembered: Stop | null | undefined;
+const rideKey = 'pigeon-chess:platform:1:repeat';
+export function saveReplay(at: Stop | null) {
+  remembered = at;
+  try {
+    if (at === null) sessionStorage.removeItem(rideKey);
+    else sessionStorage.setItem(rideKey, String(at));
+  } catch {
+    /* Stay playable without site storage. */
+  }
+}
+export function replayStop(): Stop | undefined {
+  if (remembered !== undefined) return remembered ?? undefined;
+  try {
+    const raw = sessionStorage.getItem(rideKey);
+    return raw === '0' || raw === '1' || raw === '2' ? (Number(raw) as Stop) : undefined;
+  } catch {
+    return undefined;
+  }
 }

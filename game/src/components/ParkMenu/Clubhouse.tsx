@@ -56,7 +56,7 @@ type Props = ParkMenuProps & { covered?: boolean; sound: boolean; toggleSound: (
 export default function Clubhouse(p: Props) {
   const [sky, changeSky] = useState<number>(skyChoice);
   const Weather = [Sun, Moon, Flame][sky];
-  const { overlay, open, close, retake, land } = useParkOverlay();
+  const { overlay, open, close, retake, land, rideBack } = useParkOverlay();
   const station = overlay === 'station';
   const ride = overlay === 'ride';
   const stamp = useRef<HTMLButtonElement>(null);
@@ -321,7 +321,7 @@ export default function Clubhouse(p: Props) {
             </div>
           }
         >
-          <Ride exit={land} />
+          <Ride exit={land} back={rideBack} />
         </Suspense>
       )}
       {station && (
