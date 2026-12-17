@@ -1,4 +1,4 @@
-import { scene, INSERT, HERO, PIP, GARDENER, MASTER, INQUISITOR, CROWN } from './direction';
+import { scene, insert, INSERT, HERO, PIP, GARDENER, MASTER, INQUISITOR, CROWN } from './direction';
 
 // The four tables on every route. The second and fourth seals can each be
 // signed at either of two district courts, in branches.ts.
@@ -12,12 +12,12 @@ export const tables = {
     [GARDENER, 'close', 'nod', 'The bench made its choice.'],
     [HERO, 'prop', 'take', 'There’s a gold band cutting into her ankle. Give me your shears.', 'feather'],
     [GARDENER, 'pair', 'recoil', 'Hands off! She’s still playing. Look at the board.'],
-    [INSERT, 'prop', 'speak', 'A black rook slides out of the shade. The white pawn bursts in a shower of sparks.', 'chess'],
+    insert('capture', 'A black rook slides out of the shade. The white pawn bursts in a shower of sparks.', 'chess'),
     [HERO, 'close', 'recoil', 'Her heart stopped. Where’s all that light going?'],
     [GARDENER, 'reverse', 'point', 'Up to the winter reserve. The Black Crown’s called the Covenant of Six Tables back into service.'],
     [HERO, 'prop', 'strike', 'This page says a captured bird owes him one minute of life. He’s taking hours!', 'letter'],
     [GARDENER, 'pair', 'whisper', 'The bands are overloading. Get her off the board before the next bell.'],
-    [INSERT, 'prop', 'speak', 'Five scraps of gold lettering peel loose. Three blank lines open across the chessboard.', 'letter'],
+    insert('contract', 'Five scraps of gold lettering peel loose. Three blank lines open across the chessboard.', 'letter'),
     [HERO, 'close', 'take', 'Three clauses. We can steal three rules for our side before every game.'],
     [GARDENER, 'reverse', 'recoil', 'You can’t just teach a pawn to walk sideways.'],
     [HERO, 'pair', 'point', 'She’s breathing. Look. She moved one square sideways.'],
@@ -38,7 +38,7 @@ export const tables = {
     [HERO, 'wide', 'pace', 'There’s a laundry vent under the bandstand. We can get them there before dark.'],
     [GARDENER, 'close', 'recoil', 'You think I don’t know every warm inch of this park? There’s a cat.'],
     [HERO, 'reverse', 'laugh', 'He’s at the vet. I saw him leave in a very small taxi.'],
-    [INSERT, 'prop', 'speak', 'Red leaves gather in neat rows. The broom lifts by itself.', 'chess'],
+    insert('sweep', 'Red leaves gather in neat rows. The broom lifts by itself.', 'chess'),
     [GARDENER, 'pair', 'strike', 'Then give me a proper game. If I lose fair and square, they keep my pension.'],
     [HERO, 'close', 'nod', 'Move the sleepers first. I’m about to make a terrible mess.'],
     [GARDENER, 'wide', 'rise', 'Stay clear of the red rows. That broom never learnt the difference between leaves and birds.'],

@@ -29,6 +29,7 @@ import {
 import { screenplay, type Sequence } from './Screenplay';
 import { blocking, type Prop } from './CinemaCues';
 import { Portrait } from './Cast';
+import { momentSound } from './MomentAudio';
 import { voiceTrack } from './CastVoice';
 import { heroes, districts } from './lore';
 import { cinemaMusic, stopCinema } from './audio';
@@ -89,7 +90,16 @@ export default function Cinema(props: Props) {
   );
 }
 
-function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }: Props & { script: Sequence }) {
+function Playback({
+  script,
+  scene,
+  hero,
+  paused,
+  beat,
+  onBeat,
+  onDone,
+  onExit,
+}: Props & { script: Sequence }) {
   const cuts = useMemo(() => blocking(script, hero), [script, hero]);
   const index = cuts[beat] ? beat : 0;
   const cut = cuts[index],
@@ -179,6 +189,7 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
     let request = 0,
       last = -Infinity;
     const hush = voiceTrack(cut.notes, cursor.time, calm ? 0 : cut.side, rate);
+    const quiet = momentSound(shot.moment, shot.seconds, cursor.time, rate);
     const tick = (now: number) => {
       if (document.hidden) return;
       const t = Math.max(0, (now - origin) * 0.001 * rate);
@@ -201,6 +212,7 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
     return () => {
       cancelAnimationFrame(request);
       hush?.();
+      quiet?.();
     };
   }, [cut, duration, mode, rate, shot, stopped, take]);
 
@@ -225,7 +237,13 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
   };
 
   return (
-    <section className={s.screen} style={districtStyle(district)} data-cinema={mode} aria-label={script.title}>
+    <section
+      className={s.screen}
+      style={districtStyle(district)}
+      data-cinema={mode}
+      data-moment={shot.moment}
+      aria-label={script.title}
+    >
       <header className={s.top}>
         <div className={s.title}>
           <small>{districts[district][0]}</small>

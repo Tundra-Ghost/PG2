@@ -4,7 +4,7 @@ import type { Prop } from './CinemaCues';
 
 // Small pieces of stage metalwork share a draw call per finish. Raw geometry
 // is transformed once, before upload, rather than once per frame.
-function workshop() {
+export function workshop() {
   const batches = new Map<T.Material, T.BufferGeometry[]>();
   function metal(color: number, shine = 45, glow = 0) {
     return new T.MeshPhongMaterial({
@@ -21,7 +21,16 @@ function workshop() {
     ivory = metal(0xffedbe),
     ruby = metal(0xb42443, 56, 0.23);
   const light = new T.MeshBasicMaterial({ color: 0xffefbc });
-  function add(raw: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, rz = 0, rx = 0, ry = 0) {
+  function add(
+    raw: T.BufferGeometry,
+    m: T.Material,
+    x: number,
+    y: number,
+    z: number,
+    rz = 0,
+    rx = 0,
+    ry = 0,
+  ) {
     const g = raw.index ? raw.toNonIndexed() : raw;
     if (g !== raw) raw.dispose();
     g.rotateX(rx).rotateZ(rz).rotateY(ry).translate(x, y, z);
@@ -31,7 +40,16 @@ function workshop() {
   function box(m: T.Material, w: number, h: number, d: number, x = 0, y = 0, z = 0, rot = 0) {
     add(new T.BoxGeometry(w, h, d), m, x, y, z, rot);
   }
-  function spindle(m: T.Material, r1: number, r2: number, h: number, x: number, y: number, z: number, n = 24) {
+  function spindle(
+    m: T.Material,
+    r1: number,
+    r2: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    n = 24,
+  ) {
     add(new T.CylinderGeometry(r1, r2, h, n), m, x, y, z);
   }
   function hoop(m: T.Material, r: number, d: number, x: number, y: number, z: number, flat = false) {
@@ -61,7 +79,7 @@ export function stageProp(id: Prop) {
   switch (id) {
     case 'rook':
     case 'glassRook': {
-      const stone = id === 'rook' ? black : metal(0x69bce0, 77, 0.23);
+      const stone = id === 'rook' ? metal(0x292033, 33, 0.64) : metal(0x69bce0, 77, 0.23);
       spindle(stone, 53, 63, 23, 0, -70, 0);
       hoop(gold, 55, 5, 0, -58, 0, true);
       spindle(stone, 29, 44, 96, 0, -13, 0);
@@ -208,7 +226,14 @@ export function stageProp(id: Prop) {
           add(new T.SphereGeometry(1, 6, 5).scale(3, 1.32, 1.5), gold, x, y + x * 0.14, 42 * Math.sqrt(d), i);
       }
       for (let i = 1; i <= 9; i++)
-        gem(gold, 3 + (i % 3), 4 + (i % 4), 92 * Math.sin(7 * i), -53 - 21 * Math.sin(i), 52 * Math.sin(i * 5));
+        gem(
+          gold,
+          3 + (i % 3),
+          4 + (i % 4),
+          92 * Math.sin(7 * i),
+          -53 - 21 * Math.sin(i),
+          52 * Math.sin(i * 5),
+        );
       break;
     }
     case 'bell':
@@ -408,7 +433,13 @@ export function illumination(location: number) {
   const group = new T.Group();
   function light(x: number, y: number, z: number, color: number, size: number) {
     const sprite = new T.Sprite(
-      new T.SpriteMaterial({ map, color, transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
+      new T.SpriteMaterial({
+        map,
+        color,
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
     );
     sprite.position.set(x, y, z);
     sprite.scale.setScalar(size);

@@ -39,6 +39,7 @@ export function noiseHit(
   noise.connect(filter).connect(env).connect(out);
   noise.start(at, at % 1.8);
   noise.stop(at + length + 0.01);
+  return noise;
 }
 
 export function ring(
@@ -63,4 +64,5 @@ export function ring(
   osc.connect(env).connect(out);
   osc.start(at);
   osc.stop(at + length);
+  return osc;
 }

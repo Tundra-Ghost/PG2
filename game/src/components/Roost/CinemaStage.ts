@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { webglAvailable } from '../Board3D/webgl';
+import { miniature, miniatureStage, type Miniature } from './Miniature';
+import type { Moment } from './winter/direction';
 import { cast } from './CastData';
 import { actor } from './CastModel';
 import { mouth } from './CastVoice';
@@ -66,7 +68,13 @@ function performer(id: number, map: T.Texture) {
 
 /** Equal spacing in world coordinates preserves real depth and scale on dolly
  * moves. The two performers keep the same left/right screen relationship. */
-export function frameShot(camera: T.PerspectiveCamera, cut: Cut, seconds: number, aspect: number, still: boolean) {
+export function frameShot(
+  camera: T.PerspectiveCamera,
+  cut: Cut,
+  seconds: number,
+  aspect: number,
+  still: boolean,
+) {
   const { shot, side } = cut;
   const focus = shot.camera === 'prop' && cut.prop;
   const tight = shot.camera === 'close' || shot.camera === 'reverse';
@@ -92,7 +100,16 @@ export function frameShot(camera: T.PerspectiveCamera, cut: Cut, seconds: number
     yaw = pan * (three ? 0.19 : 0.45);
     pitch = 0.084 - 0.14 * progress;
   }
-  if (tight) {
+  if (shot.moment) {
+    // Fit the miniature, including its top and near corners. No camera
+    // motion in reduced mode, which uses the most descriptive single pose.
+    x = 0;
+    y = 0;
+    z = 282;
+    yaw = pan * 0.27;
+    pitch = 0.28 - pan * 0.16;
+    h = Math.max(360, 518 / aspect);
+  } else if (tight) {
     // Lock framing to the eye line, leaving space in front of the bill.
     const subject = cast(cut.subject);
     x = side * (width - (subject.ex - 314) - (shot.camera === 'reverse' ? 58 : 91));
@@ -159,7 +176,8 @@ function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
     const hand = object.getObjectByName('secondHand');
     if (hand) hand.rotation.z = (-Math.PI / 30) * (Math.floor(clock) + ease((clock % 1) * 8));
   }
-  if (shot.action === 'strike' && !still) y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
+  if (shot.action === 'strike' && !still)
+    y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
   object.rotation.set(0.093 * Math.cos(clock * 1.9), 0.33 * Math.sin(clock * 1.28), rot);
   object.position.set(x, y, 280);
 }
@@ -219,12 +237,23 @@ export function createDirector(
   const light = illumination(location);
   scene.add(light.group);
   const dust = motes(location);
-  scene.add(key, rim, glow, keyFill, furniture(), dust.mesh);
+  const desk = furniture();
+  const stage = cuts.some((c) => c.shot.moment) ? miniatureStage() : undefined;
+  if (stage) scene.add(stage);
+  scene.add(key, rim, glow, keyFill, desk, dust.mesh);
   scene.background = new T.Color(0x080e1b);
   const texture = districtTexture(location);
   const loader = new T.TextureLoader();
   const maps = new Map<string, T.Texture>();
   const actors: ReturnType<typeof performer>[] = [];
+  const events = new Map<Moment, Miniature>();
+  for (const { shot } of cuts) {
+    if (!shot.moment || events.has(shot.moment)) continue;
+    const act = miniature(shot.moment);
+    act.group.visible = false;
+    events.set(shot.moment, act);
+    scene.add(act.group);
+  }
   const objects = new Map<Prop, T.Group>();
   for (const cut of cuts)
     if (cut.prop && !objects.has(cut.prop)) {
@@ -293,14 +322,21 @@ export function createDirector(
       t = still ? 0 : cut.start + elapsed;
     for (const member of actors) member.fix(cut, elapsed, still, aspect);
     for (const [id, prop] of objects) {
-      prop.visible = id === cut.prop;
+      prop.visible = !cut.shot.moment && id === cut.prop;
       if (prop.visible) moveProp(prop, cut, elapsed, still);
     }
+    desk.visible = !cut.shot.moment;
+    if (stage) stage.visible = !desk.visible;
+    for (const [moment, act] of events) {
+      act.group.visible = moment === cut.shot.moment;
+      if (act.group.visible)
+        act.seek(still ? act.tableau : T.MathUtils.clamp(elapsed / cut.shot.seconds, 0, 1));
+    }
     frameShot(camera, cut, elapsed, aspect, still);
-    glow.position.set(cut.side * 231, 65, 364);
+    glow.position.set(cut.shot.moment ? 0 : cut.side * 231, 65, 364);
     glow.color.setHex(cut.speaker >= 0 ? cast(cut.speaker).accent : 0xffb85c);
-    glow.intensity = 71800 + 12300 * Math.sin(t * 3.4);
-    light.update(t, !!cut.prop);
+    glow.intensity = cut.shot.moment ? 23500 : 71800 + 12300 * Math.sin(t * 3.4);
+    light.update(t, !!cut.prop && !cut.shot.moment);
     dust.update(t);
     gl.render(scene, camera);
   };
@@ -359,6 +395,7 @@ export function createDirector(
       scene.traverse((o) => {
         if (o instanceof T.Mesh) {
           o.geometry.dispose();
+          if (o.material.map instanceof T.CanvasTexture) o.material.map.dispose();
           o.material.dispose();
           if (o instanceof T.InstancedMesh) o.dispose();
         }
