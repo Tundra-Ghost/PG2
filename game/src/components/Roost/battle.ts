@@ -26,6 +26,9 @@ function shuffle<T>(b: Battle, x: T[]) {
 function begin(b: Battle): Battle {
   return {
     ...b,
+    // The reaction's coordinates belong to the previous action's overlay.
+    // Keep the move in the log but restore the persistent phase description.
+    ...(activeBoss(b) && b.bossPhase === 2 ? { bossPreview: 'Phase II · ' + bossPhases[b.spec.district] } : {}),
     units: b.units.map((p) => ({ ...p })),
     holes: [...b.holes],
     bread: [...b.bread],
@@ -69,6 +72,14 @@ function leader(b: Battle) {
 }
 function boss(b: Battle, d: number) {
   return b.spec.goal === 'boss' && b.spec.district === d;
+}
+function activeBoss(b: Battle) {
+  return b.spec.goal === 'boss' && b.spec.bossVersion === 2;
+}
+export function bossStepHint(b: Battle): string {
+  return activeBoss(b) && b.bossPhase === 1
+    ? 'If you can strike again on a bonus move, the boss may sidestep at phase II. Cover its escape with another bird.'
+    : '';
 }
 function bossThreshold(b: Battle, p: Fighter) {
   return boss(b, 5) ? 2 : Math.floor(p.maxHp / 2);
@@ -544,6 +555,7 @@ export function startBattle(spec: Spec): Battle {
     const target = b.units.find((p) => p.boss)!;
     b.bossPhase = 1;
     b.bossPreview = 'At ' + bossThreshold(b, target) + ' HP · ' + bossPhases[district];
+    if (activeBoss(b)) b.bossPreview += ' · May sidestep';
   }
   openingRelics(b);
   if (spec.courierCharge && goal === 'boss') {
@@ -1324,7 +1336,9 @@ function value(p: Fighter) {
 function score(b: Battle, p: Fighter, to: number) {
   const t = piece(b, to);
   let score = t ? (t.shield ? 1 : value(t)) : 0;
-  if (p.boss || p.id === b.mark) score -= 2;
+  // Share the usual reply budget. A phase-II boss can still defer to a better guard move.
+  if (p.boss && activeBoss(b) && b.bossPhase === 2) score += 2;
+  else if (p.boss || p.id === b.mark) score -= 2;
   if (p.kind === 'pawn' && row(b, to) === b.h - 1) score += 4;
   if (b.spec.goal === 'turf' || b.spec.goal === 'hold') {
     if (b.targets.includes(to)) score += 6;
@@ -1728,10 +1742,33 @@ function rivals(b: Battle) {
     }
   }
 }
+// A direct threshold strike has already landed. Keep its damage, the player's
+// bonus move and any other attackers. Only break the original bird's line.
+// Board order is deterministic and the reaction consumes no random numbers.
+function sidestepBoss(b: Battle, attackerId: string, to: number) {
+  const target = piece(b, to);
+  if (!target?.boss) return;
+  const attacker = b.units.find((p) => p.id === attackerId);
+  if (!attacker || !moves(b, attacker.at).includes(to)) return;
+  for (const at of free(b)) {
+    if (dist(b, at, to) !== 1 || b.terrain[at] || b.bread.includes(at) || b.danger.includes(at)) continue;
+    // Vacating the old square can open a rook or bishop ray through it.
+    const units = b.units.map((p) => (p === target ? { ...p, at } : p));
+    if (moves({ ...b, units }, attacker.at).includes(at)) continue;
+    mark(b, 'sidestepBoss', at, to);
+    travel(b, target, at, 'shift');
+    b.targets = target.hidden ? [] : [at];
+    const step = 'Sidestep · ' + name(b, to) + ' → ' + name(b, at);
+    b.bossPreview += ' · ' + step;
+    note(b, step + ' · Bonus move ready');
+    return;
+  }
+}
 export function act(current: Battle, from: number, to: number): Battle {
   if (!moves(current, from).includes(to)) return current;
   const b = begin(current);
-  resolve(b, piece(b, from)!, to);
+  const attacker = piece(b, from)!;
+  resolve(b, attacker, to);
   if (!current.kills && b.kills && b.rules?.includes('ambrosia') && b.volley < 2) {
     extra(b);
     mark(b, 'ambrosia', to);
@@ -1748,6 +1785,8 @@ export function act(current: Battle, from: number, to: number): Battle {
     note(b, 'Bonus action');
   } else b.phase = 'enemy';
   assess(b);
+  if (activeBoss(b) && current.bossPhase === 1 && b.bossPhase === 2 && b.phase === 'player')
+    sidestepBoss(b, attacker.id, to);
   return b;
 }
 export function tickTimeout(current: Battle): Battle {

@@ -118,6 +118,8 @@ export function runCampaign(
   let r = fresh('campaign', hero, 0, seed, '2026-01-01', 0, meta);
   // Always use the pre-cap market, then enforce each policy just once.
   if (r.winter) delete r.winter.marketVersion;
+  // Keep historical policy comparisons on the original initiative rules.
+  if (r.winter) delete r.winter.bossVersion;
   let retries = 0;
   const seen = new Set<string>();
   const aid = { heal: 0, blast: 0, power: 0, cost: 0, reachable: 0, affordable: 0, bossFirst: 0 };

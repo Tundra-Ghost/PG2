@@ -69,6 +69,7 @@ export type Spec = {
   units: Unit[];
   relics: Relic[];
   courierCharge?: boolean;
+  bossVersion?: 2;
   blitz?: boolean;
   size?: number;
   finish?: number;

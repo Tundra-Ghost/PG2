@@ -155,13 +155,14 @@ The two-relic stress case costs 2.6–4.3 percentage points of table wins. The l
 In `game/` run each mode in sequence on one worker. The explicit config limits Vitest to this QA file and inserts observation hooks only in its in-memory module graph. It fails if a required source location has changed. No source file is rewritten. The normal test suite excludes this study.
 
 ```sh
-for mode in check campaign compare builds journey stress
+for mode in check live campaign compare builds journey stress
 do
   ROOST_BOSSES=$mode pnpm exec vitest run --config src/components/Roost/bossStudy.config.ts \
     --disableConsoleIntercept > "/tmp/roost-boss-$mode.log" || break
 done
 ```
 
+* `live` follows the shipped boss rules for the first four seeds on Street (32 campaigns). The other modes remove the new boss-version field and reproduce the pre-change control, applying only the specified experimental adjustments. New campaigns opt into the rule via `winter.bossVersion = 2` and copy this value onto boss specs only. Existing saves continue under the rules they started with.
 * `check` is a short rehearsal. `TOTAL` reports first attempts by policy, difficulty and district. All exposure counts in a total are for player victories. `BOSS` has one JSON record per attempt and `RUN` one per campaign. Use `ROOST_RAW=0` to suppress individual records. Pair within a difficulty by seed, hero and district. Do not count retries as independent openings.
 * `campaign` uses the guard policy from [the matched trials](roost-balance.md), default captain formations, left lane, first three rules, controlled access to all eight captains and third evolution picks, no vault or detours. This synthetic profile bypasses the menu's difficulty unlocks. Street runs seeds 4100–4131, other difficulties 4100–4115. Each seed is shared by eight captains. Similar results on those eight tables are correlated.
 * `full` buys preferred items and ordinary relics while available and reserves the Bell courier on first approach when affordable. The shop loop labeled `unlimited` in the old harness buys until the **actual live shelf** stops selling. This QA config restores the new market version and uses its real purchase limits, prices and courier. `single` buys at most one item per visit and skips the courier. `focus` repeats full spending with an absolute preference for attacking a visible boss. Guard already weights the boss square heavily.

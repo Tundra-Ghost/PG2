@@ -155,6 +155,7 @@ export function fresh(
       ? {
           winter: {
             marketVersion: 2 as const,
+            bossVersion: 2 as const,
             route: [0, -1, 2, -1, 4, 5],
             secrets: [],
             elites: [],
@@ -308,6 +309,9 @@ export function spec(r: Run): Spec {
       Number(!!revenge) +
       Math.min(3, r.difficulty + Math.floor(r.wins / 20) * (r.mode === 'endless' ? 1 : 0)),
     goal: node.kind as Goal,
+    ...(r.mode === 'campaign' && node.kind === 'boss' && r.winter?.bossVersion === 2
+      ? { bossVersion: 2 as const }
+      : {}),
     elite: node.elite,
     hero: r.hero,
     units: deploy(r),

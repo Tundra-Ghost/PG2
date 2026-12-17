@@ -4,6 +4,7 @@ import type { Meta } from './campaign';
 // Absent on old saves: those runs finish on the original six-district shuffle.
 export type Winter = {
   marketVersion?: 2;
+  bossVersion?: 2;
   chargeReserved?: boolean;
   chargedDistricts?: number[];
   route: number[];

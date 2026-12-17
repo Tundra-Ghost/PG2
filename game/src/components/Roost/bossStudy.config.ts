@@ -47,6 +47,10 @@ export default defineConfig({
             'if (r.winter) delete r.winter.marketVersion;',
             "if(r.winter?.marketVersion!==2)throw Error('Expected live shops');",
           );
+          patch(
+            'if (r.winter) delete r.winter.bossVersion;',
+            "if (r.winter && import.meta.env.ROOST_BOSSES !== 'live') delete r.winter.bossVersion;",
+          );
           patch('r = enter(r);', 'r = enter(probe.courier && !retries ? reserveCharge(r,true) : r);');
           patch('  fresh,', '  fresh, reserveCharge,');
           patch(

@@ -16,15 +16,15 @@ afterEach(() => {
     delete summary[group];
   }
 });
-it.runIf(['quick', 'campaign'].includes(mode))(
+it.runIf(['quick', 'campaign', 'live'].includes(mode))(
   'follows the live market and courier through actual campaigns',
   () => {
-    for (let seed = 4100; seed < (mode === 'quick' ? 4101 : 4132); seed++)
+    for (let seed = 4100; seed < (mode === 'quick' ? 4101 : mode === 'live' ? 4104 : 4132); seed++)
       for (const hero of [0, 1, 2, 3, 4, 5, 6, 7]) {
         for (const diff of [0, 1, 2, 3])
           for (const tag of ['full', 'single', 'focus']) {
             if (diff > 0 && seed >= 4116) continue;
-            if (mode === 'quick' && (diff || tag !== 'full')) continue;
+            if (mode !== 'campaign' && (diff || tag !== 'full')) continue;
             probe.campaignSeed = seed;
             probe.difficulty = diff;
             probe.tag = tag;
