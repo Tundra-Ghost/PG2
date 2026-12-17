@@ -86,7 +86,7 @@
   outline: 3px solid white;
   outline-offset: 2px;
 }
-.root button:where(:not(.arena *, .map *)),
+.root button:where(:not([data-square], .arena *, .map *)),
 .fields select {
   background: var(--glass);
   color: var(--cream);
@@ -107,11 +107,11 @@
     border-color 0.16s,
     transform 0.16s;
 }
-.root button:where(:not(.arena *, .map *)):disabled {
+.root button:where(:not([data-square], .arena *, .map *)):disabled {
   filter: grayscale(0.4);
   opacity: 0.62;
 }
-.root button:where(:not(.arena *, .map *))[aria-pressed='true'] {
+.root button:where(:not([data-square], .arena *, .map *))[aria-pressed='true'] {
   border-color: #ffeac3;
   box-shadow:
     var(--shadow),
@@ -137,7 +137,7 @@
   text-shadow: 0 2px 2px #531504;
 }
 @media (hover: hover) {
-  .root button:where(:not(.arena *, .map *)):enabled:hover {
+  .root button:where(:not([data-square], .arena *, .map *)):enabled:hover {
     filter: brightness(1.28);
     border-color: #ffe5a4;
     transform: translateY(-2px);

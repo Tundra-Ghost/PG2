@@ -15,7 +15,8 @@ import { roostMusic, roostCue } from './audio';
 import { canUpgrade, district, ending, finale, journey, launch, stop, type Mode, type Run } from './campaign';
 import { heroes, districts, modes } from './lore';
 import { Performance, Portrait } from './Cast';
-import { Library, Flock, time } from './Library';
+import { Library, time } from './Library';
+import { Flock } from './Flock';
 import { Combat } from './Combat';
 import s from './Roost.module.css';
 const Short = lazy(() => import('../Rush/Rush'));
@@ -498,7 +499,7 @@ function Session(props: Props & { reload: () => void }) {
           </div>
         </div>
       )}
-      {open && r && <Flock r={r} meta={archive.meta} set={commit} close={() => inventory(false)} />}
+      {open && r && <Flock settings={props.settings} r={r} meta={archive.meta} set={commit} close={() => inventory(false)} />}
     </main>
   );
 }

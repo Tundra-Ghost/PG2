@@ -1,0 +1,408 @@
+.panel {
+  width: min(96vw, 1050px);
+  max-height: min(94dvh, 870px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--cream);
+  background: radial-gradient(ellipse at top left, #34436177, transparent 55%), #0b101d;
+  border: 1px solid #c8a064;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 3px #090816,
+    inset 0 0 0 4px #e9c38940,
+    0 24px 72px #0009;
+  font-size: clamp(16px, 1.22vw, 19px);
+}
+.panel header,
+.panel footer,
+.members,
+.rank,
+.confirm,
+.earned,
+.options button span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.panel header,
+.panel footer {
+  padding: 12px 20px;
+}
+.panel header {
+  background:
+    linear-gradient(90deg, #0d1325 17%, #11162567 62%, #090c18b0),
+    url('../../assets/roost/map.webp') center 52% / cover;
+  border-bottom: 1px solid #b58b4b7a;
+}
+.panel header h2 {
+  flex: 1;
+  font-size: clamp(22px, 2.2vw, 34px);
+  color: #ffe1a3;
+  text-shadow: 0 2px 8px #020411;
+}
+.panel .members {
+  flex: none;
+  gap: 8px;
+  padding: 13px 18px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #92734a #151926;
+  background: #080b15ac;
+}
+.panel .members button {
+  flex: 1 0 auto;
+  padding: 8px 14px;
+  text-align: left;
+  line-height: 1.12;
+}
+.members button span:first-child {
+  font: 32px/1 serif;
+  color: #ffdfa2;
+}
+.members b {
+  display: block;
+  text-transform: capitalize;
+}
+.panel .members small {
+  margin-top: 4px;
+  font-size: 0.77em;
+  letter-spacing: 0.07em;
+  color: #b7c5dd;
+}
+.panel .members [data-ready='true'] small {
+  color: #79eed0;
+}
+.panel .members button[aria-pressed='true'] {
+  background: linear-gradient(140deg, #714120, #281616);
+  border-color: #ffd27e;
+}
+.scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  min-height: 0;
+}
+.split {
+  display: grid;
+  grid-template-columns: 0.94fr 1fr;
+  align-items: start;
+  gap: 20px;
+}
+.drill,
+.standard {
+  background:
+    radial-gradient(ellipse at center, #302d3d66, #070914eb),
+    url('../../assets/roost/map.webp') center/cover;
+  padding: 14px;
+  border: 1px solid #896942;
+  border-radius: 12px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  box-shadow: inset 0 0 0 3px #11141f;
+}
+.standard {
+  min-height: 310px;
+  align-content: center;
+  gap: 12px;
+}
+.standard span {
+  font: 130px/1 serif;
+  color: #ffde91;
+}
+.kicker {
+  font:
+    800 1.01em/1.2 'Cinzel',
+    serif;
+  color: #ffe3a8;
+  text-shadow: 0 1px 6px black;
+}
+.board {
+  width: 100%;
+  height: clamp(200px, 34dvh, 326px);
+  min-width: 0;
+  min-height: 0;
+}
+.panel .drill .play {
+  background: linear-gradient(#243656, #12192c);
+  padding-inline: 20px;
+}
+.panel p {
+  font-size: 0.96em;
+  line-height: 1.28;
+  color: #d0d6e5;
+  margin: 0;
+}
+.panel .drill p {
+  font-size: 1em;
+  margin-top: 8px;
+  color: #fff2da;
+  max-width: 42ch;
+  min-height: 2.54em;
+  text-wrap: pretty;
+}
+.training {
+  display: grid;
+  gap: 12px;
+}
+.rank {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+}
+.rank span {
+  color: #94ead7;
+  font-size: 0.98em;
+}
+.training progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #e8b461;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.panel .options button {
+  flex-direction: column;
+  align-items: start;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 6px;
+  font-weight: 500;
+  color: #efe8d7;
+  line-height: 1.18;
+  padding: 15px;
+  min-height: 112px;
+}
+.panel .options button span {
+  gap: 6px;
+}
+.options button span b {
+  color: #ffde9e;
+  font-size: 1.06em;
+}
+.options svg,
+.earned svg {
+  flex: none;
+}
+.panel .options button[data-preview='true'] {
+  border-color: #ffd890;
+  outline: 1px solid #ffd8905e;
+  background: linear-gradient(155deg, #3a3645, #151628);
+}
+.panel .options button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #62321f, #301721);
+  outline: 1px solid #ffd890;
+}
+.panel .options small {
+  color: #c6cce1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75em;
+  letter-spacing: 0.045em;
+}
+.earned {
+  padding: 10px;
+  background: #1d253b;
+  border-left: 2px solid var(--gilt);
+  border-radius: 6px;
+}
+.earned b,
+.list b {
+  color: var(--gilt);
+}
+.panel footer {
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 68px;
+  border-top: 1px solid #c0a26e66;
+  background: #121725;
+}
+.panel footer span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffdea2;
+}
+.panel footer button {
+  font-size: 1em;
+  max-width: 60%;
+}
+.kit {
+  display: grid;
+  gap: 14px;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 9px;
+}
+.list > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #181d30;
+  border: 1px solid #544836;
+  border-radius: 8px;
+}
+.list > div > span:first-child {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  margin: 0;
+}
+.list b {
+  display: block;
+}
+.list button {
+  margin-top: 8px;
+}
+@media (max-width: 710px) {
+  .panel {
+    width: 100vw;
+    max-height: 100dvh;
+    border-radius: 10px;
+  }
+  .panel header,
+  .panel footer {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .panel header h2 {
+    font-size: 20px;
+  }
+  .panel header button,
+  .panel footer button {
+    padding: 8px 11px;
+  }
+  .panel .members {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .panel .members button {
+    padding: 6px 9px;
+    gap: 4px;
+  }
+  .members button span:first-child {
+    font-size: 24px;
+  }
+  .scroll {
+    padding: 10px;
+  }
+  .split {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 11px;
+  }
+  .drill {
+    padding: 9px 10px;
+  }
+  .board {
+    height: clamp(164px, 26dvh, 244px);
+  }
+  .panel .drill p {
+    min-height: 0;
+    font-size: 15px;
+  }
+  .training {
+    gap: 7px;
+  }
+  .panel .options button {
+    min-height: 87px;
+    padding: 10px;
+    gap: 4px;
+  }
+  .options svg {
+    width: 18px;
+  }
+  .panel footer {
+    min-height: 56px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel {
+    width: 100vw;
+    max-height: 100dvh;
+  }
+  .panel header,
+  .panel footer,
+  .panel .members {
+    padding: 4px 12px;
+    min-height: 0;
+  }
+  .panel header h2 {
+    font-size: 21px;
+  }
+  .panel .members button {
+    padding: 4px 10px;
+  }
+  .members button span:first-child {
+    font-size: 20px;
+  }
+  .panel footer {
+    flex-shrink: 0;
+  }
+  .scroll {
+    padding: 9px;
+  }
+  .split {
+    display: grid;
+    gap: 10px;
+  }
+  .board {
+    height: 184px;
+  }
+}
+@media (max-width: 710px) and (max-height: 674px) {
+  .panel header,
+  .panel footer,
+  .panel .members {
+    padding: 5px 8px;
+  }
+  .panel header h2 {
+    font-size: 18px;
+  }
+  .panel header button,
+  .panel footer button {
+    padding: 6px 8px;
+  }
+  .panel .members button {
+    padding: 4px 7px;
+  }
+  .members button span:first-child {
+    font-size: 20px;
+  }
+  .panel .drill {
+    grid-template-columns: 50% 1fr;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+  }
+  .panel .drill .kicker {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .panel .drill .board {
+    height: 146px;
+    grid-row: 2/4;
+  }
+  .panel .drill .play {
+    padding-inline: 6px;
+    font-size: 15px;
+    align-self: end;
+  }
+  .panel .drill p {
+    font-size: 14px;
+    margin: 0;
+    align-self: start;
+  }
+  .panel .options button {
+    padding: 8px;
+  }
+}

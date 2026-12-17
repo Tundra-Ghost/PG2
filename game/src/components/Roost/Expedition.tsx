@@ -1,3 +1,4 @@
+import { PiecePortrait } from './PiecePortrait';
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -379,7 +380,7 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
         >
           {r.squad.map((u) => (
             <span key={u.id} data-ready={canUpgrade(u)} data-rest={r.injured.includes(u.id)}>
-              {glyph[u.kind]}
+              <PiecePortrait unit={u}/>
             </span>
           ))}
           <small>{r.squad.some(canUpgrade) ? '✦ Upgrade ready' : 'Manage flock'}</small>

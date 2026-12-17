@@ -1,3 +1,4 @@
+import { PiecePortrait } from './PiecePortrait';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Feather, Sparkles, TriangleAlert, Wheat } from 'lucide-react';
 import { playCardFlip, playClick } from '../../sound';
@@ -16,7 +17,6 @@ import {
   type Run,
 } from './campaign';
 import { districts, stops } from './lore';
-import { glyph } from './Library';
 import { Recap } from './Recap';
 import { sigils } from './sigils';
 import { Treasure } from './Treasure';
@@ -42,7 +42,7 @@ function Units({ r, focus, inspect }: Pick<Props, 'r' | 'focus' | 'inspect'>) {
         const line = (
           <>
             <span className={s.piece} aria-hidden="true">
-              {glyph[unit.kind]}
+              <PiecePortrait unit={unit} size="1.32em"/>
             </span>
             <span className={s.record}>
               <b>{unitName(unit, r.squad)}</b>

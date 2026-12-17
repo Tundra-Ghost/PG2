@@ -110,7 +110,7 @@ function play(g, r) {
   const b = r.battle;
   for (const card of ['heal', 'blast']) {
     if (card === 'heal' && r.relics.includes('armor')) continue;
-    if (r.hand.includes(card) && !b.usedCards?.includes(card)) return { card };
+    if (r.hand.includes(card) && !g.cardBlock(b, card)) return { card };
   }
   const [at] = g.powerTargets(b);
   if (at !== undefined) return { power: at }; // Pip's Wingbeat accepts any ally.

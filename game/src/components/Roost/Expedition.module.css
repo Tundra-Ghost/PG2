@@ -284,3 +284,7 @@
 .expedition .courier:has(input:disabled) {
   cursor: default;
 }
+.panel .roster > span[data-ready='true'] {
+  background: radial-gradient(ellipse, #32e4cb50, transparent 70%);
+  box-shadow: 0 2px #78eed7;
+}

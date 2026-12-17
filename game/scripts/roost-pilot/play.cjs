@@ -58,10 +58,11 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       const key = policy.upgrade(g, piece, meta);
       if (!key) continue;
       t.action('upgrade', { piece: piece.id, key });
-      await tap(sheet.locator('button[aria-pressed]').nth(i));
-      const option = sheet.getByText(g.traits[key][0], { exact: true });
+      await tap(sheet.locator('button[data-member]').nth(i));
+      const option = sheet.locator('[data-trait="' + key + '"]');
       await think(12);
       await tap(option);
+      await tap(sheet.locator('[data-commit-trait]'));
       const unit = (await read()).r.squad[i];
       assert.equal(unit.mutation ?? unit.evo, key);
     }

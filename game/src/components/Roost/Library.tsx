@@ -1,21 +1,14 @@
-import { useModalSheet } from '../../a11y/useModalSheet';
+import { PiecePortrait } from './PiecePortrait';
 import { districtStyle } from './ArenaArt';
 import { challenges, destinies, rivals, rivalMemory, vault } from './winter';
 import w from './Winter.module.css';
 import { SigilIcon } from './SigilBadge';
-import type { Sigil } from './sigils';
 import { useState } from 'react';
 import { ArrowRight, BookOpen, Lock, Check, Bird, Handshake, Swords } from 'lucide-react';
-import { cards, cursed, districts, evolutions, mutations, goals, heroes, modes, relics, traits } from './lore';
+import { cursed, districts, evolutions, mutations, goals, heroes, modes, relics, traits } from './lore';
 import {
-  canUpgrade,
-  mutate,
-  canCleanse,
-  cleanse,
-  cleanseCost,
   dateKey,
   district,
-  evolve,
   fresh,
   launch,
   type Meta,
@@ -186,7 +179,7 @@ function Legacy({ meta }: { meta: Meta }) {
   );
 }
 
-function CampaignStatus({ r }: { r: Run }) {
+export function CampaignStatus({ r }: { r: Run }) {
   const winter = r.winter!;
   return (
     <details className={w.ledger}>
@@ -293,7 +286,7 @@ function Lineup({ pieces }: { pieces: Kind[] }) {
           const n = pieces.filter((p) => p === kind).length;
           return (
             <span key={kind}>
-              <b aria-hidden>{glyph[kind]}</b>
+              <b aria-hidden><PiecePortrait unit={{kind}}/></b>
               {n > 1 ? n + ' ' : ''}
               {kind}
               {n > 1 ? 's' : ''}
@@ -742,113 +735,5 @@ export function Library({
         )}
       </div>
     </section>
-  );
-}
-
-export function Flock({ r, meta, set, close }: { r: Run; meta: Meta; set: (x: Run) => void; close: () => void }) {
-  const panel = useModalSheet<HTMLElement>(true, close);
-  const [id, pick] = useState((r.squad.find(canUpgrade) ?? r.squad[1]).id);
-  const p = r.squad.find((u) => u.id === id)!;
-  const options = p.evo ? (mutations[p.evo] ?? []) : (evolutions[p.kind] ?? []);
-  const ready = canUpgrade(p) && r.phase !== 'fight';
-  const cap = p.evo ? 14 : 6;
-  const n = r.mode === 'daily' ? 4 : 2 + Number(meta.feathers >= 12) + Number(meta.feathers >= 32);
-  return (
-    <div className={s.shade}>
-      <section className={`${s.dialog} ${w.flock}`} ref={panel} role="dialog" aria-modal="true" aria-label="Flock">
-        <div className={s.row}>
-          <h2>Your flock</h2>
-          <button onClick={close}>Done</button>
-        </div>
-        <p>
-          Evolve at 6 XP and mutate at 14 XP. Each choice is permanent for this run. Injured birds return after one
-          battle.
-        </p>
-        <div className={s.chips}>
-          {r.squad.map((u) => (
-            <button key={u.id} aria-pressed={u.id === id} onClick={() => pick(u.id)}>
-              {glyph[u.kind]} {u.mutation ? traits[u.mutation][0] : u.evo ? traits[u.evo][0] : u.kind}{' '}
-              {r.injured.includes(u.id)
-                ? ' · resting'
-                : canUpgrade(u)
-                  ? ' ✦'
-                  : evolutions[u.kind] && !u.mutation
-                    ? ' · ' + u.xp + ' XP'
-                    : ''}
-            </button>
-          ))}
-        </div>
-        <h3>
-          {glyph[p.kind]} {p.kind} · {p.xp} XP
-        </h3>
-        {[p.evo, p.mutation].map(
-          (id) =>
-            id && (
-              <p className={s.item} key={id}>
-                <SigilIcon id={id as Sigil} />
-                {traits[id].join(' · ')}
-              </p>
-            ),
-        )}
-        {p.mutation || !options.length ? (
-          <p>This piece has its final form.</p>
-        ) : (
-          <>
-            <div className={w.progress}>
-              <small>
-                {p.evo ? 'Mutation' : 'Evolution'} · {p.xp >= cap ? 'Ready' : cap - p.xp + ' XP to go'}
-              </small>
-              <progress aria-label={p.evo ? 'Mutation' : 'Evolution'} value={Math.min(p.xp, cap)} max={cap} />
-            </div>
-            <div className={s.deals}>
-              {options.map((key, i) => (
-                <button
-                  key={key}
-                  disabled={!ready || i >= n}
-                  onClick={() => set(p.evo ? mutate(r, id, key) : evolve(r, id, key))}
-                >
-                  <SigilIcon id={key as Sigil} />
-                  <b>{traits[key][0]}</b>
-                  {traits[key][1]}
-                  {i >= n && <small>{i === 2 ? 12 : 32} feathers</small>}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {r.phase === 'fight' && <p>Upgrade between battles.</p>}
-        {r.winter && <CampaignStatus r={r} />}
-        <h3>Relics · {r.relics.length}</h3>
-        {r.winter && r.relics.some((k) => cursed.includes(k)) && (
-          <p>
-            {r.winter.cleansedAt === r.chapter
-              ? 'Cleansing used this chapter.'
-              : 'Cleanse one curse per chapter between battles.'}{' '}
-            · {r.crumbs} crumbs
-          </p>
-        )}
-        {r.relics.map((k) => (
-          <div className={s.item} key={k}>
-            <Treasure id={k} />
-            <span>
-              <b>
-                {cursed.includes(k) ? 'Cursed · ' : ''}
-                {relics[k][0]}
-              </b>{' '}
-              · {relics[k][1]}
-              {r.winter && cursed.includes(k) && (
-                <button disabled={!canCleanse(r)} onClick={() => set(cleanse(r, k))}>
-                  Cleanse · {cleanseCost} crumbs
-                </button>
-              )}
-            </span>
-          </div>
-        ))}
-        <h3>Consumables · {r.hand.length} / 5</h3>
-        {r.hand.map((k, i) => (
-          <p key={i}>{cards[k].join(' · ')}</p>
-        ))}
-      </section>
-    </div>
   );
 }
