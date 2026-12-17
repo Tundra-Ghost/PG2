@@ -1,0 +1,104 @@
+:root button.latch {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
+  margin: 0;
+  padding: 8px 12px;
+  background: linear-gradient(120deg, #12263b, #18162e);
+  border-radius: 9px;
+  border: 1px solid #c79760;
+  box-shadow:
+    inset 0 0 0 3px #11101f,
+    inset 0 0 0 4px #a67d554d;
+  color: #ffe4ad;
+  cursor: pointer;
+  text-align: left;
+}
+:root button.latch[aria-pressed='true'] {
+  background: radial-gradient(circle at 20%, #8f5126, #3e1d32 48%, #200f24);
+}
+:root button.latch:focus-visible {
+  outline: 3px solid #85f3e0;
+  outline-offset: 2px;
+}
+.latch svg {
+  width: clamp(88px, 29%, 130px);
+  flex: none;
+}
+.caption {
+  display: grid;
+  gap: 6px;
+}
+.caption small {
+  color: #f0bd7c;
+  text-transform: uppercase;
+  font:
+    600 0.81rem/1.15 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.07em;
+}
+.caption strong {
+  font:
+    900 clamp(0.95rem, 3vw, 1.24rem)/1.05 Cinzel,
+    serif;
+}
+.caption span {
+  font:
+    600 1rem/1.2 Barlow,
+    sans-serif;
+  color: #fff2d7;
+}
+.latch[aria-pressed='false'] .caption span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pane {
+  opacity: 0.17;
+}
+.bird {
+  opacity: 0;
+}
+.latch[aria-pressed='true'] .bird,
+.latch[aria-pressed='true'] .pane {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(body:not(.reduce-motion)) .latch[aria-pressed='true'] .pane {
+    transition: opacity 0.35s ease-out var(--delay);
+  }
+  :global(body:not(.reduce-motion)) .latch[aria-pressed='true'] .bird {
+    transition: opacity 0.6s 0.4s ease-out;
+  }
+  :global(body:not(.reduce-motion)) .latch svg {
+    transition: transform 0.85s cubic-bezier(0.4, 0.15, 0.22, 1);
+    transform-origin: center;
+  }
+  :global(body:not(.reduce-motion)) .latch[aria-pressed='false'] svg {
+    transform: rotate(-45deg);
+  }
+}
+@media (max-width: 340px) {
+  :root button.latch {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .caption span {
+    font-size: 0.93rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root button.latch {
+    padding-block: 4px;
+  }
+  .latch svg {
+    width: 74px;
+  }
+  .caption {
+    gap: 3px;
+  }
+  .caption strong {
+    font-size: 0.98rem;
+  }
+}

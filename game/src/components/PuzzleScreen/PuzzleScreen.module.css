@@ -206,3 +206,8 @@
   min-height: 44px;
   color: inherit;
 }
+
+.keepsake {
+  width: min(100%, 420px);
+  margin: 14px auto 0;
+}

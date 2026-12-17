@@ -1,5 +1,5 @@
 import { drafts, storedExactly } from '../../puzzles/workingCopies';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   PUZZLE_DIFFICULTIES,
   createEmptyPuzzle,
@@ -24,6 +24,16 @@ import { finale, parts, readSlip, type Study } from '../NightSchool/score';
 import { MarginHint, Stamp } from '../NightSchool/Margin';
 import { MusicBox } from '../NightSchool/MusicBox';
 import { ParkTopBar } from '../ParkUI/ParkUI';
+
+// Only fetch the stained glass when the workshop has actually been cleared.
+const StainedGlass = lazy(() => import('./ViktorsWindow').catch(() => ({ default: () => <></> })));
+function Keepsake() {
+  return (
+    <Suspense fallback={null}>
+      <StainedGlass />
+    </Suspense>
+  );
+}
 
 interface PuzzleScreenProps {
   settings: AppSettings;
@@ -123,11 +133,18 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
     setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
   }
 
+  const solved = readPuzzlesDone();
+  const completesWorkshop =
+    playing &&
+    !playing.fromEditor &&
+    STARTER_PUZZLES.includes(playing.puzzle) &&
+    STARTER_PUZZLES.every(p => p === playing.puzzle || solved.has(p.id));
+
   // After a solve: the next unsolved puzzle in list order, or the list when all are solved.
   // The just-solved puzzle is skipped even before it is remembered.
   const next =
     playing && !playing.fromEditor
-      ? nextUnsolvedPuzzle([...puzzles, ...STARTER_PUZZLES], readPuzzlesDone(), playing.puzzle.id)
+      ? nextUnsolvedPuzzle([...puzzles, ...STARTER_PUZZLES], solved, playing.puzzle.id)
       : null;
   const play = playing && (
     <PuzzlePlay
@@ -137,6 +154,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
       backLabel={playing.fromEditor ? 'Back to editor' : 'Puzzles'}
       onBack={() => setPlaying(null)}
       rememberSolve={!playing.fromEditor}
+      solvedExtra={completesWorkshop ? <Keepsake /> : undefined}
       nextLabel={next ? 'Next puzzle' : 'All puzzles'}
       onNext={
         playing.fromEditor
@@ -225,7 +243,6 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
     setPuzzles(remaining);
   }
 
-  const solved = readPuzzlesDone();
   const found = new Set([...stamps, ...solved]);
   const cleared = STARTER_PUZZLES.filter(p => solved.has(p.id)).length;
   function renderCard(puzzle: Puzzle, starter: boolean) {
@@ -449,6 +466,11 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           </span>
         </h2>
         <ul className={styles.list}>{STARTER_PUZZLES.map(puzzle => renderCard(puzzle, true))}</ul>
+        {cleared === STARTER_PUZZLES.length && (
+          <div className={styles.keepsake}>
+            <Keepsake />
+          </div>
+        )}
       </div>
     </div>
   );
