@@ -660,7 +660,7 @@
 }
 
 /* The illustrated pair only fills in while the live park is loading. */
-.scene:has([data-park-ready])::before {
+.scene:has([data-park-ready], [data-park-changing])::before {
   content: none;
 }
 

@@ -85,10 +85,51 @@ const base = process.env.BASE_URL ?? 'http://localhost:5173/';
     await rest('photo');
     await p.goBack();
     await button('Take photo').waitFor();
-    for (let i = 0; i < 6; i++) {
+    // Hold sunrise while rotating a single-bird portrait. Replacing the
+    // canvas briefly shows the painted pair behind it on slow connections.
+    let release;
+    const blocked = new Promise((resolve) => {
+      release = resolve;
+    });
+    await p.route(/\/park(?:-[\w-]+)?\.webp$/, async (route) => {
+      await blocked;
+      await route.continue();
+    });
+    async function continuity() {
+      assert.equal(await current.count(), 1);
+      assert.ok(
+        await current.evaluate(
+          (el) =>
+            el === window.live &&
+            getComputedStyle(el).opacity === '1' &&
+            getComputedStyle(el.closest('[aria-hidden="true"]'), '::before').content === 'none',
+        ),
+        'only the live camera should be visible',
+      );
+    }
+    try {
+      await button('Change lighting').tap();
+      await p.locator('[data-park-changing]').waitFor();
+      assert.ok(await button('Take photo').isDisabled());
+      await continuity();
+      const draws = await p.evaluate(() => window.draws);
+      await p.setViewportSize({ width: 740, height: 360 });
+      await p.waitForFunction((n) => window.draws > n && window.live.width > window.live.height, draws);
+      await continuity();
+      // Cancel the blocked request with a second lighting change.
+      await button('Change lighting').tap();
+      await p.locator('main[data-sky="1"] [data-park-ready]').waitFor();
+      await continuity();
+    } finally {
+      release();
+    }
+    await p.setViewportSize({ width: 360, height: 740 });
+    await rest('late light');
+    assert.ok(await button('Take photo').isEnabled());
+    for (let i = 2; i < 6; i++) {
       await button('Change lighting').tap();
       await p.locator('main[data-sky="' + (i % 3) + '"] [data-park-ready]').waitFor();
-      assert.equal(await current.count(), 1);
+      await continuity();
     }
     await button('Close camera').tap();
     await p.locator('[data-park-more-button]').tap();

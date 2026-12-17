@@ -24,9 +24,14 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     resync.current?.();
   }, [paused]);
   const host = useRef<HTMLDivElement>(null);
-  // Switching lighting rebuilds the park. Keep a photographer's chosen angle
-  // so short exposure comparisons use the same perspective.
-  const lastShot = useRef<{ az: number; elevation: number; view: Framing }>();
+  // A change of sky must not replace the camera or its canvas. The fallback
+  // painting shows two birds even when the photographer framed just one.
+  const lighting = useRef({ sky, lamps });
+  const relight = useRef<() => void>();
+  useLayoutEffect(() => {
+    lighting.current = { sky, lamps };
+    relight.current?.();
+  }, [sky, lamps]);
   useEffect(() => {
     const el = host.current;
     if (!el || !webglAvailable()) return;
@@ -36,17 +41,23 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     } catch {
       return;
     }
-    const scene = new T.Scene(),
-      camera = new T.PerspectiveCamera(35, 1, 0.1, 95);
+    const camera = new T.PerspectiveCamera(35, 1, 0.1, 95);
     let dirty = true,
       disposed = false;
-    let view: Framing | null = lastShot.current?.view ?? null;
+    let view: Framing | null = null;
     function invalidate() {
       dirty = true;
       if (!disposed && !id && !suspended && stopped === undefined && !document.hidden)
         id = requestAnimationFrame(frame);
     }
-    const park = parkWorld(scene, sky, invalidate, lamps);
+    function build() {
+      const { sky, lamps } = lighting.current;
+      const scene = new T.Scene();
+      return { scene, park: parkWorld(scene, sky, invalidate, lamps), sky, lamps };
+    }
+    let active = build();
+    let pending: typeof active | undefined;
+    let revealed = false;
     gl.shadowMap.enabled = true;
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
@@ -59,6 +70,22 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     canvas.style.opacity = '0';
     canvas.setAttribute('data-park-renderer', 'three');
     el.append(canvas);
+    relight.current = () => {
+      const { sky, lamps } = lighting.current;
+      pending?.park.dispose();
+      pending = undefined;
+      if (active.sky !== sky || active.lamps !== lamps) {
+        pending = build();
+        // Only the active scene is submitted to WebGL. Keep it interactive
+        // until all the requested textures can be shown in a single frame.
+        if (canvas.hasAttribute('data-park-ready')) {
+          canvas.dataset.parkChanging = '';
+          delete canvas.dataset.parkReady;
+          ready(false);
+        }
+      }
+      invalidate();
+    };
     // Reveal the existing still park during device loss. Three rebuilds GPU
     // resources before this restoration listener runs, but a reduced-motion
     // frame otherwise remains idle indefinitely after the drawing buffer clears.
@@ -66,7 +93,9 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     function lost(event: Event) {
       event.preventDefault();
       suspended = true;
+      drag = undefined;
       canvas.style.opacity = '0';
+      delete canvas.dataset.parkChanging;
       delete canvas.dataset.parkReady;
       ready(false);
       cancelAnimationFrame(id);
@@ -83,8 +112,8 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
       last = -100,
       focus = -1,
       tapped = -Infinity;
-    let az = lastShot.current?.az ?? 0,
-      elevation = lastShot.current?.elevation ?? 0,
+    let az = 0,
+      elevation = 0,
       yaw = az,
       tilt = elevation;
     let drag:
@@ -93,13 +122,12 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
       gaze = new T.Vector2();
     const { clamp, smoothstep } = T.MathUtils;
     let calm = prefersCalm();
+    let resized = true;
     const resize = new ResizeObserver(() => {
-      camera.aspect = el.clientWidth / Math.max(1, el.clientHeight);
-      camera.updateProjectionMatrix();
-      gl.setPixelRatio(
-        Math.min(devicePixelRatio, 900 / el.clientHeight, (slow ? 1040 : 1440) / el.clientWidth, 1.6),
-      );
-      gl.setSize(el.clientWidth, el.clientHeight, false);
+      // A drag's starting point is in the previous orientation. Ignore its
+      // eventual release instead of interpreting it as a tap on another bird.
+      drag = undefined;
+      resized = true;
       invalidate();
     });
     resize.observe(el);
@@ -134,7 +162,7 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
       aim(e);
       const moved = drag.moved;
       drag = undefined;
-      if (moved || !park.ready()) return;
+      if (moved || !active.park.ready()) return;
       const rect = canvas.getBoundingClientRect();
       ray.setFromCamera(
         new T.Vector2(
@@ -143,7 +171,7 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
         ),
         camera,
       );
-      focus = park.birds.findIndex((b) => b.hit(ray));
+      focus = active.park.birds.findIndex((b) => b.hit(ray));
       if (focus >= 0) {
         coo(focus === 1);
         tapped = performance.now();
@@ -189,7 +217,7 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
         invalidate();
       },
       snapshot() {
-        if (suspended || !park.ready() || !view || !canvas.width || !canvas.height) return;
+        if (suspended || pending || !active.park.ready() || !view || !canvas.width || !canvas.height) return;
         // Read only this canvas, in the same task as render. Keep the normal
         // swap chain discardable on mobile and never include any profile UI.
         const density = gl.getPixelRatio();
@@ -197,7 +225,7 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
         const capture = Math.max(density, Math.min(3, 1400 / Math.max(1, size.x, size.y)));
         try {
           if (capture !== density) gl.setPixelRatio(capture);
-          gl.render(scene, camera);
+          gl.render(active.scene, camera);
           return canvas.toDataURL('image/jpeg', 0.96);
         } finally {
           if (capture !== density) {
@@ -227,7 +255,27 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     document.addEventListener('visibilitychange', sync);
     function frame(ms: number) {
       id = 0;
-      if (suspended || disposed || !park.ready() || document.hidden || covered.current) return;
+      if (suspended || disposed || document.hidden || covered.current) return;
+      if (pending?.park.ready()) {
+        active.park.dispose();
+        active = pending;
+        pending = undefined;
+        gl.shadowMap.needsUpdate = true;
+      }
+      const { scene, park } = active;
+      if (!park.ready() || (pending && !revealed)) return;
+      // Resizing clears the drawing buffer. Do it immediately before drawing,
+      // including the first frame after a sheet or a context loss.
+      if (resized) {
+        const width = canvas.clientWidth,
+          height = canvas.clientHeight;
+        if (!width || !height) return;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        gl.setPixelRatio(Math.min(devicePixelRatio, 900 / height, (slow ? 1040 : 1440) / width, 1.6));
+        gl.setSize(width, height, false);
+        resized = false;
+      }
       if (!calm) id = requestAnimationFrame(frame);
       if (!dirty && (calm || ms - last < (slow ? 360 : 33))) return;
       const dt = (ms - last) / 1000;
@@ -270,7 +318,14 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
           'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translate(-50%,-50%)';
       }
       if (!canvas.hasAttribute('data-park-ready')) {
+        revealed = true;
         canvas.style.opacity = '1';
+        if (pending) {
+          // A driver reset can finish before the incoming sky is available.
+          canvas.dataset.parkChanging = '';
+          return;
+        }
+        delete canvas.dataset.parkChanging;
         canvas.dataset.parkReady = '';
         ready(true);
       }
@@ -278,7 +333,7 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     sync();
     invalidate();
     return () => {
-      lastShot.current = view ? { az, elevation, view } : undefined;
+      relight.current = undefined;
       disposed = true;
       lens.current = undefined;
       ready(false);
@@ -288,12 +343,13 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', restored);
       resize.disconnect();
-      park.dispose();
+      pending?.park.dispose();
+      active.park.dispose();
       gl.dispose();
-      // Release the old surface immediately on repeated light changes.
+      // Release the surface only when leaving the park.
       gl.forceContextLoss();
       canvas.remove();
     };
-  }, [sky, lens, ready, stamp, lamps]);
+  }, [lens, ready, stamp]);
   return <div ref={host} />;
 }
