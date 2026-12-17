@@ -76,7 +76,7 @@ export default function PlayerBanner({
           ) : null}
         </div>
         <div className={styles.nameRow}>
-          <div className={styles.name}>{name}</div>
+          <div className={styles.name} data-player-name="" title={name}>{name}</div>
           {clock ? <div className={styles.clockSlot}>{clock}</div> : null}
         </div>
         {metaLine ? <div className={styles.metaLine}>{metaLine}</div> : null}

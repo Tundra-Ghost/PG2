@@ -689,3 +689,28 @@
     display: none;
   }
 }
+
+/* Keep the entire timer, including padding, in normal layout. Inline
+   padding otherwise paints across the name and outside short phone cards. */
+:global([data-arena]) .clockSlot {
+  display: flex;
+  margin: 0;
+}
+:global([data-arena]) .hasClock .name {
+  line-height: 1.16;
+  margin-block-end: 0;
+  padding-block-end: 0;
+}
+@media (max-height: 520px), (max-width: 720px) {
+  :global([data-arena]) .clockSlot [role='timer'] {
+    font-size: 1rem;
+    padding: 0.18rem 0.4rem;
+    border-radius: 5px;
+  }
+}
+@media (min-width: 980px) and (min-height: 600px) {
+  :global([data-arena]) .hasClock .clockSlot [role='timer'] {
+    font-size: clamp(1.05rem, 1.42vw, 1.34rem);
+    padding: 0.24rem 0.52rem;
+  }
+}

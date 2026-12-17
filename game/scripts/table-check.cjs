@@ -57,6 +57,7 @@ if (out) mkdirSync(out, { recursive: true });
       [640, 320],
       [812, 375],
       [820, 1180],
+      [980, 600],
       [1440, 900],
       [390, 844],
     ]) {
@@ -84,6 +85,17 @@ if (out) mkdirSync(out, { recursive: true });
           ) {
             issues.push([el.innerText, Math.round(r.top), Math.round(r.bottom), limit, hit?.tagName]);
           }
+        }
+        for (const timer of clocks) {
+          const banner = timer.closest('[aria-label$=" banner"]');
+          const name = banner.querySelector('[data-player-name]').getBoundingClientRect();
+          const card = banner.getBoundingClientRect();
+          const r = timer.getBoundingClientRect();
+          if (r.bottom > card.bottom + 1 || r.right > card.right + 1 ||
+              r.left < card.left - 1 || r.top < card.top - 1) issues.push('timer overflows banner');
+          const x = Math.min(name.right, r.right) - Math.max(name.left, r.left);
+          const y = Math.min(name.bottom, r.bottom) - Math.max(name.top, r.top);
+          if (x > .5 && y > .5) issues.push('timer overlaps player name');
         }
         const board = hud.querySelector('[data-board3d]').getBoundingClientRect();
         if (board.top < 0 || board.bottom > limit || board.left < 0 || board.right > innerWidth)
