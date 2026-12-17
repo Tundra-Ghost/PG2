@@ -15,10 +15,23 @@ import {
 } from 'lucide-react';
 import { playCardFlip, playClick } from '../../sound';
 import { startBattle } from './battle';
-import { canUpgrade, deals, district, enter, launch, note, route, spec, type Run, type Stop } from './campaign';
+import {
+  courierOffer,
+  reserveCharge,
+  canUpgrade,
+  deals,
+  district,
+  enter,
+  launch,
+  note,
+  route,
+  spec,
+  type Run,
+  type Stop,
+} from './campaign';
 import { Portrait } from './Cast';
 import { glyph } from './Library';
-import { districts, stops, modes, goals } from './lore';
+import { heroes, districts, stops, modes, goals } from './lore';
 import { challenges, rivals } from './winter';
 import type { Battle, Goal } from './types';
 import RouteMap from './RouteMap';
@@ -138,7 +151,8 @@ function BattleInfo({ run, node, b }: { run: Run; node: Stop; b: Battle }) {
   const bonus = node.challenge === undefined ? null : challenges[node.challenge];
   const boss = node.kind === 'boss';
   const rival = node.rival;
-  const neutral = rival !== undefined && !run.winter?.allies.includes(rival) && !run.winter?.foes.includes(rival);
+  const neutral =
+    rival !== undefined && !run.winter?.allies.includes(rival) && !run.winter?.foes.includes(rival);
   const base = 12 + (node.elite ? 18 : 0) + (boss ? 28 : 0);
   const mark = b.units.find((p) => p.id === b.mark && !p.hidden);
   return (
@@ -237,7 +251,8 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
     playClick();
     scout(null);
   };
-  const penalty = Math.floor(r.crumbs / 2);
+  const courier = !preview ? courierOffer(r) : undefined;
+  const penalty = Math.floor((courier?.after ?? r.crumbs) / 2);
   return (
     <section className={`${s.explore} ${e.expedition}`}>
       <div className={`${s.map} ${e.route}`}>
@@ -282,6 +297,28 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
           </div>
           {b ? <BattleInfo run={run} node={node} b={b} /> : <Market run={run} node={node} />}
         </div>
+        {courier && (
+          <label className={s.bet + ' ' + e.wager + ' ' + e.courier} data-bet={courier.reserved}>
+            <input
+              type="checkbox"
+              checked={courier.reserved}
+              disabled={!courier.affordable}
+              onChange={(ev) => {
+                playClick();
+                commit(reserveCharge(r, ev.target.checked));
+              }}
+            />
+            <span>
+              <b>Bell courier · {courier.price} crumbs</b> +1 {heroes[r.hero][1]} charge for this attempt
+              only.{' '}
+              {courier.reserved
+                ? courier.after + ' left.'
+                : !courier.affordable
+                  ? courier.price - r.crumbs + ' short.'
+                  : 'Once per district.'}
+            </span>
+          </label>
+        )}
         {preview ? (
           <p className={e.hint}>
             <Eye size={16} aria-hidden />
@@ -318,6 +355,7 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
             }}
           >
             {shop ? 'Visit' : node.kind === 'boss' ? 'Face the boss' : 'Start battle'}
+            {courier?.reserved && ' · Pay ' + courier.price}
             <ArrowRight size={18} />
           </button>
         )}
@@ -334,7 +372,11 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
             <span>{upcoming}</span>
           )}
         </div>
-        <button className={`${s.pieces} ${e.roster}`} aria-label="Manage flock" onClick={() => inventory(true)}>
+        <button
+          className={`${s.pieces} ${e.roster}`}
+          aria-label="Manage flock"
+          onClick={() => inventory(true)}
+        >
           {r.squad.map((u) => (
             <span key={u.id} data-ready={canUpgrade(u)} data-rest={r.injured.includes(u.id)}>
               {glyph[u.kind]}

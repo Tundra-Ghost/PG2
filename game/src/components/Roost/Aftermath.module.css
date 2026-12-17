@@ -181,7 +181,11 @@
   color: #f1e9dc;
   position: relative;
   background:
-    radial-gradient(ellipse at center top, color-mix(in srgb, var(--shine) 20%, transparent), transparent 55%),
+    radial-gradient(
+      ellipse at center top,
+      color-mix(in srgb, var(--shine) 20%, transparent),
+      transparent 55%
+    ),
     linear-gradient(138deg, #252b40, #0d1422 50%, #10131f);
 }
 .cards[data-count='2'] .card,
@@ -503,4 +507,29 @@
   .dialog .emblem {
     display: none;
   }
+}
+.shelf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 18px;
+  font-size: 0.94em;
+  line-height: 1.2;
+  padding: 8px 14px;
+  color: #a9eae9;
+  border: 1px solid #9970408f;
+  border-radius: 7px;
+  background: #080c18d9;
+  flex-wrap: wrap;
+}
+.shelf span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.shelf span:first-child {
+  color: var(--gilt);
+}
+.page .rule small {
+  text-align: center;
 }

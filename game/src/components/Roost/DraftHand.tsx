@@ -159,6 +159,7 @@ export function DraftHand({
         </div>
         <h1>Draft your hand</h1>
         <p>{b.objective}</p>
+        {b.spec.courierCharge && <p className={s.delivery}>Bell courier delivered · +1 power charge</p>}
       </header>
       <div className={s.deck}>
         {options.map((id, i) => {

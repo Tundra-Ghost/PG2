@@ -67,7 +67,17 @@ export type Run = {
   path: number[];
   choice: number;
   phase:
-    'intro' | 'map' | 'fight' | 'shop' | 'loot' | 'lost' | 'defeated' | 'ending' | 'victory' | 'duel' | 'decision';
+    | 'intro'
+    | 'map'
+    | 'fight'
+    | 'shop'
+    | 'loot'
+    | 'lost'
+    | 'defeated'
+    | 'ending'
+    | 'victory'
+    | 'duel'
+    | 'decision';
   squad: Unit[];
   injured: string[];
   nextId: number;
@@ -144,6 +154,7 @@ export function fresh(
     ...(mode === 'campaign'
       ? {
           winter: {
+            marketVersion: 2 as const,
             route: [0, -1, 2, -1, 4, 5],
             secrets: [],
             elites: [],
@@ -214,7 +225,9 @@ export function route(r: Run): Stop[][] {
   const shops = sample(Object.keys(stops) as (keyof typeof stops)[], tag, 7);
   // One letter per rest row. The other lane always includes a chance
   // to sacrifice a bird before the end of each district.
-  const services = w ? sample<keyof typeof stops>(['bakery', 'market', 'fountain', 'nest', 'alley'], tag, 2) : [];
+  const services = w
+    ? sample<keyof typeof stops>(['bakery', 'market', 'fountain', 'nest', 'alley'], tag, 2)
+    : [];
   if (w) services.splice(1, 0, 'statue');
   const letters = w
     ? sample(
@@ -292,7 +305,8 @@ export function spec(r: Run): Spec {
     district: district(r),
     level: Math.min(60, r.wins + 1),
     difficulty:
-      Number(!!revenge) + Math.min(3, r.difficulty + Math.floor(r.wins / 20) * (r.mode === 'endless' ? 1 : 0)),
+      Number(!!revenge) +
+      Math.min(3, r.difficulty + Math.floor(r.wins / 20) * (r.mode === 'endless' ? 1 : 0)),
     goal: node.kind as Goal,
     elite: node.elite,
     hero: r.hero,
@@ -303,8 +317,52 @@ export function spec(r: Run): Spec {
     blitz: r.mode === 'blitz',
   };
 }
+// Reserve on the approach. Charge the wallet and seal the power into the
+// opening in one save, whether the player sees, skips or resumes the duel.
+export function courierOffer(r: Run) {
+  if (
+    r.mode !== 'campaign' ||
+    r.winter?.marketVersion !== 2 ||
+    (r.phase !== 'map' && r.phase !== 'duel') ||
+    stop(r).kind !== 'boss' ||
+    r.winter.chargedDistricts?.includes(district(r))
+  )
+    return;
+  const price = 50 + 30 * r.chapter;
+  const affordable = r.crumbs >= price;
+  const reserved = affordable && !!r.winter.chargeReserved;
+  return { price, affordable, reserved, after: r.crumbs - (reserved ? price : 0) };
+}
+export function reserveCharge(r: Run, selected: boolean): Run {
+  const offer = courierOffer(r);
+  if (!r.winter || r.phase !== 'map' || !offer || (selected && !offer.affordable)) return r;
+  return { ...r, winter: { ...r.winter, chargeReserved: selected } };
+}
+
 export function launch(r: Run, s = spec(r)): Run {
-  return { ...r, lastTurn: undefined, battle: startBattle(s), draft: [], phase: 'fight', receipt: '', clock: s.blitz ? 12 : undefined };
+  const offer =
+    r.phase === 'duel' && s.goal === 'boss' && s.district === district(r) ? courierOffer(r) : undefined;
+  const paid = offer?.reserved;
+  const winter = r.winter?.chargeReserved
+    ? {
+        ...r.winter,
+        chargeReserved: undefined,
+        chargedDistricts: paid
+          ? [...(r.winter.chargedDistricts ?? []), s.district]
+          : r.winter.chargedDistricts,
+      }
+    : r.winter;
+  return {
+    ...r,
+    winter,
+    crumbs: offer?.after ?? r.crumbs,
+    lastTurn: undefined,
+    battle: startBattle(paid ? { ...s, courierCharge: true } : s),
+    draft: [],
+    phase: 'fight',
+    receipt: '',
+    clock: s.blitz ? 12 : undefined,
+  };
 }
 export function enter(r: Run): Run {
   const node = stop(r);
@@ -357,7 +415,9 @@ function advance(r: Run): Run {
 }
 
 function detours(w: Winter) {
-  return ([8, 9] as const).filter((d) => !w.secrets.includes(d) && (d === 8 ? w.thief : w.elites.length >= 3));
+  return ([8, 9] as const).filter(
+    (d) => !w.secrets.includes(d) && (d === 8 ? w.thief : w.elites.length >= 3),
+  );
 }
 
 export function journey(r: Run): Run {
@@ -735,6 +795,18 @@ function letterDeals(r: Run, node: Stop): Deal[] {
     };
   });
 }
+// The ordinary relic shelf restocks once per store. Cursed offers and
+// supplies have their own slots, so neither consumes a paid relic slot.
+export function relicShelf(r: Run) {
+  if (r.phase !== 'shop' || r.winter?.marketVersion !== 2) return;
+  const kind = stop(r).kind;
+  if (kind !== 'market' && kind !== 'bakery') return;
+  const bought = r.spent.filter(
+    (id) => Object.prototype.hasOwnProperty.call(relics, id) && !cursed.includes(id as Relic),
+  ).length;
+  const base = kind === 'bakery' ? 45 : 60;
+  return { bought, price: base + (bought ? 30 : 0), second: base + 30 };
+}
 export function deals(r: Run, focus: string): Deal[] {
   const node = stop(r),
     tag = node.id;
@@ -752,8 +824,14 @@ export function deals(r: Run, focus: string): Deal[] {
   );
   const draw = sample(pool, tag, 3);
   const offers: Deal[] = [];
-  const add = (id: string, title: string, desc: string, cost: number, apply: Deal['apply'], blocked?: string) =>
-    offers.push({ id, title, desc, cost, apply, blocked });
+  const add = (
+    id: string,
+    title: string,
+    desc: string,
+    cost: number,
+    apply: Deal['apply'],
+    blocked?: string,
+  ) => offers.push({ id, title, desc, cost, apply, blocked });
   function item(id: Relic | undefined, cost: number) {
     if (id)
       add(id, (cursed.includes(id) ? 'Cursed · ' : '') + relics[id][0], relics[id][1], cost, (x) => ({
@@ -825,10 +903,14 @@ export function deals(r: Run, focus: string): Deal[] {
     add('cash', 'Pocket change', 'Bank 20 crumbs for later.', 0, (x) => ({ ...x, crumbs: x.crumbs + 20 }));
     return offers.slice(0, 3);
   }
+  const shelf = relicShelf(r);
+  function stock(price: number) {
+    if (!shelf || shelf.bought < 2) item(draw[0], shelf?.price ?? price);
+  }
   switch (node.kind) {
     case 'bakery':
       life(55);
-      item(draw[0], 45);
+      stock(45);
       card('blast', 22);
       card('time', 15);
       card('heal', 12);
@@ -841,7 +923,7 @@ export function deals(r: Run, focus: string): Deal[] {
     case 'market':
       card('blast', 35);
       item(bargains[0], 0);
-      item(draw[0], 60);
+      stock(60);
       hire('queen', 85);
       life(50);
       break;

@@ -546,6 +546,11 @@ export function startBattle(spec: Spec): Battle {
     b.bossPreview = 'At ' + bossThreshold(b, target) + ' HP · ' + bossPhases[district];
   }
   openingRelics(b);
+  if (spec.courierCharge && goal === 'boss') {
+    b.power++;
+    mark(b, 'recharge', leader(b)?.at ?? 0);
+    note(b, 'Bell courier · +1 power charge for this fight');
+  }
   forecast(b);
   assess(b);
   return b;

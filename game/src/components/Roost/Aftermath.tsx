@@ -2,7 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Feather, Sparkles, TriangleAlert, Wheat } from 'lucide-react';
 import { playCardFlip, playClick } from '../../sound';
 import { roostCue } from './audio';
-import { canUpgrade, deals, district, next, note, stop, trade, type Deal, type Meta, type Run } from './campaign';
+import {
+  canUpgrade,
+  deals,
+  district,
+  next,
+  note,
+  relicShelf,
+  stop,
+  trade,
+  type Deal,
+  type Meta,
+  type Run,
+} from './campaign';
 import { districts, stops } from './lore';
 import { glyph } from './Library';
 import { Recap } from './Recap';
@@ -139,6 +151,10 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
   const node = stop(r);
   const loot = r.phase === 'loot';
   const offers = deals(r, focus);
+  const shelf = relicShelf(r);
+  const recurring = !loot && !['mystery', 'statue'].includes(node.kind);
+  const paidRelic = !!shelf && offers.some((d) => reviewOffer(r, d).type === 'Relic');
+  const remaining = offers.filter((d) => !d.blocked && d.cost <= r.crumbs).length;
   const active = offers.find((d) => d.id === selected);
   const leaving = selected === 'skip';
   const ready = r.squad.filter(canUpgrade).length;
@@ -205,8 +221,33 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
       ) : (
         <>
           <div className={s.rule}>
-            <small>{loot ? 'Choose one reward' : event ? 'Choose one reply' : 'Review an offer'}</small>
+            <small>
+              {loot
+                ? 'Choose one reward'
+                : event
+                  ? 'Choose one reply'
+                  : recurring
+                    ? 'Multiple purchases allowed'
+                    : 'Review an offer'}
+            </small>
           </div>
+          {recurring && (
+            <div className={s.shelf} role="status">
+              <span>
+                <Wheat size={16} aria-hidden />
+                {r.crumbs} crumbs · {remaining} available now
+              </span>
+              {shelf && (
+                <span>
+                  {!paidRelic
+                    ? 'Paid relics sold out'
+                    : shelf.bought
+                      ? 'Final paid relic · ' + shelf.price + ' crumbs'
+                      : 'Second paid relic · ' + shelf.second + ' crumbs'}
+                </span>
+              )}
+            </div>
+          )}
           <div className={s.cards} data-count={offers.length}>
             {offers.map((deal) => {
               const { type } = reviewOffer(r, deal);
@@ -270,7 +311,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
             else commit(next(r));
           }}
         >
-          {leaveLabel} <ArrowRight size={16} />
+          {recurring && remaining && r.spent.length ? 'Finish here' : leaveLabel} <ArrowRight size={16} />
         </button>
       </footer>
       {(leaving || active) && (

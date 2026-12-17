@@ -274,3 +274,13 @@
     width: 52px;
   }
 }
+.expedition .courier[data-bet='true'] {
+  background: linear-gradient(95deg, #0e3947, #0c2131);
+  border-color: #74d9d3;
+}
+.expedition .courier b {
+  color: #a9f4ee;
+}
+.expedition .courier:has(input:disabled) {
+  cursor: default;
+}

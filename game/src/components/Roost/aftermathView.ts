@@ -1,4 +1,4 @@
-import { canUpgrade, type Deal, type Run } from './campaign';
+import { canUpgrade, relicShelf, type Deal, type Run } from './campaign';
 import { cursed, evolutions, mutations, relics, traits } from './lore';
 import type { Unit } from './types';
 
@@ -86,9 +86,22 @@ export function reviewOffer(r: Run, deal: Deal): Preview {
   if (lost) details.push(unitName(lost, r.squad) + ' · ' + lost.xp + ' XP lost');
   if (joined)
     details.push(
-      unitName(joined, result.squad) + ' · ' + joined.xp + ' XP' + (canUpgrade(joined) ? ' · Upgrade ready' : ''),
+      unitName(joined, result.squad) +
+        ' · ' +
+        joined.xp +
+        ' XP' +
+        (canUpgrade(joined) ? ' · Upgrade ready' : ''),
     );
-  if (relic) details.push('Relic · ' + relics[relic][0]);
+  if (relic) {
+    details.push('Relic · ' + relics[relic][0]);
+    const shelf = relicShelf(r);
+    if (shelf && !curse)
+      details.push(
+        shelf.bought
+          ? 'Last paid relic at this shop'
+          : 'One restock · ' + shelf.second + ' crumbs if stock remains',
+      );
+  }
   change('Flock', r.squad.length, result.squad.length, ' / 10');
   change('Hand', r.hand.length, result.hand.length, ' / 5');
   change('Lives', r.life, result.life, ' / 6');
@@ -101,9 +114,13 @@ export function reviewOffer(r: Run, deal: Deal): Preview {
     change(unitName(u, r.squad) + ' XP', before.xp, u.xp);
     const progress = growth(u);
     if (progress)
-      details.push(progress.stage + (progress.remaining ? ' · ' + progress.remaining + ' XP to go' : ' ready'));
+      details.push(
+        progress.stage + (progress.remaining ? ' · ' + progress.remaining + ' XP to go' : ' ready'),
+      );
   } else if (training.length) {
-    const ready = training.filter((u) => canUpgrade(u) && !canUpgrade(r.squad.find((p) => p.id === u.id)!)).length;
+    const ready = training.filter(
+      (u) => canUpgrade(u) && !canUpgrade(r.squad.find((p) => p.id === u.id)!),
+    ).length;
     details.push(training.length + ' birds trained' + (ready ? ' · ' + ready + ' new upgrades' : ''));
   }
   if (r.winter && result.winter) {

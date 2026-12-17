@@ -12,6 +12,10 @@ The campaign follows your chosen captain. Tap **Pause scene** to change speed, r
 
 Tap a later stop to preview its mission without changing your current pick. The crown shows who guards the district. A wager doubles the battle payout only if you win without casualties. A loss or casualty costs half your bank, rounded down. The mission panel shows the exact stake.
 
+Shops let you buy several things before leaving. In new campaigns, each Bakery or Black Market stocks up to two paid relics. After the first purchase, a new relic costs 30 extra crumbs. Supplies and free cursed relics have separate stock. A victory reward still lets you take only one item.
+
+At a boss gate you can hire the **Bell courier** for one extra captain power charge. The fee starts at 50 crumbs and goes up by 30 each chapter. Check the price and the remaining bank before you choose. You pay as you enter the draft after the confrontation. The extra charge lasts one attempt. A retry gives you your usual starting charges. If you also wager, the stake uses the wallet after the courier fee. Older saves keep the previous shop rules and boss gates.
+
 ## Draft your first hand
 
 Choose three modifiers from five, then tap **Lock hand**. Read the mission and watch how your starting health, chaos and turn budget change as you choose. Tap a selected card to remove it. A retry offers the same five so you can change strategy.
