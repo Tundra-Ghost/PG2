@@ -247,3 +247,19 @@
     0 0 14px #f75bba;
   pointer-events: none;
 }
+
+.cover {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  width: clamp(13px, 29cqw, 23px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #092837;
+  border: 1px solid #aaffff;
+  color: #8dfff5;
+  box-shadow: 0 1px 4px #030405;
+  pointer-events: none;
+}

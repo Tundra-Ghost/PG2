@@ -1,3 +1,5 @@
+import { powerScout } from './PowerScout';
+import { guardedLoaf, keepsSteps } from './battle';
 import { MissionCard, MissionBrief } from './Mission';
 import { mission, objectiveHint } from './objectives';
 import { StolenMinute } from './StolenMinute';
@@ -84,6 +86,7 @@ export function Combat({
   const own = b.phase === 'player';
   const enabled = own && !paused && !sheet;
   const powerSquares = useMemo(() => powerTargets(b), [b]);
+  const powers = useMemo(() => (power ? powerScout(b, powerSquares) : undefined), [power, b, powerSquares]);
   const targets = power ? powerSquares : selected !== null ? moves(b, selected) : [];
   const unit = b.units.find((p) => p.at === selected);
   const sideStep = b.fx.find((f) => f.cue === 'sidestepBoss');
@@ -93,7 +96,16 @@ export function Combat({
   const [preview, setPreview] = useState(false);
   const [pinned, setPinned] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const look = preview ? pinned : hover;
+  const look = preview ? (pinned ?? hover) : hover;
+  const advice = look !== null ? powers?.[look] : undefined;
+  const teaching =
+    power && powers && Object.values(powers).some((x) => x.cover)
+      ? '◆ Blocks a visible attack'
+      : power && b.spec.hero === 5 && !b.used?.includes('pilferGuard')
+        ? 'Once · Steal a shield or copy a pawn for cover'
+        : power && b.spec.hero === 7 && !b.used?.includes('diceGuard')
+          ? 'First dropped loaf collected grants a shield'
+          : powerHint(b);
   const prediction = look !== null && enabled && unit ? forecasts[look] : undefined;
   const clearPreview = () => {
     setPinned(null);
@@ -202,6 +214,10 @@ export function Combat({
     inspect(null);
     if (targets.includes(at)) {
       if (power) {
+        if (preview && pinned !== at) {
+          setPinned(at);
+          return;
+        }
         resolve(usePower(b, at));
       } else if (selected !== null) {
         if (preview && pinned !== at) {
@@ -230,7 +246,9 @@ export function Combat({
         : !u && b.delayed?.includes(at)
           ? clockNotice(b, at)
           : !u && b.bread.includes(at)
-            ? 'Bread · collect for 2 crumbs'
+            ? guardedLoaf(b, at)
+              ? 'First dropped loaf · shield + 2 crumbs'
+              : 'Bread · collect for 2 crumbs'
             : objectiveHint(b, at),
     );
     pick(selected === at || !u ? null : at);
@@ -269,7 +287,15 @@ export function Combat({
       <span className={s.speaker} aria-hidden="true" key={b.phase}>
         <Portrait id={b.phase === 'enemy' ? (b.spec.fugitive ? 5 : 8 + d) : r.hero} />
       </span>
-      {preview && unit ? (
+      {power ? (
+        <b className={readout.prompt}>
+          {preview
+            ? pinned === null
+              ? 'Tap a tile to preview'
+              : 'Tap ' + square(b, pinned) + ' again to cast'
+            : 'Tap a lit tile to cast'}
+        </b>
+      ) : preview && unit ? (
         <b className={readout.prompt}>
           {pinned === null ? 'Tap a move to preview' : 'Tap ' + square(b, pinned) + ' again to play'}
         </b>
@@ -357,10 +383,20 @@ export function Combat({
             <Arena
               paused={!!sheet || paused || offerMinute}
               risk={power || examined ? undefined : risk}
-              inspect={trail}
+              onCancelPower={
+                power
+                  ? () => {
+                      clearPreview();
+                      aim(false);
+                    }
+                  : undefined
+              }
+              powers={powers}
+              inspect={advice?.sites ?? trail}
+              inspectLabel={advice?.label}
               forecasts={forecasts}
               onPreview={setHover}
-              preview={prediction ? look : null}
+              preview={prediction || advice ? look : null}
               attackers={prediction?.attackers}
               battle={b}
               selected={selected}
@@ -383,6 +419,7 @@ export function Combat({
             <span>
               {b.combo > 1 ? '×' + b.combo + ' combo · ' : ''}
               {b.warning ||
+                (power && (preview ? 'Choose a target · no charge spent' : 'One tap casts')) ||
                 (prediction
                   ? prediction.attackers.length
                     ? 'Red outlines show threats'
@@ -398,7 +435,11 @@ export function Combat({
             <i style={{ width: b.meter + '%' }} />
           </div>
           <div className={readout.readout}>
-            {prediction ? (
+            {power ? (
+              <div className={readout.result} role="status">
+                {advice?.text ?? teaching}
+              </div>
+            ) : prediction ? (
               <div className={readout.result} data-loss={prediction.loss} role="status">
                 {square(b, look!)} · {prediction.summary}
                 {prediction.risk ? <strong> · {prediction.risk}</strong> : ' · No visible threat'}
@@ -432,12 +473,17 @@ export function Combat({
                 <b>{justLost ? 'Why?' : 'Guide'} ›</b>
               </button>
             )}
-            {unit && targets.length > 0 && own && (
+            {(unit || power) && targets.length > 0 && own && (
               <button
                 type="button"
                 className={readout.preview}
                 aria-pressed={preview}
                 onClick={() => {
+                  if (power && preview) {
+                    clearPreview();
+                    aim(false);
+                    return;
+                  }
                   setPinned(null);
                   setHover(null);
                   setPreview(!preview);
@@ -480,6 +526,7 @@ export function Combat({
               clearPreview();
               inspect(null);
               aim(!power);
+              if (!power && !b.spec.blitz && [3, 5, 6].includes(b.spec.hero)) setPreview(true);
               pick(null);
               tell('');
             }}
@@ -487,7 +534,7 @@ export function Combat({
             <SigilIcon id={heroSigils[r.hero]} />
             {heroes[r.hero][1]} · {b.power}
           </button>
-          <p id="captain-power">{power ? 'Tap a lit square or tap the power to cancel.' : powerHint(b)}</p>
+          <p id="captain-power">{power && !preview ? 'Tap the power again to cancel.' : powerHint(b)}</p>
           <div className={s.tools}>
             {[...new Set(r.hand)].map((id) => {
               const blocked = cardBlock(b, id);
@@ -627,7 +674,12 @@ export function Combat({
                   </p>
                 ) : null,
               )}
-              {study.movement && <p>Moves like a {study.movement}</p>}
+              {study.movement && (
+                <p>
+                  Moves like a {study.movement}
+                  {keepsSteps(b, study) ? ' and a king' : ''}
+                </p>
+              )}
               {b.danger.includes(study.at) && <strong>{b.warning}</strong>}
               {b.delayed?.includes(study.at) && (
                 <p>Blue clock · {clockNotice(b, study.at)}. Move off this square before it strikes.</p>
@@ -689,9 +741,11 @@ export function Combat({
             <>
               <h2>Leave this table?</h2>
               <p>
-                {b.spec.rail ? 'You can retry this stop for free. Previous stops stay open.' : r.mode === 'sandbox'
-                  ? 'End this practice fight.'
-                  : 'Conceding costs one life. Return to the park instead to save your place.'}
+                {b.spec.rail
+                  ? 'You can retry this stop for free. Previous stops stay open.'
+                  : r.mode === 'sandbox'
+                    ? 'End this practice fight.'
+                    : 'Conceding costs one life. Return to the park instead to save your place.'}
               </p>
               <button
                 onClick={() => {

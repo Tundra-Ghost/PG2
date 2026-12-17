@@ -28,7 +28,9 @@ function begin(b: Battle): Battle {
     ...b,
     // The reaction's coordinates belong to the previous action's overlay.
     // Keep the move in the log but restore the persistent phase description.
-    ...(activeBoss(b) && b.bossPhase === 2 ? { bossPreview: 'Phase II · ' + bossPhases[b.spec.district] } : {}),
+    ...(activeBoss(b) && b.bossPhase === 2
+      ? { bossPreview: 'Phase II · ' + bossPhases[b.spec.district] }
+      : {}),
     units: b.units.map((p) => ({ ...p })),
     holes: [...b.holes],
     bread: [...b.bread],
@@ -309,8 +311,13 @@ const jumps = diagonals.flatMap(([x, y]) => [
   [x, y * 2],
   [x * 2, y],
 ]);
-function mobility(b: Battle, p: Fighter): Kind {
+export function mobility(b: Battle, p: Fighter): Kind {
   return p.kind === 'pawn' && (b.royalUntil ?? 0) >= b.turn ? 'queen' : p.movement || p.kind;
+}
+// Pilfer grants a second gait to Magpie's king. Other leaders and
+// Mimic still replace their ordinary moves, including during Frenzy.
+export function keepsSteps(b: Battle, p: Fighter) {
+  return b.spec.hero === 5 && p.id === b.leader && !p.enemy && p.kind === 'king';
 }
 export function legal(b: Battle, p: Fighter): number[] {
   const kind = mobility(b, p);
@@ -376,7 +383,7 @@ export function legal(b: Battle, p: Fighter): number[] {
   }
   if (kind === 'knight' || p.evo === 'oracle' || (p.boss && boss(b, 2) && b.bossPhase === 2))
     for (const d of jumps) ray(d);
-  if (kind === 'king') for (const d of [...diagonals, ...straight]) ray(d);
+  if (kind === 'king' || keepsSteps(b, p)) for (const d of [...diagonals, ...straight]) ray(d);
   if (kind === 'rook' || kind === 'queen' || p.evo === 'pegasus') for (const d of straight) ray(d, 8);
   if (kind === 'bishop' || kind === 'queen') for (const d of diagonals) ray(d, 8);
   return [...new Set(result)].filter((i) => b.ban?.[0] !== p.at || b.ban[1] !== i);
@@ -401,7 +408,8 @@ export function startBattle(spec: Spec): Battle {
   const small = units.length <= 6 && goal !== 'boss' && goal !== 'escort' && goal !== 'heist';
   const w = spec.size ?? (goal === 'boss' ? 8 : small && seed % 7 === 0 ? 4 : seed % 3 === 0 ? 8 : 6);
   const h =
-    spec.size ?? (w === 4 ? 4 : goal === 'escort' || goal === 'heist' ? 8 : w === 8 && seed % 2 === 0 ? 6 : w);
+    spec.size ??
+    (w === 4 ? 4 : goal === 'escort' || goal === 'heist' ? 8 : w === 8 && seed % 2 === 0 ? 6 : w);
   const b: Battle = {
     handVersion: 2,
     spec,
@@ -846,6 +854,11 @@ function revive(b: Battle, p: Fighter, at: number) {
   fx(b, 'spawn', at);
   note(b, 'Returned · ' + name(b, at));
 }
+// Power drops are distinct from loose bread, including through a save
+// or a rewind. The normal trigger ledger is copied on write.
+export function guardedLoaf(b: Battle, at: number) {
+  return b.spec.hero === 7 && !b.used?.includes('diceGuard') && !!b.used?.includes('diceAt' + at);
+}
 function collect(b: Battle, p: Fighter) {
   if (p.kind === 'pawn' && row(b, p.at) === (p.enemy ? b.h - 1 : 0)) {
     p.kind = 'queen';
@@ -868,6 +881,11 @@ function collect(b: Battle, p: Fighter) {
   if (!b.bread.includes(p.at)) return;
   b.bread = b.bread.filter((i) => i !== p.at);
   b.collected++;
+  if (guardedLoaf(b, p.at) && spend(b, 'diceGuard')) {
+    shield(b, p);
+    mark(b, heroSigils[7], p.at);
+    note(b, 'Loaded dice · first dropped loaf shields ' + p.kind);
+  }
   onBread(b, p);
   if (b.rules?.includes('harvest')) {
     b.earned += 3;
@@ -998,7 +1016,14 @@ function hit(b: Battle, p: Fighter, cause: Cause, n = 1, blast = false) {
   ];
   note(
     b,
-    (p.enemy ? 'Defeated ' : 'Lost ') + target + ' on ' + name(b, p.at) + ' · ' + cause.source + ' · ' + reason,
+    (p.enemy ? 'Defeated ' : 'Lost ') +
+      target +
+      ' on ' +
+      name(b, p.at) +
+      ' · ' +
+      cause.source +
+      ' · ' +
+      reason,
   );
   if (!p.enemy && b.rules?.includes('spark') && b.deaths.filter((d) => !d.enemy).length === 1) {
     b.power++;
@@ -1014,7 +1039,8 @@ function hit(b: Battle, p: Fighter, cause: Cause, n = 1, blast = false) {
     if (has(b, 'tax')) mark(b, 'tax', p.at);
     if (has(b, 'curse')) mark(b, 'curse', p.at);
     if (has(b, 'jackpot') && b.roundKills > 1) mark(b, 'jackpot', p.at);
-    b.earned += (has(b, 'tax') ? 2 : 1) + (has(b, 'curse') ? 1 : 0) + (has(b, 'jackpot') ? b.roundKills - 1 : 0);
+    b.earned +=
+      (has(b, 'tax') ? 2 : 1) + (has(b, 'curse') ? 1 : 0) + (has(b, 'jackpot') ? b.roundKills - 1 : 0);
     if (has(b, 'clone') && b.kills % 3 === 0) {
       const clone = spawn(
         b,
@@ -1144,7 +1170,7 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
     p.evo === 'union'
       ? b.units.filter((u) => u !== p && !u.enemy && u.kind === 'pawn' && dist(b, u.at, from) === 1)
       : [];
-  const kind = mobility(b, p);
+  const kind = keepsSteps(b, p) && dist(b, from, to) === 1 ? 'king' : mobility(b, p);
   const title = p.hidden ? 'Illusion' : kind;
   note(b, (p.enemy ? 'Rival · ' : '') + title + ' ' + name(b, from) + (victim ? ' × ' : ' → ') + name(b, to));
   addXp(b, p);
@@ -1155,7 +1181,9 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
     mark(b, 'pegasus', to, from);
   if (
     p.evo === 'ghost' &&
-    b.units.some((u) => u !== p && u.at !== to && dist(b, u.at, from) + dist(b, u.at, to) === dist(b, from, to))
+    b.units.some(
+      (u) => u !== p && u.at !== to && dist(b, u.at, from) + dist(b, u.at, to) === dist(b, from, to),
+    )
   )
     mark(b, 'ghost', to, from);
   if (shot) mark(b, 'sniper', to, from);
@@ -1204,7 +1232,11 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
       }
     }
     const source = (p.boss ? '' : p.enemy ? 'Rival ' : 'Your ') + label(b, p) + ' from ' + name(b, from);
-    const attack = shot ? titleOf('sniper') : kind !== p.kind ? 'Captured with ' + kind + ' movement' : 'Captured';
+    const attack = shot
+      ? titleOf('sniper')
+      : kind !== p.kind
+        ? 'Captured with ' + kind + ' movement'
+        : 'Captured';
     hit(
       b,
       victim,
@@ -1280,7 +1312,8 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
     }
     if (line.length && p.mutation === 'ram') mark(b, 'ram', line[line.length - 1].at, p.at);
     for (const target of line.reverse())
-      if (b.units.includes(target)) force(b, target, dx, dy, titleOf('freight'), p.mutation === 'ram' ? 2 : 1);
+      if (b.units.includes(target))
+        force(b, target, dx, dy, titleOf('freight'), p.mutation === 'ram' ? 2 : 1);
   }
   if (p.evo === 'stampede' || (kind === 'knight' && has(b, 'shock')) || (p.evo === 'zealot' && victim)) {
     if (p.evo === 'stampede') mark(b, 'stampede', p.at, from);
@@ -1332,7 +1365,9 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
 }
 function value(p: Fighter) {
   return (
-    { king: 9, queen: 7, rook: 5, bishop: 4, knight: 4, pawn: 2 }[p.movement ?? p.kind] + Number(!!p.evo)
+    { king: 9, queen: 7, rook: 5, bishop: 4, knight: 4, pawn: 2 }[
+      p.kind === 'king' ? 'king' : (p.movement ?? p.kind)
+    ] + Number(!!p.evo)
   );
 }
 function score(b: Battle, p: Fighter, to: number) {
@@ -1530,7 +1565,9 @@ function forecast(b: Battle, reroll = false) {
     // second rank follows after the admiral changes phase.
     const wave = boss(b, 7) || b.spec.blitz ? b.turn : Math.floor(b.turn / 2);
     const r = (b.h + Math.floor(b.h / 2) - ((wave - 1) % b.h)) % b.h;
-    const flood = cells(b).filter((i) => row(b, i) === r || (b.bossPhase === 2 && row(b, i) === (r + 1) % b.h));
+    const flood = cells(b).filter(
+      (i) => row(b, i) === r || (b.bossPhase === 2 && row(b, i) === (r + 1) % b.h),
+    );
     warn('flood', 'High water · 1 damage on flooded ranks', flood);
   } else if (d === 8 && (b.turn % 3 === 1 || b.bossPhase === 2 || b.spec.blitz)) {
     // These are dormant pieces. Occupation seals a cell without spending a
@@ -1544,7 +1581,11 @@ function forecast(b: Battle, reroll = false) {
       // promised pawn to a knight after the player has committed a move.
       b.awakening = b.bossPhase === 2 ? 'knight' : 'pawn';
       const sites = shuffle(b, graveyard).slice(0, count);
-      warn('abandoned', 'Occupy red to stop ' + (sites.length > 1 ? 'two knights' : 'a ' + b.awakening), sites);
+      warn(
+        'abandoned',
+        'Occupy red to stop ' + (sites.length > 1 ? 'two knights' : 'a ' + b.awakening),
+        sites,
+      );
     }
   } else if (d === 9) {
     const due = (dueThisTurn ?? []).filter((i) => !b.holes.includes(i));
@@ -1904,13 +1945,26 @@ export function enemyTurn(current: Battle): Battle {
   return b;
 }
 
+// Leave the final open cell free, as spawn() does. Rank zero would
+// immediately promote a new arrival. Ties break in reading order.
+function ratSites(b: Battle) {
+  const open = free(b);
+  if (open.length < 3) return [];
+  const spots = open.filter((i) => i >= b.w);
+  return spots.length >= 2 ? spots : [];
+}
+export function partner(b: Battle, at: number) {
+  return ratSites(b)
+    .filter((i) => i !== at)
+    .sort((i, j) => dist(b, at, i) - dist(b, at, j))[0];
+}
 const hints = [
   'Tap an ally to gain one extra move.',
   'Charm an ordinary enemy for two turns.',
   'Choose an empty square to return your last casualty with a shield.',
-  'Choose a free square to summon two rats that move as pawns.',
+  'Summon two pawns together below the far rank.',
   'Bless an ally and shield the adjacent flock.',
-  'Choose a rival. Your leader copies its moves and steals three crumbs.',
+  'Copy a rival’s moves for your leader and steal 3 crumbs.',
   'Raise a wall on a free tile or remove a wall.',
   'Choose a tile to reroll the forecast and drop bread there.',
 ];
@@ -1925,7 +1979,7 @@ export function powerHint(b: Battle) {
       case 2:
         return !b.fallen.length ? 'Ready after an ally falls.' : 'Free a square to revive an ally.';
       case 3:
-        return 'The rats need two free squares.';
+        return 'Need three open tiles, two below the far rank.';
       case 5:
         return !leader(b) ? 'Your leader has fallen.' : 'No rival to copy.';
       case 6:
@@ -1934,6 +1988,10 @@ export function powerHint(b: Battle) {
         return 'No empty square for bread.';
     }
   }
+  if (b.spec.hero === 1 && b.units.some((u) => u.enemy && u.hidden))
+    return 'Charm a masked rival. Finding the boss reveals it and shields your leader instead.';
+  if (b.spec.hero === 5 && leader(b)?.kind === 'king')
+    return 'Add a rival’s moves to king steps. Replaces the previous copy. +3 crumbs.';
   if (b.spec.hero === 7) {
     if (b.storm) return 'Drop bread and reroll the current Mayhem event.';
     if (b.spec.district === 9)
@@ -1951,13 +2009,11 @@ export function powerTargets(b: Battle): number[] {
     case 0:
       return b.volley < 2 && !b.bonus ? b.units.filter((p) => !p.enemy).map((p) => p.at) : [];
     case 1:
-      return b.units.filter((p) => p.enemy && !p.boss && p.id !== b.mark).map((p) => p.at);
+      return b.units.filter((p) => p.enemy && (p.hidden || (!p.boss && p.id !== b.mark))).map((p) => p.at);
     case 2:
       return b.fallen.length ? free(b) : [];
-    case 3: {
-      const a = free(b);
-      return a.length > 1 ? a : [];
-    }
+    case 3:
+      return ratSites(b);
     case 4:
       return b.units.filter((p) => !p.enemy).map((p) => p.at);
     case 5:
@@ -1987,6 +2043,15 @@ export function usePower(current: Battle, at: number): Battle {
       break;
     case 1: {
       const p = piece(b, at)!;
+      // All masks light up identically. A successful read earns cover
+      // without stealing the boss or disclosing it during aiming.
+      if (p.boss || p.id === b.mark) {
+        p.hidden = false;
+        const captain = leader(b);
+        if (captain) shield(b, captain);
+        note(b, 'Charm · exposed ' + name(b, at) + (captain ? ' · leader shielded' : ''));
+        break;
+      }
       p.enemy = false;
       p.charmedUntil = b.turn + 2;
       p.hidden = false;
@@ -1996,20 +2061,37 @@ export function usePower(current: Battle, at: number): Battle {
     case 2:
       revive(b, b.fallen[b.fallen.length - 1], at);
       break;
-    case 3:
-      spawn(b, 'pawn', at);
-      spawn(b, 'pawn', nearby(b, at)[0]);
-      note(b, 'Rat pack');
+    case 3: {
+      const second = partner(b, at);
+      // Reserve both before a bread pickup can recruit another unit.
+      const pair = [at, second].map((i) => unit(b, 'pawn', i, false));
+      for (const rat of pair) rat.temp = true;
+      for (const rat of pair) {
+        fx(b, 'spawn', rat.at);
+        collect(b, rat);
+      }
+      note(b, 'Rat pack · ' + name(b, at) + ' + ' + name(b, second));
       break;
+    }
     case 4:
       for (const p of b.units) if (!p.enemy && dist(b, p.at, at) <= 1) shield(b, p);
       note(b, 'Blessing');
       break;
     case 5: {
       const p = piece(b, at)!;
-      leader(b)!.movement = mobility(b, p);
+      const captain = leader(b)!;
+      captain.movement = mobility(b, p);
       b.earned += 3;
-      note(b, 'Stole ' + mobility(b, p) + ' movement · +3');
+      const steal = !!p.shield;
+      if ((steal || p.kind === 'pawn') && spend(b, 'pilferGuard')) {
+        if (steal) p.shield = 0;
+        shield(b, captain);
+        note(b, steal ? 'Pilfer · stole a shield' : 'Pilfer · pawn copy shields leader');
+      }
+      note(
+        b,
+        'Copied ' + captain.movement + (keepsSteps(b, captain) ? ' + king steps' : ' movement') + ' · +3',
+      );
       break;
     }
     case 6:
@@ -2019,6 +2101,7 @@ export function usePower(current: Battle, at: number): Battle {
       break;
     case 7:
       b.bread.push(at);
+      if (!b.used?.includes('diceGuard')) spend(b, 'diceAt' + at);
       forecast(b, true);
       note(
         b,

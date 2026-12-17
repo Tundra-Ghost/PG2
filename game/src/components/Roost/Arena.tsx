@@ -1,3 +1,5 @@
+import type { Aim } from './PowerScout';
+import { guardedLoaf, keepsSteps } from './battle';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { AppSettings } from '../../settings';
 import { Crosshair, ArrowLeftRight, Crown } from 'lucide-react';
@@ -18,6 +20,8 @@ export interface ArenaProps {
   inspect?: number[];
   inspectLabel?: string;
   formation?: { allies: number[]; planned: boolean; friendlyReach: boolean };
+  powers?: Record<number, Aim>;
+  onCancelPower?: () => void;
   forecasts?: Record<number, Forecast>;
   preview?: number | null;
   attackers?: number[];
@@ -38,14 +42,14 @@ function description(b: Battle, i: number, u: Fighter | undefined, legal: boolea
     tags.push(u.enemy ? 'Enemy' : 'Your', u.boss ? 'boss' : '', u.evo ?? '', u.mutation ?? '', u.kind);
     if (u.boss && b.bossPhase === 2) tags.push('phase two');
     if (b.charged && u.kind === 'pawn') tags.push('explosive band');
-    if (u.movement) tags.push('moves as ' + u.movement);
+    if (u.movement) tags.push('moves as ' + u.movement + (keepsSteps(b, u) ? ' and king' : ''));
     if (u.kind === 'pawn' && b.turn <= (b.royalUntil ?? 0)) tags.push('royal');
     if (u.maxHp > 1) tags.push(u.hp + ' health');
     if (u.shield) tags.push('shield');
     if (u.cooldown) tags.push(u.cooldown + ' turn cooldown');
   }
   if (b.terrain[i]) tags.push(b.terrain[i]);
-  if (b.bread.includes(i)) tags.push('bread');
+  if (b.bread.includes(i)) tags.push(guardedLoaf(b, i) ? 'bread, first pickup grants shield' : 'bread');
   if (b.targets.includes(i)) tags.push('objective');
   if (b.danger.includes(i)) tags.push('danger', b.hazard ?? '');
   if (b.delayed?.includes(i)) tags.push(clockNotice(b, i));
@@ -89,6 +93,12 @@ export default function Arena(props: ArenaProps) {
     onPick(at);
   }
   function navigate(e: KeyboardEvent<HTMLButtonElement>, at: number) {
+    if (e.key === 'Escape' && props.onCancelPower) {
+      e.preventDefault();
+      e.stopPropagation();
+      props.onCancelPower();
+      return;
+    }
     if (e.key === 'Escape' && selected !== null) {
       e.preventDefault();
       onPick(selected);
@@ -130,12 +140,14 @@ export default function Arena(props: ArenaProps) {
         const inspected = props.inspect?.includes(i);
         const swap = props.formation?.allies.includes(i) && (props.formation.planned || i !== selected);
         const forecast = props.forecasts?.[i];
+        const power = props.powers?.[i];
         const source = props.attackers?.includes(i);
         const sidestep = props.preview != null && props.forecasts?.[props.preview]?.sidestep === i;
         const text = [
           description(b, i, u, available),
           swap ? (props.formation?.planned ? 'Swapped here' : 'Swap available') : '',
           forecast?.summary,
+          power?.text,
           alert,
           source ? 'Threatens preview square' : '',
           sidestep ? 'Boss will sidestep here' : '',
@@ -150,18 +162,18 @@ export default function Arena(props: ArenaProps) {
             key={i}
             data-square={i}
             data-inspect={inspected || undefined}
-            data-friendly={(inspected && props.formation?.friendlyReach) || undefined}
+            data-friendly={(inspected && (!!props.powers || props.formation?.friendlyReach)) || undefined}
             data-preview={props.preview === i || undefined}
             data-source={source || undefined}
             data-risk={alert ? (forecast?.loss ? 'loss' : 'risk') : undefined}
             onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse') props.onPreview?.(forecast ? i : null);
+              if (e.pointerType === 'mouse') props.onPreview?.(forecast || power ? i : null);
             }}
             onPointerLeave={(e) => {
               if (e.pointerType === 'mouse') props.onPreview?.(null);
             }}
             onFocus={(e) => {
-              if (e.currentTarget.matches(':focus-visible')) props.onPreview?.(forecast ? i : null);
+              if (e.currentTarget.matches(':focus-visible')) props.onPreview?.(forecast || power ? i : null);
             }}
             onBlur={() => props.onPreview?.(null)}
             aria-label={text}
@@ -174,6 +186,11 @@ export default function Arena(props: ArenaProps) {
             }}
             onKeyDown={(e) => navigate(e, i)}
           >
+            {power?.cover && (
+              <span className={s.cover} aria-hidden>
+                ◆
+              </span>
+            )}
             {sidestep && (
               <span className={s.sidestep} data-boss-step="" aria-hidden="true">
                 <Crown size="68%" />

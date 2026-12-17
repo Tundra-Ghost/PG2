@@ -239,11 +239,11 @@ const powers = [
   'Pick an ally to take an extra action before the rival replies.',
   'Turn an ordinary rival into an ally for two turns.',
   'Return your last fallen ally to an empty square with a shield.',
-  'Call up two rats on open tiles. They move like pawns.',
+  'Call two pawns below the far rank. Leave one tile free.',
   'Shield an ally and its neighbours against the next hit.',
-  'Copy a rival’s movement onto your leader and steal three crumbs.',
+  'Copy moves for +3 crumbs. Kings keep their steps. Once per fight, steal a shield or copy a pawn for cover.',
   'Raise a wall on an empty tile or tear one down.',
-  'Reroll the danger forecast and drop bread on an empty tile.',
+  'Drop bread and reroll the forecast. First dropped loaf collected shields its finder.',
 ];
 function nextAction(r: Run) {
   switch (r.phase) {
