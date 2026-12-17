@@ -720,12 +720,18 @@ export class BoardScene extends Phaser.Scene {
     };
     phoneMedia?.addEventListener?.('change', onPhoneChange);
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.liftWhenRested, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    // Stopping a scene emits SHUTDOWN. Destroying its game can go straight
+    // to DESTROY, leaving an external media listener pointing at a dead loop.
+    const release = () => {
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, release);
+      this.events.off(Phaser.Scenes.Events.DESTROY, release);
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.liftWhenRested, this);
       this.textures.off(Phaser.Textures.Events.ADD, this.wake, this);
       phoneMedia?.removeEventListener?.('change', onPhoneChange);
       this.stopSleepTicks();
-    });
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, release);
+    this.events.once(Phaser.Scenes.Events.DESTROY, release);
     this.redraw();
     // Loads started from here on (a later skin change) do not hold the first picture.
     this.firstPictureAsked = true;
