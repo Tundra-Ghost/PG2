@@ -25,6 +25,33 @@ const chime = (time: number, hz: number, gain = 0.095): Strike[] => [
 ];
 
 export const foley: Record<Moment, Strike[]> = {
+  microphone: Array.from({ length: 4 }, (_, i): Strike[] => {
+    const pulse = (i + 0.42) / 4;
+    return [
+      [pulse, 'sine', 136, 52, 0.36, 0.18],
+      [pulse + 0.0475, 'triangle', 105, 47, 0.24, 0.074],
+      [pulse, 'noise', 3500, 1700, 0.095, 0.033],
+    ];
+  }).flat(),
+  ticket: [
+    [0.085, 'noise', 750, 3100, 0.5, 0.114, 0.088],
+    [0.23, 'noise', 2200, 440, 0.34, 0.096],
+    [0.394, 'noise', 900, 5200, 0.79, 0.119, 0.28],
+    ...chime(0.702, 554, 0.089),
+    ...chime(0.767, 830, 0.058),
+  ],
+  freight: [
+    [0.02, 'noise', 118, 214, 4.52, 0.225, 0.67],
+    [0.045, 'triangle', 81, 68, 3.66, 0.08, 0.39],
+    ...Array.from({ length: 12 }, (_, i): Strike[] => {
+      const beat = (i + 0.18) / 12;
+      return [
+        [beat, 'noise', 2300, 150, 0.162, 0.142],
+        [beat, 'triangle', 163, 80, 0.12, 0.112],
+        [beat + 0.026, 'noise', 1412, 270, 0.137, 0.123],
+      ];
+    }).flat(),
+  ],
   capture: [
     [0.114, 'noise', 290, 1300, 0.98, 0.13, 0.36],
     ...hit(0.343, 240, 0.26),

@@ -1,4 +1,4 @@
-import { scene, INSERT, HERO, REGENT, MAGICIAN, WIDOW, ADMIRAL, MOSS, HAND } from './direction';
+import { scene, insert, INSERT, HERO, REGENT, MAGICIAN, WIDOW, ADMIRAL, MOSS, HAND } from './direction';
 
 export const branches = {
   'arrival-1': scene('Mind the gap', 1, [
@@ -10,7 +10,7 @@ export const branches = {
     [REGENT, 'wide', 'pace', 'The Crown needs space for grain. My rats need the heat from those sacks. Everybody wins.'],
     [HERO, 'reverse', 'recoil', 'Tell that to the family in the lost-property locker.'],
     [REGENT, 'close', 'whisper', 'Keep your voice down. There’s a microphone in the ceiling.'],
-    [INSERT, 'prop', 'speak', 'The red recording light blinks in time with the Regent’s pulse.', 'lantern'],
+    insert('microphone', 'The red recording light blinks in time with the Regent’s pulse.', 'lantern'),
     [HERO, 'pair', 'point', 'He put a band on you too.'],
     [REGENT, 'reverse', 'bow', 'A mark of office. Matches my hat. Took me all week to stop biting it.'],
     [HERO, 'close', 'speak', 'The seal will let me into the Exchange. I can get those families their homes back.'],
@@ -26,12 +26,12 @@ export const branches = {
     [REGENT, 'reverse', 'whisper', 'One ticket north. First carriage. Heated seats.'],
     [HERO, 'wide', 'pace', 'There are a thousand rats down here. How do you fit them all on one seat?'],
     [REGENT, 'close', 'laugh', 'Have you seen us sleep?'],
-    [INSERT, 'prop', 'speak', 'An envelope slips open. The ticket inside is the size of a baby tooth.', 'letter'],
+    insert('ticket', 'An envelope slips open. The ticket inside is the size of a baby tooth.', 'letter'),
     [REGENT, 'pair', 'bow', 'My son’s not well. He needs to be somewhere warm. Somewhere quiet.'],
     [HERO, 'reverse', 'whisper', 'Those trains go to the tower. There’s a furnace at the end of the line.'],
     [REGENT, 'close', 'recoil', 'The Crown promised me a window.'],
     [HERO, 'prop', 'point', 'Count the doors on the train. Count the windows.', 'lantern'],
-    [INSERT, 'wide', 'speak', 'Twelve sealed freight cars pass without a break in the dark.'],
+    insert('freight', 'Twelve sealed freight cars pass without a break in the dark.', 'lantern'),
     [REGENT, 'pair', 'strike', 'Get the grates shut! When the band hears me disobey, it calls up every rat in the tunnel.'],
     [HERO, 'close', 'nod', 'Set the royal seal where I can reach it. I’ll play you out of this.'],
     [REGENT, 'orbit', 'rise', 'Make it convincing. There’s a little red light watching us.'],

@@ -1,4 +1,4 @@
-export type Moment = 'capture' | 'contract' | 'sweep';
+export type Moment = 'capture' | 'contract' | 'sweep' | 'microphone' | 'ticket' | 'freight';
 
 export interface Shot {
   moment?: Moment;

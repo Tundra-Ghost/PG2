@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { webglAvailable } from '../Board3D/webgl';
-import { miniature, miniatureStage, type Miniature } from './Miniature';
+import { miniature, type Miniature } from './Miniature';
+import { miniatureStage } from './MiniatureSet';
 import type { Moment } from './winter/direction';
 import { cast } from './CastData';
 import { actor } from './CastModel';
@@ -109,6 +110,10 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
+    if (shot.moment === 'freight') {
+      y = -32;
+      pitch = 0.32 - pan * 0.15;
+    }
   } else if (tight) {
     // Lock framing to the eye line, leaving space in front of the bill.
     const subject = cast(cut.subject);
