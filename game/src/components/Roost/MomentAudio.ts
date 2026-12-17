@@ -25,6 +25,60 @@ const chime = (time: number, hz: number, gain = 0.095): Strike[] => [
 ];
 
 export const foley: Record<Moment, Strike[]> = {
+  prices: [
+    [0.02, 'noise', 198, 129, 5.3, 0.096, 0.16],
+    ...Array.from({ length: 22 }, (_, i): Strike => [
+      0.056 + i * 0.042,
+      'noise',
+      1560 + i * 28,
+      480,
+      0.092,
+      0.077,
+    ]),
+    ...chime(0.85, 1175),
+  ],
+  ticker: [
+    [0.215, 'triangle', 130, 320, 0.58, 0.045, 0.12],
+    [0.33, 'noise', 510, 2400, 0.48, 0.057, 0.12],
+    ...hit(0.51, 207, 0.114),
+    ...[0.566, 0.766, 0.95].flatMap((beat): Strike[] => [
+      [beat, 'sine', 146, 54, 0.22, 0.156],
+      [beat + 0.033, 'triangle', 123, 48, 0.161, 0.09],
+    ]),
+  ],
+  bags: Array.from({ length: 11 }, (_, i): Strike[] => {
+    const rise = 0.043 + i * 0.071;
+    const chirp = [369, 415, 553, 622, 494][i % 5];
+    return [
+      [rise, 'noise', 785, 1633, 0.39, 0.086, 0.123],
+      [rise + 0.102, 'sine', chirp, chirp * 1.39, 0.103, 0.043, 0.018],
+      [rise + 0.119, 'triangle', chirp * 1.39, chirp * 0.91, 0.165, 0.047, 0.018],
+    ];
+  }).flat(),
+  ledger: [0, 1, 2].flatMap((i): Strike[] => {
+    const flip = i * 0.267 + 0.069;
+    return [
+      [flip, 'noise', 749, 2550, 1.09, 0.135, 0.281],
+      [flip + 0.114, 'noise', 3370, 780, 0.46, 0.078, 0.062],
+      ...hit(flip + 0.242, 136, 0.096),
+    ];
+  }),
+  forecast: [
+    [0.084, 'noise', 420, 1400, 2.35, 0.121, 0.45],
+    [0.14, 'sine', 240, 788, 2.29, 0.071, 0.3],
+    ...hit(0.59, 171),
+    ...chime(0.64, 880),
+    ...chime(0.715, 1319, 0.061),
+  ],
+  fissure: [0.14, 0.42, 0.49, 0.69].flatMap((t, i): Strike[] => [
+    [t, 'noise', 4200 + i * 690, 1100, 0.138, 0.12],
+    [t + 0.007, 'sine', 2670 - 350 * i, 1447, 0.19, 0.044],
+    ...chime(t + 0.04, 1030 - i * 75, 0.062),
+  ]),
+  zero: [
+    ...Array.from({ length: 6 }, (_, i) => hit(0.46 + i * 0.085, 428 - i * 37, 0.091)).flat(),
+    ...chime(0.91, 242, 0.11),
+  ],
   microphone: Array.from({ length: 4 }, (_, i): Strike[] => {
     const pulse = (i + 0.42) / 4;
     return [

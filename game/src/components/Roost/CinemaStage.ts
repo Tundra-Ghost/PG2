@@ -110,7 +110,19 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'freight') {
+    if (shot.moment === 'bags' || shot.moment === 'ledger') {
+      h = Math.max(h, 378);
+      y = 8;
+      pitch = 0.132 - pan * 0.066;
+    } else if (shot.moment === 'forecast') {
+      pitch = 0.5 - pan * 0.2;
+      y = -34;
+    } else if (shot.moment === 'fissure') {
+      y = -28;
+      pitch = 0.15;
+    } else if (shot.moment === 'prices' || shot.moment === 'ticker' || shot.moment === 'zero') {
+      pitch = 0.175 - pan * 0.12;
+    } else if (shot.moment === 'freight') {
       y = -32;
       pitch = 0.32 - pan * 0.15;
     }

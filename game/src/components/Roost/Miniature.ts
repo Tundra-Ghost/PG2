@@ -1,3 +1,4 @@
+import { bank, forecast, ticker, ledger, bags } from './ExchangeMoments';
 import { table, shadow } from './MiniatureSet';
 import { microphone, ticket, freight } from './SubwayMoments';
 import * as T from 'three';
@@ -259,6 +260,13 @@ function sweep() {
 }
 
 const moments: Record<Moment, () => Miniature> = {
+  prices: () => bank(),
+  ticker,
+  ledger,
+  bags,
+  forecast: () => forecast(),
+  fissure: () => forecast(true),
+  zero: () => bank(true),
   capture: theft,
   contract,
   sweep,
