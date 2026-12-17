@@ -226,7 +226,9 @@ export function DraftHand({
                 commit(chooseRule(r, id));
               }}
             >
-              <span className={s.art} style={illustration('MOD-' + art)}>
+              <span className={s.art} aria-hidden>
+                <SigilIcon id={id} />
+                <i style={illustration('MOD-' + art)} />
                 <span key={String(active)}>{active ? <Check aria-hidden /> : <SigilIcon id={id} />}</span>
               </span>
               <span className={s.copy}>

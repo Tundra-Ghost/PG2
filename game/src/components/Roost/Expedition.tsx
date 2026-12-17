@@ -1,5 +1,7 @@
 import { PiecePortrait } from './PiecePortrait';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { painting } from '../ModCard/illustration';
+import { modifiers, offer } from './hand';
 import {
   ArrowRight,
   ChevronRight,
@@ -221,6 +223,25 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
   const node = rows[run.step][run.choice];
   const shop = node.kind in stops;
   const b = useMemo(() => (shop ? null : startBattle(spec(run))), [run, shop]);
+  // Fetch only the current five paintings while the player studies the table.
+  // Never warm alternate previews or compete with a metered connection.
+  useEffect(() => {
+    if (!b || preview || !navigator.onLine) return;
+    const link = (navigator as Navigator & {
+      connection?: { type?: string; saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (link?.saveData || link?.type === 'cellular' || link?.effectiveType?.includes('2g')) return;
+    const timer = window.setTimeout(() => {
+      if (document.hidden) return;
+      const sheets = new Set(offer(b).map((id) => painting('MOD-' + modifiers[id][3])[0]));
+      for (const url of sheets) {
+        const picture = new Image();
+        picture.fetchPriority = 'low';
+        picture.src = url;
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [b, preview]);
   const districtLabel = r.winter?.detour
     ? 'Secret district'
     : r.mode === 'campaign'

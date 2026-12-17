@@ -11,7 +11,8 @@ const families = { B: curses, C: spells, D: veil, E: armies };
 
 // Each sheet holds 16 paintings in reading order. Keep a small bleed at
 // the edges so adjacent paintings never show through when cards resize.
-function tile(sheet: string, slot: number): CSSProperties {
+export function illustration(id: string): CSSProperties {
+  const [sheet, slot] = painting(id);
   return {
     backgroundImage: 'url(' + sheet + ')',
     backgroundSize: '405% 405%',
@@ -19,14 +20,14 @@ function tile(sheet: string, slot: number): CSSProperties {
   };
 }
 
-export function illustration(id: string): CSSProperties {
+export function painting(id: string): [string, number] {
   const match = /^MOD-([A-E])(\d{3})$/.exec(id);
-  if (!match) return tile(arcana, 14);
+  if (!match) return [arcana, 14];
   const [, family, digits] = match;
   const n = Number(digits);
-  if (family === 'A') return n <= 12 ? tile(arcana, n - 1) : tile(wonders, n - 13);
-  if (n <= 4) return tile(powers, 'BCDE'.indexOf(family) * 4 + n - 1);
-  if (n <= 20) return tile(families[family as keyof typeof families], n - 5);
-  if (n === 21 && (family === 'B' || family === 'E')) return tile(wonders, family === 'B' ? 8 : 9);
-  return tile(arcana, 14);
+  if (family === 'A') return n <= 12 ? [arcana, n - 1] : [wonders, n - 13];
+  if (n <= 4) return [powers, 'BCDE'.indexOf(family) * 4 + n - 1];
+  if (n <= 20) return [families[family as keyof typeof families], n - 5];
+  if (n === 21 && (family === 'B' || family === 'E')) return [wonders, family === 'B' ? 8 : 9];
+  return [arcana, 14];
 }

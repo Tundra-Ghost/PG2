@@ -65,11 +65,29 @@
   filter: saturate(0.5);
 }
 .art {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at center, #070c1f 32%, transparent 33% 35%, #080c1a 36% 40%, transparent 41%),
+    repeating-conic-gradient(from 12deg, #0c10215e 0deg 7deg, transparent 7deg 15deg),
+    radial-gradient(ellipse, var(--accent), #10132a 73%);
   width: 100%;
   aspect-ratio: 1.25;
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px #ffe5aa66;
   position: relative;
+}
+.art > svg {
+  width: 28%;
+  height: auto;
+  filter: drop-shadow(0 0 5px var(--accent));
+}
+.art > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffe5aa66;
 }
 .art > span {
   position: absolute;
