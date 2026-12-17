@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-type ParkOverlay = 'ride' | 'station' | 'more' | 'photo' | 'proof';
+type ParkOverlay = 'belfry' | 'ride' | 'station' | 'more' | 'photo' | 'proof';
 
 // Same-address sheets participate in phone Back, including returning from a
 // photo to the viewfinder. Never put the actual image in browser history.
@@ -20,12 +20,16 @@ export function useParkOverlay() {
   useEffect(() => {
     if (!overlay) return;
     const popped = (event: PopStateEvent) => {
-      if (overlay === 'ride' && depth.current > 1 && event.state?.clubhouse === 'station') {
+      if (
+        (overlay === 'ride' || overlay === 'belfry') &&
+        depth.current > 1 &&
+        event.state?.clubhouse === 'station'
+      ) {
         // A native Back in combat needs the same leave choice as the arrow.
         // Re-arm the popped entry only while that choice is pending.
         if (!closing.current && rideBack.current) {
           try {
-            history.pushState({ ...history.state, clubhouse: 'ride' }, '', location.href);
+            history.pushState({ ...history.state, clubhouse: overlay }, '', location.href);
             rideBack.current();
             return;
           } catch {
@@ -66,7 +70,14 @@ export function useParkOverlay() {
       set(panel);
       return;
     }
-    if (panel === 'ride' ? overlay !== 'station' : panel === 'proof' ? overlay !== 'photo' : overlay) return;
+    if (
+      panel === 'ride' || panel === 'belfry'
+        ? overlay !== 'station'
+        : panel === 'proof'
+          ? overlay !== 'photo'
+          : overlay
+    )
+      return;
     if (panel !== 'proof' || depth.current === 1) {
       try {
         history.pushState({ ...history.state, clubhouse: panel }, '', location.href);
@@ -94,7 +105,7 @@ export function useParkOverlay() {
     } else finish('photo');
   };
   const land = () => {
-    if (closing.current || overlay !== 'ride') return;
+    if (closing.current || (overlay !== 'ride' && overlay !== 'belfry')) return;
     if (depth.current > 1) {
       closing.current = true;
       history.back();

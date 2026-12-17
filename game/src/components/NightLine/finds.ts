@@ -22,6 +22,9 @@ const editions = [
   'cabinet',
   'extra',
   'aerial',
+  'window',
+  'belfry',
+  'bell',
 ] as const;
 export type Find = (typeof editions)[number];
 const prefix = 'pigeon-chess:found:1:';
@@ -67,6 +70,7 @@ export function listenForFinds() {
   const encore = () => discover('encore');
   const extra = () => discover('extra');
   const cabinet = () => discover('cabinet');
+  const glass = () => discover('window');
   const theatre = () => discover('nightline');
   function sync(e: StorageEvent) {
     if (!e.key || e.key.includes(prefix)) refresh();
@@ -74,6 +78,7 @@ export function listenForFinds() {
   window.addEventListener('pigeon:cabinet', cabinet);
   window.addEventListener('pigeon:extra', extra);
   window.addEventListener('pigeon:encore', encore);
+  window.addEventListener('pigeon:window', glass);
   window.addEventListener('pigeon:nightline', theatre);
   window.addEventListener('storage', sync);
   registerLocalReset('lost property', (store) => {
@@ -86,6 +91,8 @@ export function listenForFinds() {
     }
     // These games load on demand. Reset must also work before the player reopens them.
     store.removeItem('pigeon-chess:rooftop-radio:1');
+    store.removeItem('pigeon-chess:aurora:off');
+    store.removeItem('pigeon-chess:belfry:1');
     clearPages();
     temporary.clear();
     refresh();
@@ -94,6 +101,7 @@ export function listenForFinds() {
     window.removeEventListener('pigeon:cabinet', cabinet);
     window.removeEventListener('pigeon:extra', extra);
     window.removeEventListener('pigeon:encore', encore);
+    window.removeEventListener('pigeon:window', glass);
     window.removeEventListener('pigeon:nightline', theatre);
     window.removeEventListener('storage', sync);
   };

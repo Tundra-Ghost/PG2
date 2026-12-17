@@ -1,0 +1,504 @@
+.cabinet {
+  --ink: #0b101c;
+  --gilt: #f7d18e;
+  --ruling: #997848;
+  color: #fff4df;
+  container-type: inline-size;
+}
+.cabinet button {
+  font-family: Barlow, sans-serif;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.cabinet button:focus-visible {
+  outline: 3px solid #92fbea;
+  outline-offset: 2px;
+}
+.cabinet.cabinet .note,
+.cabinet.cabinet .tip {
+  padding: 0 2px 12px;
+  font-weight: 500;
+}
+.cabinet .tip {
+  color: var(--aqua);
+}
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 10px;
+}
+.shelves h3,
+.shelves .tile {
+  height: 100%;
+}
+.shelves .tile.tile {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #886840;
+  border-radius: 9px;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 43%, #38425755, #060c1744 62%, #060912),
+    repeating-linear-gradient(45deg, #182236 0 2px, #151e31 2px 4px);
+  color: #fff0cd;
+  box-shadow:
+    inset 0 0 0 3px #0a0f1c,
+    inset 0 0 18px #020409,
+    0 4px 8px #0006;
+}
+.shelves .tile.tile:hover {
+  border-color: var(--gilt);
+  color: #fff;
+}
+.shelves .tile.tile[data-ink] {
+  border-color: #65c5b9;
+}
+.tile > svg {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: var(--aqua);
+  filter: drop-shadow(0 0 2px #122b37);
+}
+.tile span:last-of-type {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 2.5em;
+  border-top: 1px solid #a287505e;
+  padding: 5px 2px 2px;
+  font:
+    700 16px/1.1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.015em;
+}
+.preview {
+  display: block;
+  width: min(100%, 124px);
+  aspect-ratio: 1;
+  place-self: center;
+  transition: transform 250ms ease;
+}
+.tile:hover .preview {
+  transform: translateY(-2px) rotate(-3deg) scale(1.04);
+}
+.cabinet .drawer.drawer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 10px 14px;
+  color: #ffe3ae;
+  background: linear-gradient(92deg, #392318, #4c3220, #28191b);
+  margin-bottom: 12px;
+}
+.drawer > span {
+  flex: 1;
+}
+.cabinet .drawer small {
+  font-size: 14px;
+  display: block;
+  letter-spacing: 0.06em;
+  margin-top: 3px;
+}
+.back.back,
+.flip.flip,
+.setting button,
+.press.press {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.detail,
+.threshold,
+.lock {
+  text-align: center;
+  padding: 8px 0 0;
+}
+.detail .inspect {
+  max-width: min(100%, 240px);
+  margin: 0 auto;
+  aspect-ratio: 1;
+  perspective: 760px;
+  position: relative;
+}
+.inspect .card.card {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 500ms cubic-bezier(0.16, 0.67, 0.24, 1);
+}
+.inspect .card[data-opened] {
+  transform: rotateY(180deg);
+}
+.art,
+.reverse {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.art {
+  transform: translateZ(1px);
+}
+.reverse {
+  inset: 12%;
+  border-radius: 50%;
+  border: 4px double #f3be68;
+  background:
+    repeating-radial-gradient(transparent 0 5px, #17090922 5px 6px),
+    radial-gradient(ellipse at 45% 37%, #ffedab, #af712a 82%);
+  color: #442012;
+  align-content: center;
+  box-shadow:
+    inset 0 0 0 6px #6331148a,
+    inset 0 0 0 10px #ffc95469,
+    0 5px 22px #030612c2;
+  text-shadow: 0 1px 1px #fffbbd;
+  transform: rotateY(180deg);
+}
+.reverse b {
+  font:
+    900 44px/1 Cinzel,
+    serif;
+}
+.reverse span {
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.copy .flip {
+  margin-top: 10px;
+}
+.cabinet.cabinet .copy h3,
+.cabinet.cabinet .threshold h3,
+.cabinet.cabinet .lock h3 {
+  font:
+    900 clamp(18px, 5cqw, 24px)/1.1 Cinzel,
+    serif;
+  color: var(--gilt);
+}
+.cabinet .copy p,
+.cabinet .threshold p,
+.cabinet .lock p {
+  margin: 10px 0;
+  font-weight: 500;
+}
+.confirm {
+  color: var(--aqua);
+}
+.letter {
+  margin-top: 10px;
+  padding: 1px 12px 12px;
+  border: 1px solid #c29552aa;
+  border-radius: 6px;
+  background: #060b15;
+}
+.cabinet .press.press {
+  width: 100%;
+  background: linear-gradient(#c34c20, #782417);
+  border-color: var(--gilt);
+  color: #fff6dc;
+  min-height: 48px;
+}
+.threshold {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 360px;
+  margin: auto;
+}
+.lip {
+  display: grid;
+  place-items: center;
+  width: min(180px, 60vw);
+  aspect-ratio: 1;
+  color: #ffe393;
+  background: radial-gradient(#80562688, transparent 69%);
+  filter: drop-shadow(0 0 14px #fc940888);
+}
+.lip svg {
+  animation: toll 1s ease-out 1;
+  transform-origin: center 0;
+}
+@keyframes toll {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-18deg);
+  }
+  52% {
+    transform: rotate(14deg);
+  }
+  82% {
+    transform: rotate(-4deg);
+  }
+}
+@container (min-width: 413px) {
+  .detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .detail .inspect {
+    width: 100%;
+  }
+}
+@media (max-height: 550px) {
+  .detail .inspect {
+    max-width: 180px;
+  }
+  .lip {
+    width: 90px;
+  }
+}
+.pins {
+  margin: 12px 0 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  color: #f4d8a5;
+}
+.pins div {
+  min-height: 65px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  font:
+    600 15px/1.05 'Barlow Condensed',
+    sans-serif;
+  padding: 5px 3px;
+  border-radius: 6px;
+  border: 1px dashed var(--ruling);
+  background: #0005;
+}
+.pins b {
+  font-size: 19px;
+}
+.pins [data-next] {
+  color: #fff1d3;
+  border: 1px solid #ffd079;
+  background: #af532a60;
+}
+.pins [data-past] {
+  color: var(--aqua);
+  border: 1px solid var(--aqua);
+}
+.works {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+}
+.dial {
+  width: min(100%, 300px);
+  margin: 0 auto;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      #251613 5%,
+      #dca75b 6%,
+      #282129 7%,
+      #14101e 28%,
+      #ddbd7b 28.7%,
+      #0c1221 29%,
+      transparent 30%
+    ),
+    repeating-conic-gradient(from -0.5deg, #e9cd87 0 1deg, #1f1b29 1deg 6deg);
+  box-shadow:
+    0 0 0 2px #fcd495,
+    0 0 0 5px #532e17,
+    0 0 0 6px #bc9451,
+    0 8px 24px #06040d;
+  position: relative;
+}
+.dial:before {
+  content: '';
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 61%, #1f1b29 62%),
+    repeating-conic-gradient(from -2deg, #cf945d55 0 4deg, transparent 4deg 30deg);
+}
+.rivet {
+  position: absolute;
+  inset: 46%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 30% 17%, #fffab0, #c18749 60%, #381e11);
+  border: 1px solid #ffdaa1;
+  box-shadow: 0 2px 5px #0008;
+}
+.needle {
+  position: absolute;
+  inset: 22% 46% 44%;
+  transform-origin: 50% 82.35%;
+  background: linear-gradient(90deg, #7a4229, #ffe0a2 42%, #ffcf6f 51%, #915321);
+  clip-path: polygon(50% 0, 100% 24%, 64% 23%, 70% 100%, 30% 100%, 36% 23%, 0 24%);
+  filter: drop-shadow(0 0 3px #ffeaa6);
+}
+.dial.dial button {
+  height: 19%;
+  width: 19%;
+  min-height: 0;
+  padding: 0;
+  position: absolute;
+  border-radius: 50%;
+  font:
+    800 19px/1 Cinzel,
+    serif;
+  transform: translate(-50%, -50%);
+  color: #ffedb8;
+  background: #171d31;
+  border-color: #937044;
+}
+.dial.dial button:hover {
+  background: #33415f;
+}
+.dial.dial button[aria-current] {
+  background: linear-gradient(130deg, #fff6b2, #b88043);
+  color: #1b0e05;
+  border: 2px solid #ffdea1;
+}
+.dial.dial button[data-miss] {
+  background: #9a3219;
+  color: #fff;
+}
+.setting {
+  display: grid;
+  gap: 6px;
+}
+.setting > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.cabinet .setting button {
+  padding-inline: 8px;
+}
+@container (min-width: 488px) {
+  .works {
+    grid-template-columns: minmax(244px, 1fr) 0.84fr;
+    gap: 18px;
+  }
+  .setting > div:last-child {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile .preview,
+  .inspect .card.card {
+    transition: none;
+  }
+  .lip svg {
+    animation: none;
+  }
+}
+:global(.reduce-motion) .tile .preview,
+:global(.reduce-motion) .inspect .card.card {
+  transition: none;
+}
+:global(.reduce-motion) .lip svg {
+  animation: none;
+}
+
+.cabinet:has([data-winding]) {
+  container-type: normal;
+}
+.cabinet:has([data-winding]) .back {
+  position: absolute;
+  left: 12px;
+  top: 9px;
+}
+.lock[data-winding] {
+  padding-top: 0;
+}
+.lock[data-winding] .pins {
+  margin: 10px 0 14px;
+}
+.lock[data-winding] .dial {
+  width: min(100%, clamp(232px, 100dvh - 374px, 300px));
+}
+.cabinet .lock[data-winding] p {
+  margin: 4px 0;
+}
+.setting [role='status'] {
+  min-height: 2.7em;
+}
+@media (max-height: 660px) {
+  .lock[data-winding] .pins {
+    margin-top: 6px;
+  }
+  .lock[data-winding] .pins div {
+    min-height: 54px;
+    font-size: 14px;
+    gap: 1px;
+    padding: 3px;
+  }
+  .lock[data-winding] h3 {
+    display: none;
+  }
+}
+@media (min-width: 560px) {
+  .lock[data-winding] {
+    display: grid;
+    grid-template-columns: minmax(234px, 1fr) minmax(200px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 13px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .lock[data-winding] .pins {
+    grid-area: 2/2;
+    margin-bottom: 6px;
+  }
+  .lock[data-winding] h3 {
+    grid-area: 1/2;
+  }
+  .lock[data-winding] .works {
+    display: contents;
+  }
+  .lock[data-winding] .dial {
+    grid-area: 1/1/4/2;
+    width: min(calc(100% - 10px), clamp(222px, 100dvh - 114px, 285px));
+  }
+  .lock[data-winding] .setting {
+    grid-area: 3/2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not(.reduce-motion)) .needle {
+    transition: transform 0.34s cubic-bezier(0.2, 0.6, 0.25, 1.12);
+  }
+  :global(.reduce-motion) .needle {
+    transition: none !important;
+  }
+}
+@media (min-width: 560px) and (max-height: 349px) {
+  .cabinet:has([data-winding]) .back {
+    top: 6px;
+  }
+  .lock[data-winding] {
+    padding-block: 0;
+  }
+}

@@ -64,6 +64,8 @@ const token: Record<Prop, typeof Crown> = {
 export const scenes = Object.entries(screenplay).map(([id, seq]) => ({ id, title: seq.title }));
 type Props = {
   scene: string;
+  // Optional side stories share the director without entering the campaign gallery.
+  sequence?: Sequence;
   hero: number;
   onDone: () => void;
   onBeat: (beat: number) => void;
@@ -82,7 +84,7 @@ function name(id: number) {
 let autoAdvance = true;
 let playbackRate = 1;
 export default function Cinema(props: Props) {
-  const script = screenplay[props.scene];
+  const script = props.sequence ?? screenplay[props.scene];
   return script ? (
     <Playback key={props.scene} {...props} script={script} />
   ) : (

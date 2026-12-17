@@ -20,6 +20,7 @@ export function clearPages() {
   try {
     sessionStorage.removeItem(key('signal'));
     sessionStorage.removeItem(key('mail'));
+    sessionStorage.removeItem('pigeon-chess:platform:1:marks');
   } catch {
     // No session store.
   }

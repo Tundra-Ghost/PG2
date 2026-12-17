@@ -47,6 +47,7 @@ import s from './Clubhouse.module.css';
 import { discover, useFinds } from '../NightLine/finds';
 const SignalLight = lazy(() => import('../NightLine/Lantern').then((m) => ({ default: m.Lantern })));
 const Ride = lazy(() => import('../NightLine/Ride'));
+const Belfry = lazy(() => import('../Belfry/Belfry'));
 const Station = lazy(() => import('../NightLine/Station'));
 const Park = lazy(() => import('./ParkMenu'));
 const Tableau = lazy(() => import('./Tableau').catch(() => ({ default: () => <></> })));
@@ -58,7 +59,12 @@ export default function Clubhouse(p: Props) {
   const Weather = [Sun, Moon, Flame][sky];
   const { overlay, open, close, retake, land, rideBack } = useParkOverlay();
   const station = overlay === 'station';
-  const ride = overlay === 'ride';
+  const belfry = overlay === 'belfry';
+  const ride = overlay === 'ride' || belfry;
+  const [relics, returnToCase] = useState(false);
+  useEffect(() => {
+    if (!station && !belfry) returnToCase(false);
+  }, [station, belfry]);
   const stamp = useRef<HTMLButtonElement>(null);
   const finds = useFinds();
   const more = overlay === 'more';
@@ -85,10 +91,21 @@ export default function Clubhouse(p: Props) {
     playClick();
     close(action);
   };
-  if (park) return <Park {...p} onClubhouse={() => explore(false)} onLostProperty={finds.size ? () => {
-    explore(false);
-    open('station');
-  } : undefined} />;
+  if (park)
+    return (
+      <Park
+        {...p}
+        onClubhouse={() => explore(false)}
+        onLostProperty={
+          finds.size
+            ? () => {
+                explore(false);
+                open('station');
+              }
+            : undefined
+        }
+      />
+    );
   const badge = (active?: boolean) => active && <i className={s.dot} role="img" aria-label="New" />;
   const extras = [
     ['Achievements', Trophy, p.onAchievements],
@@ -324,7 +341,20 @@ export default function Clubhouse(p: Props) {
             </div>
           }
         >
-          <Ride exit={land} back={rideBack} />
+          {belfry ? (
+            <Belfry
+              exit={land}
+              back={rideBack}
+              night={() =>
+                close(() => {
+                  rememberSky(1);
+                  changeSky(1);
+                })
+              }
+            />
+          ) : (
+            <Ride exit={land} back={rideBack} />
+          )}
         </Suspense>
       )}
       {station && (
@@ -336,6 +366,11 @@ export default function Clubhouse(p: Props) {
           }
         >
           <Station
+            relics={relics}
+            ascend={() => {
+              returnToCase(true);
+              open('belfry');
+            }}
             board={() => open('ride')}
             exit={() => close()}
             ready={ready}

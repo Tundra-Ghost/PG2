@@ -125,7 +125,10 @@ export default function ViktorsWindow() {
       onClick={() => {
         stop.current?.();
         if (lit) playClick();
-        else stop.current = ring();
+        else {
+          stop.current = ring();
+          window.dispatchEvent(new Event('pigeon:window'));
+        }
         light(!lit);
       }}
     >

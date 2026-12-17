@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Bird, Camera, Check, Crown, Flame, Moon, Mountain, Sun, TrainFront, X } from 'lucide-react';
 import { useModalSheet } from '../../a11y/useModalSheet';
 import { playRail } from '../../sfx';
@@ -12,7 +12,16 @@ import Switchyard from './Switchyard';
 import s from './Night.module.css';
 import type { Subject } from '../ParkMenu/ParkLens';
 
-type Props = { board: () => void; exit: () => void; camera: () => void; ready: boolean };
+const Cabinet = lazy(() => import('./Cabinet').then((m) => ({ default: m.Cabinet })));
+
+type Props = {
+  ascend: () => void;
+  relics: boolean;
+  board: () => void;
+  exit: () => void;
+  camera: () => void;
+  ready: boolean;
+};
 const subjects = ['Courier', 'Table', 'Crown'];
 const skies = ['Sunrise', 'Nightfall', 'Autumn'];
 
@@ -40,7 +49,7 @@ function Darkroom() {
   );
 }
 
-export default function Station({ board, exit, camera, ready }: Props) {
+export default function Station({ ascend, relics, board, exit, camera, ready }: Props) {
   const finds = useFinds();
   const panel = useModalSheet(true, exit);
   const ticket = finds.has('ticket');
@@ -48,7 +57,7 @@ export default function Station({ board, exit, camera, ready }: Props) {
   const arrived = finds.has('east') || finds.has('west');
   const full = exposures.every(({ id }) => finds.has(id));
   const [page, select] = useState<'glass' | 'signal' | 'mail' | 'courier' | 'collection'>(
-    !ticket ? 'collection' : finds.has('signal') ? 'mail' : 'glass',
+    relics || !ticket ? 'collection' : finds.has('signal') ? 'mail' : 'glass',
   );
   const [hint, showHint] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -145,7 +154,9 @@ export default function Station({ board, exit, camera, ready }: Props) {
               </p>
               <ol className={s.plates}>{media}</ol>
               {finds.has('mail') && !finds.has('fare') && (
-                <p className={s.stub}>Fare XIII · Rule the Roost → Legacy. Turn over the dealer’s ticket at the five seats.</p>
+                <p className={s.stub}>
+                  Fare XIII · Rule the Roost → Legacy. Turn over the dealer’s ticket at the five seats.
+                </p>
               )}
               {full ? (
                 <button className={s.action} onClick={() => to('signal')}>
@@ -218,78 +229,9 @@ export default function Station({ board, exit, camera, ready }: Props) {
             </div>
           )}
           {page === 'collection' && (
-            <div className={s.relics}>
-              {finds.has('east') && (
-                <article>
-                  <h3>The amber lamp</h3>
-                  <p>Pip keeps watch at the park table. On a clear night the light reaches Moss Street.</p>
-                </article>
-              )}
-              {finds.has('west') && (
-                <article>
-                  <h3>The blue lamp</h3>
-                  <p>A signal for the last bird out. Find it on the park table by the crown.</p>
-                </article>
-              )}
-              {ticket && (
-                <article>
-                  <h3>Brass transfer</h3>
-                  <p>A one-way ticket that keeps coming back.</p>
-                </article>
-              )}
-              {!ticket &&
-                exposures
-                  .filter((plate) => finds.has(plate.id))
-                  .map((plate) => (
-                    <article key={plate.id}>
-                      <h3>{plate.title} negative</h3>
-                      <p>{plate.letter}</p>
-                    </article>
-                  ))}
-              {finds.has('aerial') && (
-                <article>
-                  <h3>Brass aerial</h3>
-                  <p>Seventeen roofs, all listening. Sometimes the city answers back.</p>
-                </article>
-              )}
-              {finds.has('extra') && (
-                <article>
-                  <h3>Midnight edition</h3>
-                  <p>The courier has ink on both feet. Tomorrow’s news is still wet.</p>
-                </article>
-              )}
-              {finds.has('cabinet') && (
-                <article>
-                  <h3>Clockwork feather</h3>
-                  <p>The pawnbroker waited years for a customer with pockets.</p>
-                </article>
-              )}
-              {finds.has('nightline') && (
-                <article>
-                  <h3>Five paper birds</h3>
-                  <p>The dealer’s ticket reads “At midnight the lens sees what the eye forgets.”</p>
-                </article>
-              )}
-              {finds.has('encore') && (
-                <article>
-                  <h3>Chalk dust</h3>
-                  <p>Five lessons and an encore. The coach knew the tune all along.</p>
-                </article>
-              )}
-              {finds.has('fare') && (
-                <article>
-                  <h3>Four punches</h3>
-                  <p>Thirteen in brass. The ink never dries.</p>
-                </article>
-              )}
-              {finds.has('signal') && (
-                <article>
-                  <h3>Switch key</h3>
-                  <p>Cast from the bells of three closed stations.</p>
-                </article>
-              )}
-              {!ticket && <p>In the park after dark, something hangs from the table.</p>}
-            </div>
+            <Suspense fallback={<p role="status">Opening the drawers…</p>}>
+              <Cabinet ascend={ascend} />
+            </Suspense>
           )}
           <footer>
             {isTemporary()

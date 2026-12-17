@@ -1,0 +1,536 @@
+.tower {
+  --warm: #ffe0a4;
+  --paper: #fff2da;
+  --quiet: #d5dcf1;
+  --tone: #9bf4e4;
+  --panel: radial-gradient(ellipse at center top, #2e3650, #111625 58%, #070c18 100%);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  color: var(--paper);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+  font:
+    500 18px/1.28 Barlow,
+    sans-serif;
+  background: #0c1019;
+  isolation: isolate;
+}
+.tower::backdrop {
+  background: #080b14;
+}
+.tower::before,
+.tower::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.tower::before {
+  background: var(--scene) var(--col) var(--row) / var(--district-size) no-repeat;
+}
+.tower::after {
+  background:
+    linear-gradient(#070812ee, transparent 36%, #090815b0),
+    radial-gradient(ellipse at 31% 50%, #1e163882, #090b17b8 67%, #050714fc);
+}
+.tower:has(.invitation)[open] {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+.tower :is(button, h2):focus-visible {
+  outline: 3px solid var(--tone);
+  outline-offset: 3px;
+}
+.tower h2[tabindex]:focus {
+  outline: none;
+}
+.bar button,
+.staffButtons button,
+.invitation button,
+.help button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  min-height: 46px;
+  min-width: 46px;
+  border: 1px solid #ad8b57;
+  background: linear-gradient(#263046, #0c111e);
+  color: var(--paper);
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 3px #0d121f,
+    0 3px 12px #02071480;
+  font:
+    700 17px/1.05 'Barlow Condensed',
+    sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tower .action {
+  background: linear-gradient(#b4421e, #861c10);
+  color: #ffebc2;
+  border-color: #ffde9e;
+  box-shadow:
+    inset 0 0 0 3px #7a2e18,
+    inset 0 0 0 4px #e2a756,
+    0 3px 14px #681f12b8;
+}
+:is(.bar, .staffButtons, .invitation, .help) button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:is(.bar, .staffButtons, .invitation, .help) button:not(:disabled):hover {
+  border-color: #fff1a5;
+  filter: brightness(1.17);
+}
+.bar button svg,
+.staffButtons button svg,
+.invitation button svg,
+.help button svg {
+  width: 19px;
+  height: 19px;
+  color: var(--warm);
+}
+.game {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1510px);
+  min-height: 100%;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  margin: auto;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.bar button:first-child {
+  justify-self: start;
+}
+.bar button:last-child {
+  justify-self: end;
+}
+.tower :is(.bar, .invitation, .help, .who) small {
+  font:
+    700 clamp(13px, 1.18vw, 17px)/1.2 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--warm);
+}
+.tower :is(.bar, .invitation, .help) h2 {
+  font:
+    900 clamp(19px, 2.25vw, 37px)/1.15 Cinzel,
+    serif;
+  text-shadow: 0 2px 6px #050618;
+  margin: 4px 0 0;
+}
+.playing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 67px);
+  margin: auto;
+  width: 100%;
+}
+.piano {
+  width: min(65%, 95dvh - 78px, 830px);
+  min-width: 262px;
+  flex-shrink: 1;
+}
+.part,
+.invitation,
+.help {
+  background: var(--panel);
+  border-radius: 15px;
+  border: 1px solid #dcae70;
+  box-shadow:
+    inset 0 0 0 3px #120f1e,
+    inset 0 0 0 4px #89633c,
+    0 15px 54px #03010ac9;
+  padding: clamp(16px, 2.2vw, 30px);
+}
+.part {
+  width: clamp(312px, 34vw, 458px);
+  flex-shrink: 0;
+  display: grid;
+  gap: 16px;
+}
+.who,
+.staffButtons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.who strong {
+  font:
+    900 clamp(21px, 2.1vw, 30px)/1.04 Cinzel,
+    serif;
+}
+.part p {
+  margin: 0;
+}
+.task {
+  color: var(--quiet);
+  font-size: clamp(16px, 1.36vw, 20px);
+}
+.task svg,
+.help p svg,
+.invitation p svg {
+  vertical-align: -3px;
+  width: 1em;
+  height: 1em;
+  color: var(--warm);
+  stroke-width: 2.5;
+}
+.staff {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.staff span {
+  border-radius: 8px;
+  border: 1px solid #706453;
+  background: linear-gradient(#131825, #060910);
+  color: #b5bfd4;
+  text-align: center;
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+}
+.staff span[data-live='true'] {
+  border-color: #ffcb66;
+  color: var(--warm);
+  background: linear-gradient(#634127, #211421);
+  box-shadow: 0 0 13px #e3a24346;
+}
+.staff b {
+  font:
+    800 clamp(20px, 2vw, 30px)/1 'Barlow Condensed',
+    sans-serif;
+}
+.staff em {
+  font:
+    700 15px/1 Barlow,
+    sans-serif;
+  min-height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.staff [data-hit] {
+  color: var(--tone);
+  border-color: #548981;
+}
+.prompt {
+  padding: 10px 12px;
+  border-left: 3px solid #deb775;
+  background: #040917a3;
+  min-height: 4.5em;
+  display: flex;
+  align-items: center;
+  color: #fef2e2;
+  font:
+    600 clamp(16px, 1.4vw, 21px)/1.2 Barlow,
+    sans-serif;
+}
+.prompt[data-state='ready'] {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.prompt[data-state='retry'] {
+  color: #ffd6a5;
+  border-color: #ff9872;
+}
+.staffButtons button {
+  padding-inline: 6px;
+  flex: 1;
+  gap: 4px;
+  white-space: nowrap;
+}
+.staffButtons button[aria-pressed='true'] {
+  color: var(--tone);
+  border-color: var(--tone);
+}
+.tower .close {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  padding: 8px;
+}
+.tower .help {
+  max-height: calc(100dvh - 24px);
+  max-width: min(510px, 100vw - 24px);
+  color: var(--paper);
+  font-size: clamp(16px, 1.6vw, 19px);
+}
+.help::backdrop {
+  background: #020313c4;
+  backdrop-filter: blur(6px);
+}
+.help p {
+  margin: 12px 0;
+}
+.help h2 {
+  padding-right: 45px;
+}
+.help .action {
+  width: 100%;
+}
+.invitation {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(850px, 100%);
+  text-align: center;
+  padding: clamp(18px, 5vw, 60px);
+  gap: 20px;
+}
+.prize {
+  flex: 0 0 40%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #ff984347, transparent);
+}
+.invitation p {
+  margin: 16px 0;
+}
+.invitation button:not(.close) {
+  margin: 5px 0;
+  min-height: 52px;
+  width: 100%;
+  font-size: 20px;
+}
+.notice {
+  background: #52231c;
+  color: #ffe1bb;
+  font:
+    600 16px/1.2 Barlow,
+    sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 6px 12px;
+}
+@media (max-width: 760px), (max-height: 555px) {
+  .game {
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .bar button span {
+    display: none;
+  }
+  .bar button {
+    padding: 6px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .bar h2 {
+    margin-top: 0 !important;
+  }
+  .part {
+    padding: 12px;
+    gap: 8px;
+  }
+  .staffButtons {
+    gap: 5px;
+  }
+  .staffButtons button {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 5px;
+  }
+  .bar > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .who strong {
+    font-size: 18px;
+  }
+  .part .prompt {
+    font-size: 16px;
+    min-height: 3.1em;
+    padding: 6px 9px;
+  }
+  .staff span {
+    padding: 6px 0;
+    gap: 2px;
+  }
+  .staff em {
+    font-size: 13px;
+  }
+  .playing {
+    gap: 8px;
+  }
+  .part .task {
+    font-size: 15px;
+    line-height: 1.16;
+  }
+  .tower .bar h2 {
+    font-size: clamp(15px, 4vw, 19px);
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 560px) {
+  .playing {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .bar {
+    margin-bottom: 0;
+  }
+  .game {
+    max-width: 630px;
+  }
+  .piano {
+    width: min(100%, 100dvh - 328px);
+    min-width: min(100%, 276px);
+  }
+  .part {
+    width: 100%;
+    gap: 7px;
+    padding: 12px;
+  }
+  .part .who {
+    justify-content: center;
+    gap: 20px;
+  }
+  .who strong {
+    font-size: 18px;
+  }
+  .task {
+    text-align: center;
+  }
+  .tower .who small {
+    font-size: 13px;
+  }
+  .staff span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 35px;
+  }
+  .staff em:empty {
+    display: none;
+  }
+  .invitation {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .prize {
+    width: min(70%, 32dvh);
+    flex: none;
+  }
+  .invitation .close {
+    right: 8px;
+    top: 8px;
+  }
+}
+@media (max-width: 560px) and (max-height: 680px) {
+  .part {
+    gap: 5px;
+  }
+  .task {
+    font-size: 14px !important;
+  }
+  .piano {
+    width: min(100%, 100dvh - 268px);
+  }
+  .staff span {
+    min-height: 31px;
+    padding: 3px;
+  }
+  .prompt {
+    line-height: 1.1;
+  }
+  .part .prompt {
+    min-height: 2.8em;
+  }
+}
+@media (min-width: 561px) and (max-height: 480px) {
+  .piano {
+    width: min(calc(100dvh - 60px), 50%);
+    min-width: 230px;
+  }
+  .bar {
+    grid-template-columns: auto 1fr auto;
+  }
+  .bar > div {
+    display: block;
+  }
+  .bar small {
+    margin-right: 12px;
+  }
+  .bar h2 {
+    display: inline;
+  }
+  .part {
+    width: min(48%, 390px);
+    padding: 10px;
+    gap: 6px;
+  }
+  .staff span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 34px;
+    padding: 3px;
+  }
+  .staff em:empty {
+    display: none;
+  }
+  .part .prompt {
+    min-height: 2.85em;
+  }
+  .staffButtons button {
+    min-width: 0;
+  }
+  .invitation {
+    padding: 14px 60px 14px 16px;
+    gap: 6px;
+  }
+  .prize {
+    flex-basis: 33%;
+  }
+  .invitation p {
+    margin: 8px 0;
+  }
+  .invitation button:not(.close) {
+    min-height: 44px;
+    margin: 3px 0;
+  }
+}
+@media (min-width: 561px) and (max-width: 675px) {
+  .part {
+    min-width: 264px;
+  }
+  .staffButtons svg {
+    display: none;
+  }
+}
+@media (max-width: 352px) {
+  .staffButtons svg {
+    display: none;
+  }
+  .staffButtons .action {
+    font-size: 15px;
+  }
+}

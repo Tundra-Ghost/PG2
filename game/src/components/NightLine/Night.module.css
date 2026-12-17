@@ -137,7 +137,6 @@
 }
 .negative,
 .darkroom,
-.relics,
 .repair article,
 .letter {
   display: grid;
@@ -193,8 +192,7 @@
   align-items: center;
 }
 .plates p,
-.letter p,
-.relics p {
+.letter p {
   font-weight: 400;
   color: #f4efdf;
 }
@@ -218,17 +216,11 @@
   padding-inline: 6px;
   color: #deeee9;
 }
-.darkroom,
-.relics article {
+.darkroom {
   background: #070c18;
   border: 1px solid #6d5534;
   padding: 12px;
   border-radius: 6px;
-}
-.relics h3 {
-  color: #ffe1a4;
-  font-size: 20px;
-  margin-bottom: 6px;
 }
 .letter {
   padding: clamp(18px, 5vw, 34px);
@@ -446,4 +438,36 @@
   color: #381219;
   outline: 1px dashed #865124;
   outline-offset: -5px;
+}
+
+/* Give the clock the whole transit case. Keep the sheet's accessible
+   title and close control in place. The cabinet back button restores tabs. */
+.case:has([data-winding]) :is(nav, footer, header small) {
+  display: none;
+}
+.case:has([data-winding]) header {
+  padding: 9px 12px 3px 138px;
+}
+.case:has([data-winding]) h2 {
+  font-size: 20px;
+}
+.case:has([data-winding]) .body {
+  padding: 8px 14px 14px;
+}
+@media (max-width: 392px) {
+  .case:has([data-winding]) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 560px) and (max-height: 349px) {
+  .case:has([data-winding]) header {
+    padding-block: 6px 0;
+  }
+  .case:has([data-winding]) .body {
+    padding-block: 6px 9px;
+  }
 }
