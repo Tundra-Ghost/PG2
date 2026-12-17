@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { webglAvailable } from '../Board3D/webgl';
 import { miniature, type Miniature } from './Miniature';
+import { isBelfryMoment, type BelfryMoment } from './BelfryCues';
 import { miniatureStage } from './MiniatureSet';
 import type { Moment } from './winter/direction';
 import { cast } from './CastData';
@@ -110,7 +111,27 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'suspended' || shot.moment === 'collapse' || shot.moment === 'topple') {
+    if (shot.moment === 'hatBox') {
+      pitch = 0.346 - pan * 0.345;
+      yaw = -0.115 + pan * 0.373;
+      h = Math.max(366, 451 / aspect);
+      y = 5;
+    } else if (shot.moment === 'chimeDrum') {
+      pitch = 0.31 + pan * 0.178;
+      yaw = 0.114 - pan * 0.477;
+      h = Math.max(361, 465 / aspect);
+      y = -6;
+    } else if (shot.moment === 'fourCandles') {
+      pitch = 0.105 - pan * 0.084;
+      yaw = pan * 0.287;
+      h = Math.max(392, 458 / aspect);
+      y = 14;
+    } else if (shot.moment === 'skySong') {
+      pitch = -0.014 - pan * 0.244;
+      yaw = 0.173 * pan;
+      h = Math.max(508 + pan * 189, (529 + pan * 204) / aspect);
+      y = 37 + pan * 78;
+    } else if (shot.moment === 'suspended' || shot.moment === 'collapse' || shot.moment === 'topple') {
       h = Math.max(419, 533 / aspect);
       y = -11;
       pitch = shot.moment === 'topple' ? 0.173 - pan * 0.19 : 0.324 + pan * 0.16;
@@ -342,12 +363,17 @@ export function createDirector(
   const maps = new Map<string, T.Texture>();
   const actors: ReturnType<typeof performer>[] = [];
   const events = new Map<Moment, Miniature>();
-  for (const { shot } of cuts) {
-    if (!shot.moment || events.has(shot.moment)) continue;
-    const act = miniature(shot.moment);
+  const special = new Set<BelfryMoment>();
+  function addMoment(id: Moment, act: Miniature) {
     act.group.visible = false;
-    events.set(shot.moment, act);
+    events.set(id, act);
     scene.add(act.group);
+  }
+  for (const { shot } of cuts) {
+    const id = shot.moment;
+    if (!id || events.has(id)) continue;
+    if (isBelfryMoment(id)) special.add(id);
+    else addMoment(id, miniature(id));
   }
   const objects = new Map<Prop, T.Group>();
   for (const cut of cuts)
@@ -407,6 +433,14 @@ export function createDirector(
         maps.set(url, tex);
       }),
   );
+  if (special.size) {
+    pending.push(
+      import('./BelfryMiniatures').then(({ belfry }) => {
+        if (!live) return;
+        for (const id of special) addMoment(id, miniature(id, belfry));
+      }),
+    );
+  }
   let current: Cut | undefined,
     elapsed = 0,
     still = false,
@@ -421,14 +455,16 @@ export function createDirector(
       if (prop.visible) moveProp(prop, cut, elapsed, still);
     }
     desk.visible = !cut.shot.moment;
-    if (stage) stage.visible = !desk.visible;
+    const airborne = cut.shot.moment === 'skySong';
+    if (stage) stage.visible = !desk.visible && !airborne;
+    light.group.visible = !airborne;
     for (const [moment, act] of events) {
       act.group.visible = moment === cut.shot.moment;
       if (act.group.visible)
         act.seek(still ? act.tableau : T.MathUtils.clamp(elapsed / cut.shot.seconds, 0, 1));
     }
     frameShot(camera, cut, elapsed, aspect, still);
-    glow.position.set(cut.shot.moment ? 0 : cut.side * 231, 65, 364);
+    glow.position.set(cut.shot.moment ? 0 : cut.side * 231, 65, airborne ? 496 : 364);
     glow.color.setHex(cut.speaker >= 0 ? cast(cut.speaker).accent : 0xffb85c);
     glow.intensity = cut.shot.moment ? 23500 : 71800 + 12300 * Math.sin(t * 3.4);
     light.update(t, !!cut.prop && !cut.shot.moment);

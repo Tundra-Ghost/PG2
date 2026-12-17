@@ -1,12 +1,13 @@
 // The prop's time is normalized by the shot duration. Keep grain, impacts
 // and pitches independent of the score so they also play with music muted.
-import type { Moment } from './winter/direction';
+import type { Moment, WinterMoment } from './winter/direction';
+import { isBelfryMoment, belfryScore } from './BelfryCues';
 import { audio } from '../../sfx';
 import { getSoundOptions } from '../../sound';
 import { effectOutput, effectsHidden } from '../../effectsBus';
 import { noiseHit, ring } from './textures';
 
-type Strike = [
+export type Strike = [
   time: number,
   voice: 'noise' | 'triangle' | 'sine',
   hz: number,
@@ -37,7 +38,7 @@ function towerTone(time: number, hz: number, hold: number): Strike[] {
   ];
 }
 
-export const foley: Record<Moment, Strike[]> = {
+export const foley: Record<WinterMoment, Strike[]> = {
   circuit: [
     ...chime(0.154, 493.88, 0.052),
     ...chime(0.364, 329.63, 0.054),
@@ -481,7 +482,8 @@ export function momentSound(id: Moment | undefined, seconds: number, from: numbe
   bus.connect(effectOutput(ctx));
   const origin = ctx.currentTime;
   const playing: AudioScheduledSourceNode[] = [];
-  for (const [when, voice, hz, end, duration, gain, attack = 0.005] of foley[id]) {
+  const strikes = isBelfryMoment(id) ? belfryScore[id] : foley[id];
+  for (const [when, voice, hz, end, duration, gain, attack = 0.005] of strikes) {
     const offset = seconds * when - from;
     if (offset < 0) continue;
     const at = origin + offset / rate;

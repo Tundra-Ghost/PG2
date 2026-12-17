@@ -18,7 +18,8 @@ import { table, shadow } from './MiniatureSet';
 import { microphone, ticket, freight } from './SubwayMoments';
 import * as T from 'three';
 import { marks, sigils } from './sigils';
-import type { Moment } from './winter/direction';
+import type { Moment, WinterMoment } from './winter/direction';
+import { isBelfryMoment, type BelfryMoment } from './BelfryCues';
 import { stageProp, workshop } from './CinemaSet';
 import { mapleLeaf } from '../ParkMenu/mapleCanopy';
 
@@ -274,7 +275,7 @@ function sweep() {
   };
 }
 
-const moments: Record<Moment, () => Miniature> = {
+const moments: Record<WinterMoment, () => Miniature> = {
   circuit,
   tea,
   suspended: () => summit('wait'),
@@ -327,4 +328,8 @@ const moments: Record<Moment, () => Miniature> = {
   ticket,
   freight,
 };
-export const miniature = (id: Moment) => moments[id]();
+export function miniature(id: Moment, extra?: Record<BelfryMoment, () => Miniature>) {
+  const build = isBelfryMoment(id) ? extra?.[id] : moments[id];
+  if (!build) throw new Error('Missing miniature for ' + id);
+  return build();
+}

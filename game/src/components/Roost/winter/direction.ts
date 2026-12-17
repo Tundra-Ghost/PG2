@@ -1,4 +1,7 @@
-export type Moment =
+import type { BelfryMoment } from '../BelfryCues';
+
+export type Moment = WinterMoment | BelfryMoment;
+export type WinterMoment =
   | 'circuit'
   | 'tea'
   | 'suspended'
