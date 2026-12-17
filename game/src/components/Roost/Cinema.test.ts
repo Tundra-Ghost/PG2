@@ -1,3 +1,4 @@
+import { frameShot } from './CinemaStage';
 import { screenplay } from './Screenplay';
 import { expect, it } from 'vitest';
 import { blocking, gesture, type Prop } from './CinemaCues';
@@ -5,7 +6,7 @@ import { cast } from './CastData';
 import { dialogue, mouth } from './CastVoice';
 import { scene, HERO, PIP, INSERT, GARDENER } from './winter/direction';
 import { stageProp } from './CinemaSet';
-import { Box3, Mesh, Vector3 } from 'three';
+import { Box3, Mesh, Vector3, PerspectiveCamera } from 'three';
 
 it('retains perspective on an insert, ties both versions of Pip to one mark and keeps the prop in continuity', () => {
   const script = scene('Test', 0, [
@@ -84,6 +85,7 @@ it('can stage the entire archive for any of the eight captains, with one rig per
   for (const sequence of scripts)
     for (let hero = 0; hero < 8; hero++) {
       const cuts = blocking(sequence, hero);
+      const placement = new Map<number, number>();
       for (const cut of cuts) {
         if (
           cut.marks.length > 3 ||
@@ -91,6 +93,14 @@ it('can stage the entire archive for any of the eight captains, with one rig per
           cut.marks.some((id) => id < 0 || id > 17)
         )
           throw new Error('Bad cast for ' + sequence.title);
+        // Speaking or turning toward a different listener is not an entrance.
+        // The actors must not exchange places or mirror their skin on the cut.
+        for (const id of cut.visible) {
+          const mark = cut.marks.indexOf(id);
+          if (placement.has(id) && placement.get(id) !== mark)
+            throw new Error('Crossed camera axis for ' + id + ' in ' + sequence.title);
+          placement.set(id, mark);
+        }
         const skins = cut.visible.map((id) => cast(id).slot);
         if (new Set(skins).size !== skins.length) throw new Error('Duplicate bird in ' + sequence.title);
         if (cut.speaker >= 0 && !cut.visible.includes(cut.speaker))
@@ -126,4 +136,18 @@ it('keeps the base of the costume behind the table through landings and exits', 
   }
   expect(gesture('land', 3, 0, true, false).y).toBeLessThan(-520);
   expect(gesture('leave', 3, 3, true, false).y).toBeLessThan(-520);
+});
+
+it('frames a selected captain holding an object like the same named speaker, not a silent insert', () => {
+  const shot = (speaker: number) =>
+    blocking(scene('Test', 0, [[speaker, 'prop', 'take', 'Here.', 'letter', GARDENER]]), PIP)[0];
+  for (const aspect of [0.57, 1.55, 4.1]) {
+    const cameras = [HERO, PIP, INSERT].map((id) => {
+      const camera = new PerspectiveCamera(24, aspect, 10, 13000);
+      frameShot(camera, shot(id), 1, aspect, false);
+      return camera.position;
+    });
+    expect(cameras[0]).toEqual(cameras[1]);
+    expect(cameras[0]).not.toEqual(cameras[2]);
+  }
 });

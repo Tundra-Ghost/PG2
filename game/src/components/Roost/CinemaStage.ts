@@ -11,6 +11,14 @@ const colors = [
   0xffb158, 0x53e3ad, 0xff9a52, 0xeb47f0, 0xaca8ff, 0xff3f36, 0x4cfaec, 0x639aff, 0xbcf172, 0xfad27f,
 ];
 
+// Leave room for the beak of the bird on the back rail. Its body sits
+// slightly behind its mark so its bill does not intersect the front rank.
+const railOffset = 100;
+const railDepth = -405;
+const railX = (id: number) => (id >= 8 ? 105 : -105);
+const perch = (aspect: number, three: boolean) =>
+  T.MathUtils.clamp(321 + 64 * (aspect - 1), 312, 411) + (three ? railOffset : 0);
+
 function performer(id: number, map: T.Texture) {
   const rig = cast(id);
   const mount = new T.Group();
@@ -35,10 +43,10 @@ function performer(id: number, map: T.Texture) {
     const t = calm ? 0 : cut.start + elapsed;
     const motion = gesture(cut.shot.action, cut.shot.seconds, elapsed, talking, calm);
     const side = i === 2 || cut.marks.length === 1 ? 0 : i === 0 ? -1 : 1;
-    const face = side === 0 ? 1 : -side;
-    const width = T.MathUtils.clamp(321 + 64 * (aspect - 1), 312, 411);
-    const x = side * (width + (cut.marks.length === 3 ? 57 : 0)) + face * motion.x;
-    const z = i === 2 ? -315 : talking ? 25 : -16;
+    const face = side === 0 ? (id >= 8 ? -1 : 1) : -side;
+    const width = perch(aspect, cut.marks.length === 3);
+    const x = (i === 2 ? railX(id) : side * width) + face * motion.x;
+    const z = i === 2 ? railDepth : talking ? 25 : -16;
     mount.position.set(x, motion.y + (i === 2 ? 32 : 0), z);
     mount.scale.set(face, 1, 1);
     mount.rotation.y = -face * (0.08 + 0.049 * motion.stride);
@@ -58,29 +66,30 @@ function performer(id: number, map: T.Texture) {
 
 /** Equal spacing in world coordinates preserves real depth and scale on dolly
  * moves. The two performers keep the same left/right screen relationship. */
-function frame(camera: T.PerspectiveCamera, cut: Cut, seconds: number, aspect: number, still: boolean) {
+export function frameShot(camera: T.PerspectiveCamera, cut: Cut, seconds: number, aspect: number, still: boolean) {
   const { shot, side } = cut;
   const focus = shot.camera === 'prop' && cut.prop;
   const tight = shot.camera === 'close' || shot.camera === 'reverse';
   const orbit = shot.camera === 'orbit';
   const progress = still ? 0.5 : ease(seconds / shot.seconds);
   const pan = progress - 0.5;
-  const width = T.MathUtils.clamp(321 + 64 * (aspect - 1), 312, 411);
-  const margin = cut.marks.length === 3 ? 1450 : 1290;
+  const three = cut.marks.length === 3;
+  const width = perch(aspect, three);
+  const margin = three ? 1450 : 1290;
   const shake = still
     ? 0
     : shot.action === 'strike'
       ? Math.exp(-14 * Math.abs(seconds - 0.43)) * 13 * Math.sin(seconds * 81)
       : 0;
   // Portrait phones reframe the two-shot around the gap between the beaks.
-  let h = Math.max(shot.camera === 'wide' ? 884 : 792, Math.min(1270, margin / aspect));
+  let h = Math.max(shot.camera === 'wide' ? 884 : 792, Math.min(three ? 1480 : 1270, margin / aspect));
   let x = side * 22,
     y = 46 + Math.max(0, 1.43 - aspect) * 108,
     z = 0,
     yaw = (cut.index % 2 ? 1 : -1) * pan * 0.11;
   let pitch = 0.022;
   if (orbit) {
-    yaw = pan * 0.45;
+    yaw = pan * (three ? 0.19 : 0.45);
     pitch = 0.084 - 0.14 * progress;
   }
   if (tight) {
@@ -88,19 +97,30 @@ function frame(camera: T.PerspectiveCamera, cut: Cut, seconds: number, aspect: n
     const subject = cast(cut.subject);
     x = side * (width - (subject.ex - 314) - (shot.camera === 'reverse' ? 58 : 91));
     y = 314 - subject.ey - 57 + Math.max(0, 1 - aspect) * 60;
+    if (three && side === 0) {
+      y += 32;
+      x = railX(cut.subject);
+      z = railDepth;
+    }
     h = Math.max(557, 493 / Math.max(0.62, aspect));
     yaw = side * ((shot.camera === 'close' ? -0.085 : 0.105) + pan * 0.1);
     pitch = shot.camera === 'reverse' ? -0.033 : 0.042;
   } else if (focus) {
-    x = 0;
-    y = shot.speaker < 0 ? -28 : 34;
+    // Silent inserts isolate the token. A spoken insert keeps its owner's
+    // face in frame rather than framing a pair of headless coats.
+    const solo = cut.speaker < 0;
+    x = solo ? 0 : side * (width - 92) * 0.48;
+    y = solo ? -28 : 56;
     z = 282;
-    h = shot.speaker < 0 ? Math.max(337, 261 / aspect) : Math.max(454, 408 / Math.max(0.64, aspect));
-    yaw = pan * 0.53;
-    pitch = 0.19 - pan * 0.16;
+    h = solo ? Math.max(337, 261 / aspect) : Math.max(558, (three ? 735 : 613) / Math.max(0.51, aspect));
+    yaw = pan * (solo ? 0.53 : 0.27);
+    pitch = solo ? 0.19 - pan * 0.16 : 0.09 - pan * 0.08;
   } else if (cut.marks.length === 1) {
     h = Math.max(741, 641 / aspect);
   }
+  // At a panoramic aspect the horizontal angle of view is already wide.
+  // Reduce travel to keep the outer corners inside the scenery.
+  yaw *= Math.min(1, 2.2 / aspect);
   h *= 1.02 - pan * (shot.camera === 'wide' ? 0.16 : 0.085);
   const distance = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)));
   camera.position.set(x + Math.sin(yaw) * distance, y + distance * pitch, z + Math.cos(yaw) * distance);
@@ -126,11 +146,11 @@ function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
     rot = 0.61 + 0.39 * wobble;
     x += 38 * wobble;
   }
-  if (prop === 'pear' && !still && shot.speaker < 0) {
+  if (prop === 'pear' && !still && cut.speaker < 0) {
     const fall = ease(t / 0.89);
     y += (1 - fall) * 300 + 33 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.89) / 0.42, 0, 1));
   }
-  if ((prop === 'pawn' || prop === 'rook') && !still && shot.speaker < 0) {
+  if ((prop === 'pawn' || prop === 'rook') && !still && cut.speaker < 0) {
     const slide = ease((p - 0.2) / 0.5);
     x += 145 * (slide - 0.5);
     y += 44 * Math.sin(slide * Math.PI);
@@ -139,8 +159,7 @@ function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
     const hand = object.getObjectByName('secondHand');
     if (hand) hand.rotation.z = (-Math.PI / 30) * (Math.floor(clock) + ease((clock % 1) * 8));
   }
-  if (shot.action === 'strike' && !still)
-    y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
+  if (shot.action === 'strike' && !still) y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
   object.rotation.set(0.093 * Math.cos(clock * 1.9), 0.33 * Math.sin(clock * 1.28), rot);
   object.position.set(x, y, 280);
 }
@@ -214,6 +233,7 @@ export function createDirector(
       objects.set(cut.prop, prop);
     }
   let live = true,
+    suspended = false,
     loaded = false;
   const blocked = () => {
     if (live) {
@@ -221,7 +241,19 @@ export function createDirector(
       ready(false);
     }
   };
-  canvas.addEventListener('webglcontextlost', blocked);
+  const lost = (event: Event) => {
+    event.preventDefault();
+    suspended = true;
+    if (live) ready(false);
+  };
+  const restored = () => {
+    suspended = false;
+    if (!live || !loaded) return;
+    resize();
+    ready(true);
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+  canvas.addEventListener('webglcontextrestored', restored);
   const ids = [...new Set(cuts.flatMap((c) => c.marks))];
   const urls = [...new Set([texture.url, ...ids.map((id) => cast(id).map)])];
   const sky = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ color: 0xaba7c2 }));
@@ -256,7 +288,7 @@ export function createDirector(
     still = false,
     aspect = 1;
   const draw = () => {
-    if (!current || !live || !loaded) return;
+    if (!current || !live || suspended || !loaded) return;
     const cut = current,
       t = still ? 0 : cut.start + elapsed;
     for (const member of actors) member.fix(cut, elapsed, still, aspect);
@@ -264,7 +296,7 @@ export function createDirector(
       prop.visible = id === cut.prop;
       if (prop.visible) moveProp(prop, cut, elapsed, still);
     }
-    frame(camera, cut, elapsed, aspect, still);
+    frameShot(camera, cut, elapsed, aspect, still);
     glow.position.set(cut.side * 231, 65, 364);
     glow.color.setHex(cut.speaker >= 0 ? cast(cut.speaker).accent : 0xffb85c);
     glow.intensity = 71800 + 12300 * Math.sin(t * 3.4);
@@ -273,7 +305,7 @@ export function createDirector(
     gl.render(scene, camera);
   };
   const resize = () => {
-    if (!live) return;
+    if (!live || suspended) return;
     const w = Math.max(canvas.clientWidth, 1),
       h = Math.max(canvas.clientHeight, 1);
     const density = Math.min(
@@ -287,7 +319,10 @@ export function createDirector(
     camera.updateProjectionMatrix();
     const art = sky.material.map?.image as HTMLImageElement | undefined;
     const landscape = art ? (art.width * texture.rows) / (art.height * texture.cols) : 2;
-    const height = Math.max(2550, Math.min(3300, 2750 / aspect), (2200 * aspect) / landscape);
+    // Keep the whole rear plane beyond the pan limits of the prop camera
+    // and orbit. Winter locations use narrower 3:2 atlas tiles.
+    const overscan = Math.max(2420 + aspect * 1450, 2200 * aspect);
+    const height = Math.max(2550, Math.min(3300, 2750 / aspect), overscan / landscape);
     sky.scale.set(height * landscape, height, 1);
     draw();
   };
@@ -302,8 +337,7 @@ export function createDirector(
         scene.add(actor.mount);
       }
       loaded = true;
-      resize();
-      ready(true);
+      if (!suspended) restored();
     })
     .catch(blocked);
   return {
@@ -315,7 +349,8 @@ export function createDirector(
     },
     dispose() {
       live = false;
-      canvas.removeEventListener('webglcontextlost', blocked);
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
       observer.disconnect();
       actors.forEach(({ model, mount }) => {
         model.dispose();

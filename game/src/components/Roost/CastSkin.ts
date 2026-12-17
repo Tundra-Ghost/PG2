@@ -35,8 +35,12 @@ export function castSkin(rig: CastRig) {
       const mouth = jy + (ty - jy) * (0.63 * along + 0.37 * along * along);
       const lower = row > seam;
       const y = lower ? lerp(mouth, end, (row - seam - 1) / (rows - seam)) : lerp(start, mouth, row / seam);
-      const head = 1 - smoothstep(y, cy - 13, cy + 97);
-      const jaw = lower ? head * smoothstep(x, jx, jx + 36) * (1 - smoothstep(y, ty + 3, ty + 34)) : 0;
+      // The tip sweeps a much longer arc than the throat. Finish the jaw
+      // blend before handing the distal bill to the breast, so a talking
+      // bird leaning forward cannot fold a second edge through the beak.
+      const distal = smoothstep(x, jx - 38, jx + 47);
+      const head = 1 - smoothstep(y, cy - 13 + distal * 31, cy + 97 + distal * 92);
+      const jaw = lower ? head * smoothstep(x, jx, jx + 36) * (1 - smoothstep(y, ty + 5, ty + 67)) : 0;
       const wing = (1 - head) * (1 - smoothstep(x, 130, 300)) * smoothstep(y, 363, 497);
       positions.push(x - 314, 574 - y, depth(x, y));
       uv.push((ix + x / 627) * span, 1 - (iy + y / 627) * span);

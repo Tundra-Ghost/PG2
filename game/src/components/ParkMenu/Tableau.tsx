@@ -34,6 +34,23 @@ export default function Tableau({ sky }: { sky: number }) {
     canvas.style.opacity = '0';
     canvas.setAttribute('data-park-renderer', 'three');
     el.append(canvas);
+    // Reveal the existing still park during device loss. Three rebuilds GPU
+    // resources before this restoration listener runs, but a reduced-motion
+    // frame otherwise remains idle indefinitely after the drawing buffer clears.
+    let suspended = false;
+    function lost(event: Event) {
+      event.preventDefault();
+      suspended = true;
+      canvas.style.opacity = '0';
+      delete canvas.dataset.parkReady;
+    }
+    function restored() {
+      suspended = false;
+      gl.shadowMap.needsUpdate = true;
+      dirty = true;
+    }
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
     let id = 0,
       last = -100,
       focus = -1,
@@ -116,7 +133,8 @@ export default function Tableau({ sky }: { sky: number }) {
     const t0 = performance.now();
     function frame(ms: number) {
       id = requestAnimationFrame(frame);
-      if (!park.ready() || document.hidden || (!dirty && (calm || ms - last < (slow ? 360 : 33)))) return;
+      if (suspended || !park.ready() || document.hidden || (!dirty && (calm || ms - last < (slow ? 360 : 33))))
+        return;
       const dt = (ms - last) / 1000;
       last = ms;
       dirty = false;
@@ -146,6 +164,8 @@ export default function Tableau({ sky }: { sky: number }) {
     frame(t0);
     return () => {
       cancelAnimationFrame(id);
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
       resize.disconnect();
       park.dispose();
       gl.dispose();

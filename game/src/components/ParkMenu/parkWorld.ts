@@ -32,12 +32,15 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
   const pos = plaza.getAttribute('position');
   const uv = plaza.getAttribute('uv');
   // Keep a single horizon at the edge of the orbit, even on ultrawide screens.
-  const extend = (u: number) => u + Math.sign(u) * Math.pow(Math.abs(u) * 2, 40) * 0.85 + 0.8 * u * u * u;
+  // Spread the horizontal overdraw through the banks. On a landscape
+  // phone the outermost columns otherwise project as long horizontal streaks.
+  const extend = (u: number, power: number) =>
+    u + Math.sign(u) * Math.pow(Math.abs(u) * 2, power) * 0.85 + 0.8 * u * u * u;
   for (let i = 0; i < pos.count; i++) {
     const u = uv.getX(i) - 0.5,
       v = uv.getY(i) - 0.5;
-    const x = extend(u) * 1.38,
-      y = extend(v) * 0.79;
+    const x = extend(u, 6) * 1.38,
+      y = extend(v, 40) * 0.79;
     const depth = Math.min(43, 8.4 / Math.max(0.05, 0.18 - y * 0.98), 9 / Math.max(0.05, Math.abs(x) - 0.1));
     pos.setXYZ(i, x * depth, 3.96 + (y * 0.98 - 0.198) * depth, 11 - (0.98 + 0.198 * y) * depth);
   }

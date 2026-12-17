@@ -88,3 +88,48 @@ it('opens the lower bill on the call beat, listens silently, then holds still wi
   model.dispose();
   map.dispose();
 });
+
+it('keeps every bill facing the lens through an open-jaw lunge, also on the mirrored side', () => {
+  // Static UV coverage cannot detect a fold caused by two moving joints.
+  // Project the actual skinned vertices at the most compressed part of a strike.
+  const camera = new T.PerspectiveCamera(24, 1, 10, 13000);
+  camera.position.set(140, 130, 1340);
+  camera.lookAt(0, 115, 0);
+  camera.updateMatrixWorld();
+  const projection = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const v = new T.Vector3();
+  for (let id = 0; id < 18; id++) {
+    const mount = new T.Group(),
+      map = new T.Texture();
+    const model = actor(mount, cast(id), map, true);
+    const mesh = model.chest.children.find((node) => node instanceof T.SkinnedMesh) as T.SkinnedMesh;
+    const index = mesh.geometry.index!;
+    const coords = new Float32Array(mesh.geometry.attributes.position.count * 2);
+    model.pose(0.42, Infinity, 0, false, 1);
+    model.head.rotation.z -= 0.24;
+    model.chest.rotation.z -= 0.16;
+    for (const direction of [-1, 1]) {
+      mount.scale.x = direction;
+      mount.rotation.y = -direction * 0.08;
+      mount.updateMatrixWorld(true);
+      mesh.skeleton.update();
+      const transform = projection.clone().multiply(mesh.matrixWorld);
+      for (let i = 0; i < coords.length; i += 2) {
+        mesh.getVertexPosition(i / 2, v).applyMatrix4(transform);
+        coords[i] = v.x;
+        coords[i + 1] = v.y;
+      }
+      for (let i = 0; i < index.count; i += 3) {
+        const a = index.getX(i) * 2,
+          b = index.getX(i + 1) * 2,
+          c = index.getX(i + 2) * 2;
+        const area =
+          (coords[b] - coords[a]) * (coords[c + 1] - coords[a + 1]) -
+          (coords[b + 1] - coords[a + 1]) * (coords[c] - coords[a]);
+        if (!(area * direction > 0)) throw new Error('Folded skin for cast ' + id + ' at triangle ' + i / 3);
+      }
+    }
+    model.dispose();
+    map.dispose();
+  }
+});

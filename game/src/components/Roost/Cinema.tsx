@@ -11,9 +11,23 @@ import {
   Gauge,
   Feather,
   StepForward,
+  Crown,
+  KeyRound,
+  Mail,
+  Wheat,
+  Bell,
+  Gem,
+  Clock,
+  Lamp,
+  Castle,
+  Apple,
+  Scan,
+  Coffee,
+  Brush,
+  CircleUserRound,
 } from 'lucide-react';
 import { screenplay, type Sequence } from './Screenplay';
-import { blocking } from './CinemaCues';
+import { blocking, type Prop } from './CinemaCues';
 import { Portrait } from './Cast';
 import { voiceTrack } from './CastVoice';
 import { heroes, districts } from './lore';
@@ -22,6 +36,29 @@ import { districtStyle } from './ArenaArt';
 import { prefersCalm } from '../../settings';
 import type { createDirector } from './CinemaStage';
 import s from './Cinema.module.css';
+
+// During an insert both performers may be offstage. Keep that composition
+// even when WebGL is unavailable instead of bringing back departed actors.
+const token: Record<Prop, typeof Crown> = {
+  crown: Crown,
+  key: KeyRound,
+  letter: Mail,
+  crumb: Wheat,
+  bell: Bell,
+  glass: Gem,
+  feather: Feather,
+  clock: Clock,
+  lantern: Lamp,
+  chess: Crown,
+  rook: Castle,
+  pawn: CircleUserRound,
+  pear: Apple,
+  mirror: Scan,
+  sack: Wheat,
+  tea: Coffee,
+  broom: Brush,
+  glassRook: Castle,
+};
 
 export const scenes = Object.entries(screenplay).map(([id, seq]) => ({ id, title: seq.title }));
 type Props = {
@@ -52,16 +89,7 @@ export default function Cinema(props: Props) {
   );
 }
 
-function Playback({
-  script,
-  scene,
-  hero,
-  paused,
-  beat,
-  onBeat,
-  onDone,
-  onExit,
-}: Props & { script: Sequence }) {
+function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }: Props & { script: Sequence }) {
   const cuts = useMemo(() => blocking(script, hero), [script, hero]);
   const index = cuts[beat] ? beat : 0;
   const cut = cuts[index],
@@ -89,6 +117,7 @@ function Playback({
   const latest = useRef({ next, previous, auto });
   latest.current = { next, previous, auto };
   const district = script.location;
+  const Token = cut.prop ? token[cut.prop] : Feather;
   useEffect(() => {
     const target = canvas.current;
     if (!target) return;
@@ -194,12 +223,7 @@ function Playback({
   };
 
   return (
-    <section
-      className={s.screen}
-      style={districtStyle(district)}
-      data-cinema={mode}
-      aria-label={script.title}
-    >
+    <section className={s.screen} style={districtStyle(district)} data-cinema={mode} aria-label={script.title}>
       <header className={s.top}>
         <div className={s.title}>
           <small>{districts[district][0]}</small>
@@ -216,11 +240,20 @@ function Playback({
       <div className={s.stage} aria-hidden="true" onClick={next}>
         {mode !== 'live' && (
           <div className={s.fallback}>
-            {(cut.visible.length ? cut.visible : cut.marks).slice(0, 2).map((id) => (
+            {cut.visible.length === 0 && <Token className={s.token} strokeWidth={1.3} />}
+            {cut.visible.map((id) => (
               <div
                 key={id}
                 data-talk={id === cut.speaker}
-                style={{ transform: id >= 8 !== (cut.marks.indexOf(id) === 1) ? 'scaleX(-1)' : undefined }}
+                style={{
+                  order: cut.marks.indexOf(id) === 1 ? 1 : 0,
+                  transform:
+                    cut.marks.length > 1 &&
+                    cut.marks.indexOf(id) !== 2 &&
+                    id >= 8 !== (cut.marks.indexOf(id) === 1)
+                      ? 'scaleX(-1)'
+                      : undefined,
+                }}
               >
                 <Portrait id={id} />
               </div>

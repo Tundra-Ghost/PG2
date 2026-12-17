@@ -35,8 +35,7 @@ export default function Stage({ id, speaking, still }: Props) {
     } catch {
       return fallback();
     }
-    const size = Math.min(600, Math.max(280, target.clientWidth * devicePixelRatio));
-    gl.setSize(size, size, false);
+
     const scene = new T.Scene();
     const key = new T.DirectionalLight(0xffe3be, 1.36);
     key.position.set(1.5, 3, 4);
@@ -51,7 +50,8 @@ export default function Stage({ id, speaking, still }: Props) {
       look = 0,
       desired = 0,
       started = 0;
-    let live = true;
+    let live = true,
+      suspended = false;
     let model: ReturnType<typeof actor> | undefined;
     const move = (e: PointerEvent) => {
       const rect = target.getBoundingClientRect();
@@ -59,7 +59,7 @@ export default function Stage({ id, speaking, still }: Props) {
         T.MathUtils.clamp(((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1, -1, 1) * (id >= 8 ? -1 : 1);
     };
     const animate = (now: number) => {
-      if (!model || !live) return;
+      if (!model || !live || suspended) return;
       if (!calm) frameId = requestAnimationFrame(animate);
       if (now - last < 41 || (document.hidden && !calm)) return;
       last = now;
@@ -67,12 +67,31 @@ export default function Stage({ id, speaking, still }: Props) {
       model.pose(calm ? 0 : (now - started) * 0.001, Math.max(0, now - spokenAt) * 0.001, look, calm);
       gl.render(scene, camera);
     };
-    const lost = () => {
-      live = false;
+    const resize = () => {
+      if (!live || suspended) return;
+      const size = Math.min(600, Math.max(280, target.clientWidth * devicePixelRatio));
+      gl.setSize(size, size, false);
+      if (!model) return;
+      cancelAnimationFrame(frameId);
+      last = -100;
+      animate(performance.now());
+      setRendered(id);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(target);
+    resize();
+    const restored = () => {
+      suspended = false;
+      resize();
+    };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      suspended = true;
       cancelAnimationFrame(frameId);
       setRendered(null);
     };
     target.addEventListener('webglcontextlost', lost);
+    target.addEventListener('webglcontextrestored', restored);
     const texture = new T.TextureLoader().load(
       rig.map,
       (map) => {
@@ -82,8 +101,7 @@ export default function Stage({ id, speaking, still }: Props) {
         model = actor(scene, rig, map);
         started = performance.now();
         talk();
-        animate(started);
-        setRendered(id);
+        resize();
         if (!calm) window.addEventListener('pointermove', move);
       },
       undefined,
@@ -94,7 +112,9 @@ export default function Stage({ id, speaking, still }: Props) {
     return () => {
       live = false;
       window.removeEventListener('pointermove', move);
+      observer.disconnect();
       target.removeEventListener('webglcontextlost', lost);
+      target.removeEventListener('webglcontextrestored', restored);
       stopVoice?.();
       cancelAnimationFrame(frameId);
       model?.dispose();
