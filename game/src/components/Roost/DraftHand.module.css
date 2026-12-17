@@ -601,3 +601,58 @@
   font-size: .93em;
   white-space:nowrap;
 }
+
+/* A phone hand needs room for the objective, all five effects and the
+   combination preview. Share the name line with the family where it fits.
+   Keep all copy in flow, including longer effects and the rematch strip. */
+@media (max-width: 530px) {
+  .draft {
+    min-height: calc(100dvh - 58px);
+    gap: clamp(5px, 1dvh, 10px);
+  }
+  .draft header h1 {
+    padding-block: 4px;
+    font-size: clamp(24px, 7vw, 31px);
+    line-height: 1.12;
+  }
+  .draft .deck {
+    flex: 1 0 auto;
+    align-content: stretch;
+    gap: clamp(4px, .75dvh, 8px);
+  }
+  .draft .deck .card {
+    padding: 5px;
+    gap: 9px;
+    grid-template-columns: clamp(60px, min(20vw, 9.1dvh), 84px) minmax(0, 1fr);
+  }
+  .draft .copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 2px 7px;
+    padding: 1px 3px 1px 0;
+    line-height: 1.15;
+  }
+  .draft .copy strong {
+    order: -1;
+    font-size: 16px;
+  }
+  .draft .copy small {
+    letter-spacing: .025em;
+    font-size: 12px;
+  }
+  .draft .effect,
+  .draft .copy .link {
+    flex-basis: 100%;
+  }
+  .draft .effect {
+    font-size: 16px;
+  }
+  .draft .copy .link {
+    font-size: 15px;
+  }
+  .draft footer {
+    padding: 6px 9px max(7px, env(safe-area-inset-bottom));
+  }
+}
