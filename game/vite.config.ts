@@ -66,9 +66,9 @@ export default defineConfig({
   plugins: [react(), versionFile, offlineList],
   base: './', // Relative, so the build works at any address (pigeonchess.app/play, github.io)
   define: { __BUILD_INFO__: JSON.stringify(BUILD) },
-  // Dev server: bundle three.js (3D board) up front. Found only behind a lazy import, it could
-  // otherwise be bundled mid-session, and the reload that follows breaks page loads in flight.
-  optimizeDeps: { include: ['three'] },
+  // Dev server: prepare both board renderers up front. Discovering Phaser after a draft or
+  // three.js on entering the park would otherwise reload the page during the transition.
+  optimizeDeps: { include: ['three', 'phaser'] },
   build: {
     // Portraits and sounds load as their own files, not as base64 in the main script:
     // they are about 230 KB the menu would otherwise parse before its first paint.
