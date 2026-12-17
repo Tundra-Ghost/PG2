@@ -3,6 +3,7 @@ import type { AppSettings } from '../../settings';
 import { Crosshair, ArrowLeftRight, Crown } from 'lucide-react';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
+import { clockNotice } from './scouting';
 import type { Forecast } from './ArenaScout';
 import type { Battle, Fighter } from './types';
 import s from './Arena.module.css';
@@ -47,7 +48,7 @@ function description(b: Battle, i: number, u: Fighter | undefined, legal: boolea
   if (b.bread.includes(i)) tags.push('bread');
   if (b.targets.includes(i)) tags.push('objective');
   if (b.danger.includes(i)) tags.push('danger', b.hazard ?? '');
-  else if (b.delayed?.includes(i)) tags.push('delayed strike');
+  if (b.delayed?.includes(i)) tags.push(clockNotice(b, i));
   if (legal) tags.push('available');
   return tags.filter(Boolean).join(' ');
 }

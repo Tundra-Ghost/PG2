@@ -311,8 +311,6 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
   if (b.delayed?.includes(at) && !b.danger.includes(at)) {
     line(c, -0.442, -0.442, 0.884, 0.884, '#284566', 0.067);
     line(c, -0.442, -0.442, 0.884, 0.884, '#85e8ff', 0.034);
-    disc(c, 0.31, -0.291, 0.129, '#08203f');
-    lettering(c, '◷', 0.31, -0.288, 0.216, '#8eefff');
   }
   if (b.danger.includes(at)) {
     c.fillStyle = '#ec113266';
@@ -408,6 +406,16 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
       disc(c, 0, 0.018, 0.43, g);
     }
     c.restore();
+  }
+  // Keep the pending clock on top of the red warning, even when the
+  // same position is about to be struck twice. Draw hands on every font.
+  if (b.delayed?.includes(at)) {
+    disc(c, 0.31, -0.291, 0.144, '#041227');
+    disc(c, 0.31, -0.291, 0.111, '#8eefff');
+    disc(c, 0.31, -0.291, 0.083, '#08203f');
+    c.fillStyle = '#d4fbff';
+    c.fillRect(0.296, -0.363, 0.028, 0.087);
+    c.fillRect(0.31, -0.305, 0.063, 0.029);
   }
   if (unit?.evo && !unit.hidden && flat) {
     disc(c, -0.3, -0.31, 0.14, '#7a2a94');

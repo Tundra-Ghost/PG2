@@ -1331,7 +1331,9 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
       }
 }
 function value(p: Fighter) {
-  return { king: 9, queen: 7, rook: 5, bishop: 4, knight: 4, pawn: 2 }[p.movement ?? p.kind] + Number(!!p.evo);
+  return (
+    { king: 9, queen: 7, rook: 5, bishop: 4, knight: 4, pawn: 2 }[p.movement ?? p.kind] + Number(!!p.evo)
+  );
 }
 function score(b: Battle, p: Fighter, to: number) {
   const t = piece(b, to);
@@ -1425,7 +1427,10 @@ function volley(b: Battle) {
   return b.spec.level >= 31 && (b.spec.elite || b.spec.goal === 'boss') && b.turn % 2 === 0;
 }
 // Commit next hazards before the player chooses. Extreme events override ordinary district hazards.
-function forecast(b: Battle) {
+function forecast(b: Battle, reroll = false) {
+  // A cast changes the draw, never the clock. Rewind has a separate
+  // next-turn warning. Promote that warning only at the normal turn boundary.
+  const dueThisTurn = reroll ? (b.hazard === 'rewind' ? b.danger : []) : b.delayed;
   b.warning = '';
   b.hazard = undefined;
   b.awakening = undefined;
@@ -1446,7 +1451,9 @@ function forecast(b: Battle) {
     b.warning = msg;
     b.danger = indices;
   }
-  if (b.meter >= 100) {
+  // A bonus action may fill the meter in the middle of a turn. That
+  // schedules Mayhem for the next forecast, never for this cast.
+  if (reroll ? b.storm : b.meter >= 100) {
     const event = pick(b, disaster);
     b.storm = event;
     b.warning = 'Flocking Mayhem · ' + event;
@@ -1473,7 +1480,7 @@ function forecast(b: Battle) {
     // The roots advance one connected layer. Once a patch fills up the
     // greenhouse, a fresh cutting starts in another part of the board.
     const soil = cells(b).filter((i) => !b.terrain[i]);
-    let roots = b.roots?.filter((i) => soil.includes(i)) ?? [];
+    let roots = reroll ? [] : (b.roots?.filter((i) => soil.includes(i)) ?? []);
     const wild = b.bossPhase === 2;
     if (roots.length >= Math.min(Math.floor(soil.length * 0.4), wild ? 13 : 8)) roots = [];
     if (!roots.length && soil.length) {
@@ -1512,7 +1519,7 @@ function forecast(b: Battle) {
       warn('abandoned', 'Occupy red to stop ' + (sites.length > 1 ? 'two knights' : 'a ' + b.awakening), sites);
     }
   } else if (d === 9) {
-    const due = (b.delayed ?? []).filter((i) => !b.holes.includes(i));
+    const due = (dueThisTurn ?? []).filter((i) => !b.holes.includes(i));
     const allies = shuffle(
       b,
       b.units.filter((p) => !p.enemy),
@@ -1893,6 +1900,15 @@ export function powerHint(b: Battle) {
         return 'No empty square for bread.';
     }
   }
+  if (b.spec.hero === 7) {
+    if (b.storm) return 'Drop bread and reroll the current Mayhem event.';
+    if (b.spec.district === 9)
+      return b.meter >= 100
+        ? 'Reroll the targets after Mayhem. Current red squares stay.'
+        : 'Drop bread and reroll next round’s targets. Current red squares stay.';
+    if (b.spec.district === 6) return 'Drop bread and replant the roots in one new patch.';
+    if (b.spec.district === 7) return 'Drop bread. The tide follows a fixed route.';
+  }
   return hints[b.spec.hero] ?? hints[0];
 }
 export function powerTargets(b: Battle): number[] {
@@ -1969,8 +1985,19 @@ export function usePower(current: Battle, at: number): Battle {
       break;
     case 7:
       b.bread.push(at);
-      forecast(b);
-      note(b, 'New forecast');
+      forecast(b, true);
+      note(
+        b,
+        b.storm
+          ? 'Mayhem rerolled'
+          : b.spec.district === 9
+            ? 'Blue clocks rerolled'
+            : b.spec.district === 7
+              ? 'Bread dropped · tide unchanged'
+              : b.spec.district === 6
+                ? 'Roots replanted'
+                : 'New forecast',
+      );
       break;
   }
   onPower(b, at);

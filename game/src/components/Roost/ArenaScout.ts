@@ -1,6 +1,6 @@
 import { flagScore, kingRequired } from './victory';
 import { act, moves } from './battle';
-import { label, square, threats, warnings } from './scouting';
+import { clockNotice, label, square, threats, warnings } from './scouting';
 import type { Battle } from './types';
 
 export interface Forecast {
@@ -73,10 +73,14 @@ export function scout(b: Battle, selected: number | null) {
         ' · ' +
         first.source;
     } else if (mover && next.phase !== 'won') {
-      if (next.danger.includes(mover.at)) alert = next.warning || 'District hazard';
+      const now = next.danger.includes(mover.at);
+      const later = clockNotice(next, mover.at);
+      if (now && next.hazard === 'rewind' && later) alert = later;
+      else if (now) alert = next.warning || 'District hazard';
       else if (rivals.length)
         alert =
           'In reach of ' + label(next, rivals[0]) + (rivals.length > 1 ? ' + ' + (rivals.length - 1) : '');
+      if (later && !(now && next.hazard === 'rewind')) alert = [alert, later].filter(Boolean).join(' · ');
     }
     if (next.phase !== 'won' && next.phase !== 'lost') {
       if (b.spec.goal === 'turf') {

@@ -5,6 +5,7 @@ import {
   act,
   enemyTurn,
   powerTargets,
+  powerHint,
   tickTimeout,
   usePower,
   useCard,
@@ -25,7 +26,11 @@ const base: Spec = {
   hero: 0,
   elite: false,
   relics: [],
-  units: (['king', 'rook', 'pawn', 'bishop', 'knight'] as Kind[]).map((kind, i) => ({ kind, id: 'a' + i, xp: 0 })),
+  units: (['king', 'rook', 'pawn', 'bishop', 'knight'] as Kind[]).map((kind, i) => ({
+    kind,
+    id: 'a' + i,
+    xp: 0,
+  })),
 };
 function put(b: Battle, at: number, kind: Kind, extra: Partial<Fighter> = {}) {
   const u = { id: 'p' + at, at, kind, hp: 1, maxHp: 1, enemy: false, xp: 0, ...extra };
@@ -650,5 +655,78 @@ describe('Draft card triggers', () => {
     storm.meter = 48;
     storm.danger = [0];
     expect(tickTimeout(applyDraft(storm, ['thunder'])).kills).toBe(1);
+  });
+});
+describe('Loaded dice does not end the round', () => {
+  const table = (district: number) =>
+    startBattle({ ...base, hero: 7, district, goal: 'boss', relics: ['armor'] });
+  it('replants one fresh root patch instead of advancing it per cast', () => {
+    const first = table(6);
+    const second = cast(first);
+    const third = cast(second);
+    expect([first, second, third].map((b) => b.danger.length)).toEqual([3, 3, 3]);
+    expect(third.roots).toEqual(third.danger);
+    expect(second.power).toBe(1);
+    expect(third.turn).toBe(first.turn);
+    expect(pass(third).danger.length).toBe(5);
+  });
+  it('keeps the first rewind a full round away and honors the last roll', () => {
+    const initial = table(9);
+    const first = cast(initial);
+    expect(first.danger).toEqual([]);
+    expect(first.warning).toContain('next round');
+    const next = pass(first);
+    expect(next.danger).toEqual(first.delayed);
+    expect(next.hazard).toBe('rewind');
+    const final = cast(next);
+    expect(final.danger).toEqual(first.delayed);
+    expect(final.power).toBe(0);
+    expect(pass(final).danger).toEqual(final.delayed);
+  });
+  it('keeps a current red square distinct from a future target across multiple rolls', () => {
+    const b = table(9);
+    b.hazard = 'rewind';
+    b.danger = [3];
+    b.delayed = [22];
+    const both = cast(cast(b));
+    expect(both.danger).toEqual([3]);
+    expect(both.warning).toContain('Rewind');
+    expect(both.delayed?.length).toBe(1);
+    expect(b.delayed).toEqual([22]);
+  });
+  it('explains which forecasts can change before spending the charge', () => {
+    expect(powerHint(table(6))).toContain('replant');
+    expect(powerHint(table(9))).toContain('next round');
+    const tide = table(7);
+    expect(powerHint(tide)).toContain('fixed');
+    expect(cast(tide).danger).toEqual(tide.danger);
+    tide.meter = 100;
+    tide.storm = 'Mayhem';
+    expect(powerHint(tide)).not.toContain('fixed');
+  });
+  it('keeps the current strike when chaos fills on a bonus move', () => {
+    const b = table(9);
+    b.meter = 98;
+    b.bonus = 1;
+    b.hazard = 'rewind';
+    b.danger = [3];
+    const ally = b.units.find((p) => !p.enemy && moves(b, p.at).length)!;
+    const boosted = act(b, ally.at, moves(b, ally.at)[0]);
+    expect(boosted.phase).toBe('player');
+    expect(boosted.meter).toBe(100);
+    expect(powerHint(boosted)).toContain('Current red');
+    const rolled = cast(boosted);
+    expect(rolled.storm).toBeFalsy();
+    expect(rolled.danger).toEqual([3]);
+    expect(pass(rolled).storm).toBeTruthy();
+  });
+  it('leaves a queued clock target alone when the player rerolls Mayhem instead', () => {
+    const b = table(9);
+    b.meter = 100;
+    b.storm = 'Mayhem';
+    b.delayed = [11];
+    const newStorm = cast(b);
+    expect(newStorm.storm).toBeTruthy();
+    expect(newStorm.delayed).toEqual([11]);
   });
 });

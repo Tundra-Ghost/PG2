@@ -8,10 +8,20 @@ export const label = (b: Battle, u: Fighter) => (u.hidden ? 'masked rival' : u.k
 export function threats(b: Battle, at: number) {
   return b.units.filter((p) => p.enemy && !p.hidden && legal(b, p).includes(at));
 }
+// The same square can be due now and marked again for next round.
+export function clockNotice(b: Battle, at: number) {
+  if (!b.delayed?.includes(at)) return '';
+  if (b.meter >= 100 && b.hazard === 'rewind' && b.danger.includes(at)) return 'Rewind now and after Mayhem';
+  if (b.hazard === 'rewind' && b.danger.includes(at)) return 'Rewind now and next round';
+  return b.storm || b.meter >= 100 ? 'Rewind queued after Mayhem' : 'Rewind next round';
+}
 export function danger(b: Battle, at: number) {
-  if (b.danger.includes(at)) return b.warning || 'District hazard';
+  if (b.danger.includes(at)) {
+    if (b.hazard === 'rewind' && b.delayed?.includes(at)) return clockNotice(b, at);
+    return b.warning || 'District hazard';
+  }
   const rival = threats(b, at)[0];
-  return rival ? 'In reach of ' + label(b, rival) : '';
+  return rival ? 'In reach of ' + label(b, rival) : clockNotice(b, at);
 }
 
 // Show risk after the player's strike resolves, not an oracle for the AI's reply.

@@ -13,7 +13,7 @@ import { challenges } from './winter';
 import { combos, modifiers } from './winterRules';
 import { illustration } from '../ModCard/illustration';
 import { FieldGuide } from './Recap';
-import { lastLoss, lossSummary, square, threats, label } from './scouting';
+import { clockNotice, lastLoss, lossSummary, square, threats, label } from './scouting';
 import { scout, lesson } from './ArenaScout';
 import readout from './CombatReadout.module.css';
 import { legal, bossStepHint, cardBlock } from './battle';
@@ -224,9 +224,11 @@ export function Combat({
     tell(
       !u && b.danger.includes(at)
         ? b.warning
-        : !u && b.bread.includes(at)
-          ? 'Bread · collect for 2 crumbs'
-          : objectiveHint(b, at),
+        : !u && b.delayed?.includes(at)
+          ? clockNotice(b, at)
+          : !u && b.bread.includes(at)
+            ? 'Bread · collect for 2 crumbs'
+            : objectiveHint(b, at),
     );
     pick(selected === at || !u ? null : at);
   }
@@ -624,6 +626,9 @@ export function Combat({
               )}
               {study.movement && <p>Moves like a {study.movement}</p>}
               {b.danger.includes(study.at) && <strong>{b.warning}</strong>}
+              {b.delayed?.includes(study.at) && (
+                <p>Blue clock · {clockNotice(b, study.at)}. Move off this square before it strikes.</p>
+              )}
               {targetsAtRisk.map((at) => (
                 <p key={at}>
                   <b>{square(b, at)}</b> · {forecasts[at]?.summary} · {risk[at]}

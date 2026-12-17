@@ -73,3 +73,16 @@ it('warns when moving cover gives a visible rook a line to the king, without lea
   b.spec.goal = 'survive';
   expect(scout(b, 31).forecasts[25].risk).not.toContain('Exposes king');
 });
+
+it('previews the next Rewind even when the landing square is safe this round', () => {
+  const b = setup();
+  b.spec.district = 9;
+  b.delayed = [30, 25];
+  expect(scout(b, 31).forecasts[30].risk).toBe('Rewind next round');
+  const together = scout(b, 31).forecasts[25].risk;
+  expect(together).toContain('rook b6');
+  expect(together).toContain('Rewind next round');
+  b.hazard = 'rewind';
+  b.danger = [30];
+  expect(scout(b, 31).forecasts[30].risk).toBe('Rewind now and next round');
+});
