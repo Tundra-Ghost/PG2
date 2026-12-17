@@ -15,7 +15,9 @@ import {
   Plus,
 } from 'lucide-react';
 import { useModalSheet } from '../../a11y/useModalSheet';
-import { playShutter } from '../../sfx';
+import { develop } from '../NightLine/exposures';
+import { useFinds } from '../NightLine/finds';
+import { playRail, playShutter } from '../../sfx';
 import { playClick } from '../../sound';
 import type { ParkLens, Subject } from './ParkLens';
 import s from './ParkCamera.module.css';
@@ -29,6 +31,7 @@ type Props = {
   proof: boolean;
   preview: () => void;
   retake: () => void;
+  station: () => void;
 };
 
 const shots = [
@@ -37,7 +40,19 @@ const shots = [
   [1, 'Crown', Crown],
 ] as const;
 
-export default function ParkCamera({ lens, sky, ready, cycle, exit, proof, preview, retake }: Props) {
+export default function ParkCamera({
+  lens,
+  sky,
+  ready,
+  cycle,
+  exit,
+  proof,
+  preview,
+  retake,
+  station,
+}: Props) {
+  const finds = useFinds();
+  const [imprint, print] = useState('');
   const [subject, choose] = useState<Subject>(0);
   const [zoom, magnify] = useState(1);
   const [image, show] = useState('');
@@ -80,6 +95,9 @@ export default function ParkCamera({ lens, sky, ready, cycle, exit, proof, previ
       return;
     }
     playShutter();
+    const plate = develop(subject, sky);
+    print(plate?.title ?? '');
+    if (plate) playRail('relay', sky + 3);
     warn(false);
     show(result);
     preview();
@@ -124,20 +142,31 @@ export default function ParkCamera({ lens, sky, ready, cycle, exit, proof, previ
       </header>
       <section aria-label="Camera controls">
         {proof ? (
-          <div className={s.row}>
-            <button onClick={back}>Retake</button>
-            <a
-              ref={download}
-              className={s.shutter}
-              href={image}
-              download={'Pigeon-Chess-' + time + '.jpg'}
-              onClick={() => mark(true)}
-            >
-              <ArrowDownToLine />
-              Save photo
-            </a>
-            {saved && <button onClick={exit}>Done</button>}
-          </div>
+          <>
+            {(imprint || finds.has('ticket')) && (
+              <button
+                className={s.developed}
+                aria-label={(imprint ? imprint + ' recovered · ' : '') + 'Lost & Found'}
+                onClick={station}
+              >
+                <span role="status">{imprint ? imprint + ' recovered · ' : ''}Lost &amp; Found ›</span>
+              </button>
+            )}
+            <div className={s.row}>
+              <button onClick={back}>Retake</button>
+              <a
+                ref={download}
+                className={s.shutter}
+                href={image}
+                download={'Pigeon-Chess-' + time + '.jpg'}
+                onClick={() => mark(true)}
+              >
+                <ArrowDownToLine />
+                Save photo
+              </a>
+              {saved && <button onClick={exit}>Done</button>}
+            </div>
+          </>
         ) : (
           <>
             <p role="status">

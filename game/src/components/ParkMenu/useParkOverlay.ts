@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-type ParkOverlay = 'more' | 'photo' | 'proof';
+type ParkOverlay = 'station' | 'more' | 'photo' | 'proof';
 
 // Same-address sheets participate in phone Back, including returning from a
 // photo to the viewfinder. Never put the actual image in browser history.
@@ -19,7 +19,7 @@ export function useParkOverlay() {
   useEffect(() => {
     if (!overlay) return;
     const popped = (event: PopStateEvent) => {
-      if (overlay === 'proof' && depth.current === 2 && event.state?.clubhouse === 'photo') {
+      if (depth.current === 2 && event.state?.clubhouse === 'photo') {
         depth.current = 1;
         finish('photo');
       } else {
@@ -31,7 +31,27 @@ export function useParkOverlay() {
     return () => window.removeEventListener('popstate', popped);
   }, [overlay]);
   const open = (panel: ParkOverlay) => {
-    if (closing.current || (panel === 'proof' ? overlay !== 'photo' : overlay)) return;
+    if (closing.current) return;
+    if (
+      (panel === 'station' && (overlay === 'more' || overlay === 'proof')) ||
+      (overlay === 'station' && panel === 'photo')
+    ) {
+      if (panel === 'photo' && depth.current === 2) {
+        closing.current = true;
+        history.back();
+        return;
+      }
+      if (depth.current) {
+        try {
+          history.replaceState({ ...history.state, clubhouse: panel }, '', location.href);
+        } catch {
+          /* Standalone browser. */
+        }
+      }
+      set(panel);
+      return;
+    }
+    if (panel === 'proof' ? overlay !== 'photo' : overlay) return;
     if (panel !== 'proof' || depth.current === 1) {
       try {
         history.pushState({ ...history.state, clubhouse: panel }, '', location.href);

@@ -1,4 +1,5 @@
 import './beta';
+import { listenForFinds } from './components/NightLine/finds';
 import '@fontsource/cinzel/latin-900.css';
 import '@fontsource/barlow/latin-400.css';
 import '@fontsource/barlow/latin-600.css';
@@ -15,6 +16,9 @@ import { registerOffline } from './offline';
 import './styles/global.css';
 import './styles/park-skin.css';
 import './styles/screen-transition.css';
+
+const stopListening = listenForFinds();
+if (import.meta.hot) import.meta.hot.dispose(stopListening);
 
 // Screens focus their heading when they open. Before the player has pressed a key, the browser
 // counts that as keyboard focus and draws a ring (opening /replays directly). The ring on those

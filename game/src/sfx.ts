@@ -510,3 +510,28 @@ export function coo(raven:boolean){
  tone(ac,effectOutput(ac),base*k*2,{at,attack:.02,release:.13,peak:.045*sfxVolume},{to:base*k*1.6})
  }
 }
+
+// A ratchet hitting brass, then the two pitches of the station signal.
+export function playRail(cue: 'punch' | 'point' | 'relay' | 'train', index = 0) {
+  const { sfxEnabled, sfxVolume } = getSoundOptions();
+  if (!sfxEnabled || !sfxVolume || effectsHidden()) return;
+  const ac = audio();
+  if (!ac) return;
+  const out = effectOutput(ac);
+  const f = [294, 330, 392, 440, 523, 587, 659, 784, 880][index] || 294;
+  tone(ac, out, f * 0.68, { attack: 0.002, release: 0.071, peak: 0.12 * sfxVolume }, { to: 74, type: 'triangle' });
+  hiss(ac, out, { attack: 0.002, release: 0.047, peak: 0.14 * sfxVolume }, { freq: 1650, to: 710 });
+  if (cue === 'point') return;
+  if (cue === 'punch') {
+    hiss(ac, out, { at: 0.135, attack: 0.002, release: 0.08, peak: 0.22 * sfxVolume }, { freq: 1050, to: 5400 });
+  }
+  for (const [i, ratio] of [1, 2.009, 3.18].entries()) {
+    tone(ac, out, f * ratio, { at: 0.059, release: 0.8 / (1 + i), peak: 0.1 * sfxVolume / (1 + i * 2) });
+  }
+  if (cue !== 'train') return;
+  hiss(ac, out, { at: 0.185, attack: 0.18, release: 0.67, peak: 0.11 * sfxVolume }, { freq: 1650, to: 330 });
+  for (const pitch of [294, 349, 440]) {
+    tone(ac, out, pitch, { at: 0.17, attack: 0.14, hold: 0.24, release: 0.82, peak: 0.046 * sfxVolume },
+      { type: 'triangle', to: pitch * 0.93, vibrato: 6 });
+  }
+}

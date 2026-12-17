@@ -733,3 +733,29 @@
     height: 44px;
   }
 }
+.home button.ticket {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(46px, 10vw, 150px);
+  height: clamp(46px, 6vw, 84px);
+  background: none;
+  box-shadow: none;
+  border: 0;
+  transition: none;
+}
+.home button.ticket[data-flat] {
+  transform: translate(12vw, 54dvh) !important;
+}
+.home button.ticket span {
+  padding: 3px 12px;
+  border: 2px dashed #f9d18b;
+  color: #cbffff;
+  background: #2e1930;
+  box-shadow: 0 0 13px #ffb13b;
+  rotate: -6deg;
+  letter-spacing: 3px;
+}
+.home[data-photo] button.ticket {
+  visibility: hidden;
+}

@@ -1,3 +1,4 @@
+import { nightTicket } from '../NightLine/ticket';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { chessSet, type Kind } from '../Board3D/staunton';
@@ -243,6 +244,7 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void) {
   }
   cube.dispose();
   return {
+    ticket: night ? nightTicket(scene) : undefined,
     ready: () => Boolean(park.image && marble.image && birds.every((b) => b.ready())),
     birds,
     knight,

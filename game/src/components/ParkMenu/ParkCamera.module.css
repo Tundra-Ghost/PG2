@@ -152,3 +152,15 @@
     padding-inline: 6px;
   }
 }
+.camera button.developed {
+  position: absolute;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 54px);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 96vw;
+  padding: 0 12px;
+  color: #c1f9fe;
+  border: 1px solid #7cd8d9;
+  box-shadow: 0 0 16px #42cedd55;
+}

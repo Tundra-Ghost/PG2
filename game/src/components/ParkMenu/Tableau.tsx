@@ -12,8 +12,9 @@ type Props = {
   paused: boolean;
   lens: MutableRefObject<ParkLens | undefined>;
   ready: (visible: boolean) => void;
+  stamp: React.RefObject<HTMLButtonElement>;
 };
-export default function Tableau({ sky, paused, lens, ready }: Props) {
+export default function Tableau({ sky, paused, lens, ready, stamp }: Props) {
   // Opening a sheet should not rebuild the world or reset a manually aimed camera.
   const covered = useRef(paused);
   const resync = useRef<() => void>();
@@ -101,6 +102,7 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
       invalidate();
     });
     resize.observe(el);
+    const projected = new T.Vector3();
     const ray = new T.Raycaster();
     function aim(e: PointerEvent) {
       if (!e.isPrimary) return;
@@ -258,6 +260,14 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
       }
       park.animate(t, elapsed < 1.92 ? focus : -1, elapsed, zoom, gaze.x, gaze.y);
       gl.render(scene, camera);
+      if (park.ticket && stamp.current && !view) {
+        projected.copy(park.ticket).project(camera);
+        const bounds = canvas.getBoundingClientRect();
+        const x = bounds.left + bounds.width * (1 + projected.x) * 0.5;
+        const y = bounds.top + bounds.height * (1 - projected.y) * 0.5;
+        stamp.current.style.transform =
+          'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translate(-50%,-50%)';
+      }
       if (!canvas.hasAttribute('data-park-ready')) {
         canvas.style.opacity = '1';
         canvas.dataset.parkReady = '';
@@ -283,6 +293,6 @@ export default function Tableau({ sky, paused, lens, ready }: Props) {
       gl.forceContextLoss();
       canvas.remove();
     };
-  }, [sky, lens, ready]);
+  }, [sky, lens, ready, stamp]);
   return <div ref={host} />;
 }

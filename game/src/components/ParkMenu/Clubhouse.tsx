@@ -17,6 +17,7 @@ import {
   Shirt,
   Ellipsis,
   Trophy,
+  Ticket,
   RotateCcw,
   X,
   Medal,
@@ -36,13 +37,15 @@ import { DISCORD_INVITE_URL } from '../../community';
 import { DEFAULT_AVATAR_BODY } from '../../gameCoreLite';
 import portrait from '../../assets/menu/pigeon.webp';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
-import { playChime, playSky } from '../../sfx';
+import { playChime, playSky, playRail } from '../../sfx';
 import { playClick, playPageTurn } from '../../sound';
 import { skyChoice, rememberSky, type ParkLens } from './ParkLens';
 import { useParkOverlay } from './useParkOverlay';
 import ParkCamera from './ParkCamera';
 import s from './Clubhouse.module.css';
 
+import { discover, useFinds } from '../NightLine/finds';
+const Station = lazy(() => import('../NightLine/Station'));
 const Park = lazy(() => import('./ParkMenu'));
 const Tableau = lazy(() => import('./Tableau').catch(() => ({ default: () => <></> })));
 
@@ -52,6 +55,9 @@ export default function Clubhouse(p: Props) {
   const [sky, changeSky] = useState<number>(skyChoice);
   const Weather = [Sun, Moon, Flame][sky];
   const { overlay, open, close, retake } = useParkOverlay();
+  const station = overlay === 'station';
+  const stamp = useRef<HTMLButtonElement>(null);
+  const finds = useFinds();
   const more = overlay === 'more';
   const proof = overlay === 'proof';
   const photo = overlay === 'photo' || proof;
@@ -94,7 +100,7 @@ export default function Clubhouse(p: Props) {
       className={s.home}
       data-photo={photo || undefined}
       data-sky={sky}
-      data-covered={p.covered || more || undefined}
+      data-covered={p.covered || station || more || undefined}
       onPointerMove={(e) => {
         if (p.covered || overlay) return;
         e.currentTarget.style.setProperty('--x', e.clientX + 'px');
@@ -105,7 +111,13 @@ export default function Clubhouse(p: Props) {
       <div className={s.scene} aria-hidden="true">
         <div className={s.table}>
           <Suspense fallback={null}>
-            <Tableau sky={sky} paused={!!p.covered || more || proof} lens={lens} ready={setReady} />
+            <Tableau
+              stamp={stamp}
+              sky={sky}
+              paused={!!p.covered || station || more || proof}
+              lens={lens}
+              ready={setReady}
+            />
           </Suspense>
         </div>
         {Array.from({ length: 32 }, (_, i) => (
@@ -155,6 +167,21 @@ export default function Clubhouse(p: Props) {
         </button>
       </header>
       <button className={s.spell} aria-label="Cast a spell to change the park" onClick={cycleSky} />
+      {sky === 1 && (
+        <button
+          ref={stamp}
+          className={s.ticket}
+          data-flat={!ready || undefined}
+          aria-label="Inspect brass ticket"
+          onClick={() => {
+            discover('ticket');
+            playRail('punch', 3);
+            open('station');
+          }}
+        >
+          {!ready && <span>00</span>}
+        </button>
+      )}
       <div className={s.main}>
         <h1 aria-label="Pigeon Chess">
           <span>Pigeon</span>
@@ -246,6 +273,17 @@ export default function Clubhouse(p: Props) {
                 Weekly card · {p.weeklyCard.name}
               </button>
             )}
+            {finds.size > 0 && (
+              <button
+                onClick={() => {
+                  playPageTurn();
+                  open('station');
+                }}
+              >
+                <Ticket />
+                Lost &amp; Found
+              </button>
+            )}
             {extras.map(
               ([label, Icon, action]) =>
                 action && (
@@ -263,8 +301,20 @@ export default function Clubhouse(p: Props) {
           </div>
         </div>
       )}
+      {station && (
+        <Suspense
+          fallback={
+            <div className={s.scrim}>
+              <button onClick={() => close()}>Back</button>
+            </div>
+          }
+        >
+          <Station exit={() => close()} ready={ready} camera={() => open('photo')} />
+        </Suspense>
+      )}
       {photo && (
         <ParkCamera
+          station={() => open('station')}
           lens={lens}
           sky={sky}
           ready={ready}
