@@ -37,7 +37,7 @@ export const invitations = [
       'chimeDrum',
     ],
     [INQUISITOR, 'close', 'recoil', 'You think he’ll hear us?'],
-    [BISHOP, 'pair', 'take', 'Hand me the rook. I’ll play the bass.', 'chess'],
+    [BISHOP, 'pair', 'take', 'Hand me the black rook. I’ll play the bass.', 'chess'],
   ]),
   scene('Through the wall', 4, [
     [INQUISITOR, 'pair', 'strike', 'Someone’s knocking back!'],

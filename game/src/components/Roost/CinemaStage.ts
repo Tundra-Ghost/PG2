@@ -78,8 +78,10 @@ export function frameShot(
   still: boolean,
 ) {
   const { shot, side } = cut;
-  const focus = shot.camera === 'prop' && cut.prop;
-  const tight = shot.camera === 'close' || shot.camera === 'reverse';
+  const portrait = shot.camera === 'close' || shot.camera === 'reverse';
+  const handoff = portrait && cut.speaker >= 0 && !!cut.projection;
+  const focus = (shot.camera === 'prop' && cut.prop) || handoff;
+  const tight = portrait && !handoff;
   const orbit = shot.camera === 'orbit';
   const progress = still ? 0.5 : ease(seconds / shot.seconds);
   const pan = progress - 0.5;
@@ -266,7 +268,8 @@ function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
   const clock = still ? 0 : cut.start + t;
   const wobble = still ? 0 : Math.sin(clock * 2.7);
   const passing = shot.action === 'offer' ? 1 : shot.action === 'take' ? -1 : 0;
-  let x = side * passing * (1 - p * 2) * (shot.camera === 'prop' ? 58 : 115);
+  const handoff = shot.camera === 'prop' || shot.camera === 'close' || shot.camera === 'reverse';
+  let x = side * passing * (1 - p * 2) * (handoff ? 58 : 115);
   let y = -17 + 7 * wobble;
   let rot = prop === 'feather' || prop === 'key' ? -0.42 : 0;
   if (prop === 'feather') {
@@ -451,7 +454,7 @@ export function createDirector(
       t = still ? 0 : cut.start + elapsed;
     for (const member of actors) member.fix(cut, elapsed, still, aspect);
     for (const [id, prop] of objects) {
-      prop.visible = !cut.shot.moment && id === cut.prop;
+      prop.visible = id === cut.projection;
       if (prop.visible) moveProp(prop, cut, elapsed, still);
     }
     desk.visible = !cut.shot.moment;
@@ -467,7 +470,7 @@ export function createDirector(
     glow.position.set(cut.shot.moment ? 0 : cut.side * 231, 65, airborne ? 496 : 364);
     glow.color.setHex(cut.speaker >= 0 ? cast(cut.speaker).accent : 0xffb85c);
     glow.intensity = cut.shot.moment ? 23500 : 71800 + 12300 * Math.sin(t * 3.4);
-    light.update(t, !!cut.prop && !cut.shot.moment);
+    light.update(t, !!cut.projection);
     dust.update(t);
     gl.render(scene, camera);
   };

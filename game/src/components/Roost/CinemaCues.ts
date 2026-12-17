@@ -38,7 +38,9 @@ export function blocking(script: Sequence, hero: number) {
   // order to put each new speaker on the left reverses the scene's axis.
   const marks = lead === undefined ? [] : [lead, ...company.filter((id) => id !== lead)];
   // A character with a scripted entrance stays out of earlier establishing shots.
-  const firstLine = new Map(company.map((id) => [id, script.beats.findIndex((s) => resolve(s.speaker) === id)]));
+  const firstLine = new Map(
+    company.map((id) => [id, script.beats.findIndex((s) => resolve(s.speaker) === id)]),
+  );
   const offstage = new Set<number>();
   let prop: Prop | undefined;
   let previous = lead;
@@ -64,6 +66,10 @@ export function blocking(script: Sequence, hero: number) {
         : shot.camera === 'close' || shot.camera === 'reverse'
           ? present.filter((id) => id === subject)
           : present;
+    // Preserve the prop for continuity, but put the projector out of shot
+    // when we cut in on a face. A scripted handoff gets its own wider frame.
+    const portrait = speaker >= 0 && (shot.camera === 'close' || shot.camera === 'reverse');
+    const projection = shot.moment || (portrait && !shot.prop) ? undefined : prop;
     const notes = speaker < 0 ? [] : dialogue(cast(speaker), shot.line, shot.seconds, shot.action);
     const start = since;
     previous = subject;
@@ -72,6 +78,7 @@ export function blocking(script: Sequence, hero: number) {
       index,
       shot,
       prop,
+      projection,
       speaker,
       subject,
       marks,
