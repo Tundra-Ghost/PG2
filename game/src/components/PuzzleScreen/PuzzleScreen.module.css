@@ -1,232 +1,140 @@
-/* Puzzles: a park screen (art direction 15.7). Parchment panel, wooden title sign and
-   buttons, with the park's chess table in the corner. Buttons use the shared `park-plank`. */
 .root {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: clamp(0.6rem, 3vw, 2rem) clamp(0.6rem, 3vw, 2rem);
+  padding: clamp(10px, 3vw, 32px);
 }
-
+.panel {
+  width: min(var(--menu-panel-wide), 100%);
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 26px);
+}
 .header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'back back'
-    'heading art'
-    'new new';
-  gap: 0.75rem 1rem;
+  gap: 12px;
   align-items: center;
-  padding-bottom: 1.1rem;
-  border-bottom: 2px dashed rgb(var(--gold-rgb) / 0.35);
 }
 .header > :first-child {
-  grid-area: back;
+  grid-column: 1/-1;
+  margin-bottom: 0;
 }
 .heading {
-  grid-area: heading;
   min-width: 0;
 }
-.art {
-  grid-area: art;
-  width: 96px;
-  height: 96px;
-  image-rendering: auto;
-  filter: drop-shadow(0 3px 0 rgb(42 22 8 / 0.25));
+.subtitle,
+.empty {
+  margin: 6px 0 0;
+  color: var(--ui-parchment2);
 }
-.primaryButton {
-  grid-area: new;
-}
-/* Large browser text on a phone (19.9em is 318px at the default size): the picture is decoration,
-   so it steps aside and the title gets the whole width instead of splitting "Puzzle / s". */
-@media (max-width: 19.9em) {
-  .header {
-    grid-template-areas: 'back back' 'heading heading' 'new new';
-  }
-  .art {
-    display: none;
-  }
-}
-
-.button,
-.primaryButton {
-  min-height: 44px;
-}
-
-/* A puzzle's other actions (Copy to edit, Edit, Copy code, Delete): quiet buttons, so Play, in
-   wood, is the one to press and New puzzle is the screen's only blue button (audit 5). */
-.quietButton {
-  min-height: 44px;
-  padding: 0 14px;
-}
-
-.kicker {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--ui-gold);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.subtitle {
-  margin: 0.6rem 0 0;
-  max-width: 46ch;
-  color: rgb(var(--parchment-rgb) / 0.88);
-  font-family: var(--font-body);
-  font-size: 1rem;
-}
-
 .importRow {
-  margin-top: 1.1rem;
+  margin-top: 14px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  gap: 8px;
 }
-
 .importRow input {
   min-height: 44px;
   min-width: 0;
-  padding: 0 0.8rem;
-  color: var(--ui-parchment);
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  background: var(--ui-surface);
-  border: 2px solid rgb(var(--gold-rgb) / 0.45);
-  border-radius: 4px;
+  padding: 0 12px;
 }
-.importRow input::placeholder {
-  color: rgb(var(--parchment-rgb) / 0.62);
-}
-.importRow input:focus-visible {
-  border-color: var(--ui-gold);
-}
-
 .message {
-  margin: 0.5rem 0 0;
-  color: var(--ui-parchment);
-  font-family: var(--font-body);
-  font-weight: 600;
+  margin: 10px 0 0;
+  color: var(--ui-gold-light);
+  overflow-wrap: anywhere;
 }
-
-/* Section names are small painted boards. */
 .sectionTitle {
-  /* A plain heading with a rule under it, so it does not read as a button. */
-  margin: 1.6rem 0 0;
-  padding-bottom: 0.25rem;
-  color: var(--ui-gold-deep);
-  border-bottom: 2px solid rgb(var(--gold-rgb) / 0.35);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 22px 0 12px;
+  color: var(--ui-gold-light);
+  font:
+    600 1.08rem/1.2 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
 }
-
-.empty {
-  margin: 0.8rem 0 0;
+.progress {
+  flex: 1;
+  min-width: 32px;
+  max-width: 144px;
+  display: flex;
+  gap: 4px;
 }
-
+.progress i {
+  height: 7px;
+  flex: 1;
+  border: 1px solid var(--metal-edge);
+  transform: skewX(-24deg);
+}
+.progress [data-filled] {
+  background: #8eeaca;
+  border-color: #8eeaca;
+}
 .list {
-  margin: 0.8rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 305px), 1fr));
+  gap: 12px;
 }
-
 .card {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 1fr auto;
-  gap: 0.8rem;
-  padding: 0.9rem 1rem 1rem;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
 }
-
+.root .card[data-solved] {
+  border-color: #74c4b999;
+  background: linear-gradient(145deg, #1d3539, #101925);
+}
 .cardText {
   display: grid;
-  align-content: start;
-  gap: 0.25rem;
-  font-family: var(--font-body);
+  gap: 5px;
+  overflow-wrap: anywhere;
 }
-
 .cardText strong {
-  color: var(--ui-parchment);
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  line-height: 1.2;
+  color: var(--ui-gold-pale);
+  font: 800 1.17rem/1.13 var(--font-display);
 }
-
 .cardMeta {
   color: var(--ui-gold);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
+  font:
+    600 0.86rem/1.16 'Barlow Condensed',
+    sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-
+[data-solved] .cardMeta {
+  color: #95eedc;
+}
 .cardActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-@media (min-width: 720px) {
-  .header {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'back back back'
-      'heading art new';
-    align-items: end;
-  }
-  .art {
-    width: 128px;
-    height: 128px;
-  }
-  .primaryButton {
-    align-self: center;
-  }
-}
-
-/* The parchment panel over the park (park-panel). */
-.panel {
-  width: min(1080px, 100%);
-  margin: 0 auto;
-  padding: clamp(1rem, 3vw, 2rem);
-}
-
-/* Desktop: the shared menu panel width and top gutter (#977, global.css). */
-@media (min-width: 1024px) {
-  .root {
-    padding-top: var(--menu-panel-top);
-  }
-
-  .panel {
-    width: min(var(--menu-panel-wide), 100%);
-  }
-}
-
-.card.card {
+  grid-column: 1/-1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.cardActions .button,
+.cardActions .quietButton {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
-}
-.cardActions {
-  grid-column: 1 / -1;
-}
-.cardActions button {
-  flex: 1;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
 }
 .position {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  width: clamp(72px, 22vw, 112px);
+  width: clamp(78px, 22vw, 105px);
   aspect-ratio: 1;
-  background: repeating-conic-gradient(#7f5946 0 25%, #e4c79b 25% 50%) 0 0/25% 25%;
+  background: repeating-conic-gradient(#745743 0 25%, #e4c79b 25% 50%) 0 0/25% 25%;
   box-shadow:
-    0 0 0 2px #482817,
+    0 0 0 2px #180f0c,
     0 0 0 3px #ba985b,
     0 5px 16px #0009;
 }
@@ -238,4 +146,33 @@
   width: 100%;
   height: 100%;
   display: block;
+}
+.closed {
+  background: var(--ui-ink);
+}
+.target {
+  background: #d64c31;
+  outline: 1px solid #ffb771;
+}
+@media (max-width: 540px) {
+  .subtitle {
+    display: none;
+  }
+  .card {
+    padding: 12px;
+  }
+  .sectionTitle {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 360px) {
+  .header {
+    gap: 7px;
+  }
+  .header button.primaryButton {
+    padding: 6px 10px;
+  }
+  .cardText strong {
+    font-size: 1.04rem;
+  }
 }

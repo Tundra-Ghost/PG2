@@ -17,7 +17,7 @@ import { nextUnsolvedPuzzle } from '../../puzzles/nextPuzzle';
 import { forgetPuzzleDone, readPuzzlesDone } from '../../achievements';
 import type { AppSettings } from '../../settings';
 import PieceArt from '../Piece/PieceArt';
-import chessTable from '../../assets/menu/table.webp';
+import { PencilLine, Play, Plus } from 'lucide-react';
 
 import styles from './PuzzleScreen.module.css';
 import { ParkTopBar } from '../ParkUI/ParkUI';
@@ -119,14 +119,24 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   }
 
   const solved = readPuzzlesDone();
+  const cleared = STARTER_PUZZLES.filter(p => solved.has(p.id)).length;
   function renderCard(puzzle: Puzzle, starter: boolean) {
     const ready = validatePuzzle(puzzle).length === 0;
     return (
-      <li key={puzzle.id} className={`park-card ${styles.card}`}>
+      <li key={puzzle.id} className={`park-card ${styles.card}`} data-solved={solved.has(puzzle.id) || undefined}>
+
         <div className={styles.position} aria-hidden="true">
+          {puzzle.closed.map(square => (
+            <span
+              key={square}
+              className={styles.closed}
+              style={{ gridColumn: square.charCodeAt(0) - 96, gridRow: 9 - Number(square[1]) }}
+            />
+          ))}
           {puzzle.pieces.map(({ square, type, color }) => (
             <span
               key={square}
+              className={puzzle.goal.type === 'capture' && puzzle.goal.target === square ? styles.target : undefined}
               data-side={color}
               style={{ gridColumn: square.charCodeAt(0) - 96, gridRow: 9 - Number(square[1]) }}
             >
@@ -143,13 +153,14 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
             {puzzle.author && ` · by ${puzzle.author}`}
             {!ready && ' · Draft'}
           </span>
-          <strong>{puzzle.title}</strong>
+          <strong id={`puzzle-${puzzle.id}`}>{puzzle.title || 'Untitled puzzle'}</strong>
           <span>{describeGoal(puzzle)}</span>
         </div>
         <div className={styles.cardActions}>
           <button
             type="button"
             className={`park-plank is-primary ${styles.button}`}
+            aria-describedby={`puzzle-${puzzle.id}`}
             disabled={!ready}
             title={ready ? undefined : 'Open the editor to fix this puzzle'}
             onClick={() => {
@@ -157,24 +168,26 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
               setPlaying({ puzzle, fromEditor: false });
             }}
           >
-            Play
+            <Play size={15} aria-hidden /> Play
           </button>
           {starter ? (
             <button
               type="button"
               className={`park-quiet ${styles.quietButton}`}
               title="Make your own copy to change"
+              aria-describedby={`puzzle-${puzzle.id}`}
               onClick={() =>
                 setEditing({ ...puzzle, id: newPuzzleId(), title: `${puzzle.title} (copy)`, author: '' })
               }
             >
-              Copy to edit
+              <PencilLine size={15} aria-hidden /> Copy to edit
             </button>
           ) : (
             <>
               <button
                 type="button"
                 className={`park-quiet ${styles.quietButton}`}
+                aria-describedby={`puzzle-${puzzle.id}`}
                 onClick={() => setEditing(puzzle)}
               >
                 Edit
@@ -205,13 +218,10 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           />
           <div className={styles.heading}>
             <h1 className="park-title">Puzzles</h1>
-            <p className={styles.subtitle}>
-              Build a position, add modifiers, and set a goal. Share it with a code.
-            </p>
+            <p className={styles.subtitle}>Solve a position or build one to share.</p>
           </div>
-          <img src={chessTable} alt="" className={styles.art} width={96} height={96} />
           <button type="button" className={`park-plank is-primary ${styles.primaryButton}`} onClick={newPuzzle}>
-            New puzzle
+            <Plus size={18} aria-hidden /> New puzzle
           </button>
         </header>
 
@@ -232,7 +242,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
             Add
           </button>
         </form>
-        {message && <p className={styles.message}>{message}</p>}
+        {message && <p className={styles.message} role="status">{message}</p>}
 
         {puzzles.length > 0 && (
           <>
@@ -241,8 +251,10 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           </>
         )}
         <h2 className={styles.sectionTitle}>
-          Starter puzzles · {STARTER_PUZZLES.filter((p) => solved.has(p.id)).length}/{STARTER_PUZZLES.length}{' '}
-          solved
+          Starter puzzles · {cleared}/{STARTER_PUZZLES.length} solved
+          <span className={styles.progress} aria-hidden="true">
+            {STARTER_PUZZLES.map(puzzle => <i key={puzzle.id} data-filled={solved.has(puzzle.id) || undefined} />)}
+          </span>
         </h2>
         <ul className={styles.list}>{STARTER_PUZZLES.map((puzzle) => renderCard(puzzle, true))}</ul>
       </div>

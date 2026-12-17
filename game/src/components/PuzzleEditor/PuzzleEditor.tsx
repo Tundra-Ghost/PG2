@@ -1,3 +1,4 @@
+import { Check, Copy, Play, Save, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALL_MODIFIERS,
@@ -86,7 +87,11 @@ interface PuzzleEditorProps {
 export default function PuzzleEditor({ initial, onSave, onTest, onBack }: PuzzleEditorProps) {
   const [puzzle, setPuzzle] = useState<Puzzle>(initial);
   const [tool, setTool] = useState<Tool>({ kind: 'piece', type: 'queen', color: 'white' });
-  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(initial);
+  const dirty = saved !== puzzle;
+  // Keep whole immutable snapshots so a board-shape change can also restore removed pieces.
+  const [history, setHistory] = useState<Puzzle[]>([]);
+  const [focusSquare, setFocusSquare] = useState<Square>('a8');
   // A new puzzle, or a copy of a starter, is not in the store yet: it offers Save until saved once.
   const [stored, setStored] = useState(() => readPuzzles().some(p => p.id === initial.id));
   const [notice, setNotice] = useState<string | null>(null);
@@ -104,8 +109,20 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
 
   function update(change: Partial<Puzzle>) {
     setPuzzle(prev => ({ ...prev, ...change }));
-    setDirty(true);
+    setHistory(previous => [...previous.slice(-49), puzzle]);
     setNotice(null);
+  }
+
+  function undo() {
+    const previous = history[history.length - 1];
+    if (!previous) return;
+    playClick();
+    setHistory(history.slice(0, -1));
+    setPuzzle(previous);
+    setNotice(null);
+    if (tool.kind === 'target' && previous.goal.type !== 'capture') {
+      setTool({ kind: 'piece', type: 'queen', color: previous.toMove });
+    }
   }
 
   /** Sets the board shape. Pieces left outside it come off the board. */
@@ -129,6 +146,11 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
       return;
     }
     if (tool.kind === 'target') {
+      const targetPiece = pieceAt.get(square);
+      if (!targetPiece || targetPiece.color === puzzle.toMove || targetPiece.type === 'king') {
+        setNotice('Choose an enemy piece other than the king.');
+        return;
+      }
       if (puzzle.goal.type === 'capture') update({ goal: { ...puzzle.goal, target: square } });
       setTool({ kind: 'piece', type: 'queen', color: puzzle.toMove });
       return;
@@ -150,6 +172,9 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
   }
 
   function setGoalType(type: PuzzleGoal['type']) {
+    if (tool.kind === 'target' && type !== 'capture') {
+      setTool({ kind: 'piece', type: 'queen', color: puzzle.toMove });
+    }
     const limit = goalLimit(puzzle.goal);
     if (type === 'survive') update({ goal: { type, rounds: limit } });
     else if (type === 'checkmate') update({ goal: { type, moves: limit } });
@@ -181,7 +206,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
   function save() {
     playClick();
     onSave(puzzle);
-    setDirty(false);
+    setSaved(puzzle);
     setStored(true);
     // The header says "Saved" now; the notice only adds the draft case.
     setNotice(problems.length ? 'Saved as a draft. Fix the problems below to play it.' : null);
@@ -207,8 +232,8 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
         : `${verb} a square to place a ${tool.color} ${PIECE_NAMES[tool.type]?.toLowerCase()}. ${verb} it again to remove it.`;
 
   return (
-    <div className={`${styles.root} menu-theme`}>
-      <header className={styles.header}>
+    <div className={`${styles.root} menu-theme park-screen`}>
+      <header className={`park-panel ${styles.header}`}>
         <ParkTopBar onBack={back} className={styles.topBar} />
         <div>
           <span className={styles.kicker}>Puzzle creator</span>
@@ -216,18 +241,17 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           <p className={styles.goalLine}>{describeGoal(puzzle)}</p>
         </div>
         <div className={styles.headerActions}>
-          {/* Test is the next step, so it is the main button; Saved is a status, not a button (Editor audit). */}
           {dirty || !stored ? (
             <button type="button" className={styles.secondaryButton} onClick={save}>
-              Save
+              <Save size={16} aria-hidden /> Save
             </button>
           ) : (
             <span className={styles.savedNote} role="status">
-              Saved
+              <Check size={16} aria-hidden /> Saved
             </span>
           )}
           <button ref={copyButton} type="button" className={styles.secondaryButton} onClick={copyCode}>
-            Copy code
+            <Copy size={16} aria-hidden /> Copy code
           </button>
           <button
             ref={testButton}
@@ -240,14 +264,14 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
               onTest(puzzle);
             }}
           >
-            Test
+            <Play size={16} aria-hidden /> Test
           </button>
         </div>
       </header>
-      {notice && <p className={styles.notice}>{notice}</p>}
+      {notice && <p className={styles.notice} role="status">{notice}</p>}
 
       <main className={styles.layout}>
-        <section className={styles.palette} aria-label="Pieces">
+        <section className={`park-panel ${styles.palette}`} aria-label="Pieces">
           <h2 className={styles.sectionTitle}>Pieces</h2>
           {(['white', 'black'] as const).map(color => (
             <div key={color} className={`${styles.paletteRow} ${color === 'black' ? styles.paletteRowBlack : ''}`}>
@@ -285,7 +309,6 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
               Start position
             </button>
           </div>
-          <p className={styles.hint}>{toolLabel}</p>
 
           <h2 className={`${styles.sectionTitle} ${styles.shapeTitle}`}>Board shape</h2>
           <button
@@ -312,6 +335,12 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
         </section>
 
         <section className={styles.boardWrap} aria-label="Puzzle board">
+          <div className={styles.toolBar}>
+            <span role="status">{toolLabel}</span>
+            <button className={styles.secondaryButton} type="button" onClick={undo} disabled={!history.length}>
+              <Undo2 size={16} aria-hidden /> Undo
+            </button>
+          </div>
           {/* The same outer frame as the Test board: files above and below, ranks either side (Editor audit). */}
           <div className={styles.boardFrame}>
           <div className={`${styles.coordRow} ${styles.coordTop}`} aria-hidden="true">
@@ -320,7 +349,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           <div className={`${styles.coordCol} ${styles.coordLeft}`} aria-hidden="true">
             {RANKS.map(rank => <span key={rank}>{rank}</span>)}
           </div>
-          <div className={styles.board}>
+          <div className={styles.board} role="group" aria-label="Arrow keys move between squares. Enter or Space applies the current tool.">
             {RANKS.map((rank, r) =>
               FILES.map((file, f) => {
                 const square = `${file}${rank}` as Square;
@@ -339,6 +368,18 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
                       square === target ? styles.target : '',
                     ].join(' ')}
                     aria-label={isClosed ? `${square} closed` : piece ? `${square} ${piece.color} ${piece.type}` : square}
+                    tabIndex={focusSquare === square ? 0 : -1}
+                    onFocus={() => setFocusSquare(square)}
+                    onKeyDown={event => {
+                      if (event.altKey || event.metaKey || event.ctrlKey) return;
+                      const col = f + Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+                      const row = r + Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
+                      if (col === f && row === r) return;
+                      event.preventDefault();
+                      if (col < 0 || col > 7 || row < 0 || row > 7) return;
+                      const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
+                      buttons?.[row * 8 + col]?.focus();
+                    }}
                     onClick={() => handleSquare(square)}
                     onContextMenu={event => {
                       event.preventDefault();
@@ -358,9 +399,23 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             {FILES.map(file => <span key={file}>{file}</span>)}
           </div>
           </div>
+          <div className={problems.length ? styles.problems : styles.ready} role="status">
+            {problems.length ? (
+              <>
+                <strong>Before testing</strong>
+                <ul>
+                  {problems.map(problem => (
+                    <li key={problem}>{problem}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <strong>Ready to play</strong>
+            )}
+          </div>
         </section>
 
-        <section className={styles.settings} aria-label="Puzzle settings">
+        <section className={`park-panel ${styles.settings}`} aria-label="Puzzle settings">
           <h2 className={styles.sectionTitle}>Details</h2>
           <label className={styles.field}>
             <span>Title</span>
@@ -440,6 +495,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           {puzzle.goal.type === 'capture' && (
             <button
               type="button"
+              aria-pressed={tool.kind === 'target'}
               className={`${styles.toolButton} ${tool.kind === 'target' ? styles.active : ''}`}
               onClick={() => setTool({ kind: 'target' })}
             >
@@ -532,20 +588,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             })}
           />
 
-          <div className={problems.length ? styles.problems : styles.ready} role="status">
-            {problems.length ? (
-              <>
-                <strong>Not playable yet</strong>
-                <ul>
-                  {problems.map(problem => (
-                    <li key={problem}>{problem}</li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <strong>Ready to play</strong>
-            )}
-          </div>
+
         </section>
       </main>
     </div>

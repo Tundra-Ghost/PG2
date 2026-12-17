@@ -2,59 +2,51 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: clamp(0.8rem, 2vw, 1.4rem);
-  color: var(--ui-parchment);
-  background:
-    linear-gradient(120deg, rgba(242, 245, 249, 0.94), rgba(205, 222, 243, 0.94)),
-    #f2f5f9;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }
-
+.header,
+.layout,
+.notice {
+  max-width: 1450px;
+  margin-inline: auto;
+}
 .header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1rem;
+  gap: 12px;
   align-items: center;
-  padding: 1rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.14);
-  background: rgb(var(--cream-rgb) / 0.035);
+  padding: 14px;
 }
-
-.backButton,
 .secondaryButton,
 .primaryButton,
+.savedNote {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+}
 .toolButton {
-  min-height: 2.4rem;
-  padding: 0 0.9rem;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
-  background: rgb(var(--gold-rgb) / 0.06);
-  border: 1px solid rgb(var(--gold-rgb) / 0.22);
-  cursor: pointer;
+  padding: 6px;
 }
-
-@media (hover: hover) {
-  .backButton:hover,
-  .secondaryButton:hover,
-  .toolButton:hover,
-  .paletteButton:hover {
-    border-color: rgb(var(--gold-rgb) / 0.55);
-  }
+.toolBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--metal-edge);
+  border-radius: 10px 10px 0 0;
+  background: var(--lacquer);
+  color: var(--ui-gold-pale);
+  font:
+    500 1rem/1.2 'Barlow Condensed',
+    sans-serif;
 }
-
-.primaryButton {
-  color: var(--ui-ink);
-  background: var(--ui-gold);
-  border-color: var(--ui-gold);
+.toolBar button {
+  flex: none;
 }
-
-@media (hover: hover) {
-  .primaryButton:hover:not(:disabled) {
-    background: var(--ui-gold-light);
-  }
-}
-
 .headerActions {
   display: flex;
   gap: 0.5rem;
@@ -63,22 +55,23 @@
 .kicker,
 .sectionTitle,
 .field > span {
-  font-family: var(--font-mono);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
 }
 
 .kicker {
   display: block;
   color: rgb(var(--gold-rgb));
-  font-size: 0.6875rem;
+  font-size: 0.85rem;
 }
 
 .title {
   margin: 0.15rem 0 0;
   color: var(--ui-gold);
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
   line-height: 1;
   overflow-wrap: anywhere;
 }
@@ -90,19 +83,19 @@
 }
 
 .notice {
-  margin: 0.6rem 0 0;
+  margin-block: 0.6rem 0;
   padding: 0.5rem 0.8rem;
   font-family: var(--font-body);
   font-size: 0.9rem;
   color: var(--ui-gold-pale);
-  background: rgb(var(--gold-rgb) / 0.1);
+  background: #282336;
   border-left: 3px solid var(--ui-gold);
 }
 
 .layout {
   margin-top: 0.9rem;
   display: grid;
-  grid-template-columns: minmax(180px, 230px) minmax(280px, 560px) minmax(280px, 1fr);
+  grid-template-columns: minmax(186px, 1fr) minmax(370px, 2.35fr) minmax(315px, 1.45fr);
   gap: 1rem;
   align-items: start;
 }
@@ -110,8 +103,7 @@
 .palette,
 .settings {
   padding: 0.9rem;
-  border: 1px solid rgb(var(--gold-rgb) / 0.14);
-  background: rgb(var(--cream-rgb) / 0.03);
+  min-width: 0;
 }
 
 .settings {
@@ -123,8 +115,9 @@
 .sectionTitle {
   margin: 0;
   color: rgb(var(--gold-rgb));
-  font-size: 0.6875rem;
-  font-weight: 500;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--gilt-line);
+  padding-bottom: 5px;
 }
 
 .paletteRow {
@@ -136,6 +129,9 @@
 
 .paletteButton {
   aspect-ratio: 1;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
   background: var(--board-light-sq);
@@ -144,11 +140,12 @@
 }
 
 .paletteRowBlack .paletteButton {
-  background: var(--board-mid);
+  background: var(--board-dark-sq);
 }
 
 .paletteArt {
-  font-size: 2.4rem;
+  width: 90%;
+  height: 90%;
 }
 
 .paletteTools {
@@ -170,12 +167,14 @@
   margin: 0.6rem 0 0;
   color: rgb(var(--parchment-rgb) / 0.82);
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.97rem;
   line-height: 1.45;
 }
 
 .boardWrap {
   width: 100%;
+  max-width: max(380px, calc(100dvh - 321px));
+  justify-self: center;
 }
 
 /* The board's frame, as on the Test board (Board.module.css): the files above and below, the
@@ -187,7 +186,9 @@
   grid-template-rows: var(--coord) auto var(--coord);
   background: var(--board-frame);
   border: 3px solid var(--board-border);
-  box-shadow: 0 8px 32px rgb(16 37 66 / 0.3), 0 2px 8px rgb(16 37 66 / 0.22);
+  box-shadow:
+    0 8px 32px rgb(16 37 66 / 0.3),
+    0 2px 8px rgb(16 37 66 / 0.22);
 }
 
 .coordRow,
@@ -197,15 +198,29 @@
   font-size: 0.62rem;
   letter-spacing: 0.05em;
   color: var(--board-label, #c4defb);
-  opacity: 0.8;
+  opacity: 1;
 }
 
-.coordRow { grid-column: 2; }
-.coordCol { flex-direction: column; }
-.coordTop { grid-row: 1; }
-.coordBottom { grid-row: 3; }
-.coordLeft { grid-column: 1; grid-row: 2; }
-.coordRight { grid-column: 3; grid-row: 2; }
+.coordRow {
+  grid-column: 2;
+}
+.coordCol {
+  flex-direction: column;
+}
+.coordTop {
+  grid-row: 1;
+}
+.coordBottom {
+  grid-row: 3;
+}
+.coordLeft {
+  grid-column: 1;
+  grid-row: 2;
+}
+.coordRight {
+  grid-column: 3;
+  grid-row: 2;
+}
 
 .coordRow > span,
 .coordCol > span {
@@ -216,15 +231,27 @@
 }
 
 @media (max-width: 720px) {
-  .boardFrame { --coord: 18px; border-width: 2px; }
-  .coordRow, .coordCol { font-size: 0.54rem; }
+  .boardFrame {
+    --coord: 18px;
+    border-width: 2px;
+  }
+  .coordRow,
+  .coordCol {
+    font-size: 0.54rem;
+  }
 }
 
 /* Phones: the frame runs to the screen edges and its strips slim down, so the squares stay
    about 40 px for a finger (they were 37 px at 360 with the frame inside the page padding). */
 @media (max-width: 480px) {
-  .boardFrame { --coord: 13px; margin-inline: calc(-1 * clamp(0.8rem, 2vw, 1.4rem)); }
-  .coordRow, .coordCol { font-size: 0.54rem; }
+  .boardFrame {
+    --coord: 13px;
+    margin-inline: calc(-1 * clamp(0.8rem, 2vw, 1.4rem));
+  }
+  .coordRow,
+  .coordCol {
+    font-size: 0.54rem;
+  }
 }
 
 .board {
@@ -264,8 +291,7 @@
 
 .closed {
   background:
-    repeating-linear-gradient(45deg, rgb(var(--gold-rgb) / 0.08) 0 2px, transparent 2px 9px),
-    var(--board-frame);
+    repeating-linear-gradient(45deg, rgb(var(--gold-rgb) / 0.08) 0 2px, transparent 2px 9px), var(--board-frame);
 }
 
 @media (hover: hover) {
@@ -302,7 +328,7 @@
   font-family: var(--font-mono);
   font-size: 0.5rem;
   text-transform: uppercase;
-  color: var(--ui-parchment);
+  color: var(--ui-ink);
   background: var(--ui-chaos);
   padding: 0 3px;
 }
@@ -320,11 +346,12 @@
 
 .field > span,
 .pickerLabel {
-  font-family: var(--font-mono);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   color: rgb(var(--gold-rgb));
-  font-size: 0.6875rem;
+  font-size: 0.85rem;
 }
 
 .field input {
@@ -335,7 +362,6 @@
   color: var(--ui-parchment);
   font-family: var(--font-body);
   font-size: 0.95rem;
-  /* A white field with a clear edge, so it reads as a box to type in, not a disabled one (Editor audit). */
   background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.45);
 }
@@ -357,7 +383,7 @@
   padding: 0 0.6rem;
   color: rgb(var(--parchment-rgb) / 0.82);
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.97rem;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -392,7 +418,7 @@
 }
 
 .modIcon {
-  color: color-mix(in srgb, var(--category-color, var(--ui-gold)) 50%, #0b1726);
+  color: color-mix(in srgb, var(--category-color, var(--ui-gold)) 65%, #fff);
 }
 
 .modText {
@@ -406,7 +432,7 @@
 }
 
 .modText span {
-  font-size: 0.8rem;
+  font-size: 0.93rem;
   line-height: 1.4;
   color: rgb(var(--parchment-rgb) / 0.82);
 }
@@ -450,13 +476,13 @@
 
 .problems,
 .ready {
-  padding: 0.6rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.97rem;
 }
 
 .problems {
-  background: rgb(var(--chaos-rgb) / 0.14);
+  background: #321c26;
   border-left: 3px solid var(--ui-chaos);
 }
 
@@ -467,7 +493,7 @@
 
 .ready {
   color: #87e6ba;
-  background: rgba(120, 180, 80, 0.12);
+  background: #0e2526;
   border-left: 3px solid #7fb850;
 }
 
@@ -477,6 +503,7 @@
   }
 
   .boardWrap {
+    max-width: none;
     order: -1;
     width: min(100%, 560px);
     margin: 0 auto;
@@ -486,8 +513,8 @@
     grid-template-columns: repeat(6, 1fr);
   }
 
-  .paletteArt {
-    font-size: 2rem;
+  .paletteTools {
+    grid-template-columns: 0.9fr 0.8fr 1.4fr;
   }
 
   .shapeRow {
@@ -497,7 +524,40 @@
 
 @media (max-width: 640px) {
   .header {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 9px;
+  }
+  .title {
+    font-size: 1.3rem;
+  }
+  .headerActions > * {
+    flex: 1;
+    padding: 6px;
+    white-space: nowrap;
+  }
+  .headerActions > :nth-child(2) {
+    flex: 1.3;
+  }
+  .field,
+  .goalRow {
+    min-width: 0;
+  }
+  .segmented button {
+    padding: 0 0.3rem;
+  }
+  .boardWrap .toolBar {
+    border-radius: 9px;
+    margin-bottom: 6px;
+  }
+  .layout {
+    gap: 0.65rem;
+    margin-top: 0.65rem;
+  }
+}
+@media (max-width: 359px) {
+  .headerActions svg {
+    display: none;
   }
 }
 
@@ -577,5 +637,45 @@
 
   .paletteRow {
     gap: 0.15rem;
+  }
+}
+
+.root .paletteButton.active {
+  border-color: #ffedac;
+  background: #ce872e;
+  box-shadow:
+    0 0 0 2px #ffe0a0,
+    inset 0 0 0 2px #573119;
+}
+.root .toolButton.active {
+  background: #423124;
+  border-color: #efc270;
+}
+.square:focus-visible {
+  outline-offset: -4px;
+  outline: 3px solid #131d2a;
+  box-shadow: inset 0 0 0 7px #a8fffc;
+}
+
+@media (min-width: 1001px) {
+  .boardWrap {
+    position: sticky;
+    top: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .headerActions {
+    gap: 6px;
+  }
+  .headerActions .primaryButton {
+    padding: 6px;
+  }
+  .toolBar {
+    padding: 5px 8px;
+  }
+  .palette .sectionTitle:first-child {
+    font-size: 0.88rem;
+    padding-bottom: 0;
+    border: none;
   }
 }

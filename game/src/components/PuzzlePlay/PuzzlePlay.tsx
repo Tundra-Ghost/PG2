@@ -1,3 +1,4 @@
+import { ArrowRight, RotateCcw, Target, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildPuzzleState,
@@ -72,6 +73,18 @@ export default function PuzzlePlay({
   const solved = progress.status === 'solved';
   const solvedHeading = useRef<HTMLHeadingElement>(null);
   const goalPanel = useRef<HTMLElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (progress.status === 'failed') retry.current?.focus();
+  }, [progress.status]);
+
+  function restart() {
+    playClick();
+    setInfo(null);
+    setState(start);
+    requestAnimationFrame(() => goalPanel.current?.focus());
+  }
+
   useEffect(() => {
     if (!solved) return;
     const id = builtInPuzzleId(puzzle);
@@ -123,8 +136,8 @@ export default function PuzzlePlay({
         : 'Defender to move.';
 
   return (
-    <div className={`${styles.root} menu-theme`} data-solved={solved || undefined}>
-      <header className={styles.header}>
+    <div className={`${styles.root} menu-theme park-screen`} data-solved={solved || undefined}>
+      <header className={`park-panel ${styles.header}`}>
         <BackButton
           label={backLabel}
           onClick={() => {
@@ -139,12 +152,9 @@ export default function PuzzlePlay({
         <button
           type="button"
           className={`${styles.button} ${styles.restart}`}
-          onClick={() => {
-            playClick();
-            setState(start);
-          }}
+          onClick={restart}
         >
-          Restart
+          <RotateCcw size={16} aria-hidden /> Restart
         </button>
         <SettingsGear inline />
       </header>
@@ -153,13 +163,13 @@ export default function PuzzlePlay({
         <section
           ref={goalPanel}
           tabIndex={-1}
-          className={`${styles.goalPanel} ${solved ? `${styles.solvedPanel} puzzle-solved` : ''}`}
+          className={`park-panel ${styles.goalPanel} ${solved ? `${styles.solvedPanel} puzzle-solved` : ''}`}
           aria-live="polite"
         >
           {solved ? (
             <>
               <span className={styles.solvedKicker}>
-                Solved
+                <Trophy size={18} aria-hidden /> Solved
                 <SolvedFeathers />
               </span>
               <h2 ref={solvedHeading} tabIndex={-1} className={styles.solvedTitle}>
@@ -176,26 +186,21 @@ export default function PuzzlePlay({
                       onNext();
                     }}
                   >
-                    {nextLabel}
+                    {nextLabel} <ArrowRight size={16} aria-hidden />
                   </button>
                 )}
                 <button
                   type="button"
                   className={onNext ? styles.button : styles.primaryButton}
-                  onClick={() => {
-                    playClick();
-                    setState(start);
-                    // The button goes away: keep keyboard focus on the panel, not the page.
-                    requestAnimationFrame(() => goalPanel.current?.focus());
-                  }}
+                  onClick={restart}
                 >
-                  Play again
+                  <RotateCcw size={16} aria-hidden /> Play again
                 </button>
               </div>
             </>
           ) : (
             <>
-              <span className={styles.kicker}>Goal</span>
+              <span className={styles.kicker}><Target size={16} aria-hidden /> Goal</span>
               <p className={styles.goal}>{describeGoal(puzzle)}</p>
               {/* One pip per move. A one-move puzzle shows none: a single empty pip looked like a stray box,
                   and the line below already says "1 move left." (#1128). */}
@@ -206,26 +211,19 @@ export default function PuzzlePlay({
                   ))}
                 </div>
               )}
-              <p
-                className={
-                  progress.status === 'solved' ? styles.solved : progress.status === 'failed' ? styles.failed : styles.status
-                }
-              >
-                {progress.message}
-              </p>
-              {turnLine && <p className={styles.turn}>{turnLine}</p>}
+              <div className={styles.feedback}>
+                <p className={finished ? styles.failed : styles.status}>{progress.message}</p>
+                {turnLine && <p className={styles.turn}>{turnLine}</p>}
+              </div>
               {info && <p className={styles.info}>{info}</p>}
               {finished && (
                 <button
                   type="button"
                   className={styles.primaryButton}
-                  onClick={() => {
-                    playClick();
-                    setState(start);
-                    requestAnimationFrame(() => goalPanel.current?.focus());
-                  }}
+                  ref={retry}
+                  onClick={restart}
                 >
-                  Try again
+                  <RotateCcw size={16} aria-hidden /> Try again
                 </button>
               )}
             </>
@@ -238,6 +236,7 @@ export default function PuzzlePlay({
             onStateChange={next => {
               if (!finished) setState(next);
             }}
+            readOnly={finished}
             controlColor={solver}
             orientation={solver}
             onInfo={setInfo}
