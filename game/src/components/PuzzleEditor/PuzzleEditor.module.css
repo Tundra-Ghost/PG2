@@ -475,6 +475,7 @@
 }
 
 .problems,
+.draft,
 .ready {
   padding: 0.5rem 0.75rem;
   font-family: var(--font-body);
@@ -678,4 +679,10 @@
     padding-bottom: 0;
     border: none;
   }
+}
+
+.draft {
+  color: #ffdf9c;
+  background: #302016;
+  border-left: 3px solid #ffbf70;
 }

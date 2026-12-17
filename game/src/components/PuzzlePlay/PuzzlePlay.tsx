@@ -1,9 +1,8 @@
-import { ArrowRight, RotateCcw, Target, Trophy } from 'lucide-react';
+import { ArrowRight, Lightbulb, RotateCcw, Target, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   buildPuzzleState,
   chessEngine,
-  describeGoal,
   getPuzzleProgress,
   type GameState,
   type Puzzle,
@@ -19,6 +18,7 @@ import { builtInPuzzleId } from '../../puzzles/starterPuzzles';
 import styles from './PuzzlePlay.module.css';
 import { BackButton } from '../ParkUI/ParkUI';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
+import { checkAdvice, failureReason, liveGoal, recentLava, starterHint } from './puzzleNotes';
 import SolvedFeathers from './SolvedFeathers';
 
 /** The defender. Pigeon searches a few plies deep, so it finds real defences. */
@@ -70,6 +70,11 @@ export default function PuzzlePlay({
   const [state, setState] = useState<GameState>(start);
   const [thinking, setThinking] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [hintOpen, showHint] = useState(false);
+  const starter = useMemo(() => builtInPuzzleId(puzzle), [puzzle]);
+  const hint = starterHint(starter, start, state);
+  const check = useMemo(() => checkAdvice(puzzle, state), [puzzle, state]);
+  const burn = starter === 'starter-hot-floor' ? recentLava(state) : undefined;
   const progress = getPuzzleProgress(puzzle, start, state);
   const solver = puzzle.toMove;
   const defender = solver === 'white' ? 'black' : 'white';
@@ -93,8 +98,7 @@ export default function PuzzlePlay({
 
   useEffect(() => {
     if (!solved) return;
-    const id = builtInPuzzleId(puzzle);
-    if (id && reportPuzzleSolved(id)) void countStat('puzzlesSolved');
+    if (starter && reportPuzzleSolved(starter)) void countStat('puzzlesSolved');
     if (rememberSolve) rememberPuzzleDone(puzzle.id);
     window.dispatchEvent(new CustomEvent(PUZZLE_SOLVED_EVENT, { detail: { puzzleId: puzzle.id, moves: progress.used } }));
     // Keyboard and screen reader users land on the result.
@@ -136,7 +140,7 @@ export default function PuzzlePlay({
   const turnLine = finished
     ? null
     : state.turn === solver
-      ? 'Your move.'
+      ? check || 'Your move.'
       : thinking
         ? 'The defender is thinking…'
         : 'Defender to move.';
@@ -207,11 +211,23 @@ export default function PuzzlePlay({
             </>
           ) : (
             <>
-              <span className={styles.kicker}><Target size={16} aria-hidden /> Goal</span>
-              <p className={styles.goal}>{describeGoal(puzzle)}</p>
+              <div className={styles.goalRow}>
+                <div>
+                  <span className={styles.kicker}><Target size={16} aria-hidden /> Goal</span>
+                  <p className={styles.goal}>{liveGoal(puzzle, start, state)}</p>
+                </div>
+                {hint && (
+                  <button type="button" className={styles.button} aria-expanded={hintOpen} onClick={() => {
+                    playClick();
+                    showHint(!hintOpen);
+                  }}>
+                    <Lightbulb size={16} aria-hidden /> {hintOpen ? 'Hide hint' : 'Hint'}
+                  </button>
+                )}
+              </div>
               {/* One pip per move. A one-move puzzle shows none: a single empty pip looked like a stray box,
                   and the line below already says "1 move left." (#1128). */}
-              {progress.limit > 1 && (
+              {!finished && progress.limit > 1 && (
                 <div className={styles.meter} aria-label={`${progress.used} of ${progress.limit} used`}>
                   {Array.from({ length: progress.limit }, (_, i) => (
                     <span key={i} className={i < progress.used ? styles.pipUsed : styles.pip} />
@@ -219,9 +235,13 @@ export default function PuzzlePlay({
                 </div>
               )}
               <div className={styles.feedback}>
-                <p className={finished ? styles.failed : styles.status}>{progress.message}</p>
+                {burn && <p className={styles.burn}>{burn}</p>}
+                <p className={finished ? styles.failed : styles.status}>
+                  {finished ? failureReason(state, progress.message) : progress.message}
+                </p>
                 {turnLine && <p className={styles.turn}>{turnLine}</p>}
               </div>
+              {hintOpen && hint && <p className={styles.hint}>{hint}</p>}
               {info && <p className={styles.info}>{info}</p>}
               {extraHint}
               {finished && (

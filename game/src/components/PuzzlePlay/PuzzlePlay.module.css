@@ -343,3 +343,46 @@
 :global(body.reduce-motion) .featherBurst {
   display: none;
 }
+
+.goalRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.goalRow .button {
+  min-height: 44px;
+}
+.hint {
+  margin: 0;
+  padding-left: 10px;
+  font: 500 1rem/1.28 var(--font-body);
+  color: var(--ui-gold-pale);
+  border-left: 2px solid var(--ui-gold);
+}
+.burn {
+  flex-basis: 100%;
+  font-weight: 700;
+  margin: 0;
+  color: #ffc07e;
+}
+.goalRow {
+  gap: 8px;
+}
+.goalRow .button {
+  flex: none;
+}
+.goalRow .kicker {
+  margin-bottom: 4px;
+}
+@media (max-width: 370px) {
+  .goalPanel {
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .goalRow .button {
+    padding-inline: 8px;
+  }
+  .goalRow .goal {
+    font-size: 1.08rem;
+  }
+}

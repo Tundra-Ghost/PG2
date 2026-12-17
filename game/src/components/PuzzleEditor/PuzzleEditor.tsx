@@ -23,6 +23,7 @@ import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './PuzzleEditor.module.css';
 import { Picker } from '../ParkUI/Picker';
 import { ParkTopBar } from '../ParkUI/ParkUI';
+import { mateInOne } from './mateInOne';
 import { readPuzzles } from '../../puzzles/puzzleStore';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
@@ -99,6 +100,10 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
   const copyButton = useRef<HTMLButtonElement>(null);
 
   const problems = useMemo(() => validatePuzzle(puzzle), [puzzle]);
+  const mate = useMemo(
+    () => problems.length ? undefined : mateInOne(puzzle),
+    [problems.length, puzzle.pieces, puzzle.toMove, puzzle.closed, puzzle.goal, puzzle.modifiers],
+  );
   const playableMods = useMemo(() => {
     const live = new Set(modifierRegistry.getAll().map(def => def.id));
     return ALL_MODIFIERS.filter(card => live.has(card.id));
@@ -399,7 +404,7 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             {FILES.map(file => <span key={file}>{file}</span>)}
           </div>
           </div>
-          <div className={problems.length ? styles.problems : styles.ready} role="status">
+          <div className={problems.length ? styles.problems : mate === false ? styles.draft : styles.ready} role="status">
             {problems.length ? (
               <>
                 <strong>Before testing</strong>
@@ -409,8 +414,16 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
                   ))}
                 </ul>
               </>
+            ) : mate === false ? (
+              <>
+                <strong>No checkmate in one yet.</strong>{' '}
+                {puzzle.pieces.length === 2
+                  ? 'Add an attacking piece such as a rook or queen.'
+                  : 'Move a piece or allow more moves.'}{' '}
+                You can still test and save this draft.
+              </>
             ) : (
-              <strong>Ready to play</strong>
+              <strong>{mate ? 'Verified · Checkmate in one' : 'Ready to test'}</strong>
             )}
           </div>
         </section>
