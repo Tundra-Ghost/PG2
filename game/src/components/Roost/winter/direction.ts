@@ -1,4 +1,12 @@
 export type Moment =
+  | 'garden'
+  | 'signal'
+  | 'windfall'
+  | 'heartbeat'
+  | 'shoots'
+  | 'vent'
+  | 'widow'
+  | 'gates'
   | 'westDoor'
   | 'needle'
   | 'testimony'

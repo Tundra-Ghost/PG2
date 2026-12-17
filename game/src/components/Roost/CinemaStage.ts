@@ -110,7 +110,24 @@ export function frameShot(
     yaw = pan * 0.27;
     pitch = 0.28 - pan * 0.16;
     h = Math.max(360, 518 / aspect);
-    if (shot.moment === 'westDoor' || shot.moment === 'muster' || shot.moment === 'offDuty') {
+    if (shot.moment === 'shoots') {
+      h = Math.max(h, 378);
+      pitch = 0.77 - pan * 0.49;
+      y = -68;
+    } else if (
+      shot.moment === 'garden' ||
+      shot.moment === 'signal' ||
+      shot.moment === 'gates' ||
+      shot.moment === 'vent'
+    ) {
+      h = Math.max(shot.moment === 'vent' ? 467 : 416, 533 / aspect);
+      pitch = 0.262 - pan * 0.135;
+      y = 6;
+    } else if (shot.moment === 'windfall' || shot.moment === 'heartbeat' || shot.moment === 'widow') {
+      h = Math.max(h, 397);
+      y = 10;
+      pitch = 0.173 - pan * 0.082;
+    } else if (shot.moment === 'westDoor' || shot.moment === 'muster' || shot.moment === 'offDuty') {
       h = Math.max(h, 411);
       y = 13;
       pitch = 0.137 - pan * 0.09;

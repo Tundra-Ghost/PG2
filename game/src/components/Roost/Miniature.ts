@@ -1,3 +1,6 @@
+import { graft } from './Graft';
+import { gates, shoots } from './Windfalls';
+import { conservatory, distress } from './Glasshouse';
 import { record } from './CathedralRecord';
 import { toll } from './CathedralBell';
 import { watch, westDoor, memorial } from './CathedralWatch';
@@ -266,6 +269,14 @@ function sweep() {
 }
 
 const moments: Record<Moment, () => Miniature> = {
+  garden: () => conservatory(),
+  signal: distress,
+  windfall: () => graft('drop'),
+  heartbeat: () => graft('pulse'),
+  shoots,
+  vent: () => conservatory(true),
+  widow: () => graft('catch'),
+  gates,
   westDoor,
   needle: () => record(),
   testimony: () => record(true),
