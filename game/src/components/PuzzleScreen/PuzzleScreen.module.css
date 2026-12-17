@@ -176,3 +176,33 @@
     font-size: 1.04rem;
   }
 }
+
+.unsaved {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  margin: 1rem 0;
+  background: linear-gradient(145deg, #233249, #121a2c);
+  color: #fff1cf;
+  border: 1px solid #c39453;
+  border-radius: 10px;
+}
+.unsaved h2 {
+  color: #f6cb8c;
+  margin: 0;
+}
+.unsaved > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.unsaved strong {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+.unsaved button {
+  padding-inline: 0.65rem;
+  min-height: 44px;
+  color: inherit;
+}

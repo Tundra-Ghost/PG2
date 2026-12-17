@@ -1,3 +1,4 @@
+import { drafts, storedExactly } from '../../puzzles/workingCopies';
 import { useCallback, useState } from 'react';
 import {
   PUZZLE_DIFFICULTIES,
@@ -36,6 +37,7 @@ function difficultyLabel(puzzle: Puzzle): string {
 
 export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   const [puzzles, setPuzzles] = useState<Puzzle[]>(() => readPuzzles());
+  const [copies, setCopies] = useState(() => drafts.list());
   const [editing, setEditing] = useState<Puzzle | null>(null);
   const [code, setCode] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -106,14 +108,18 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           <PuzzleEditor
             key={editing.id}
             initial={editing}
+            recovered={copies.some(p => p.id === editing.id)}
             onSave={(puzzle) => {
-              // A changed puzzle is a new one to solve.
+              const updated = savePuzzle(puzzle);
+              if (!storedExactly(puzzle, updated)) return false;
               forgetPuzzleDone(puzzle.id);
-              setPuzzles(savePuzzle(puzzle));
+              setPuzzles(updated);
+              return true;
             }}
             onTest={(puzzle) => setPlaying({ puzzle, fromEditor: true })}
             onBack={() => {
               setEditing(null);
+              setCopies(drafts.list());
               setPuzzles(readPuzzles());
             }}
           />
@@ -136,7 +142,12 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
     }
     try {
       const puzzle = decodePuzzle(code, newPuzzleId());
-      setPuzzles(savePuzzle(puzzle));
+      const updated = savePuzzle(puzzle);
+      if (!storedExactly(puzzle, updated)) {
+        setMessage('Couldn’t save on this device. Keep the code and try again when storage is available.');
+        return;
+      }
+      setPuzzles(updated);
       setCode('');
       setMessage(`Added "${puzzle.title}".`);
     } catch (error) {
@@ -157,7 +168,12 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
 
   function remove(puzzle: Puzzle) {
     if (!window.confirm(`Delete "${puzzle.title}"?`)) return;
-    setPuzzles(deletePuzzle(puzzle.id));
+    const remaining = deletePuzzle(puzzle.id);
+    if (remaining.some(p => p.id === puzzle.id)) {
+      setMessage('Couldn’t delete that puzzle from this device.');
+      return;
+    }
+    setPuzzles(remaining);
   }
 
   const solved = readPuzzlesDone();
@@ -233,7 +249,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
                 type="button"
                 className={`park-quiet ${styles.quietButton}`}
                 aria-describedby={`puzzle-${puzzle.id}`}
-                onClick={() => { setArrival(null); setEditing(puzzle); }}
+                onClick={() => { setArrival(null); setEditing(copies.find(p => p.id === puzzle.id) ?? puzzle); }}
               >
                 Edit
               </button>
@@ -269,6 +285,24 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
             <Plus size={18} aria-hidden /> New puzzle
           </button>
         </header>
+
+        {copies.length > 0 && (
+          <section className={styles.unsaved} aria-label="Unsaved edits">
+            <h2 className={styles.sectionTitle}>Unsaved in this tab</h2>
+            {copies.map(copy => (
+              <div key={copy.id}>
+                <strong>{copy.title || 'Untitled puzzle'}</strong>
+                <button type="button" className="park-plank" onClick={() => {
+                  playClick();
+                  setEditing(copy);
+                }}>Resume edit</button>
+                <button type="button" className="park-quiet" onClick={() => {
+                  if (window.confirm('Discard these unsaved changes?')) setCopies(drafts.discard(copy.id));
+                }}>Discard</button>
+              </div>
+            ))}
+          </section>
+        )}
 
         <form
           className={styles.importRow}

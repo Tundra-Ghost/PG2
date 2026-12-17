@@ -1,3 +1,4 @@
+import { drafts } from '../../puzzles/workingCopies';
 import { Check, Copy, Play, Save, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -79,17 +80,23 @@ function withLimit(goal: PuzzleGoal, limit: number): PuzzleGoal {
 
 interface PuzzleEditorProps {
   initial: Puzzle;
-  onSave: (puzzle: Puzzle) => void;
+  recovered: boolean;
+  onSave: (puzzle: Puzzle) => boolean;
   /** Plays the puzzle as it stands, saved or not. */
   onTest: (puzzle: Puzzle) => void;
   onBack: () => void;
 }
 
-export default function PuzzleEditor({ initial, onSave, onTest, onBack }: PuzzleEditorProps) {
+export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBack }: PuzzleEditorProps) {
   const [puzzle, setPuzzle] = useState<Puzzle>(initial);
   const [tool, setTool] = useState<Tool>({ kind: 'piece', type: 'queen', color: 'white' });
-  const [saved, setSaved] = useState(initial);
+  const [saved, setSaved] = useState<Puzzle | null>(recovered ? null : initial);
   const dirty = saved !== puzzle;
+  const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    if (dirty) setTemporary(!drafts.keep(puzzle));
+    else drafts.discard(puzzle.id);
+  }, [dirty, puzzle]);
   // Keep whole immutable snapshots so a board-shape change can also restore removed pieces.
   const [history, setHistory] = useState<Puzzle[]>([]);
   const [focusSquare, setFocusSquare] = useState<Square>('a8');
@@ -210,7 +217,10 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
 
   function save() {
     playClick();
-    onSave(puzzle);
+    if (!onSave(puzzle)) {
+      setNotice('Couldn’t save on this device. Copy the puzzle code to keep your work.');
+      return;
+    }
     setSaved(puzzle);
     setStored(true);
     // The header says "Saved" now; the notice only adds the draft case.
@@ -221,7 +231,8 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
 
   function back() {
     playClick();
-    if (dirty && !window.confirm('Leave without saving your changes?')) return;
+    if (dirty && !window.confirm('Discard your unsaved changes and leave?')) return;
+    drafts.discard(puzzle.id);
     onBack();
   }
 
@@ -244,6 +255,11 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
           <span className={styles.kicker}>Puzzle creator</span>
           <h1 className={styles.title}>{puzzle.title || 'Untitled puzzle'}</h1>
           <p className={styles.goalLine}>{describeGoal(puzzle)}</p>
+          {dirty && (temporary || saved === null) && (
+            <p role="status" className={styles.goalLine}>
+              {temporary ? 'Storage blocked. Copy your code before reloading.' : 'Unsaved edit recovered. Save to keep it.'}
+            </p>
+          )}
         </div>
         <div className={styles.headerActions}>
           {dirty || !stored ? (
