@@ -91,10 +91,27 @@ it('can stage the entire archive for any of the eight captains, with one rig per
           cut.marks.some((id) => id < 0 || id > 17)
         )
           throw new Error('Bad cast for ' + sequence.title);
-        if (cut.speaker >= 0 && !cut.marks.includes(cut.speaker))
+        const skins = cut.visible.map((id) => cast(id).slot);
+        if (new Set(skins).size !== skins.length) throw new Error('Duplicate bird in ' + sequence.title);
+        if (cut.speaker >= 0 && !cut.visible.includes(cut.speaker))
           throw new Error('Missing speaking role in ' + sequence.title);
         if (cut.marks.some((id) => !cast(id).map) || !Number.isFinite(cut.start))
           throw new Error('Unplayable cut ' + cut.index + ' in ' + sequence.title);
       }
     }
+});
+
+it('waits for entrances, clears exits and keeps close-ups on the speaker', () => {
+  const cuts = blocking(screenplay['hero-0'], PIP);
+  expect(cuts[0].visible).not.toContain(PIP);
+  expect(cuts[1].visible).toContain(PIP);
+  expect(cuts[2].visible).toEqual([cuts[2].speaker]);
+  const farewell = blocking(
+    scene('Test', 0, [
+      [PIP, 'wide', 'leave', 'Bye.'],
+      [GARDENER, 'pair', 'speak', 'Alone again.'],
+    ]),
+    PIP,
+  );
+  expect(farewell[1].visible).toEqual([GARDENER]);
 });

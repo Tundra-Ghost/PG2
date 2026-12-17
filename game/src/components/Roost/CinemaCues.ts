@@ -33,6 +33,11 @@ export function blocking(script: Sequence, hero: number) {
     ...new Set(script.beats.flatMap((shot) => [resolve(shot.speaker), resolve(shot.listener ?? -2)])),
   ].filter((id) => id >= 0);
   const lead = company.includes(hero) ? hero : company[0];
+  // A character with a scripted entrance stays out of earlier establishing shots.
+  const firstLine = new Map(
+    company.map((id) => [id, script.beats.findIndex((s) => resolve(s.speaker) === id)]),
+  );
+  const offstage = new Set<number>();
   let prop: Prop | undefined;
   let previous = lead;
   let since = 0;
@@ -48,6 +53,20 @@ export function blocking(script: Sequence, hero: number) {
     const marks = [left, right, ...(shot.camera === 'wide' || shot.camera === 'orbit' ? [third] : [])].filter(
       (id): id is number => typeof id === 'number',
     );
+    offstage.delete(speaker);
+    const present = marks.filter((id) => {
+      const first = firstLine.get(id)!;
+      return !offstage.has(id) && !(index < first && script.beats[first].action === 'land');
+    });
+    if (shot.action === 'leave') offstage.add(speaker);
+    // A tight shot needs just the subject. Avoid slicing a listener's beak
+    // into frame as the camera pans, especially on wide phone screens.
+    const visible =
+      shot.camera === 'close' || shot.camera === 'reverse'
+        ? present.filter((id) => id === subject)
+        : shot.camera === 'prop' && speaker < 0 && prop
+          ? []
+          : present;
     const notes = speaker < 0 ? [] : dialogue(cast(speaker), shot.line, shot.seconds, shot.action);
     const start = since;
     previous = subject;
@@ -59,6 +78,7 @@ export function blocking(script: Sequence, hero: number) {
       speaker,
       subject,
       marks,
+      visible,
       notes,
       start,
       side: marks.length < 2 ? 0 : subject === left ? -1 : 1,

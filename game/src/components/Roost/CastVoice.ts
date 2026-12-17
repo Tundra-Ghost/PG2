@@ -22,6 +22,7 @@ export const calls = [
   [1.34, 1.28, 0, 1.37, 1.04],
   [0.76, 0.92, 0, 1.07, 0.89],
   [1, 1.5, 1, 1.5, 0, 1.5, 1, 0.75],
+  [1.32, 1.08, 1.32, 0, 1, 0.76, 0.88],
 ];
 export function chirp({ slot, hz, beat }: CastRig) {
   const { sfxEnabled, sfxVolume } = getSoundOptions();
@@ -97,7 +98,7 @@ export function mouth(notes: Syllable[], elapsed: number) {
     : 0;
 }
 
-export function voiceTrack(notes: Syllable[], from: number, pan: number) {
+export function voiceTrack(notes: Syllable[], from: number, pan: number, rate = 1) {
   const { sfxVolume, sfxEnabled } = getSoundOptions();
   const ac = sfxVolume && sfxEnabled && notes.length ? audio() : null;
   if (!ac) return;
@@ -123,15 +124,16 @@ export function voiceTrack(notes: Syllable[], from: number, pan: number) {
     let last = start;
     for (const note of notes) {
       if (note.at < from - 0.02) continue;
-      const t = Math.max(last, start + note.at - from);
-      const end = t + note.length;
+      const t = Math.max(last, start + (note.at - from) / rate);
+      const length = note.length / rate;
+      const end = t + length;
       const f = harmonic * note.pitch;
       voice.frequency.setValueAtTime(f * 0.76, t);
-      voice.frequency.exponentialRampToValueAtTime(f * 1.04, t + note.length * 0.34);
+      voice.frequency.exponentialRampToValueAtTime(f * 1.04, t + length * 0.34);
       voice.frequency.exponentialRampToValueAtTime(f * 0.63, end);
       volume.gain.setValueAtTime(0.0001, t);
-      volume.gain.exponentialRampToValueAtTime(note.level * gain, t + note.length * 0.23);
-      volume.gain.exponentialRampToValueAtTime(note.level * gain * 0.68, t + note.length * 0.56);
+      volume.gain.exponentialRampToValueAtTime(note.level * gain, t + length * 0.23);
+      volume.gain.exponentialRampToValueAtTime(note.level * gain * 0.68, t + length * 0.56);
       volume.gain.exponentialRampToValueAtTime(0.0001, end);
       last = end;
     }

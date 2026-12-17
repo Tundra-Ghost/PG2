@@ -29,8 +29,8 @@ function performer(id: number, map: T.Texture) {
   model.chest.add(cape);
   const fix = (cut: Cut, elapsed: number, calm: boolean, aspect: number) => {
     const i = cut.marks.indexOf(id);
-    mount.visible = i >= 0;
-    if (i < 0) return;
+    mount.visible = cut.visible.includes(id);
+    if (!mount.visible) return;
     const talking = cut.speaker === id;
     const t = calm ? 0 : cut.start + elapsed;
     const motion = gesture(cut.shot.action, cut.shot.seconds, elapsed, talking, calm);
@@ -84,16 +84,18 @@ function frame(camera: T.PerspectiveCamera, cut: Cut, seconds: number, aspect: n
     pitch = 0.084 - 0.14 * progress;
   }
   if (tight) {
-    x = side * (width - 109 + (shot.camera === 'reverse' ? 37 : 0));
-    y = 92 + Math.max(0, 1 - aspect) * 80;
-    h = Math.max(564, 574 / Math.max(0.68, aspect));
+    // Lock framing to the eye line, leaving space in front of the bill.
+    const subject = cast(cut.subject);
+    x = side * (width - (subject.ex - 314) - (shot.camera === 'reverse' ? 58 : 91));
+    y = 314 - subject.ey - 57 + Math.max(0, 1 - aspect) * 60;
+    h = Math.max(557, 493 / Math.max(0.62, aspect));
     yaw = side * ((shot.camera === 'close' ? -0.085 : 0.105) + pan * 0.1);
     pitch = shot.camera === 'reverse' ? -0.033 : 0.042;
   } else if (focus) {
     x = 0;
-    y = -12;
+    y = shot.speaker < 0 ? -28 : 34;
     z = 282;
-    h = Math.max(385, 380 / Math.max(0.68, aspect));
+    h = shot.speaker < 0 ? Math.max(337, 261 / aspect) : Math.max(454, 408 / Math.max(0.64, aspect));
     yaw = pan * 0.53;
     pitch = 0.19 - pan * 0.16;
   } else if (cut.marks.length === 1) {
@@ -137,7 +139,8 @@ function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
     const hand = object.getObjectByName('secondHand');
     if (hand) hand.rotation.z = (-Math.PI / 30) * (Math.floor(clock) + ease((clock % 1) * 8));
   }
-  if (shot.action === 'strike' && !still) y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
+  if (shot.action === 'strike' && !still)
+    y += 36 * Math.sin(Math.PI * T.MathUtils.clamp((t - 0.42) / 0.68, 0, 1));
   object.rotation.set(0.093 * Math.cos(clock * 1.9), 0.33 * Math.sin(clock * 1.28), rot);
   object.position.set(x, y, 280);
 }

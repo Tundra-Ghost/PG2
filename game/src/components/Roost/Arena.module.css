@@ -165,3 +165,26 @@
     600 11px Barlow,
     sans-serif;
 }
+
+.arena .cell[data-preview] {
+  box-shadow:
+    inset 0 0 0 3px #ffdc81,
+    inset 0 0 0 5px #552400;
+  background: #efb94f4d;
+}
+.arena .cell[data-source] {
+  box-shadow:
+    inset 0 0 0 3px #ff5843,
+    inset 0 0 0 5px #5d130b;
+  background: #d1362929;
+}
+.cell[data-risk='risk'] .alert {
+  background: #4f2805;
+  color: #ffdc77;
+  border-color: #ffcf72;
+}
+.cell[data-risk='loss'] .alert {
+  font-size: clamp(13px, 24cqw, 20px);
+  background: #b70e38;
+  color: white;
+}

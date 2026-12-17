@@ -1,64 +1,173 @@
 import { useState, type CSSProperties } from 'react';
-import { Check, ArrowRight } from 'lucide-react';
+import { Check, ArrowRight, Clock3, Heart, Flame, Link2, Wheat } from 'lucide-react';
 import { illustration } from '../ModCard/illustration';
 import { playCardFlip, playClick } from '../../sound';
 import { type Run } from './campaign';
 import { type Battle } from './types';
-import { combos, chooseRule, lockHand, modifiers, offer } from './hand';
+import { combos, chooseRule, lockHand, modifiers, offer, type Rule } from './hand';
+import { applyDraft } from './battle';
 import { playSigils } from './SigilAudio';
 import { SigilIcon } from './SigilBadge';
 import { sigils } from './sigils';
 import s from './DraftHand.module.css';
+
+// Show only the price that applies to this objective. In Stampede, paying
+// with time means facing more waves, the reverse of the other objectives.
+function effect(id: Rule, b: Battle) {
+  const waves = b.spec.goal === 'survive';
+  switch (id) {
+    case 'contract':
+      return (
+        <>
+          <b className={s.cost}>−1 leader HP</b> for <b>+12 crumbs</b> on victory.
+        </>
+      );
+    case 'rush':
+      return (
+        <>
+          <b className={s.cost}>{waves ? '+2 waves' : '−2 turns'}</b> for <b>+10 crumbs</b> on victory.
+        </>
+      );
+    case 'escort':
+      return <b>+1 leader HP</b>;
+    case 'overtime':
+      return <b>{waves ? 'Defend for one fewer wave.' : '+1 turn to finish this fight.'}</b>;
+    case 'pressure':
+      return (
+        <>
+          Start at <b className={s.cost}>24% chaos</b>. Get bread and charges sooner.
+        </>
+      );
+    case 'frost':
+      return (
+        <>
+          −5 chaos per action or pass. <b className={s.cost}>Later recharge.</b>
+        </>
+      );
+    case 'fuse':
+      return (
+        <>
+          First pawn to fall explodes. <b className={s.cost}>Hits allies too.</b>
+        </>
+      );
+    case 'poison':
+      return <>First hit pierces a shield or gives you a charge.</>;
+    case 'payday':
+      return (
+        <>
+          <b>+8 crumbs</b> for winning by turn 6.
+        </>
+      );
+    case 'iron':
+      return (
+        <>
+          <b>+12 crumbs</b> for winning with no losses.
+        </>
+      );
+    default:
+      return modifiers[id][2];
+  }
+}
+
+function Change({ from, to, inverse = false }: { from: number; to: number; inverse?: boolean }) {
+  if (from === to) return <strong>{from}</strong>;
+  const beneficial = inverse ? to < from : to > from;
+  return (
+    <strong className={beneficial ? s.gain : s.cost}>
+      <del>{from}</del> → <span key={to}>{to}</span>
+    </strong>
+  );
+}
 
 export function DraftHand({ r, commit }: { r: Run; commit: (run: Run) => void }) {
   const b = r.battle!,
     options = offer(b),
     picked = r.draft!.filter((id) => options.includes(id)),
     full = picked.length === 3;
-  const hp =
-    b.units.find((u) => u.id === b.leader)!.hp +
-    Number(picked.includes('escort')) -
-    Number(picked.includes('contract'));
-  const turns =
-    b.limit +
-    (Number(picked.includes('overtime')) - 2 * Number(picked.includes('rush'))) *
-      (b.spec.goal === 'survive' ? -1 : 1);
+  // Evaluate the real opening, including relics and survival wave limits.
+  // applyDraft copies the snapshot and never advances its random stream.
+  const projected = applyDraft(b, picked);
+  const hp = (state: Battle) => state.units.find((u) => u.id === state.leader)!.hp;
+  const survival = b.spec.goal === 'survive';
+  // Only include guaranteed victory rewards. Other gambits depend on
+  // when the fight ends, the number of survivors or the plays you make.
+  const bounty = 12 * Number(picked.includes('contract')) + 10 * Number(picked.includes('rush'));
   const [focus, inspect] = useState<string>();
   const linked = combos(b.handVersion === 2 ? options : []);
   const activeCombo = combos(b.handVersion === 2 ? picked : [])[0];
   const preview =
     activeCombo ??
     linked.find((c) => c.id === focus) ??
-    linked.find((c) => c.pair.some((id) => picked.includes(id))) ??
+    [...picked]
+      .reverse()
+      .map((id) => linked.find((c) => c.pair.some((k) => k === id)))
+      .find(Boolean) ??
     linked[0];
+  const missing = preview?.pair.filter((k) => !picked.includes(k)).map((k) => modifiers[k][0]);
+  const hint = full
+    ? 'Tap to unpick'
+    : picked.length
+      ? 'Choose ' + (3 - picked.length) + ' more'
+      : 'Choose three of five';
   return (
     <section className={s.draft} aria-label="Modifier draft">
       <header>
-        <small>
-          {b.w} × {b.h} · {turns} {b.spec.goal === 'survive' ? 'waves' : 'turns'} · Leader {hp} HP · Chaos{' '}
-          {Math.max(b.meter, picked.includes('pressure') ? 24 : 0)}%
-        </small>
+        <div className={s.stats} aria-live="polite" aria-label="Opening conditions">
+          <span>
+            {b.w} × {b.h}
+          </span>
+          <span>
+            <Clock3 aria-hidden />
+            <Change from={b.limit} to={projected.limit} inverse={survival} /> {survival ? 'waves' : 'turns'}
+          </span>
+          <span>
+            <Heart aria-hidden />
+            <span className={s.leader}>Leader</span>
+            <Change from={hp(b)} to={hp(projected)} /> HP
+          </span>
+          <span>
+            <Flame aria-hidden />
+            <Change from={b.meter} to={projected.meter} inverse />% chaos
+          </span>
+        </div>
         <h1>Draft your hand</h1>
         <p>{b.objective}</p>
       </header>
       <div className={s.deck}>
         {options.map((id, i) => {
-          const [name, role, desc, art, family] = modifiers[id];
+          const [name, role, , art, family] = modifiers[id];
           const active = picked.includes(id);
           const linkedCombo = linked.find((c) => c.pair.some((x) => x === id));
+          const partner = linkedCombo?.pair.find((k) => k !== id);
+          const match = partner && picked.includes(partner);
+          const ready = match && !active && !full;
+          const comboLabel =
+            linkedCombo && partner
+              ? linkedCombo.name + ' with ' + modifiers[partner][0] + ' · ' + linkedCombo.desc
+              : undefined;
           return (
             <button
               key={id}
               data-rule={id}
               onPointerEnter={() => inspect(linkedCombo?.id)}
               onFocus={() => inspect(linkedCombo?.id)}
-              title={linkedCombo?.desc}
-              data-linked={linkedCombo?.id === preview?.id}
+              title={comboLabel}
+              aria-description={comboLabel}
+              data-ready={!!ready}
+              data-complete={!!match && active}
+              data-linked={!!linkedCombo && linkedCombo.id === preview?.id}
               aria-pressed={active}
               disabled={full && !active}
               className={s.card}
-              style={{ '--accent': sigils[id].color, '--i': i } as CSSProperties}
+              style={
+                {
+                  '--accent': sigils[id].color,
+                  '--pair': linkedCombo === linked[0] ? '#7ce7e0' : '#d7afff',
+                  '--i': i,
+                } as CSSProperties
+              }
               onClick={() => {
+                inspect(linkedCombo?.id);
                 if (active) playClick();
                 else
                   playSigils([
@@ -71,18 +180,23 @@ export function DraftHand({ r, commit }: { r: Run; commit: (run: Run) => void })
               }}
             >
               <span className={s.art} style={illustration('MOD-' + art)}>
-                <span>{active ? <Check /> : <SigilIcon id={id} />}</span>
+                <span key={String(active)}>{active ? <Check aria-hidden /> : <SigilIcon id={id} />}</span>
               </span>
               <span className={s.copy}>
                 <small>
                   {family} · {role}
                 </small>
                 <strong>{name}</strong>
-                <span>{desc}</span>
+                <span className={s.effect}>{effect(id, b)}</span>
                 {linkedCombo && (
                   <em className={s.link}>
-                    <SigilIcon id={linkedCombo.id} />
+                    {match && active ? <Check aria-hidden /> : <Link2 aria-hidden />}
+                    {ready ? 'Complete ' : ''}
                     {linkedCombo.name}
+                    <span className={s.pips} aria-hidden>
+                      <i data-lit={active || !!match} />
+                      <i data-lit={active && !!match} />
+                    </span>
                   </em>
                 )}
               </span>
@@ -91,20 +205,48 @@ export function DraftHand({ r, commit }: { r: Run; commit: (run: Run) => void })
         })}
       </div>
       <footer>
-        <div aria-live="polite">
-          <b>{picked.length} / 3</b> · {full ? 'Tap to unpick' : 'Choose three of five'}
-        </div>
-        <span aria-live="polite">
-          {!preview && 'Active for this encounter. Your relics stay equipped.'}
-          {preview && (
-            <>
-              <b>
-                {activeCombo ? 'Active' : full ? 'Optional pair' : 'Pair'} · {preview.name}
-              </b>{' '}
-              · {preview.desc}
-            </>
+        <div className={s.progress} aria-live="polite" aria-atomic="true">
+          <span aria-hidden>
+            {[0, 1, 2].map((n) => (
+              <i key={n} data-lit={n < picked.length} />
+            ))}
+          </span>
+          <b>{picked.length} / 3</b>
+          {full && bounty ? (
+            <span className={s.bounty}>
+              <Wheat size={15} aria-hidden />+{bounty} on victory
+            </span>
+          ) : (
+            hint
           )}
-        </span>
+        </div>
+        <div
+          className={s.recipe}
+          aria-live="polite"
+          data-active={!!activeCombo}
+          data-muted={full && !activeCombo}
+          style={{ '--pair': preview === linked[0] ? '#7ce7e0' : '#d7afff' } as CSSProperties}
+        >
+          {preview && missing ? (
+            <>
+              <strong>
+                <SigilIcon id={preview.id} />
+                {activeCombo ? 'Active · ' : full ? 'Inactive · ' : ''}
+                {preview.name}
+              </strong>
+              {!activeCombo && (
+                <span>
+                  {' '}
+                  · {full ? 'Needs ' : missing.length === 1 ? 'Add ' : ''}
+                  {missing.join(' + ')}
+                </span>
+              )}
+              <div>{preview.desc}</div>
+            </>
+          ) : (
+            'Active for this encounter. Your relics stay equipped.'
+          )}
+        </div>
         <button
           disabled={!full}
           onClick={() => {

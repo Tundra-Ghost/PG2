@@ -7,7 +7,8 @@ import {
   Play,
   RotateCcw,
   LogOut,
-  Clapperboard,
+  BookOpen,
+  Gauge,
   Feather,
   StepForward,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ function name(id: number) {
 // The theatre preference lasts across consecutive scenes, independently of
 // campaign saves and journal playback. Timelines always resume on a whole line.
 let autoAdvance = true;
+let playbackRate = 1;
 export default function Cinema(props: Props) {
   const script = screenplay[props.scene];
   return script ? (
@@ -50,7 +52,16 @@ export default function Cinema(props: Props) {
   );
 }
 
-function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }: Props & { script: Sequence }) {
+function Playback({
+  script,
+  scene,
+  hero,
+  paused,
+  beat,
+  onBeat,
+  onDone,
+  onExit,
+}: Props & { script: Sequence }) {
   const cuts = useMemo(() => blocking(script, hero), [script, hero]);
   const index = cuts[beat] ? beat : 0;
   const cut = cuts[index],
@@ -63,6 +74,11 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
   const [mode, setMode] = useState<'waiting' | 'flat' | 'live'>('waiting');
   const [held, hold] = useState(false);
   const [auto, toggle] = useState(autoAdvance);
+  const [rate, changeRate] = useState(playbackRate);
+  const [log, showLog] = useState(false);
+  const lastLine = useRef<HTMLButtonElement>(null);
+  const duration = cuts[cuts.length - 1].start + cuts[cuts.length - 1].shot.seconds;
+  const remaining = Math.ceil((duration - cut.start) / rate);
   const [take, retake] = useState(0);
   const final = index === cuts.length - 1;
   const stopped = paused || held || mode === 'waiting';
@@ -109,8 +125,14 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
   useEffect(() => () => stopCinema(), []);
   useEffect(() => {
     if (held) pauseDialog.current?.showModal();
-    else pauseDialog.current?.close();
+    else {
+      pauseDialog.current?.close();
+      showLog(false);
+    }
   }, [held]);
+  useEffect(() => {
+    if (log) lastLine.current?.scrollIntoView({ block: 'nearest' });
+  }, [log]);
 
   useEffect(() => {
     const cursor = transport.current;
@@ -122,20 +144,20 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
     const paint = () => theater.current?.render(cut, cursor.time, calm);
     paint();
     if (stopped) return;
-    const origin = performance.now() - 1000 * cursor.time;
+    const origin = performance.now() - (1000 * cursor.time) / rate;
     let request = 0,
       last = -Infinity;
-    const hush = voiceTrack(cut.notes, cursor.time, cut.side);
+    const hush = voiceTrack(cut.notes, cursor.time, cut.side, rate);
     const tick = (now: number) => {
       if (document.hidden) return;
-      const t = Math.max(0, (now - origin) * 0.001);
+      const t = Math.max(0, (now - origin) * 0.001 * rate);
       cursor.time = Math.min(t, shot.seconds);
       if (!calm && now - last >= 1000 / 28 && t <= shot.seconds) {
         paint();
         last = now;
       }
       if (progress.current)
-        progress.current.style.transform = 'scaleX(' + (index + cursor.time / shot.seconds) / cuts.length + ')';
+        progress.current.style.transform = 'scaleX(' + (cut.start + cursor.time) / duration + ')';
       if (t >= shot.seconds) {
         if (latest.current.auto) latest.current.next();
         else if (!calm) paint();
@@ -149,7 +171,7 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
       cancelAnimationFrame(request);
       hush?.();
     };
-  }, [cut, cuts, index, mode, shot, stopped, take]);
+  }, [cut, duration, mode, rate, shot, stopped, take]);
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -164,15 +186,20 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [held, paused]);
-  const replay = () => {
+  const replay = (line: number) => {
     hold(false);
     transport.current.time = 0;
-    if (index === 0) retake((n) => n + 1);
-    else onBeat(0);
+    if (index === line) retake((n) => n + 1);
+    else onBeat(line);
   };
 
   return (
-    <section className={s.screen} style={districtStyle(district)} aria-label={script.title}>
+    <section
+      className={s.screen}
+      style={districtStyle(district)}
+      data-cinema={mode}
+      aria-label={script.title}
+    >
       <header className={s.top}>
         <div className={s.title}>
           <small>{districts[district][0]}</small>
@@ -189,11 +216,11 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
       <div className={s.stage} aria-hidden="true" onClick={next}>
         {mode !== 'live' && (
           <div className={s.fallback}>
-            {cut.marks.slice(0, 2).map((id, i) => (
+            {(cut.visible.length ? cut.visible : cut.marks).slice(0, 2).map((id) => (
               <div
                 key={id}
                 data-talk={id === cut.speaker}
-                style={{ transform: id >= 8 !== (i === 1) ? 'scaleX(-1)' : undefined }}
+                style={{ transform: id >= 8 !== (cut.marks.indexOf(id) === 1) ? 'scaleX(-1)' : undefined }}
               >
                 <Portrait id={id} />
               </div>
@@ -251,32 +278,85 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
         className={s.dialog}
         onCancel={(e) => {
           e.preventDefault();
-          hold(false);
+          if (log) showLog(false);
+          else hold(false);
         }}
         aria-label="Scene paused"
       >
-        <Clapperboard aria-hidden size={28} />
         <small>
           Scene paused · {index + 1} / {cuts.length}
         </small>
         <h2>{script.title}</h2>
-        <button type="button" className={s.next} onClick={() => hold(false)}>
-          <Play size={18} />
-          Resume
-        </button>
-        <button type="button" onClick={replay}>
-          <RotateCcw size={18} />
-          Replay scene
-        </button>
-        <button type="button" onClick={onDone}>
-          <ChevronsRight size={19} />
-          Skip scene
-        </button>
-        {onExit && (
-          <button type="button" onClick={onExit}>
-            <LogOut size={18} />
-            Exit scene
-          </button>
+        {log ? (
+          <>
+            <p>Choose a line to play from there.</p>
+            <div className={s.transcript} role="group" aria-label="Dialogue so far">
+              {cuts.slice(0, index + 1).map((line) => (
+                <button
+                  type="button"
+                  key={line.index}
+                  ref={line === cut ? lastLine : null}
+                  aria-current={line === cut ? 'step' : undefined}
+                  onClick={() => replay(line.index)}
+                >
+                  <small>
+                    {line.index + 1} · {name(line.speaker) || 'Scene'}
+                  </small>
+                  {line.shot.line}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => showLog(false)}>
+              Back to pause menu
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className={s.next} onClick={() => hold(false)}>
+              <Play size={18} />
+              Resume
+            </button>
+            <div className={s.pace} role="group" aria-label="Scene speed">
+              <Gauge size={19} aria-hidden />
+              {[1, 1.5, 2].map((speed) => (
+                <button
+                  key={speed}
+                  type="button"
+                  aria-pressed={rate === speed}
+                  onClick={() => {
+                    playbackRate = speed;
+                    changeRate(speed);
+                  }}
+                >
+                  {speed}×
+                </button>
+              ))}
+            </div>
+            <p>
+              {auto ? 'Auto' : 'Manual'} ·{' '}
+              {remaining < 60
+                ? remaining + ' sec'
+                : Math.floor(remaining / 60) + ' min ' + (remaining % 60) + ' sec'}{' '}
+              from this line
+            </p>
+            <button type="button" onClick={() => showLog(true)}>
+              <BookOpen size={18} /> Dialogue so far
+            </button>
+            <button type="button" onClick={() => replay(0)}>
+              <RotateCcw size={18} />
+              Replay scene
+            </button>
+            <button type="button" onClick={onDone}>
+              <ChevronsRight size={19} />
+              Skip scene
+            </button>
+            {onExit && (
+              <button type="button" onClick={onExit}>
+                <LogOut size={18} />
+                Exit scene
+              </button>
+            )}
+          </>
         )}
       </dialog>
     </section>

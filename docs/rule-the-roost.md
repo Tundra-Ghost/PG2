@@ -4,7 +4,7 @@ Choose **Rule the Roost** in the park or visit the campaign from the beta at `/b
 
 ## First visit
 
-The campaign follows your chosen captain. Use **Pause scene** to replay or exit and **Skip** to move past a scene. Skipping stops before a route or verdict. Choose **Journal** from the run menu for practice, searchable rules and unlocked scenes. Replays do not change your campaign.
+The campaign follows your chosen captain. Tap **Pause scene** to change speed, replay or exit. **Dialogue so far** lets you jump back to any line you have reached in this scene. **Manual** waits for a tap after each line. **Skip** moves past the scene. Skipping stops before a route or verdict. Choose **Journal** from the run menu for practice, searchable rules and unlocked scenes. Replays do not change your campaign.
 
 **Try Practice → Chaos** if you are unsure why pieces disappear. Take the pawn at c4 and look at d4. The bishop is inside the blast. Reset the practice board and move somewhere else to keep it safe.
 
@@ -18,7 +18,9 @@ Draft picks last one battle. Relics carry through the run. Consumables such as A
 
 ## Read the board
 
-An **!** flags an ally exposed to attack or a risky destination for the selected piece. Tap a visible rival to inspect its moves. Red tiles resolve after you finish your actions and before rivals move. Hidden enemies, reinforcements and chain reactions can change the outcome.
+An **!** flags an exposed ally or risky destination. An **×** on a destination means the move itself will cost you a piece. Select an ally and choose **Preview** to explore a move. Tap a lit square once for the forecast, then tap it again to play. Try another square to compare, or cancel to return to one-tap play. A mouse hover or keyboard focus also shows the forecast. Rival decisions and hazards can still surprise you. The Blitz clock keeps running in Preview.
+
+Tap a visible rival to inspect its moves. Red tiles resolve after you finish your actions and before rivals move. Hidden enemies, reinforcements and chain reactions can change the outcome.
 
 Open **Guide** to try a practice knight jump and inspect threats. After a loss, tap **Why?** to see which piece fell, its square, the turn, and the cause. Look for a recap on the result or rewards screen, too.
 
@@ -53,7 +55,7 @@ node game/scripts/offline-check.cjs
 (cd game && ROOST_SOAK=1 pnpm exec vitest run src/components/Roost/balance.test.ts --disableConsoleIntercept --reporter=verbose)
 ```
 
-With the game running locally, set BASE_URL to the site root and run `node game/scripts/roost-check.cjs`. Set SHOTS to a directory to capture gameplay. The script uses a fresh Playwright context.
+With the game running locally, set BASE_URL to the site root and run `node game/scripts/roost-check.cjs`. Set SHOTS to a directory to capture gameplay. The script uses a fresh Playwright context. Run `node game/scripts/cinema-check.cjs` against the same address to test the animated stage, rewind, speed changes, rotation and fallback when WebGL is lost.
 
 Under `game/src/components/Roost`, battle.ts resolves actions, campaign.ts controls routes and progress, and lore.ts holds the names and effect descriptions. ArenaScene and CastStage handle rendering. The balance test drives a seeded campaign through legal actions, serializing progress between encounters. It checks reachability, not human play time.
 

@@ -1,11 +1,12 @@
 import court from '../../assets/roost/cast0.webp';
 import guild from '../../assets/roost/cast1.webp';
 import council from '../../assets/roost/cast2.webp';
-import regent from '../../assets/roost/cast3.webp';
+import crown from '../../assets/roost/cast3.webp';
 
+import stationmaster from '../../assets/roost/stationmaster.webp';
 import winter from '../../assets/roost/cast4.webp';
 
-// Anchors in local 627px atlas quadrants. The Regent uses a full sheet.
+// Anchors in local 627px atlas quadrants. The Crown and the Regent each use a full sheet.
 // Head turn centre, eye, jaw hinge, beak tip, voice pitch, syllable time, colour.
 type Rig = [number, number, number, number, number, number, number, number, number, number, number];
 const rigs: Rig[] = [
@@ -26,16 +27,18 @@ const rigs: Rig[] = [
   [379, 233, 422, 163, 469, 199, 590, 238, 532, 0.199, 0xffcd57],
   [381, 202, 451, 111, 502, 135, 594, 190, 249, 0.269, 0xbfff42],
   [346, 208, 437, 117, 481, 146, 574, 196, 149, 0.151, 0xff3612],
+  [365, 247, 459, 178, 501, 197, 590, 239, 291, 0.159, 0x30f4cc],
 ];
 export function cast(id: number) {
-  const index = id === 9 ? 3 : id > 9 ? id - 1 : id;
+  const index = id === 9 ? 17 : id > 9 ? id - 1 : id;
   const slot = rigs[index] ? index : 0;
   const [cx, cy, ex, ey, jx, jy, tx, ty, hz, beat, accent] = rigs[slot];
-  const cell = slot > 12 ? slot - 13 : slot;
-  const map = slot > 12 ? winter : [court, guild, council, regent][Math.floor(slot / 4)];
+  const cell = slot === 17 ? 0 : slot > 12 ? slot - 13 : slot;
+  const map =
+    slot === 17 ? stationmaster : slot > 12 ? winter : [court, guild, council, crown][Math.floor(slot / 4)];
   const ix = cell % 2,
     iy = Math.floor(cell / 2) % 2;
-  const span = slot === 12 ? 1 : 0.5;
+  const span = slot === 12 || slot === 17 ? 1 : 0.5;
   const trim = slot === 6 ? 3.6 : slot === 2 ? 1.2 : 0;
   return { slot, cx, cy, ex, ey, jx, jy, tx, ty, hz, beat, accent, map, ix, iy, span, trim };
 }

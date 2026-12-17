@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent 
 import type { AppSettings } from '../../settings';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
+import type { Forecast } from './ArenaScout';
 import type { Battle, Fighter } from './types';
 import s from './Arena.module.css';
 
@@ -11,6 +12,10 @@ export interface ArenaProps {
   legal: number[];
   risk?: Record<number, string>;
   inspect?: number[];
+  forecasts?: Record<number, Forecast>;
+  preview?: number | null;
+  attackers?: number[];
+  onPreview?: (at: number | null) => void;
   onPick: (at: number) => void;
   settings: AppSettings;
   tilt: number;
@@ -115,7 +120,15 @@ export default function Arena(props: ArenaProps) {
         const available = legal.includes(i);
         const alert = props.risk?.[i];
         const inspected = props.inspect?.includes(i);
-        const text = [description(b, i, u, available), alert, inspected ? 'Rival move' : '']
+        const forecast = props.forecasts?.[i];
+        const source = props.attackers?.includes(i);
+        const text = [
+          description(b, i, u, available),
+          forecast?.summary,
+          alert,
+          source ? 'Threatens preview square' : '',
+          inspected ? 'Rival move' : '',
+        ]
           .filter(Boolean)
           .join(' · ');
         return (
@@ -125,6 +138,19 @@ export default function Arena(props: ArenaProps) {
             key={i}
             data-square={i}
             data-inspect={inspected || undefined}
+            data-preview={props.preview === i || undefined}
+            data-source={source || undefined}
+            data-risk={alert ? (forecast?.loss ? 'loss' : 'risk') : undefined}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') props.onPreview?.(forecast ? i : null);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') props.onPreview?.(null);
+            }}
+            onFocus={(e) => {
+              if (e.currentTarget.matches(':focus-visible')) props.onPreview?.(forecast ? i : null);
+            }}
+            onBlur={() => props.onPreview?.(null)}
             aria-label={text}
             title={text}
             tabIndex={i === focused ? 0 : -1}
@@ -137,7 +163,7 @@ export default function Arena(props: ArenaProps) {
           >
             {alert && (
               <span aria-hidden className={s.alert}>
-                !
+                {forecast?.loss ? '×' : '!'}
               </span>
             )}
             {u && !u.hidden && (

@@ -1,0 +1,90 @@
+.readout {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.readout > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.readout > button:first-child span {
+  overflow-wrap: anywhere;
+}
+.readout.readout button.preview {
+  flex: none;
+  padding: 0.25em 0.6em;
+  min-height: 42px;
+  font-size: 0.88em;
+  margin-top: 4px;
+  color: #f9dfa7;
+  background: #222738;
+  box-shadow: none;
+}
+.readout.readout button.preview[aria-pressed='true'] {
+  border-color: #9cffe2;
+  background: #113d3b;
+  color: #d9fff6;
+}
+.result {
+  margin: 6px 0 0;
+  color: #d3ffea;
+  font-size: 0.98em;
+  line-height: 1.2;
+  flex: 1;
+}
+.result strong {
+  color: #ffcf92;
+}
+.result[data-loss='true'] strong {
+  color: #ffad99;
+}
+.fall {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.8em;
+  text-align: left;
+  padding: 0.8em;
+  background: #431b294f;
+  border: 1px solid #a95745;
+  border-radius: 10px;
+}
+.fall b {
+  color: #ffbb96;
+}
+.fall > b {
+  font:
+    700 1.25em Cinzel,
+    serif;
+}
+.fall span {
+  display: block;
+  color: #fae7cd;
+  line-height: 1.32;
+}
+.fall small {
+  display: block;
+  margin-top: 5px;
+}
+@media (max-width: 600px) {
+  .readout {
+    font-size: 15px;
+  }
+  .result {
+    font-size: 1em;
+  }
+}
+
+/* Preserve the inspected piece button's footprint through a two-tap preview. */
+.prompt.prompt {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 0;
+  text-transform: none;
+}
+.result.result {
+  display: block;
+  align-self: center;
+}

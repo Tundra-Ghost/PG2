@@ -1,0 +1,84 @@
+import { act, moves } from './battle';
+import { label, square, threats, warnings } from './scouting';
+import type { Battle } from './types';
+
+export interface Forecast {
+  summary: string;
+  risk: string;
+  loss: boolean;
+  /** These are source squares on the current board, never predicted AI destinations. */
+  attackers: number[];
+}
+
+// Use the same pure action as the real turn, stopping before environment and AI.
+// The alternate state is never committed, and unknown rivals stay concealed.
+export function scout(b: Battle, selected: number | null) {
+  const forecasts: Record<number, Forecast> = {};
+  if (selected === null || b.phase !== 'player') return { forecasts, risk: warnings(b, selected) };
+  const risk: Record<number, string> = {};
+  const ally = b.units.find((u) => u.at === selected && !u.enemy);
+  if (!ally) return { forecasts, risk };
+  for (const to of moves(b, selected)) {
+    const victim = b.units.find((u) => u.at === to && u.enemy);
+    if (victim?.hidden) {
+      forecasts[to] = { summary: 'Masked rival', risk: 'Outcome concealed', loss: false, attackers: [] };
+      risk[to] = 'Outcome concealed';
+      continue;
+    }
+    const next = act(b, selected, to);
+    const mover = next.units.find((u) => u.id === ally.id);
+    const losses = next.deaths?.filter((d) => !d.enemy && d.seq === next.seq) ?? [];
+    const rivals = mover && next.phase !== 'won' ? threats(next, mover.at) : [];
+    const attackers = rivals.flatMap((r) => {
+      const original = b.units.find((u) => u.id === r.id && !u.hidden);
+      return original ? [original.at] : [];
+    });
+    const summary: string[] = [];
+    if (victim) {
+      const after = next.units.find((u) => u.id === victim.id);
+      if (!after) summary.push('Take ' + victim.kind);
+      else if (after.hp < victim.hp) summary.push(victim.kind + ' → ' + after.hp + ' HP');
+      else if ((after.shield ?? 0) < (victim.shield ?? 0)) summary.push('Break shield');
+      else summary.push('Strike ' + victim.kind);
+    }
+    if (mover && mover.at !== to) summary.push((mover.at === selected ? 'Stay ' : 'Land ') + square(b, mover.at));
+    if (mover && mover.hp < ally.hp) summary.push('Down to ' + mover.hp + ' HP');
+    else if (mover && (mover.shield ?? 0) < (ally.shield ?? 0)) summary.push('Shield spent');
+    if (next.phase === 'won') summary.push('Objective met');
+    else if (next.phase === 'player') summary.push('Extra action');
+    if (!summary.length) summary.push('Move ' + ally.kind);
+    let alert = '';
+    if (losses.length) {
+      const first = losses[0];
+      alert =
+        'Lose ' +
+        first.target +
+        ' on ' +
+        square(b, first.at) +
+        (losses.length > 1 ? ' + ' + (losses.length - 1) + ' more' : '') +
+        ' · ' +
+        first.source;
+    } else if (mover && next.phase !== 'won') {
+      if (next.danger.includes(mover.at)) alert = next.warning || 'District hazard';
+      else if (rivals.length)
+        alert = 'In reach of ' + label(next, rivals[0]) + (rivals.length > 1 ? ' + ' + (rivals.length - 1) : '');
+    }
+    if (alert) risk[to] = alert;
+    forecasts[to] = { summary: summary.join(' · '), risk: alert, attackers, loss: !!losses.length };
+  }
+  return { forecasts, risk };
+}
+
+export function lesson(reason: string) {
+  if (/explod|blast|neighbour/i.test(reason))
+    return 'Leave a square between your flock and the blast. Diagonal neighbours get hit too.';
+  if (/marked|spreading root|red square/i.test(reason))
+    return 'Move off the marked squares before your last action ends. Hazards resolve before the rival moves.';
+  if (/double reply/i.test(reason))
+    return 'The rival took two actions. The first move can open a new attack line.';
+  if (/collision|pushed|blocked/i.test(reason))
+    return 'Leave space behind a piece so a push has somewhere to land.';
+  if (/captured/i.test(reason))
+    return 'Tap a rival before selecting a piece to see its reach. A shield absorbs a hit.';
+  return 'Inspect the threatened piece and check the table warning before you commit.';
+}
