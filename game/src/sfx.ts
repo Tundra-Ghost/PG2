@@ -1,3 +1,4 @@
+import { effectOutput, effectsHidden } from './effectsBus';
 import { MODIFIER_IDS } from './gameCoreLite';
 import { getSoundOptions, playRecorded } from './sound';
 
@@ -18,8 +19,13 @@ let noise: AudioBuffer | null = null;
 
 export function audio(): AudioContext | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
-  ctx ??= new AudioContext();
-  if (ctx.state === 'suspended') void ctx.resume();
+  try {
+    if (!ctx || ctx.state === 'closed') ctx = new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  } catch {
+    // Web Audio can be present but unavailable during mobile audio interruptions.
+    return null;
+  }
   return ctx;
 }
 
@@ -212,17 +218,43 @@ export function unlockSfx() {
   if (getSoundOptions().sfxEnabled) audio();
 }
 
+/** One short gesture per weather change, distinct from the Play button. */
+export function playSky(sky: number) {
+  const { sfxEnabled, sfxVolume } = getSoundOptions();
+  if (!sfxEnabled || !sfxVolume || effectsHidden()) return;
+  const ac = audio();
+  if (!ac) return;
+  const out = effectOutput(ac);
+  if (sky === 2) {
+    // Ember sky: a bell falling into a gust.
+    tone(ac, out, 294, { release: 0.78, peak: 0.18 * sfxVolume }, { to: 73, type: 'triangle' });
+    hiss(ac, out, { attack: 0.14, release: 0.62, peak: 0.17 * sfxVolume }, { freq: 450, to: 3600 });
+  } else if (sky === 1) {
+    // Night: a pair of distant glass bells.
+    [880, 659].forEach((hz, i) => {
+      const at = i * 0.16;
+      tone(ac, out, hz, { at, attack: 0.022, release: 0.69, peak: 0.102 * sfxVolume });
+      tone(ac, out, hz * 2.72, { at, release: 0.31, peak: 0.027 * sfxVolume });
+    });
+  } else {
+    // Morning: a breeze and two answering whistles.
+    hiss(ac, out, { attack: 0.18, release: 0.58, peak: 0.087 * sfxVolume }, { freq: 3200, to: 900 });
+    tone(ac, out, 990, { at: 0.058, attack: 0.04, release: 0.165, peak: 0.055 * sfxVolume }, { to: 1670 });
+    tone(ac, out, 1480, { at: 0.25, attack: 0.029, release: 0.23, peak: 0.043 * sfxVolume }, { to: 1175 });
+  }
+}
+
 /** A short mallet chord for opening play and a two-note camera cue. */
 export function playChime(cue: 'play' | 'tilt') {
   const { sfxEnabled, sfxVolume } = getSoundOptions();
-  if (!sfxEnabled || !sfxVolume) return;
+  if (!sfxEnabled || !sfxVolume || effectsHidden()) return;
   const ac = audio();
   if (!ac) return;
   const notes = cue === 'play' ? [392, 493.88, 587.33, 784] : [523.25, 659.25];
   notes.forEach((hz,i) => {
     const at = i * .067;
-    tone(ac,ac.destination,hz,{at,peak:.13*sfxVolume,release:.39},{type:'triangle'});
-    tone(ac,ac.destination,hz*2.005,{at,peak:.05*sfxVolume,release:.17});
+    tone(ac,effectOutput(ac),hz,{at,peak:.13*sfxVolume,release:.39},{type:'triangle'});
+    tone(ac,effectOutput(ac),hz*2.005,{at,peak:.05*sfxVolume,release:.17});
   });
 }
 
@@ -234,7 +266,7 @@ export function playSynth(name: SfxName) {
   if (!ac) return;
   const master = ac.createGain();
   master.gain.value = sfxVolume;
-  master.connect(ac.destination);
+  master.connect(effectOutput(ac));
   RECIPES[name](ac, master);
 }
 
@@ -455,13 +487,13 @@ export function soundsForUpdate(tracker: SoundTracker, update: SoundUpdate): Sfx
 // The two birds speak in different registers, in time with the beak rig.
 export function coo(raven:boolean){
  const {sfxEnabled,sfxVolume}=getSoundOptions()
- if(!sfxEnabled||!sfxVolume)return
+ if(!sfxEnabled||!sfxVolume||effectsHidden())return
  const ac=audio()
  if(!ac)return
  const base=raven?224:374
  for(const [i,k] of [1,1.21,.9,1.04].entries()){
  const at=i*.205
- tone(ac,ac.destination,base*k,{at,attack:.033,release:.16,peak:.115*sfxVolume},{to:base*k*.8,vibrato:18})
- tone(ac,ac.destination,base*k*2,{at,attack:.02,release:.13,peak:.045*sfxVolume},{to:base*k*1.6})
+ tone(ac,effectOutput(ac),base*k,{at,attack:.033,release:.16,peak:.115*sfxVolume},{to:base*k*.8,vibrato:18})
+ tone(ac,effectOutput(ac),base*k*2,{at,attack:.02,release:.13,peak:.045*sfxVolume},{to:base*k*1.6})
  }
 }

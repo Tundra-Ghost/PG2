@@ -1,3 +1,4 @@
+import { effectOutput } from '../../effectsBus';
 import { audio } from '../../sfx';
 import { getSoundOptions } from '../../sound';
 import type { CastRig } from './CastData';
@@ -30,7 +31,7 @@ export function chirp({ slot, hz, beat }: CastRig) {
   if (!ac) return;
   const out = ac.createGain();
   out.gain.value = 0.146 * sfxVolume;
-  out.connect(ac.destination);
+  out.connect(effectOutput(ac));
   const start = ac.currentTime;
   calls[slot].forEach((note, i) => {
     if (!note) return;
@@ -104,17 +105,17 @@ export function voiceTrack(notes: Syllable[], from: number, pan: number, rate = 
   if (!ac) return;
   const bus = ac.createGain();
   const stereo = ac.createStereoPanner?.();
-  bus.gain.value = 0.082 * sfxVolume;
+  bus.gain.value = 0.215 * sfxVolume;
   if (stereo) {
     stereo.pan.value = pan * 0.36;
-    bus.connect(stereo).connect(ac.destination);
-  } else bus.connect(ac.destination);
+    bus.connect(stereo).connect(effectOutput(ac));
+  } else bus.connect(effectOutput(ac));
   const sources: OscillatorNode[] = [];
   const start = ac.currentTime;
   // A shared oscillator per formant avoids dozens of simultaneous audio nodes.
   for (const [harmonic, gain] of [
     [1, 1],
-    [2.003, 0.27],
+    [2.003, 0.34],
     [3.05, 0.08],
   ]) {
     const voice = ac.createOscillator(),

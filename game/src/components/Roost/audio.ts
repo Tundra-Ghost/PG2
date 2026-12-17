@@ -1,3 +1,4 @@
+import { effectOutput } from '../../effectsBus';
 import { setMusic, setMusicTension, stopMusicLayers, type MusicTrackId } from '../../music';
 import { Conductor, intensityStage } from './AdaptiveScore';
 import { noiseHit, ring } from './textures';
@@ -34,7 +35,11 @@ export function roostMusic(
 ) {
   const stage = intensityStage(typeof intensity === 'boolean' ? (intensity ? 100 : 0) : intensity);
   const d = districts[district] ? district : 0;
-  const score = stage === 4 ? 'mayhem' : boss ? 'boss' : districts[d];
+  // Keep meter changes on the same beat grid. The dedicated breakbeat
+  // recording is also the fallback where live instrumentation is unavailable.
+  const recording =
+    stage === 4 && (typeof intensity === 'boolean' || typeof window === 'undefined' || !window.AudioContext);
+  const score = recording ? 'mayhem' : boss ? 'boss' : districts[d];
   battleScore.direct(
     { district: d, score, captain: captain >= 0 && captain < 8 ? captain : 0, boss, intensity: stage },
     paused,
@@ -79,6 +84,7 @@ export function roostCue(id: Cue) {
   const ctx = audio();
   if (!ctx) return;
   const start = ctx.currentTime + 0.004;
+  const out = effectOutput(ctx);
   const note = (
     delay: number,
     hz: number,
@@ -88,11 +94,11 @@ export function roostCue(id: Cue) {
     wave: OscillatorType = 'sine',
     attack = 0.006,
   ) => {
-    ring(ctx, ctx.destination, start + delay, length, gain * sfxVolume, hz, endHz, wave, attack);
+    ring(ctx, out, start + delay, length, gain * sfxVolume, hz, endHz, wave, attack);
   };
 
   const accent = (length: number, level: number, from: number, to: number, attack = 0.002) =>
-    noiseHit(ctx, ctx.destination, start, length, sfxVolume * level, from, to, attack);
+    noiseHit(ctx, out, start, length, sfxVolume * level, from, to, attack);
   const chimes = (notes: number[], gap: number, length: number) =>
     notes.forEach((hz, i) => {
       note(i * gap, hz, length, 0.145, hz, 'triangle');
@@ -183,7 +189,7 @@ export function roostImpact(events: BattleEvents, captain: number, files: number
   if (!ctx) return;
   // Small stereo spread tracks the board without losing events on a single
   // speaker. Reduced motion centres the whole image.
-  let out: AudioNode = ctx.destination;
+  let out: AudioNode = effectOutput(ctx);
   if (!calm && ctx.createStereoPanner && files > 1) {
     const pan = ctx.createStereoPanner();
     pan.pan.value = 0.37 * ((2 * (hit.at % files)) / (files - 1) - 1);

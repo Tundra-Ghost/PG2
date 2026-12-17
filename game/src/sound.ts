@@ -1,3 +1,4 @@
+import { cutEffects, effectsHidden } from './effectsBus';
 import { setMusic, setMusicOptions, stopMusic, unlockMusic } from './music';
 import { unlockSfx } from './sfx';
 
@@ -56,19 +57,45 @@ function getSfx(path: string): HTMLAudioElement {
 /** UI taps (buttons, tabs) play at half the effects volume, so they never compete with the board. */
 export const UI_VOLUME = 0.5;
 
+// Keep only live recordings. They must stop with the synth voices if the
+// player mutes or backgrounds the game, even during a victory flourish.
+const sounding = new Map<HTMLAudioElement, number>();
+
+function stopEffects() {
+  cutEffects();
+  for (const el of sounding.keys()) {
+    el.pause();
+    el.onended = el.onerror = null;
+  }
+  sounding.clear();
+}
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  document.addEventListener?.('visibilitychange', () => { if (effectsHidden()) stopEffects(); });
+  window.addEventListener?.('pagehide', stopEffects);
+}
+
 function playSfx(path: string, scale = 1) {
-  if (!opts.sfxEnabled || opts.sfxVolume <= 0 || typeof Audio === 'undefined') return;
+  if (!opts.sfxEnabled || opts.sfxVolume <= 0 || effectsHidden() || typeof Audio === 'undefined') return;
   const src = getSfx(path);
   // Use new Audio(src) rather than cloneNode — more reliable cross-browser
   const clone = new Audio(src.src);
   clone.volume = Math.min(1, Math.max(0, opts.sfxVolume * scale));
-  clone.play().catch(() => { /* swallow — user hasn't interacted yet */ });
+  const release = () => {
+    sounding.delete(clone);
+    clone.onended = clone.onerror = null;
+  };
+  sounding.set(clone, scale);
+  clone.onended = clone.onerror = release;
+  clone.play().catch(release);
 }
 
 // ── Public API ─────────────────────────────────────────────────────────────
 
 export function setSoundOptions(partial: Partial<SoundOptions>) {
   opts = { ...opts, ...partial };
+  if (!opts.sfxEnabled || opts.sfxVolume <= 0) stopEffects();
+  else for (const [el, scale] of sounding) el.volume = Math.min(1, Math.max(0, opts.sfxVolume * scale));
   setMusicOptions({ enabled: opts.bgmEnabled, volume: opts.bgmVolume });
 }
 
@@ -97,8 +124,16 @@ export function playRecorded(sfxName: string): boolean {
 export function playMove()    { playSound('move'); }
 export function playCapture() { playSound('capture'); }
 export function playCastle()  { playSound('castle'); }
+let clickedThisTurn = false;
 /** A UI tap: menu buttons, tabs, switches. Quieter than board sounds (UI_VOLUME). */
-export function playClick()   { playSound('click', UI_VOLUME); }
+export function playClick() {
+  // A menu and its navigation handler can request the same click synchronously.
+  // Coalesce that single gesture without throttling rapid separate taps.
+  if (clickedThisTurn || !opts.sfxEnabled || opts.sfxVolume <= 0 || effectsHidden()) return;
+  clickedThisTurn = true;
+  queueMicrotask(() => { clickedThisTurn = false; });
+  playSound('click', UI_VOLUME);
+}
 
 // Draft hand: the cards dealing in, and a card flipping when it is picked
 export function playCardDeal() { playSound('card-deal'); }

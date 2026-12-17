@@ -24,7 +24,7 @@ import { settle, type Run, type Meta, type Card } from './campaign';
 import { Portrait } from './Cast';
 import type { Battle } from './types';
 import { focusImpact, roostCue, roostImpact } from './audio';
-import { playMove, playResult, playCapture } from '../../sound';
+import { playMove, playResult, playSound } from '../../sound';
 import type { AppSettings } from '../../settings';
 import s from './Roost.module.css';
 const ArenaInspect = lazy(() => import('./ArenaInspect'));
@@ -129,8 +129,10 @@ export function Combat({
     if (!paused && next.seq !== b.seq) roostImpact(next.fx, r.hero, next.w, calm);
     if (next.fx.some((e) => e.type === 'mayhem')) roostCue('chaos');
     else if (next.combo > 1 && next.combo !== b.combo) roostCue('combo');
-    else if (next.fx.some((e) => e.type === 'strike' || e.type === 'boom')) playCapture();
-    else if (next.fx.some((e) => e.type === 'move')) playMove();
+    else if (next.fx.some((e) => e.type === 'strike' || e.type === 'boom')) {
+      // The recorded attack shares headroom with the board impact and seals.
+      playSound('capture', triggered.length ? 0.57 : 0.72);
+    } else if (next.fx.some((e) => e.type === 'move')) playMove();
     else if (next.warning && next.warning !== b.warning) roostCue('warning');
     if (!b.spec.blitz && r.mode === 'campaign') {
       if (next.bossPhase === 2 && b.bossPhase === 1 && !['lost', 'won'].includes(next.phase)) open('phase');

@@ -230,7 +230,14 @@ export function punctuation(shot: Shot | undefined, captain: number, beat: numbe
 // Two owners prevent a late cinema teardown from silencing the next battle.
 export class Conductor implements MusicLayers {
   paused = false;
-  bed = 1;
+  private mix = 1;
+  get bed() {
+    // Leave headroom for simultaneous captures and sigils when both sliders
+    // approach maximum. Solo music and normal listening levels stay unchanged.
+    const { bgmVolume, sfxVolume, sfxEnabled } = getSoundOptions();
+    const overlap = sfxEnabled ? Math.max(0, (Math.min(bgmVolume, sfxVolume) - 0.6) / 0.4) : 0;
+    return this.mix * (1 - 0.24 * overlap);
+  }
   private ctx?: AudioContext;
   private music?: GainNode;
   private foley?: GainNode;
@@ -264,15 +271,15 @@ export class Conductor implements MusicLayers {
     this.cue = cue;
     this.paused = paused;
     if (cue.scene) {
-      this.bed =
+      this.mix =
         cue.shot?.action === 'whisper'
-          ? 0.24
+          ? 0.21
           : cue.shot?.camera === 'wide'
-            ? 0.52
+            ? 0.44
             : cue.shot?.camera === 'close'
-              ? 0.34
-              : 0.42;
-    } else this.bed = 1 - 0.041 * cue.intensity;
+              ? 0.3
+              : 0.365;
+    } else this.mix = 1 - 0.017 * cue.intensity;
   }
   update(el: HTMLAudioElement | null, level: number) {
     if (!el || !level || this.paused) {
@@ -287,11 +294,8 @@ export class Conductor implements MusicLayers {
         this.ctx = ctx;
         this.transport = el;
         this.music = ctx.createGain();
-        this.foley = ctx.createGain();
         this.music.gain.value = 0;
-        this.foley.gain.value = 0;
         this.music.connect(ctx.destination);
-        this.foley.connect(ctx.destination);
         this.timer = setInterval(() => this.schedule(), 48);
       } catch {
         // Only the MP3 plays on browsers without a working Web Audio graph.
@@ -300,8 +304,25 @@ export class Conductor implements MusicLayers {
       }
     }
     if (this.ctx && this.music) {
-      this.music.gain.setTargetAtTime(level, this.ctx.currentTime, 0.021);
+      const ctx = this.ctx;
+      const { sfxEnabled, sfxVolume } = getSoundOptions();
+      if (!sfxEnabled || !sfxVolume) {
+        this.foley?.disconnect();
+        this.foley = undefined;
+      } else {
+        if (!this.foley) {
+          this.foley = ctx.createGain();
+          this.foley.connect(ctx.destination);
+        }
+        this.foley.gain.value = sfxVolume;
+      }
+      this.music.gain.setTargetAtTime(level * (this.cue?.scene ? 0.85 : 1.2), ctx.currentTime, 0.021);
     }
+  }
+  unlock() {
+    // A music-only player must be able to unlock the context too. Retry on
+    // a gesture, never once per fade tick.
+    if (this.ctx?.state === 'suspended' && this.transport) void this.ctx.resume().catch(() => {});
   }
   private schedule() {
     const { ctx, transport: el, music, foley, cue } = this;
@@ -309,7 +330,6 @@ export class Conductor implements MusicLayers {
       !ctx ||
       !el ||
       !music ||
-      !foley ||
       !cue ||
       el.paused ||
       el.readyState < 2 ||
@@ -325,9 +345,6 @@ export class Conductor implements MusicLayers {
     const width = beats * 4;
     const [begin, end] = ticks(now, this.next, step, el.duration || Infinity);
     this.next = end;
-    const opts = getSoundOptions();
-    const sfx = opts.sfxEnabled ? opts.sfxVolume : 0;
-    if (foley.gain.value !== sfx) foley.gain.value = sfx;
     for (let i = begin; i < end; i++) {
       const at = ctx.currentTime + Math.max(0.002, i * step - now);
       const tick = i % width;
@@ -341,7 +358,7 @@ export class Conductor implements MusicLayers {
             instrument(ctx, music, at, tone, pitch(14 + note), volume);
         }
       };
-      if (tick === 0 && bar % 4 === 1 && sfx) ambience(ctx, foley, at, cue.district, pitch(7), bar % 3);
+      if (tick === 0 && bar % 4 === 1 && foley) ambience(ctx, foley, at, cue.district, pitch(7), bar % 3);
       if (this.accent) {
         this.accent = false;
         if (cue.scene) {
@@ -349,11 +366,11 @@ export class Conductor implements MusicLayers {
           contour.forEach((interval, j) =>
             instrument(ctx, music, at + j * step, tone, pitch(14 + interval), strong ? 0.103 : 0.051),
           );
-          if (strong && sfx) {
+          if (strong && foley) {
             noiseHit(ctx, foley, at, 0.415, 0.14, 1600, 165);
             ring(ctx, foley, at, 0.355, 0.157, 134, 36);
           }
-          if (cue.beat === 0 && sfx) ambience(ctx, foley, at, cue.district, pitch(7), bar % 3);
+          if (cue.beat === 0 && foley) ambience(ctx, foley, at, cue.district, pitch(7), bar % 3);
         } else {
           const [tone, notes] = role;
           for (let j = 0; j < 3; j++) instrument(ctx, music, at + j * step, tone, pitch(14 + notes[j]), 0.08);
@@ -380,6 +397,11 @@ export class Conductor implements MusicLayers {
         instrument(ctx, music, at, 'plucked', pitch(7 + degree), 0.093);
       }
       if (stage >= 4) {
+        // The park theme turns into a double-time chase. Keep the written
+        // descent of the Mayhem recording, reharmonised for this district.
+        const run = [4, 2, 1, 0, 1, 2];
+        const chase = [0, 3, 6, 8, 12, 14].findIndex((t) => Math.round((t * width) / 16) === tick);
+        if (chase >= 0 && bar % 2 === 0) instrument(ctx, music, at, 'marimba', pitch(14 + run[chase]), 0.117);
         if (tick % 4 === 3 || tick >= width - 3) noiseHit(ctx, music, at, 0.172, 0.149, 2600, 920);
         if ([0, 3, 6, 10].includes(tick))
           instrument(ctx, music, at, 'brass', pitch(7 + (tick === 10 ? 4 : 0)), 0.12);

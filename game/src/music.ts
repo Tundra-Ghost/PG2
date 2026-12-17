@@ -116,6 +116,7 @@ export interface MusicLayers {
   paused: boolean;
   bed: number;
   update(el: HTMLAudioElement | null, gain: number): void;
+  unlock?(): void;
 }
 let layers: MusicLayers | undefined;
 const unavailable = new Set<string>();
@@ -344,7 +345,12 @@ export function stopMusic() {
 
 /** A scene can unmount just after another scene has taken the transport. */
 export function stopMusicLayers(owner: MusicLayers) {
-  if (layers === owner) stopMusic();
+  if (layers !== owner) return;
+  // Crossfade on scene changes; mute, hide and explicit stop still cut at once.
+  layers.update(null, 0);
+  layers = undefined;
+  base = null;
+  sync();
 }
 
 export function setMusicOptions(o: { enabled: boolean; volume: number }) {
@@ -364,7 +370,7 @@ export function setMusicOptions(o: { enabled: boolean; volume: number }) {
 
 /** Call on the first user interaction: browsers block music until then. */
 export function unlockMusic() {
-  if (layers && enabled && !pageHidden()) voices.filter(v => v.target > 0).forEach(applyVolume);
+  if (layers && enabled && !layers.paused && !pageHidden()) layers.unlock?.();
   if (!pendingUnlock) return;
   pendingUnlock = false;
   if (pageHidden()) return;

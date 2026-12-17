@@ -179,3 +179,54 @@ describe('recorded sound effects', () => {
     expect(audios.filter(a => !a.paused)).toHaveLength(0);
   });
 });
+
+describe('live effects bus', () => {
+  it('coalesces a button and its parent handler while preserving the next tap', async () => {
+    const sound = await loadSound();
+    sound.playClick();
+    sound.playClick();
+    expect(audios.filter(a => !a.paused)).toHaveLength(1);
+    await Promise.resolve();
+    sound.playClick();
+    expect(audios.filter(a => !a.paused)).toHaveLength(2);
+  });
+
+  it('cuts live samples and a scheduled synth tail, never resuming them on unmute', async () => {
+    const sound = await loadSound();
+    const { effectOutput } = await import('./effectsBus');
+    const ramp = vi.fn();
+    const ctx = {
+      state: 'running', currentTime: 5,
+      createGain: () => ({
+        connect: vi.fn(), gain: { value: 1, setValueAtTime: vi.fn(), linearRampToValueAtTime: ramp },
+      }),
+    } as unknown as AudioContext;
+    const first = effectOutput(ctx);
+    expect(effectOutput(ctx)).toBe(first);
+    sound.playCapture();
+    sound.playResult('win');
+    sound.setSoundOptions({ sfxVolume: 0.26 });
+    expect(audios.filter(a => !a.paused).map(a => a.volume)).toEqual([0.26, 0.26]);
+    sound.setSoundOptions({ sfxEnabled: false });
+    expect(ramp).toHaveBeenCalledWith(0, 5.004);
+    sound.setSoundOptions({ sfxEnabled: true });
+    expect(audios.every(a => a.paused)).toBe(true);
+    expect(effectOutput(ctx)).not.toBe(first);
+    sound.playCapture();
+    sound.setSoundOptions({ sfxVolume: 0 });
+    expect(audios.every(a => a.paused)).toBe(true);
+  });
+
+  it('never carries recordings across a hidden tab or a page cache restore', async () => {
+    const sound = await loadSound();
+    sound.playCardFlip();
+    hide();
+    sound.playResult('loss');
+    show();
+    expect(audios.every(a => a.paused)).toBe(true);
+    sound.playMove();
+    win.fire('pagehide');
+    win.fire('pageshow');
+    expect(audios.every(a => a.paused)).toBe(true);
+  });
+});

@@ -35,7 +35,7 @@ import { DISCORD_INVITE_URL } from '../../community';
 import { DEFAULT_AVATAR_BODY } from '../../gameCoreLite';
 import portrait from '../../assets/menu/pigeon.webp';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
-import { playChime } from '../../sfx';
+import { playChime, playSky } from '../../sfx';
 import { playClick, playPageTurn } from '../../sound';
 import s from './Clubhouse.module.css';
 
@@ -50,6 +50,11 @@ export default function Clubhouse(p: Props) {
   const [more, show] = useState(false);
   const [park, explore] = useState(false);
   const sheet = useModalSheet(more, () => show(false));
+  const cycleSky = () => {
+    const next = (sky + 1) % 3;
+    playSky(next);
+    changeSky(next);
+  };
   const go = (action: () => void) => () => {
     playClick();
     show(false);
@@ -107,7 +112,7 @@ export default function Clubhouse(p: Props) {
             <b>Resume</b>
           </button>
         )}
-        <button aria-label="Change park scene" onClick={go(() => changeSky((sky + 1) % 3))}>
+        <button aria-label="Change park scene" onClick={cycleSky}>
           <Weather />
         </button>
         <button aria-label={p.sound ? 'Mute sound' : 'Enable sound'} onClick={p.toggleSound}>
@@ -120,10 +125,7 @@ export default function Clubhouse(p: Props) {
       <button
         className={s.spell}
         aria-label="Cast a spell to change the park"
-        onClick={() => {
-          playChime('play');
-          changeSky((sky + 1) % 3);
-        }}
+        onClick={cycleSky}
       />
       <div className={s.main}>
         <h1 aria-label="Pigeon Chess">

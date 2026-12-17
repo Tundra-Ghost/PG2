@@ -149,8 +149,10 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
   }, [cuts, district]);
 
   useEffect(() => {
+    // Let the old bed play until the first frame can actually take over.
+    if (mode === 'waiting' && !paused) return;
     cinemaMusic(scene, district, hero, stopped, index, shot);
-  }, [scene, district, hero, stopped, index, shot]);
+  }, [scene, district, hero, stopped, index, shot, mode, paused]);
   useEffect(() => () => stopCinema(), []);
   useEffect(() => {
     if (held) pauseDialog.current?.showModal();
@@ -176,7 +178,7 @@ function Playback({ script, scene, hero, paused, beat, onBeat, onDone, onExit }:
     const origin = performance.now() - (1000 * cursor.time) / rate;
     let request = 0,
       last = -Infinity;
-    const hush = voiceTrack(cut.notes, cursor.time, cut.side, rate);
+    const hush = voiceTrack(cut.notes, cursor.time, calm ? 0 : cut.side, rate);
     const tick = (now: number) => {
       if (document.hidden) return;
       const t = Math.max(0, (now - origin) * 0.001 * rate);

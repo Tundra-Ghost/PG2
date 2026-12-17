@@ -1,3 +1,4 @@
+import { effectOutput } from '../../effectsBus';
 import { getSoundOptions } from '../../sound';
 import { audio } from '../../sfx';
 import type { Strike } from './tracker';
@@ -41,7 +42,7 @@ export function chime(strikes: Strike[]) {
         amp.gain.setValueAtTime(0, at);
         amp.gain.linearRampToValueAtTime(gain * volume, at + attack);
         amp.gain.exponentialRampToValueAtTime(0.00001, end);
-        osc.connect(amp).connect(ctx.destination);
+        osc.connect(amp).connect(effectOutput(ctx));
         osc.start(at);
         osc.stop(end + 0.01);
       };

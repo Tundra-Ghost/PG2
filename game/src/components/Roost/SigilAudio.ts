@@ -1,3 +1,4 @@
+import { effectOutput } from '../../effectsBus';
 import { getSoundOptions } from '../../sound';
 import { noiseHit, ring } from './textures';
 import { audio } from '../../sfx';
@@ -90,17 +91,18 @@ export function playSigils(keys: readonly Sigil[]) {
   const ctx = audio();
   if (!ctx) return;
   const t = ctx.currentTime;
+  const out = effectOutput(ctx);
   // Stack one foley accent under a flurry, never one per victim.
   const voices = new Set(keys.map((key) => sigils[key].voice));
   const impact = voices.has('rumble') || voices.has('drum');
-  if (impact) noiseHit(ctx, ctx.destination, t, 0.37, 0.21 * sfxVolume, 1700, 100);
-  else if (voices.has('iron')) noiseHit(ctx, ctx.destination, t, 0.14, 0.11 * sfxVolume, 5300, 1300);
+  if (impact) noiseHit(ctx, out, t, 0.37, 0.21 * sfxVolume, 1700, 100);
+  else if (voices.has('iron')) noiseHit(ctx, out, t, 0.14, 0.11 * sfxVolume, 5300, 1300);
   else if (voices.has('breath') || voices.has('sweep'))
-    noiseHit(ctx, ctx.destination, t, 0.4, 0.088 * sfxVolume, 480, 3300, 0.095);
+    noiseHit(ctx, out, t, 0.4, 0.088 * sfxVolume, 480, 3300, 0.095);
   for (const tone of scoreSigils(keys)) {
     ring(
       ctx,
-      ctx.destination,
+      out,
       t + tone.start,
       tone.duration,
       tone.loudness * sfxVolume,

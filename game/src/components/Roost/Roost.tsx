@@ -402,7 +402,7 @@ function Session(props: Props & { reload: () => void }) {
               return;
             } else then.current = Date.now();
             enterRun(true);
-            roostCue('travel');
+            if (x.phase !== 'map') roostCue('travel');
           }}
           classic={props.onClassic}
           short={() => legacy(true)}

@@ -306,3 +306,42 @@ it('centres calm impact cues and skips muted, hidden and Mayhem accents', async 
   expect(pan.value).toBeCloseTo(0.37);
   expect(param.linearRampToValueAtTime.mock.calls.every(([gain]) => gain <= 0.09)).toBe(true);
 });
+
+describe('campaign continuity', () => {
+  it('scores live Mayhem on the existing grid, and trims only a hot campaign mix', async () => {
+    const m = await loadMusic();
+    const { roostMusic } = await import('./components/Roost/audio');
+    const { setSoundOptions } = await import('./sound');
+    // A browser that exposes Web Audio but cannot open a graph still plays the bed.
+    vi.stubGlobal('window', { AudioContext: class {} });
+    setSoundOptions({ sfxEnabled: true, sfxVolume: 1, bgmEnabled: true, bgmVolume: 1 });
+    roostMusic(4, false, 0);
+    const [bed] = playing();
+    expect(bed.volume).toBeCloseTo(0.76);
+    bed.currentTime = 17;
+    for (const meter of [25, 50, 75, 100, 0]) roostMusic(4, false, meter);
+    expect(audios).toHaveLength(1);
+    expect(bed.currentTime).toBe(17);
+    setSoundOptions({ sfxEnabled: false });
+    expect(bed.volume).toBe(1);
+    setSoundOptions({ sfxEnabled: true });
+    m.setMusic('menu-night');
+    vi.advanceTimersByTime(m.FADE_MS);
+    expect(playing()[0].volume).toBe(1);
+  });
+
+  it('fades the old score across a cut into battle instead of hard-stopping on unmount', async () => {
+    const m = await loadMusic();
+    const { cinemaMusic, stopCinema, roostMusic } = await import('./components/Roost/audio');
+    cinemaMusic('duel-5', 5, 1, false, 0);
+    const [dialogue] = playing();
+    stopCinema();
+    roostMusic(5, true, 0, 1);
+    vi.advanceTimersByTime(m.FADE_MS / 2);
+    expect(playing()).toHaveLength(2);
+    expect(dialogue.volume).toBeGreaterThan(0);
+    vi.advanceTimersByTime(m.FADE_MS);
+    expect(playing()).toHaveLength(1);
+    expect(dialogue.paused).toBe(true);
+  });
+});
