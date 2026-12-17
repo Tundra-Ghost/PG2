@@ -73,7 +73,7 @@ function carving(hue: number, snow = false) {
     wings[1].rotation.z = 0.12 + spread * 1.82;
   };
   pose(0.91, 0);
-  return { mount, body, pose };
+  return { mount, body, pose, stone, ice };
 }
 
 function partyHat() {
@@ -240,18 +240,7 @@ export function westDoor(): Miniature {
   const west = w.finish();
   west.position.x = 56;
   group.add(west);
-  const shades = [0x722542, 0x25555c, 0x4e355f, 0x385876, slate, marble, 0x8a8ba9, 0x677294, 0x606581];
-  const line = shades.map((hue, i) => {
-    const bird = carving(hue, i >= 5);
-    const x = -186 + 41 * i;
-    const z = 55 + 13 * sin(i * 0.71);
-    bird.mount.position.set(x, 0, z);
-    bird.mount.scale.setScalar(0.51 + 0.036 * sin(i * 4.24));
-    bird.mount.rotation.y = i < 5 ? 1.08 : -1.37;
-    shadow(group, 18).position.set(x, 0.8, z);
-    group.add(bird.mount);
-    return bird;
-  });
+  const queue = westQueue(group);
   const snow = new T.InstancedMesh(
     new T.OctahedronGeometry(2),
     new T.MeshBasicMaterial({ color: 0xdbecff }),
@@ -264,11 +253,7 @@ export function westDoor(): Miniature {
     group,
     tableau: 0.74,
     seek(p) {
-      for (let i = 0; i < line.length; i++) {
-        const surge = smoothstep(p, 0.094 + (line.length - i) * 0.067, 0.339 + (line.length - i) * 0.067);
-        line[i].pose(0.849 + 0.133 * sin(i * 5 + p * PI * 3.22), 0);
-        line[i].mount.position.x = -186 + 41 * i + (i < 5 ? 6 : -4) * surge;
-      }
+      queue(p);
       for (let k = 0; k < snow.count; k++) {
         const x = 63 + ((k * 97) % 136) + 8 * sin(p * PI * 3 + k);
         const y = 9 + ((k * 41 + 544 - p * 455) % 217);
@@ -277,5 +262,56 @@ export function westDoor(): Miniature {
       }
       snow.instanceMatrix.needsUpdate = true;
     },
+  };
+}
+
+// Cast one set of parts for the whole line. Use the same stance controls
+// as the watch. Each bird needs its own stone for the coloured emission,
+// while the metal trim, eyes and snow can share instanced draws.
+function westQueue(group: T.Group) {
+  const shades = [0x722542, 0x25555c, 0x4e355f, 0x385876, slate, marble, 0x8a8ba9, 0x677294, 0x606581];
+  const atDoor = 5;
+  const { mount, pose, stone, ice } = carving(shades[0], true);
+  const stones = shades.map((hue, i) => {
+    const face = i === 0 ? stone : stone.clone();
+    face.color.setHex(hue);
+    face.emissive.setHex(hue);
+    shadow(group, 18).position.set(-186 + 41 * i, 0.8, 55 + 13 * sin(i * 0.71));
+    return face;
+  });
+  const shared: { source: T.Mesh; batch: T.InstancedMesh; first: number }[] = [];
+  const tinted: { source: T.Mesh; copies: T.Mesh[] }[] = [];
+  mount.traverse((source) => {
+    if (!(source instanceof T.Mesh)) return;
+    if (source.material === stone) {
+      const copies = stones.map((colour) => {
+        const part = new T.Mesh(source.geometry, colour);
+        part.matrixAutoUpdate = false;
+        group.add(part);
+        return part;
+      });
+      tinted.push({ source, copies });
+    } else {
+      const first = source.material === ice ? atDoor : 0;
+      const batch = new T.InstancedMesh(source.geometry, source.material, shades.length - first);
+      batch.frustumCulled = false;
+      group.add(batch);
+      shared.push({ source, batch, first });
+    }
+  });
+  return (p: number) => {
+    for (let i = 0; i < shades.length; i++) {
+      const surge = smoothstep(p, 0.094 + (shades.length - i) * 0.067, 0.339 + (shades.length - i) * 0.067);
+      pose(0.849 + 0.133 * sin(i * 5 + p * PI * 3.22), 0);
+      mount.position.set(-186 + 41 * i + (i < atDoor ? 6 : -4) * surge, 0, 55 + 13 * sin(i * 0.71));
+      mount.scale.setScalar(0.51 + 0.036 * sin(i * 4.24));
+      mount.rotation.y = i < atDoor ? 1.08 : -1.37;
+      mount.updateMatrixWorld(true);
+      for (const { source, copies } of tinted) copies[i].matrix.copy(source.matrixWorld);
+      for (const { source, batch, first } of shared) {
+        if (i >= first) batch.setMatrixAt(i - first, source.matrixWorld);
+      }
+    }
+    for (const { batch } of shared) batch.instanceMatrix.needsUpdate = true;
   };
 }
