@@ -66,7 +66,7 @@ const proofs = [
     await tap('Board the last local');
     await p.getByRole('dialog', { name: 'The last local' }).waitFor();
   };
-  const prefix = base.includes('/beta/') ? 'winter-preview/' : '';
+  const prefix = base.includes('/beta/') || process.env.BETA === '1' ? 'winter-preview/' : '';
   try {
     await p.addInitScript((prefix) => {
       localStorage.setItem(prefix + 'pg2-tutorial', 'skipped');
@@ -78,9 +78,10 @@ const proofs = [
           JSON.stringify({ version: 2, slots: {}, meta: { roster: [0], feathers: 827 } }),
         );
     }, prefix);
-    const save = () => p.evaluate((prefix) => localStorage.getItem(prefix + 'pigeon-chess:roost:1'), prefix);
+    const save = () => p.evaluate(() => localStorage.getItem('pigeon-chess:roost:1'));
     await p.goto(base, { waitUntil: 'domcontentloaded' });
     const before = await save();
+    assert.ok(before && JSON.parse(before).meta.feathers === 827, 'Seeded campaign is visible');
     await again();
     await shot('intro');
     await p.goBack();
@@ -132,17 +133,26 @@ const proofs = [
     await tap('Take Moss home');
     await shot('east');
     await tap('Leave the train');
-    await tap('Board the last local');
+    await p.getByText('Amber lamp earned').waitFor();
+    await tap('Revisit the ending');
     await tap('Skip scene');
     await tap('Stay at the station');
     await shot('west');
     await tap('Leave the train');
+    await p.getByText('Both windows lit').waitFor();
+    for (const colour of ['amber', 'blue', 'amber', 'blue']) await tap('Ring the ' + colour + ' lamp');
+    await p.getByText(/first train, Sunday/).waitFor();
+    await shot('postscript');
     await tap('Relics');
     await p.getByText('The amber lamp').waitFor();
     await p.getByText('The blue lamp').waitFor();
     await shot('relics');
     await tap('Close Lost & Found');
-    if (!flat) {
+    if (flat) {
+      await p.locator('[data-park-lights]').waitFor();
+      assert.equal(await p.locator('[data-park-lights] svg').count(), 2);
+      await shot('reward');
+    } else {
       await p.locator('canvas[data-park-ready]').waitFor();
       await shot('reward');
       await tap('Park camera');

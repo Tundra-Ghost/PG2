@@ -45,6 +45,7 @@ import ParkCamera from './ParkCamera';
 import s from './Clubhouse.module.css';
 
 import { discover, useFinds } from '../NightLine/finds';
+const SignalLight = lazy(() => import('../NightLine/Lantern').then((m) => ({ default: m.Lantern })));
 const Ride = lazy(() => import('../NightLine/Ride'));
 const Station = lazy(() => import('../NightLine/Station'));
 const Park = lazy(() => import('./ParkMenu'));
@@ -123,6 +124,14 @@ export default function Clubhouse(p: Props) {
             />
           </Suspense>
         </div>
+        {!ready && (finds.has('east') || finds.has('west')) && (
+          <Suspense fallback={null}>
+            <span data-park-lights="" className={s.returning}>
+              <span>{finds.has('east') && <SignalLight />}</span>
+              <span>{finds.has('west') && <SignalLight blue />}</span>
+            </span>
+          </Suspense>
+        )}
         {Array.from({ length: 32 }, (_, i) => (
           <i key={i} style={{ left: ((i * 37) % 100) + '%', animationDelay: -i * 1.71 + 's' }} />
         ))}

@@ -5,6 +5,7 @@ import { playRail } from '../../sfx';
 import { playPageTurn } from '../../sound';
 import { useFinds, isTemporary } from './finds';
 import { exposures, develop } from './exposures';
+import { LastPost } from './LastPost';
 import Courier from './Courier';
 import { readRoute } from './waybill';
 import Switchyard from './Switchyard';
@@ -43,6 +44,7 @@ export default function Station({ board, exit, camera, ready }: Props) {
   const finds = useFinds();
   const panel = useModalSheet(true, exit);
   const ticket = finds.has('ticket');
+  const arrived = finds.has('east') || finds.has('west');
   const full = exposures.every(({ id }) => finds.has(id));
   const [page, select] = useState<'glass' | 'signal' | 'mail' | 'courier' | 'collection'>(
     !ticket ? 'collection' : finds.has('signal') ? 'mail' : 'glass',
@@ -170,18 +172,22 @@ export default function Station({ board, exit, camera, ready }: Props) {
           {page === 'courier' && <Courier back={() => to('mail')} />}
           {page === 'mail' && (
             <div className={s.negative}>
-              <div className={s.letter}>
-                <small>Dead letter office · Platform 00</small>
-                <h3>To the night porter</h3>
-                <p>The little one is still on the platform. She thinks I left without her.</p>
-                <p>
-                  I flew back along the tracks, but they’d taken the station off the map. I’ve ridden the same
-                  line every night since.
-                </p>
-                <p>Please light the return signal. Ask the conductor who rode for free.</p>
-                <p>— The courier</p>
-              </div>
-              {finds.has('mail') && (
+              {arrived ? (
+                <LastPost east={finds.has('east')} west={finds.has('west')} exit={exit} />
+              ) : (
+                <div className={s.letter}>
+                  <small>Dead letter office · Platform 00</small>
+                  <h3>To the night porter</h3>
+                  <p>The little one is still on the platform. She thinks I left without her.</p>
+                  <p>
+                    I flew back along the tracks, but they’d taken the station off the map. I’ve ridden the
+                    same line every night since.
+                  </p>
+                  <p>Please light the return signal. Ask the conductor who rode for free.</p>
+                  <p>— The courier</p>
+                </div>
+              )}
+              {!arrived && finds.has('mail') && (
                 <p>
                   {finds.has('fare')
                     ? 'Paid in full. A platform opens under the park.'
@@ -191,7 +197,7 @@ export default function Station({ board, exit, camera, ready }: Props) {
               {finds.has('fare') && (
                 <button className={s.action} onClick={board}>
                   <TrainFront size={18} />
-                  Board the last local
+                  {arrived ? 'Revisit the ending' : 'Board the last local'}
                 </button>
               )}
               <button className={s.action} onClick={() => to('courier')}>

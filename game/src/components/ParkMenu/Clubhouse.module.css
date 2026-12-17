@@ -759,3 +759,27 @@
 .home[data-photo] button.ticket {
   visibility: hidden;
 }
+
+.returning {
+  position: absolute;
+  width: min(78%, 101dvh);
+  left: 50%;
+  top: 63%;
+  transform: translate(-50%, -100%);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.returning svg {
+  display: block;
+  width: min(8vw, 10dvh);
+  height: auto;
+  filter: drop-shadow(0 3px 3px #080615c9);
+}
+@media (max-aspect-ratio: 6/5) {
+  .returning {
+    width: 80%;
+    top: calc(50% + min(22vw, 13dvh));
+  }
+  .returning svg { width: min(11vw, 8dvh); }
+}

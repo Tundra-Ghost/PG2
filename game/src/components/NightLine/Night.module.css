@@ -399,3 +399,43 @@
 :global(.reduce-motion) .switches button svg {
   animation: none;
 }
+
+.platform {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at bottom, #282846, #0f111e);
+  box-shadow: 0 0 0 2px #6c4927;
+  border-radius: 30px 30px 4px 4px;
+}
+.case .platform button {
+  background: none;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.platform svg {
+  display: block;
+  width: min(23vw, 90px);
+  height: auto;
+}
+.postscript {
+  border-top: 1px dashed #754325;
+  padding-top: 0.75em;
+}
+.postscript svg {
+  width: 100%;
+  margin-bottom: 0.5em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .postscript {
+    animation: deliver 480ms ease-out both;
+  }
+  @keyframes deliver {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) rotate(-3deg);
+    }
+  }
+}
