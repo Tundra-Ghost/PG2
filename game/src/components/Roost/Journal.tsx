@@ -1,3 +1,4 @@
+import { Signal } from '../Radio/Signal';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BookOpen, Clapperboard, Search, X, HardDrive, ScrollText, Play, Volume2 } from 'lucide-react';
 import { districts, heroes, relics, traits, cursed, goals, evolutions, mutations } from './lore';
@@ -148,6 +149,7 @@ export default function Journal({
         )}
         {tab === 'Journey' && (
           <>
+            <Signal />
             <div className={s.banner}>
               <small>
                 {r ? heroes[r.hero][0] + ' · ' + r.wins + ' tables freed' : 'The covenant of the six tables'}

@@ -1,3 +1,4 @@
+import { Signal } from '../Radio/Signal';
 import { LightTable, reliefReview } from './LightTable';
 import { lightDistrict, projectOffer } from './winterLights';
 import { PiecePortrait } from './PiecePortrait';
@@ -217,6 +218,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
         )}
         {story && <p>{story}</p>}
       </header>
+      {loot && r.battle && <Signal key={r.battle.spec.seed} battle={r.battle} />}
       {r.receipt && (
         <p key={r.receipt} className={s.receipt} role="status">
           <Check size={18} /> {r.receipt}

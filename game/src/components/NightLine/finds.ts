@@ -21,6 +21,7 @@ const editions = [
   'nightline',
   'cabinet',
   'extra',
+  'aerial',
 ] as const;
 export type Find = (typeof editions)[number];
 const prefix = 'pigeon-chess:found:1:';
@@ -81,8 +82,10 @@ export function listenForFinds() {
       store.removeItem(prefix + 'shop-' + mark);
     for (let i = store.length - 1; i >= 0; i--) {
       const k = store.key(i);
-      if (k?.startsWith('pigeon-chess:post:1:')) store.removeItem(k);
+      if (k?.startsWith('pigeon-chess:post:1:') || k?.startsWith('pigeon-chess:radio:1:')) store.removeItem(k);
     }
+    // These games load on demand. Reset must also work before the player reopens them.
+    store.removeItem('pigeon-chess:rooftop-radio:1');
     clearPages();
     temporary.clear();
     refresh();

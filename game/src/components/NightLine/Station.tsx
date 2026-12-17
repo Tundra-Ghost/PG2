@@ -246,6 +246,12 @@ export default function Station({ board, exit, camera, ready }: Props) {
                       <p>{plate.letter}</p>
                     </article>
                   ))}
+              {finds.has('aerial') && (
+                <article>
+                  <h3>Brass aerial</h3>
+                  <p>Seventeen roofs, all listening. Sometimes the city answers back.</p>
+                </article>
+              )}
               {finds.has('extra') && (
                 <article>
                   <h3>Midnight edition</h3>
