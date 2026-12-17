@@ -4,7 +4,7 @@ import { ALL_MODIFIERS, GRADUATION, LIVE_MODIFIER_COUNT, lessonsOf, nextLesson, 
 import type { CoachActions } from '../../coach';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
-import { CoachLine, CoachPortrait } from './CoachVoice';
+import AfterHours from './AfterHours';
 import LessonPlayer from './LessonPlayer';
 import CoachPrompt from './CoachPrompt';
 import DraftLesson from './DraftLesson';
@@ -149,13 +149,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       />
       <h1 className={styles.listTitle}>Coach</h1>
 
-      <div className={styles.intro}>
-        <CoachPortrait size={64} />
-        <div>
-          <span className={`${styles.speaker} ${styles.listSpeaker}`}>Pigeon, Street Theory Grandmaster</span>
-          <CoachLine text="Short lessons. Skip any of them. Nothing is locked." />
-        </div>
-      </div>
+      <AfterHours key={tab} tab={tab} />
 
       <div className={styles.tabs} role="tablist" aria-label="Lesson tracks">
         {(['modifiers', 'basics', 'tactics', 'cards', 'more'] as const).map(id => (

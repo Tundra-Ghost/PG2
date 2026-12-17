@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   PUZZLE_DIFFICULTIES,
   createEmptyPuzzle,
@@ -20,6 +20,9 @@ import PieceArt from '../Piece/PieceArt';
 import { PencilLine, Play, Plus } from 'lucide-react';
 
 import styles from './PuzzleScreen.module.css';
+import { finale, parts, readSlip, type Study } from '../NightSchool/score';
+import { MarginHint, Stamp } from '../NightSchool/Margin';
+import { MusicBox } from '../NightSchool/MusicBox';
 import { ParkTopBar } from '../ParkUI/ParkUI';
 
 interface PuzzleScreenProps {
@@ -39,8 +42,40 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   /** The puzzle on the board, and whether it came from the editor's Test button. */
   const [playing, setPlaying] = useState<{ puzzle: Puzzle; fromEditor: boolean } | null>(null);
 
+  // These compositions have their own return trip. They never enter the
+  // player's editor, share-code store or the regular Next puzzle rotation.
+  const [study, setStudy] = useState<Study | null>(null);
+  const [arrival, setArrival] = useState<'box' | 'encore' | null>(null);
+  // Retain solved notes for this visit even when browser storage is blocked.
+  const [stamps, setStamps] = useState(() => new Set<string>());
+  const stamp = useCallback((part: Study) => {
+    setStamps(notes => notes.has(part.puzzle.id) ? notes : new Set(notes).add(part.puzzle.id));
+  }, []);
+
+  function startStudy(part: Study) {
+    window.scrollTo(0, 0);
+    setStudy(part);
+  }
+
+  if (study) {
+    const final = study === finale;
+    return (
+      <PuzzlePlay
+        key={study.puzzle.id}
+        puzzle={study.puzzle}
+        settings={settings}
+        extraHint={<MarginHint study={study} />}
+        solvedExtra={<Stamp study={study} onStamp={stamp} />}
+        onBack={() => { setStudy(null); setArrival('box'); }}
+        nextLabel={final ? 'Play encore' : 'Open music box'}
+        onNext={() => { setStudy(null); setArrival(final ? 'encore' : 'box'); }}
+      />
+    );
+  }
+
   function newPuzzle() {
     playClick();
+    setArrival(null);
     setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
   }
 
@@ -92,6 +127,13 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
 
   function importCode() {
     playClick();
+    const slip = readSlip(code);
+    if (slip) {
+      setCode('');
+      setMessage(null);
+      startStudy(slip);
+      return;
+    }
     try {
       const puzzle = decodePuzzle(code, newPuzzleId());
       setPuzzles(savePuzzle(puzzle));
@@ -119,6 +161,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   }
 
   const solved = readPuzzlesDone();
+  const found = new Set([...stamps, ...solved]);
   const cleared = STARTER_PUZZLES.filter(p => solved.has(p.id)).length;
   function renderCard(puzzle: Puzzle, starter: boolean) {
     const ready = validatePuzzle(puzzle).length === 0;
@@ -165,6 +208,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
             title={ready ? undefined : 'Open the editor to fix this puzzle'}
             onClick={() => {
               playClick();
+              setArrival(null);
               setPlaying({ puzzle, fromEditor: false });
             }}
           >
@@ -176,9 +220,10 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
               className={`park-quiet ${styles.quietButton}`}
               title="Make your own copy to change"
               aria-describedby={`puzzle-${puzzle.id}`}
-              onClick={() =>
-                setEditing({ ...puzzle, id: newPuzzleId(), title: `${puzzle.title} (copy)`, author: '' })
-              }
+              onClick={() => {
+                setArrival(null);
+                setEditing({ ...puzzle, id: newPuzzleId(), title: `${puzzle.title} (copy)`, author: '' });
+              }}
             >
               <PencilLine size={15} aria-hidden /> Copy to edit
             </button>
@@ -188,7 +233,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
                 type="button"
                 className={`park-quiet ${styles.quietButton}`}
                 aria-describedby={`puzzle-${puzzle.id}`}
-                onClick={() => setEditing(puzzle)}
+                onClick={() => { setArrival(null); setEditing(puzzle); }}
               >
                 Edit
               </button>
@@ -243,6 +288,12 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           </button>
         </form>
         {message && <p className={styles.message} role="status">{message}</p>}
+
+        {parts.some(part => found.has(part.puzzle.id)) ? (
+          <MusicBox found={found} returning={!!arrival} autoplay={arrival === 'encore'} onPlay={startStudy} />
+        ) : cleared === STARTER_PUZZLES.length && (
+          <p className={styles.message}>Someone scratched a moon into the workbench. I saw one just like it on Coach’s portrait in Learn.</p>
+        )}
 
         {puzzles.length > 0 && (
           <>

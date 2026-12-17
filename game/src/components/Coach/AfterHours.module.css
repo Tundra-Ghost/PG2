@@ -1,0 +1,51 @@
+.pin {
+  flex: none;
+  position: relative;
+  display: flex;
+  padding: 0;
+  background: none;
+  border-radius: 50%;
+}
+.pin > span:last-child {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-gold);
+  background: linear-gradient(130deg, #56314e, #15111f);
+  box-shadow: 0 2px 6px #0009;
+  color: #ffe2a5;
+}
+.pin:is(:hover, :focus-visible, [aria-expanded='true']) > span:last-child {
+  background: radial-gradient(circle at 22% 18%, #fffce6, #ffb950);
+  color: #3c1632;
+  box-shadow: 0 1px 14px #eabb6788;
+}
+.ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.55rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px dashed #9e7143;
+  outline: 2px solid #f2d8a8;
+  border-radius: 3px;
+  background: linear-gradient(115deg, #ffebbf, #e6c189);
+  color: #39182c;
+  box-shadow: 1px 3px 9px #06031299;
+  text-shadow: none;
+}
+.ticket strong {
+  font: 800 1rem/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  user-select: all;
+}
+.ticket span {
+  flex: 1 1 11rem;
+  font: 600 0.88rem/1.15 var(--font-body);
+}

@@ -1,0 +1,43 @@
+.theatre {
+  display: block;
+  width: 100%;
+  border-radius: 64% 64% 0 0 / 24% 24% 0 0;
+  border: 1px solid #986037;
+  box-shadow:
+    0 -2px #392438,
+    0 -4px #dda25e;
+}
+.theatre[data-turning] .bird {
+  transform-origin: 178px 100px;
+  animation: bow 840ms ease-in-out infinite alternate;
+}
+.theatre[data-turning] .wing {
+  transform-origin: 176px 68px;
+  animation: lift 420ms ease-in-out infinite alternate;
+}
+.theatre[data-turning] .gear {
+  animation: wind 7s linear infinite;
+}
+.theatre[data-turning] .stars {
+  animation: twinkle 920ms ease-in-out infinite alternate;
+}
+@keyframes bow {
+  to {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes lift {
+  to {
+    transform: rotate(-22deg);
+  }
+}
+@keyframes wind {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.35;
+  }
+}
