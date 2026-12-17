@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Camera,
+  Bell,
+  Music2,
   Volume2,
   VolumeX,
   Settings,
@@ -52,6 +54,15 @@ const Station = lazy(() => import('../NightLine/Station'));
 const Park = lazy(() => import('./ParkMenu'));
 const Tableau = lazy(() => import('./Tableau').catch(() => ({ default: () => <></> })));
 
+const offKey = 'pigeon-chess:aurora:off';
+function wantLights() {
+  try {
+    return localStorage.getItem(offKey) !== '1';
+  } catch {
+    return true;
+  }
+}
+
 type Props = ParkMenuProps & { covered?: boolean; sound: boolean; toggleSound: () => void };
 
 export default function Clubhouse(p: Props) {
@@ -67,6 +78,19 @@ export default function Clubhouse(p: Props) {
   }, [station, belfry]);
   const stamp = useRef<HTMLButtonElement>(null);
   const finds = useFinds();
+  const [lights, setLights] = useState(wantLights);
+  const bell = finds.has('bell');
+  const aurora = sky === 1 && bell && lights;
+  const toggleAurora = () => {
+    playClick();
+    setLights(!lights);
+    try {
+      if (lights) localStorage.setItem(offKey, '1');
+      else localStorage.removeItem(offKey);
+    } catch {
+      /* Guest session only. */
+    }
+  };
   const more = overlay === 'more';
   const proof = overlay === 'proof';
   const photo = overlay === 'photo' || proof;
@@ -123,6 +147,7 @@ export default function Clubhouse(p: Props) {
       className={s.home}
       data-photo={photo || undefined}
       data-sky={sky}
+      data-aurora={aurora || undefined}
       data-covered={p.covered || station || ride || more || undefined}
       onPointerMove={(e) => {
         if (p.covered || overlay) return;
@@ -137,6 +162,7 @@ export default function Clubhouse(p: Props) {
             <Tableau
               lamps={Number(finds.has('east')) + 2 * Number(finds.has('west'))}
               stamp={stamp}
+              aurora={aurora}
               sky={sky}
               paused={!!p.covered || station || ride || more || proof}
               lens={lens}
@@ -144,6 +170,13 @@ export default function Clubhouse(p: Props) {
             />
           </Suspense>
         </div>
+        {!ready && aurora && (
+          <span className={s.auroraPlate}>
+            <Music2 />
+            <Music2 />
+            <Music2 />
+          </span>
+        )}
         {!ready && (finds.has('east') || finds.has('west')) && (
           <Suspense fallback={null}>
             <span data-park-lights="" className={s.returning}>
@@ -303,6 +336,19 @@ export default function Clubhouse(p: Props) {
             {p.weeklyCard && (
               <button className={s.weekly} onClick={go(() => p.onWeeklyCard?.(p.weeklyCard!.id))}>
                 Weekly card · {p.weeklyCard.name}
+              </button>
+            )}
+            {bell && (
+              <button
+                className={s.aurora}
+                role="switch"
+                aria-label="Aurora at Nightfall"
+                aria-checked={lights}
+                onClick={toggleAurora}
+              >
+                <Bell />
+                Aurora at Nightfall
+                <span>{lights ? 'On' : 'Off'}</span>
               </button>
             )}
             {finds.size > 0 && (

@@ -8,11 +8,18 @@ import maple from '../../assets/parkday/maple.webp';
 import parkUrl from '../../assets/parkday/park.webp';
 import marbleUrl from '../../assets/boards/marble.webp';
 import { parkTable, contactShadows } from './parkFurniture';
+import { aurora } from './aurora';
 import { mapleCanopy } from './mapleCanopy';
 import { bird } from '../Rush/bird';
 
 // World units are roughly one chess square. Batch static park furniture by material.
-export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void, signalLamps = 0) {
+export function parkWorld(
+  scene: T.Scene,
+  sky: number,
+  invalidate: () => void,
+  signalLamps = 0,
+  lights = false,
+) {
   const night = sky === 1,
     red = sky === 2;
   const set = chessSet(scene);
@@ -52,6 +59,12 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void, s
   }
   const env = new T.Mesh(plaza, new T.MeshBasicMaterial({ map: park, color: 0xffffff, side: T.DoubleSide }));
   scene.add(env);
+  const show = night && lights ? aurora(scene, env.material, invalidate) : undefined;
+  if (show) {
+    const rim = new T.DirectionalLight(0x50ffef, 2.35);
+    rim.position.set(-6, 4, -2);
+    scene.add(rim);
+  }
   const gold = 0xc88b3b;
   const glow = night ? 0x06eaff : red ? 0xff2d13 : 0xc158ff;
   const batches = new Map<number, T.BufferGeometry[]>();
@@ -228,7 +241,10 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void, s
   const sparks = new T.Points(motes, new T.PointsMaterial({ color: glow, size: 0.048 }));
   scene.add(sparks);
   const lamps = new T.PointLight(0xffae56, 29, 9);
-  lamps.position.set(-4, 2.5, -4);
+  if (show) {
+    lamps.position.set(6, 4, -1.6);
+    lamps.intensity = 46;
+  } else lamps.position.set(-4, 2.5, -4);
   scene.add(lamps);
   for (const [color, list] of batches) {
     const geo = mergeGeometries(list);
@@ -249,10 +265,12 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void, s
   if (signalLamps & 2) lanterns.push(platformLamp(scene, 1));
   return {
     ticket: night ? nightTicket(scene) : undefined,
-    ready: () => Boolean(park.image && marble.image && birds.every((b) => b.ready())),
+    ready: () =>
+      Boolean((!show || show.ready()) && park.image && marble.image && birds.every((b) => b.ready())),
     birds,
     knight,
     animate(t: number, focus: number, elapsed: number, zoom: number, x: number, y: number) {
+      show?.animate(t);
       lanterns.forEach((light) => light(t));
       const pulse = Math.sin(Math.PI * Math.min(elapsed, 1)) ** 2;
       birds.forEach((b, i) => {
@@ -324,6 +342,7 @@ export function parkWorld(scene: T.Scene, sky: number, invalidate: () => void, s
           o.material.dispose();
         }
       });
+      show?.dispose();
       tex.dispose();
       birds.forEach((b) => b.dispose());
       stars.children.forEach((o) => (o as T.Sprite).material.dispose());

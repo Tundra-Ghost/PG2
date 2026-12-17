@@ -14,8 +14,9 @@ type Props = {
   ready: (visible: boolean) => void;
   stamp: React.RefObject<HTMLButtonElement>;
   lamps: number;
+  aurora: boolean;
 };
-export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Props) {
+export default function Tableau({ sky, paused, lens, ready, stamp, lamps, aurora }: Props) {
   // Opening a sheet should not rebuild the world or reset a manually aimed camera.
   const covered = useRef(paused);
   const resync = useRef<() => void>();
@@ -26,12 +27,12 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
   const host = useRef<HTMLDivElement>(null);
   // A change of sky must not replace the camera or its canvas. The fallback
   // painting shows two birds even when the photographer framed just one.
-  const lighting = useRef({ sky, lamps });
+  const lighting = useRef({ sky, lamps, aurora });
   const relight = useRef<() => void>();
   useLayoutEffect(() => {
-    lighting.current = { sky, lamps };
+    lighting.current = { sky, lamps, aurora };
     relight.current?.();
-  }, [sky, lamps]);
+  }, [sky, lamps, aurora]);
   useEffect(() => {
     const el = host.current;
     if (!el || !webglAvailable()) return;
@@ -51,9 +52,9 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
         id = requestAnimationFrame(frame);
     }
     function build() {
-      const { sky, lamps } = lighting.current;
+      const { sky, lamps, aurora } = lighting.current;
       const scene = new T.Scene();
-      return { scene, park: parkWorld(scene, sky, invalidate, lamps), sky, lamps };
+      return { scene, park: parkWorld(scene, sky, invalidate, lamps, aurora), sky, lamps, aurora };
     }
     let active = build();
     let pending: typeof active | undefined;
@@ -71,10 +72,10 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps }: Prop
     canvas.setAttribute('data-park-renderer', 'three');
     el.append(canvas);
     relight.current = () => {
-      const { sky, lamps } = lighting.current;
+      const { sky, lamps, aurora } = lighting.current;
       pending?.park.dispose();
       pending = undefined;
-      if (active.sky !== sky || active.lamps !== lamps) {
+      if (active.sky !== sky || active.lamps !== lamps || active.aurora !== aurora) {
         pending = build();
         // Only the active scene is submitted to WebGL. Keep it interactive
         // until all the requested textures can be shown in a single frame.

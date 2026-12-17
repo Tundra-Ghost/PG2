@@ -783,3 +783,74 @@
   }
   .returning svg { width: min(11vw, 8dvh); }
 }
+
+.auroraPlate {
+  position: absolute;
+  inset: -8% 20% auto;
+  width: 60%;
+  height: 54%;
+  pointer-events: none;
+}
+.auroraPlate svg {
+  position: absolute;
+  color: #ffde82;
+  fill: currentColor;
+  filter: drop-shadow(0 0 4px #ff8c11);
+  height: min(3.5vw, 3.5dvh);
+  width: auto;
+  top: 87%;
+  left: 38%;
+  rotate: -16deg;
+}
+.auroraPlate svg:nth-child(2) {
+  top: 100%;
+  left: 46%;
+  scale: 0.7;
+}
+.auroraPlate svg:nth-child(3) {
+  top: 94%;
+  left: 57%;
+  rotate: 10deg;
+}
+.auroraPlate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./aurora.webp') center / 100% 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 30% 56%, #000 46%, transparent 96%);
+  opacity: 0.86;
+}
+.scene:has([data-park-ready], [data-park-changing]) .auroraPlate,
+.home[data-aurora] .scene:has([data-park-ready]) i {
+  display: none;
+}
+.sheet button.aurora {
+  grid-column: 1/-1;
+  justify-content: flex-start;
+  padding: 0 16px;
+}
+.sheet button.aurora[aria-checked='true'] {
+  background: radial-gradient(ellipse at 85% 100%, #1b6b70, transparent 65%), linear-gradient(110deg, #0b242d, #282458);
+  border-color: #9ceada;
+}
+.aurora span {
+  margin-left: auto;
+  border-radius: 20px;
+  border: 1px solid;
+  min-width: 54px;
+  padding: 5px;
+}
+.aurora[aria-checked='true'] span {
+  background: #a5fddd;
+  color: #091e2d;
+}
+@media (max-aspect-ratio: 6/5) {
+  .auroraPlate {
+    width: 86%;
+    height: min(64%, 41vw);
+    left: 7%;
+    top: calc(50% - min(47%, 43vw));
+  }
+}
