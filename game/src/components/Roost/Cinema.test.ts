@@ -115,3 +115,15 @@ it('waits for entrances, clears exits and keeps close-ups on the speaker', () =>
   );
   expect(farewell[1].visible).toEqual([GARDENER]);
 });
+
+it('keeps the base of the costume behind the table through landings and exits', () => {
+  for (let i = 0; i <= 90; i++) {
+    for (const action of ['land', 'leave'] as const) {
+      const { y } = gesture(action, 3, i / 30, true, false);
+      // The back rank is lifted 32 units. The table surface sits at -202.
+      expect(-260 + 32 + y).toBeLessThan(-202);
+    }
+  }
+  expect(gesture('land', 3, 0, true, false).y).toBeLessThan(-520);
+  expect(gesture('leave', 3, 3, true, false).y).toBeLessThan(-520);
+});

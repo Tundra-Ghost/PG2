@@ -39,7 +39,7 @@ function performer(id: number, map: T.Texture) {
     const width = T.MathUtils.clamp(321 + 64 * (aspect - 1), 312, 411);
     const x = side * (width + (cut.marks.length === 3 ? 57 : 0)) + face * motion.x;
     const z = i === 2 ? -315 : talking ? 25 : -16;
-    mount.position.set(x, motion.y + (i === 2 ? 86 : 0), z);
+    mount.position.set(x, motion.y + (i === 2 ? 32 : 0), z);
     mount.scale.set(face, 1, 1);
     mount.rotation.y = -face * (0.08 + 0.049 * motion.stride);
     model.pose(t, Infinity, 0, calm, talking ? mouth(cut.notes, elapsed) : 0);

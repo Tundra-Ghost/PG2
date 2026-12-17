@@ -78,7 +78,14 @@ const url = process.env.BASE_URL ?? 'http://localhost:5173/';
     await ally.tap();
     assert.equal((await current()).battle.power, 0);
     await p.locator('[data-square][aria-label*="Your"][aria-label*="knight"]').first().tap();
-    await p.locator('[data-square][aria-label*="available"]').first().tap();
+    const move = p.locator('[data-square][aria-label*="available"]').first();
+    const beforePreview = (await current()).battle.seq;
+    await press('Preview');
+    await move.tap();
+    await p.getByText(/again to play/).first().waitFor();
+    assert.equal((await current()).battle.seq, beforePreview);
+    await shot('Preview');
+    await move.tap();
     const before = await current();
     assert.ok(before.battle.seq >= 3);
     await press('Run menu');
@@ -132,7 +139,10 @@ const url = process.env.BASE_URL ?? 'http://localhost:5173/';
       if (!(await p.locator('[data-phase="fight"]').count())) break;
     }
     if (await p.locator('[data-loss="true"]').count()) {
-      await p.locator('[data-loss="true"]').tap();
+      await p.locator('button[data-loss="true"]').tap();
+      await p.getByRole('heading', { name: /Why your .* fell|pieces lost/ }).waitFor();
+      await shot('Loss');
+      await press('Full battle log');
       await p
         .getByText(/Battle recap/)
         .first()

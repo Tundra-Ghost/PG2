@@ -142,8 +142,11 @@ export function gesture(action: Shot['action'], seconds: number, t: number, acti
           break;
         case 'land': {
           const a = ease(t / 0.73);
-          y = 514 * (1 - a) - 29 * Math.sin(Math.PI * clamp((t - 0.58) / 0.42));
-          x = -235 * (1 - a);
+          // Enter from the near rail, rise to the perch and settle. The
+          // costume hem stays behind the chess table even on broad shots.
+          y = -638 * (1 - a) + 17 * Math.sin(Math.PI * clamp((t - 0.56) / 0.36));
+          x = -387 * (1 - ease(t / 0.88));
+          pitch = 0.18 * (1 - a);
           wing = (1 - a) * (1 + 0.45 * Math.sin(20 * t));
           break;
         }
@@ -155,8 +158,8 @@ export function gesture(action: Shot['action'], seconds: number, t: number, acti
           break;
         case 'leave': {
           const a = ease((t - seconds + 0.98) / 0.94);
-          y = 829 * a;
-          x = -473 * a;
+          y = -650 * a + 16 * Math.sin(a * Math.PI);
+          x = -689 * a;
           wing = a * (1 + 0.6 * Math.sin(19 * t));
           pitch = 0.31 * a;
           break;
