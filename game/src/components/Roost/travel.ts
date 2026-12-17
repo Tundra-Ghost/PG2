@@ -194,6 +194,7 @@ const winter = z.strictObject({
   itineraryVersion: z.literal(2).optional(),
   marketVersion: z.literal(2).optional(),
   servicesVersion: z.literal(2).optional(),
+  lights: n(7).array().max(6).refine(unique).optional(),
   bossVersion: z.literal(2).optional(),
   chargeReserved: z.boolean().optional(),
   chargedDistricts: location.array().max(10).optional(),
@@ -275,6 +276,19 @@ const run = z
       (r.winter.route[r.chapter] < 0 || (r.winter.detour && r.winter.returnPath?.length !== 12))
     )
       return false;
+    if (r.winter?.lights) {
+      const includeHere =
+        // The first five chapters offer any secret journey *after*
+        // settlement. In the sixth, detours precede the Crown instead.
+        r.winter.detour
+          ? r.chapter < 5
+          : r.step === 12 &&
+            (['ending', 'victory'].includes(r.phase) ||
+              (r.phase === 'decision' && (r.chapter < 5 || r.winter.council)) ||
+              (r.phase === 'loot' && r.battle?.phase === 'won' && r.battle.spec.goal === 'boss'));
+      const path = r.winter.route.slice(0, r.chapter + Number(includeHere));
+      if (r.winter.lights.some((d) => !path.includes(d))) return false;
+    }
     if (r.cinema) {
       const list = sequence(r);
       const scene = screenplay[list[r.cinema.index]];
@@ -344,6 +358,7 @@ const progress = z.strictObject({
   challenges: n(11).array().max(12).optional(),
   rivalHistory: z.record(z.string().regex(/^[012]$/), history).optional(),
   lastRival: rival.optional(),
+  letters: n(7).array().max(8).refine(unique).optional(),
 });
 const envelope = z
   .strictObject({
@@ -416,6 +431,7 @@ function merge(a: Meta, b: Transfer['progress']): Meta {
     endings: union(a.endings, b.endings),
     roster: union(a.roster, b.roster),
     seen: union(a.seen, b.seen),
+    letters: union(a.letters, b.letters),
     detours: union(a.detours, b.detours),
     challenges: union(a.challenges, b.challenges),
     rivalHistory,

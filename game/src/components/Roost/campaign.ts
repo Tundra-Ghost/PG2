@@ -1,3 +1,4 @@
+import { projectOffer } from './winterLights';
 import { itinerary } from './itinerary';
 import {
   remember,
@@ -41,6 +42,7 @@ export type Meta = {
   challenges?: number[];
   rivalHistory?: Partial<Record<number, RivalHistory>>;
   lastRival?: number;
+  letters?: number[];
 };
 export const blank = (): Meta => ({
   wins: 0,
@@ -158,6 +160,7 @@ export function fresh(
             itineraryVersion: 2 as const,
             marketVersion: 2 as const,
             servicesVersion: 2 as const,
+            lights: [],
             bossVersion: 2 as const,
             route: [0, -1, 2, -1, 4, 5],
             secrets: [],
@@ -890,6 +893,7 @@ export function relicShelf(r: Run) {
   return { bought, price: base + (bought ? 30 : 0), second: base + 30 };
 }
 export function deals(r: Run, focus: string): Deal[] {
+  if (projectOffer(r)?.final) return [];
   const node = stop(r),
     tag = node.id;
   const unit = r.squad.find((p) => p.id === focus) ?? r.squad[1];

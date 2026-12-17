@@ -14,6 +14,8 @@ Tap a later stop to preview its mission without changing your current pick. The 
 
 Shops let you buy several things before leaving. In new campaigns, each Bakery or Black Market stocks up to two paid relics. After the first purchase, a new relic costs 30 extra crumbs. Supplies and free cursed relics have separate stock. A victory reward still lets you take only one item.
 
+In a new campaign, you’ll see all five services by the end of district three, plus the Statue and sealed letters. A Black Market offers at most one free cursed item per visit. If your full squad has finished training, no one needs rest and you already hold five supplies, you can get a duplicate card trade instead of the Field hospital. A sale frees one slot and pays 12 crumbs. Pocket change pays 20 and keeps your cards.
+
 At a boss gate you can hire the **Bell courier** for one extra captain power charge. The fee starts at 50 crumbs and goes up by 30 each chapter. Check the price and the remaining bank before you choose. You pay as you enter the draft after the confrontation. The extra charge lasts one attempt. A retry gives you your usual starting charges. If you also wager, the stake uses the wallet after the courier fee. Older saves keep the previous shop rules and boss gates.
 
 ## Draft your first hand
@@ -71,6 +73,14 @@ Sealed letters change how returning rivals treat the flock. Win a flawless wager
 The design target is about three hours including choices and upgrades. Fast play, retries and difficulty change the length. Daily and Blitz offer shorter alternatives. Daily uses the UTC date. Endless continues beyond the last district.
 
 The public playtest is a guest edition. Its saves are separate from the main site. Saves live in this browser's local storage. Use **Run menu** and **Continue run** on the same device, browser profile and address. Private browsing, clearing site data or moving a standalone file may lose access to the save. Campaign and Daily have separate slots.
+
+## Winter lights
+
+After a main district boss, **Light the table** sends food to the neighborhood. It costs 40 crumbs in Central Park, then 20 more for each new district. Check your balance and the next Bell courier’s price on the confirmation. Send food before you take your regular reward. You can do both. Choosing a reward or leaving ends the opportunity for that district.
+
+A gift lights a landmark on this run’s skyline. Open **Winter lights** on the route to read the replies. The Journal keeps all the letters you have found, even on other runs. There are eight possible letters across both forks. Secret routes have their own rewards.
+
+After the Black Crown there are no battles left. **Take the keys** to go to the council, even with an empty wallet. Gifts change your city and its final newspaper. They have no effect on combat or which verdicts you can choose.
 
 ## Take a campaign to your phone
 

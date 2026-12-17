@@ -1,3 +1,4 @@
+import { LightRoute } from './LightTable';
 import { useState, type CSSProperties } from 'react';
 import {
   ArrowRight,
@@ -91,6 +92,7 @@ export function Decisions({ r, meta, commit }: { r: Run; meta: Meta; commit: (r:
       <p>
         {subtitle} {fork && list.some((c) => c.secret) && 'Secret detours return here.'}
       </p>
+      {council && <LightRoute r={r} council />}
       <div className={w.roads} style={{ '--count': list.length } as CSSProperties}>
         {list.map((c) => (
           <Road

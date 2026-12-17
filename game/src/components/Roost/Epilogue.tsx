@@ -1,3 +1,5 @@
+import { reliefNews } from './winterLights';
+import { Skyline } from './Skyline';
 import { Portrait } from './Cast';
 import { heroes } from './lore';
 import { rivals } from './winter';
@@ -18,6 +20,7 @@ export function Epilogue({ r }: { r: Run }) {
   if (!w || r.verdict === undefined) return null;
   const exile = r.verdict === 3,
     reset = r.verdict === 4;
+  const news = reliefNews(r);
   const reports = [
     w.route[1] === 6
       ? 'The Widow’s glass gardens now shelter ' +
@@ -45,6 +48,16 @@ export function Epilogue({ r }: { r: Run }) {
           <p>{articles[r.verdict]}</p>
         </div>
       </div>
+      {news && (
+        <section className={s.dispatch}>
+          <Skyline route={w.route} lit={w.lights!} />
+          <small>{news.headline}</small>
+          <p>{news.story}</p>
+          <p>
+            “{news.letter}” <b>— {news.witness}</b>
+          </p>
+        </section>
+      )}
       <footer>
         <div>
           <small>{reset ? 'An old clipping' : 'District news'}</small>

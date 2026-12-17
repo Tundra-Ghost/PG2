@@ -6,6 +6,8 @@ export type Winter = {
   itineraryVersion?: 2;
   marketVersion?: 2;
   servicesVersion?: 2;
+  /** Lit neighborhoods for this run. Absent on earlier campaigns. */
+  lights?: number[];
   /** Purchased boss retry deals. A district can unlock its alternate packet once. */
   encores?: number[];
   bossVersion?: 2;

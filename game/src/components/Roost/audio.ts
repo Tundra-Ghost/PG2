@@ -75,7 +75,7 @@ export function stopCinema() {
   stopMusicLayers(cinematicScore);
 }
 
-type Cue = 'rewind' | 'combo' | 'boss' | 'chaos' | 'power' | 'evolve' | 'buy' | 'travel' | 'warning';
+type Cue = 'lantern' | 'rewind' | 'combo' | 'boss' | 'chaos' | 'power' | 'evolve' | 'buy' | 'travel' | 'warning';
 
 /** A short motif for each action. Every node ends within 1.3 seconds. */
 export function roostCue(id: Cue) {
@@ -106,6 +106,13 @@ export function roostCue(id: Cue) {
     });
 
   switch (id) {
+    case 'lantern':
+      accent(0.49, 0.061, 450, 2800, 0.21);
+      note(0, 196, 1.4, 0.16, 196, 'triangle', 0.08);
+      note(0.17, 294, 1.35, 0.126);
+      chimes([392, 587, 784, 988], 0.155, 0.8);
+      note(0.64, 1175, 1.5, 0.086);
+      break;
     case 'rewind':
       accent(0.48, 0.125, 340, 4300, 0.34);
       [0, 0.16, 0.27, 0.34].forEach((t, i) => note(t, 1650 - i * 110, 0.052, 0.08, 420, 'triangle'));

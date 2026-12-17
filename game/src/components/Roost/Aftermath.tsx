@@ -1,3 +1,5 @@
+import { LightTable, reliefReview } from './LightTable';
+import { lightDistrict, projectOffer } from './winterLights';
 import { PiecePortrait } from './PiecePortrait';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Feather, Sparkles, TriangleAlert, Wheat } from 'lucide-react';
@@ -163,14 +165,39 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
   const ready = r.squad.filter(canUpgrade).length;
   const xp = battleGains(r).reduce((sum, g) => sum + g.earned, 0);
   const targets = offers.some((d) => ['trade', 'retire', 'train'].includes(d.id));
-  const leaveLabel = loot ? 'Skip reward' : 'Leave';
+  const project = projectOffer(r);
+  const opportunity = project && !project.paid && project.after >= 0;
+  const final = project?.final;
+  const leaveLabel = final ? 'Take the keys' : loot ? 'Skip reward' : 'Leave';
   const event = node.kind === 'mystery';
   const subtitle = loot ? 'Victory · ' + node.title : districts[district(r)][0];
   const story = !loot && (note(r) || stops[node.kind as keyof typeof stops]?.[1]);
   const skippable = offers.some((d) => !d.blocked && d.cost <= r.crumbs);
+  const sending = selected === 'light' && opportunity;
+  const review: Preview = sending
+    ? reliefReview(r, project!)
+    : active
+      ? reviewOffer(r, active)
+      : {
+          type: final ? 'Council of flocks' : node.title,
+          action: leaveLabel,
+          details: [],
+          warning: final
+            ? 'You can choose any ending you earned. The city needs no payment to move on.'
+            : loot
+              ? 'You keep your winnings and XP, but the unclaimed reward will be lost.'
+              : 'The remaining offers disappear when you move on.',
+        };
+  if (opportunity && !sending) review.details.push('Leaving now closes ' + project!.title + ' for this run.');
   function finish() {
     select(undefined);
-    if (leaving) {
+    if (sending) {
+      const [paid, updated] = lightDistrict(r, meta);
+      if (paid !== r) {
+        roostCue('lantern');
+        commit(paid, updated);
+      }
+    } else if (leaving) {
       playClick();
       commit(next(r));
     } else if (active) {
@@ -182,7 +209,12 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
     <section className={s.page}>
       <header className={s.title}>
         <small>{subtitle}</small>
-        <h1>{loot ? 'Table freed' : node.title}</h1>
+        <h1>{final ? 'The Crown has fallen' : loot ? 'Table freed' : node.title}</h1>
+        {final && (
+          <p>
+            The last fight is over. Take the keys to the council and decide who controls the winter store.
+          </p>
+        )}
         {story && <p>{story}</p>}
       </header>
       {r.receipt && (
@@ -207,6 +239,16 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
           <Recap b={r.battle} inline />
         </div>
       )}
+      {project && (
+        <LightTable
+          r={r}
+          offer={project}
+          review={() => {
+            playCardFlip();
+            select('light');
+          }}
+        />
+      )}
       {targets && (
         <div className={s.targets}>
           <small>
@@ -219,7 +261,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
           <Units r={r} focus={focus} inspect={inspect} />
         </div>
       )}
-      {!offers.length ? (
+      {final ? null : !offers.length ? (
         <p className={s.empty}>{event ? 'Your reply has been sent.' : 'Everything here is settled.'}</p>
       ) : (
         <>
@@ -303,14 +345,18 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
         </>
       )}
       <footer className={s.actions}>
-        <button onClick={inventory}>
-          <Sparkles size={16} />
-          {ready ? 'Upgrade a piece' : 'Review flock'}
-        </button>
+        {!final && (
+          <button onClick={inventory}>
+            <Sparkles size={16} />
+            {ready ? 'Upgrade a piece' : 'Review flock'}
+          </button>
+        )}
         <button
+          className={final ? s.gold : undefined}
           onClick={() => {
             playClick();
-            if (loot || (skippable && (!r.spent.length || offers.some((d) => !d.cost && !d.blocked))))
+            if (final && !opportunity) commit(next(r));
+            else if (loot || (skippable && (!r.spent.length || offers.some((d) => !d.cost && !d.blocked))))
               select('skip');
             else commit(next(r));
           }}
@@ -318,21 +364,10 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
           {recurring && remaining && r.spent.length ? 'Finish here' : leaveLabel} <ArrowRight size={16} />
         </button>
       </footer>
-      {(leaving || active) && (
+      {(leaving || active || sending) && (
         <Confirm
           deal={active}
-          review={
-            active
-              ? reviewOffer(r, active)
-              : {
-                  type: node.title,
-                  action: leaveLabel,
-                  details: [],
-                  warning: loot
-                    ? 'You keep your winnings and XP, but the unclaimed reward will be lost.'
-                    : 'The remaining offers disappear when you move on.',
-                }
-          }
+          review={review}
           cancel={() => {
             playClick();
             select(undefined);

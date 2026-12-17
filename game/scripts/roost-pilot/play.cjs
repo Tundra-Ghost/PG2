@@ -138,7 +138,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       r = current;
     }
     if (r.phase === 'shop' || r.phase === 'loot') {
-      await tap(phase === 'loot' ? 'Skip reward' : /^(Leave|Finish here)$/);
+      await tap(phase === 'loot' ? /^(Skip reward|Take the keys)$/ : /^(Leave|Finish here)$/);
       if (await p.locator('dialog[open]').count()) await confirm();
     }
   }

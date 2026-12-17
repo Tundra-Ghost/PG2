@@ -1,3 +1,4 @@
+import { LightArchive } from './LightTable';
 import { PiecePortrait } from './PiecePortrait';
 import { districtStyle } from './ArenaArt';
 import { challenges, destinies, rivals, rivalMemory, vault } from './winter';
@@ -121,6 +122,10 @@ function Legacy({ meta }: { meta: Meta }) {
             </span>
           );
         })}
+      </details>
+      <details className={w.ledger}>
+        <summary>Winter lights · {meta.letters?.length ?? 0} / 8 letters</summary>
+        <LightArchive lit={meta.letters}/>
       </details>
       <details className={w.ledger}>
         <summary>Elite trials · {achievements.length} / 12</summary>

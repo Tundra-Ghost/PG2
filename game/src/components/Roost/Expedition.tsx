@@ -1,3 +1,4 @@
+import { LightRoute } from './LightTable';
 import { PiecePortrait } from './PiecePortrait';
 import { useEffect, useMemo, useState } from 'react';
 import { painting } from '../ModCard/illustration';
@@ -419,6 +420,7 @@ export function Expedition({ r, commit, inspect, inventory }: Props) {
           ))}
           <small>{r.squad.some(canUpgrade) ? '✦ Upgrade ready' : 'Manage flock'}</small>
         </button>
+        <LightRoute r={r} />
       </div>
     </section>
   );

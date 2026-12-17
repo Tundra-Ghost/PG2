@@ -71,3 +71,16 @@
     border-left: none;
   }
 }
+
+.paper .dispatch {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 18px;
+}
+.paper .dispatch p {
+  margin: 0;
+}
+.paper .dispatch small {
+  margin-top: 4px;
+  color: #ffc770;
+}

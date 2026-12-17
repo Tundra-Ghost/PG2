@@ -533,3 +533,13 @@
 .page .rule small {
   text-align: center;
 }
+
+.page footer.actions .gold {
+  width: min(78vw, 340px);
+  justify-content: center;
+  font: 900 1.14em/1.1 var(--font-display);
+  color: #331807;
+  border-color: #ffedbc;
+  background: linear-gradient(#ffe8af, #de9c50);
+  box-shadow: inset 0 0 0 2px #90562c, 0 0 18px #e1a95f43;
+}
