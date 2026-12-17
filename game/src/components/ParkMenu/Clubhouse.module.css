@@ -669,3 +669,33 @@
 .home[data-covered] .play::after {
   animation-play-state: paused;
 }
+
+.home[data-photo] :is(.top, .spell, .main, .dock) {
+  visibility: hidden;
+}
+.home[data-photo] .scene {
+  inset: 0;
+  mask-image: none;
+}
+.home[data-photo] .scene::after,
+.home[data-photo] .scene i {
+  display: none;
+}
+@media (max-aspect-ratio: 6/5) {
+  .home[data-photo] .scene {
+    top: calc(50% - 52px);
+    bottom: auto;
+    height: min(120vw, 100dvh - 250px);
+    transform: translateY(-50%);
+    box-shadow: 0 0 32px #050917ee;
+    border-block: 1px solid var(--rim);
+  }
+}
+@media (max-width: 375px) {
+  .top {
+    gap: 5px;
+  }
+  .top button {
+    min-width: 44px;
+  }
+}

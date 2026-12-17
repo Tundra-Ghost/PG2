@@ -1,0 +1,154 @@
+.camera {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  pointer-events: none;
+  background: linear-gradient(#070a1780, transparent 16%, transparent 67%, #020612ce);
+  padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  font-size: clamp(16px, 1.32vw, 22px);
+}
+.camera header {
+  width: min(96vw, 1300px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-shadow: 0 2px 8px #010511;
+}
+.camera header span {
+  margin-inline: 10px auto;
+  font:
+    800 clamp(16px, 2vw, 30px)/1 'Cinzel',
+    serif;
+}
+.camera header button,
+.camera section,
+.proof {
+  pointer-events: auto;
+}
+.camera header button:last-child {
+  padding-inline: 14px;
+}
+.camera section {
+  grid-row: 3;
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+}
+.camera p {
+  color: var(--paper);
+  margin: 0;
+  text-align: center;
+  text-shadow:
+    0 1px 5px #010511,
+    0 1px 8px #010511;
+}
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.camera .row button {
+  flex: auto;
+  padding: 0 clamp(6px, 2vw, 20px);
+}
+.camera button[aria-pressed='true'] {
+  background: linear-gradient(#674116, #2e1907);
+  border-color: #ffe99f;
+  color: var(--paper);
+  box-shadow:
+    inset 0 0 0 3px #362008,
+    inset 0 0 0 4px #f7bd5d,
+    0 3px 10px #160904d6;
+}
+.camera button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.camera .row button.shutter,
+.camera a.shutter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: clamp(10px, 4vw, 38px);
+  background: linear-gradient(#c34418, #801c10);
+  color: var(--paper);
+  border: 1px solid #fff1bc;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 3px #7e2111,
+    inset 0 0 0 4px #ffb765,
+    0 3px 15px #350b07a1;
+  text-decoration: none;
+}
+.proof {
+  position: absolute;
+  inset: 0;
+  background: #080b15;
+  z-index: -1;
+}
+.proof img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: calc(100% - 150px);
+  object-fit: contain;
+}
+.camera {
+  isolation: isolate;
+}
+@media (max-width: 385px), (max-height: 500px) {
+  .camera .row button {
+    padding: 0 5px;
+    gap: 4px;
+  }
+  .camera svg {
+    width: 20px;
+  }
+  .row {
+    gap: 5px;
+  }
+  .camera header button:last-child {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 545px) and (min-aspect-ratio: 6/5) {
+  .camera {
+    padding-block: 8px;
+  }
+  .camera section {
+    display: flex;
+  }
+  .camera p {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 64px;
+    font-size: 14px;
+    pointer-events: none;
+  }
+  .camera .row button {
+    padding-inline: 6px;
+  }
+  .camera .row button.shutter {
+    padding-inline: 12px;
+  }
+  .proof img {
+    height: calc(100% - 116px);
+  }
+}
+@media (max-width: 630px) and (min-aspect-ratio: 6/5) {
+  .camera button[aria-pressed] svg {
+    display: none;
+  }
+  .camera .row button {
+    padding-inline: 4px;
+  }
+  .camera .row button.shutter {
+    padding-inline: 6px;
+  }
+}

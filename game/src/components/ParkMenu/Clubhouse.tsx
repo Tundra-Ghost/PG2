@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
+  Camera,
   Volume2,
   VolumeX,
   Settings,
@@ -37,6 +38,9 @@ import portrait from '../../assets/menu/pigeon.webp';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { playChime, playSky } from '../../sfx';
 import { playClick, playPageTurn } from '../../sound';
+import { skyChoice, rememberSky, type ParkLens } from './ParkLens';
+import { useParkOverlay } from './useParkOverlay';
+import ParkCamera from './ParkCamera';
 import s from './Clubhouse.module.css';
 
 const Park = lazy(() => import('./ParkMenu'));
@@ -45,20 +49,32 @@ const Tableau = lazy(() => import('./Tableau').catch(() => ({ default: () => <><
 type Props = ParkMenuProps & { covered?: boolean; sound: boolean; toggleSound: () => void };
 
 export default function Clubhouse(p: Props) {
-  const [sky, changeSky] = useState(0);
+  const [sky, changeSky] = useState<number>(skyChoice);
   const Weather = [Sun, Moon, Flame][sky];
-  const [more, show] = useState(false);
+  const { overlay, open, close, retake } = useParkOverlay();
+  const more = overlay === 'more';
+  const proof = overlay === 'proof';
+  const photo = overlay === 'photo' || proof;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !photo) trigger.current?.focus({ preventScroll: true });
+    wasOpen.current = photo;
+  }, [photo]);
+  const lens = useRef<ParkLens>();
+  const [ready, setReady] = useState(false);
+
   const [park, explore] = useState(false);
-  const sheet = useModalSheet(more, () => show(false));
+  const sheet = useModalSheet(more, () => close());
   const cycleSky = () => {
     const next = (sky + 1) % 3;
     playSky(next);
+    rememberSky(next);
     changeSky(next);
   };
   const go = (action: () => void) => () => {
     playClick();
-    show(false);
-    action();
+    close(action);
   };
   if (park) return <Park {...p} onClubhouse={() => explore(false)} />;
   const badge = (active?: boolean) => active && <i className={s.dot} role="img" aria-label="New" />;
@@ -76,10 +92,11 @@ export default function Clubhouse(p: Props) {
   return (
     <main
       className={s.home}
+      data-photo={photo || undefined}
       data-sky={sky}
       data-covered={p.covered || more || undefined}
       onPointerMove={(e) => {
-        if (p.covered || more) return;
+        if (p.covered || overlay) return;
         e.currentTarget.style.setProperty('--x', e.clientX + 'px');
         e.currentTarget.style.setProperty('--y', e.clientY + 'px');
       }}
@@ -88,7 +105,7 @@ export default function Clubhouse(p: Props) {
       <div className={s.scene} aria-hidden="true">
         <div className={s.table}>
           <Suspense fallback={null}>
-            <Tableau sky={sky} paused={!!p.covered || more} />
+            <Tableau sky={sky} paused={!!p.covered || more || proof} lens={lens} ready={setReady} />
           </Suspense>
         </div>
         {Array.from({ length: 32 }, (_, i) => (
@@ -114,6 +131,18 @@ export default function Clubhouse(p: Props) {
             <b>Resume</b>
           </button>
         )}
+        {(ready || photo) && (
+          <button
+            ref={trigger}
+            aria-label="Park camera"
+            onClick={() => {
+              playClick();
+              open('photo');
+            }}
+          >
+            <Camera />
+          </button>
+        )}
         <button aria-label="Change park scene" onClick={cycleSky}>
           <Weather />
         </button>
@@ -124,11 +153,7 @@ export default function Clubhouse(p: Props) {
           <Settings />
         </button>
       </header>
-      <button
-        className={s.spell}
-        aria-label="Cast a spell to change the park"
-        onClick={cycleSky}
-      />
+      <button className={s.spell} aria-label="Cast a spell to change the park" onClick={cycleSky} />
       <div className={s.main}>
         <h1 aria-label="Pigeon Chess">
           <span>Pigeon</span>
@@ -184,7 +209,7 @@ export default function Clubhouse(p: Props) {
           aria-expanded={more}
           onClick={() => {
             playPageTurn();
-            show(true);
+            open('more');
           }}
         >
           <Ellipsis />
@@ -192,7 +217,7 @@ export default function Clubhouse(p: Props) {
         </button>
       </nav>
       {more && (
-        <div className={s.scrim} onClick={() => show(false)}>
+        <div className={s.scrim} onClick={() => close()}>
           <div
             data-park-sheet=""
             data-park-covers=""
@@ -205,7 +230,13 @@ export default function Clubhouse(p: Props) {
           >
             <header>
               More
-              <button aria-label="Close" onClick={go(() => show(false))}>
+              <button
+                aria-label="Close"
+                onClick={() => {
+                  playClick();
+                  close();
+                }}
+              >
                 <X />
               </button>
             </header>
@@ -230,6 +261,18 @@ export default function Clubhouse(p: Props) {
             </a>
           </div>
         </div>
+      )}
+      {photo && (
+        <ParkCamera
+          lens={lens}
+          sky={sky}
+          ready={ready}
+          cycle={cycleSky}
+          exit={() => close()}
+          proof={proof}
+          preview={() => open('proof')}
+          retake={retake}
+        />
       )}
     </main>
   );

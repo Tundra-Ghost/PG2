@@ -4,8 +4,16 @@ import { prefersCalm } from '../../settings';
 import { webglAvailable } from '../Board3D/webgl';
 import { parkWorld } from './parkWorld';
 import { coo } from '../../sfx';
+import { framing, type Framing, type ParkLens } from './ParkLens';
+import type { MutableRefObject } from 'react';
 
-export default function Tableau({ sky, paused }: { sky: number; paused: boolean }) {
+type Props = {
+  sky: number;
+  paused: boolean;
+  lens: MutableRefObject<ParkLens | undefined>;
+  ready: (visible: boolean) => void;
+};
+export default function Tableau({ sky, paused, lens, ready }: Props) {
   // Opening a sheet should not rebuild the world or reset a manually aimed camera.
   const covered = useRef(paused);
   const resync = useRef<() => void>();
@@ -25,10 +33,15 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
     }
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(35, 1, 0.1, 95);
-    let dirty = true;
-    const park = parkWorld(scene, sky, () => {
+    let dirty = true,
+      disposed = false;
+    let view: Framing | null = null;
+    function invalidate() {
       dirty = true;
-    });
+      if (!disposed && !id && !suspended && stopped === undefined && !document.hidden)
+        id = requestAnimationFrame(frame);
+    }
+    const park = parkWorld(scene, sky, invalidate);
     gl.shadowMap.enabled = true;
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
@@ -50,11 +63,14 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
       suspended = true;
       canvas.style.opacity = '0';
       delete canvas.dataset.parkReady;
+      ready(false);
+      cancelAnimationFrame(id);
+      id = 0;
     }
     function restored() {
       suspended = false;
       gl.shadowMap.needsUpdate = true;
-      dirty = true;
+      invalidate();
     }
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', restored);
@@ -66,11 +82,12 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
       elevation = 0,
       yaw = 0,
       tilt = 0;
-    let drag: { pointer: number; x: number; y: number; az: number; elevation: number; moved: boolean } | undefined;
+    let drag:
+      { pointer: number; x: number; y: number; az: number; elevation: number; moved: boolean } | undefined;
     const target = new T.Vector2(),
       gaze = new T.Vector2();
     const { clamp, smoothstep } = T.MathUtils;
-    const calm = prefersCalm();
+    let calm = prefersCalm();
     const resize = new ResizeObserver(() => {
       camera.aspect = el.clientWidth / Math.max(1, el.clientHeight);
       camera.updateProjectionMatrix();
@@ -78,7 +95,7 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
         Math.min(devicePixelRatio, 900 / el.clientHeight, (slow ? 1040 : 1440) / el.clientWidth, 1.6),
       );
       gl.setSize(el.clientWidth, el.clientHeight, false);
-      dirty = true;
+      invalidate();
     });
     resize.observe(el);
     const ray = new T.Raycaster();
@@ -98,7 +115,7 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
       drag.moved = true;
       az = clamp(drag.az - (dx * 1.45) / rect.width, -0.28, 0.28);
       elevation = clamp(drag.elevation + (dy * 4) / rect.height, -0.86, 1.65);
-      dirty = true;
+      invalidate();
     }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0 || drag) return;
@@ -128,7 +145,7 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
         az = elevation = 0;
         tapped = -Infinity;
       }
-      dirty = true;
+      invalidate();
     }
     canvas.onpointermove = aim;
     canvas.onpointerdown = down;
@@ -139,10 +156,46 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
     };
     let t0 = performance.now();
     let stopped: number | undefined;
+    lens.current = {
+      frame(v, reset) {
+        if (!reset && view && v?.subject === view.subject) {
+          view = v;
+          invalidate();
+          return;
+        }
+        view = v;
+        az = elevation = yaw = tilt = 0;
+        target.set(0, 0);
+        gaze.set(0, 0);
+        focus = -1;
+        tapped = -Infinity;
+        invalidate();
+      },
+      turn(x, y) {
+        az = clamp(az + x, -0.28, 0.28);
+        elevation = clamp(elevation + y, -0.86, 1.65);
+        invalidate();
+      },
+      pose(side) {
+        focus = side === -1 ? 0 : 1;
+        coo(focus === 1);
+        tapped = performance.now();
+        invalidate();
+      },
+      snapshot() {
+        if (suspended || !park.ready() || !view || !canvas.width || !canvas.height) return;
+        // Read only this canvas, in the same task as render. Keep the normal
+        // swap chain discardable on mobile and never include any profile UI.
+        gl.render(scene, camera);
+        return canvas.toDataURL('image/jpeg', 0.96);
+      },
+    };
     function sync() {
+      calm = prefersCalm();
       if (covered.current || document.hidden) {
         if (stopped === undefined) stopped = performance.now();
         cancelAnimationFrame(id);
+        id = 0;
         drag = undefined;
       } else if (stopped !== undefined) {
         const gap = performance.now() - stopped;
@@ -150,16 +203,16 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
         last += gap;
         tapped += gap;
         stopped = undefined;
-        dirty = true;
-        id = requestAnimationFrame(frame);
+        invalidate();
       }
     }
     resync.current = sync;
     document.addEventListener('visibilitychange', sync);
     function frame(ms: number) {
-      id = requestAnimationFrame(frame);
-      if (suspended || !park.ready() || document.hidden || (!dirty && (calm || ms - last < (slow ? 360 : 33))))
-        return;
+      id = 0;
+      if (suspended || disposed || !park.ready() || document.hidden || covered.current) return;
+      if (!calm) id = requestAnimationFrame(frame);
+      if (!dirty && (calm || ms - last < (slow ? 360 : 33))) return;
       const dt = (ms - last) / 1000;
       last = ms;
       dirty = false;
@@ -167,28 +220,42 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
       const ease = calm || slow ? 1 : 1 - Math.exp(-dt * (drag ? 30 : 15));
       yaw += (az - yaw) * ease;
       tilt += (elevation - tilt) * ease;
-      if (!calm) gaze.lerp(target, 1 - Math.exp(-dt * 6));
-      const angle = yaw + (calm ? 0 : 0.044 * gaze.x + 0.022 * Math.sin(t * 0.62));
+      if (!calm && !view) gaze.lerp(target, 1 - Math.exp(-dt * 6));
+      const angle = yaw + (calm || view ? 0 : 0.044 * gaze.x + 0.022 * Math.sin(t * 0.62));
       const radius = Math.max(11, 17.6 / camera.aspect) + (calm ? 0 : 1.35 * Math.exp(-t * 1.5));
       const elapsed = calm ? Infinity : Math.max(0, (ms - tapped) * 0.001);
       const zoom = smoothstep(elapsed, 0, 0.43) * (1 - smoothstep(elapsed, 1.25, 1.92));
       const side = focus === 0 ? -1 : 1;
-      camera.position.set(
-        Math.sin(angle) * radius + side * zoom * 1.3,
-        3.96 + tilt + gaze.y * 0.52,
-        Math.cos(angle) * radius - zoom * 2.2,
-      );
-      camera.lookAt(side * zoom * 2.8, 1.74 + zoom * 0.47, 0);
+      if (view) {
+        const shot = framing(view, camera.aspect);
+        camera.position.set(
+          shot.targetX + Math.sin(angle) * shot.radius,
+          3.96 + tilt,
+          Math.cos(angle) * shot.radius,
+        );
+        camera.lookAt(shot.targetX, shot.targetY, 0);
+      } else {
+        camera.position.set(
+          Math.sin(angle) * radius + side * zoom * 1.3,
+          3.96 + tilt + gaze.y * 0.52,
+          Math.cos(angle) * radius - zoom * 2.2,
+        );
+        camera.lookAt(side * zoom * 2.8, 1.74 + zoom * 0.47, 0);
+      }
       park.animate(t, elapsed < 1.92 ? focus : -1, elapsed, zoom, gaze.x, gaze.y);
       gl.render(scene, camera);
       if (!canvas.hasAttribute('data-park-ready')) {
         canvas.style.opacity = '1';
         canvas.dataset.parkReady = '';
+        ready(true);
       }
     }
     sync();
-    if (stopped === undefined) frame(t0);
+    invalidate();
     return () => {
+      disposed = true;
+      lens.current = undefined;
+      ready(false);
       cancelAnimationFrame(id);
       resync.current = undefined;
       document.removeEventListener('visibilitychange', sync);
@@ -199,6 +266,6 @@ export default function Tableau({ sky, paused }: { sky: number; paused: boolean 
       gl.dispose();
       canvas.remove();
     };
-  }, [sky]);
+  }, [sky, lens, ready]);
   return <div ref={host} />;
 }

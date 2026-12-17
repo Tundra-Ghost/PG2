@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from 'react';
+
+type ParkOverlay = 'more' | 'photo' | 'proof';
+
+// Same-address sheets participate in phone Back, including returning from a
+// photo to the viewfinder. Never put the actual image in browser history.
+export function useParkOverlay() {
+  const [overlay, set] = useState<ParkOverlay>();
+  const pending = useRef<(() => void) | undefined>();
+  const closing = useRef(false);
+  const depth = useRef(0);
+  const finish = (next?: ParkOverlay) => {
+    closing.current = false;
+    set(next);
+    const action = pending.current;
+    pending.current = undefined;
+    action?.();
+  };
+  useEffect(() => {
+    if (!overlay) return;
+    const popped = (event: PopStateEvent) => {
+      if (overlay === 'proof' && depth.current === 2 && event.state?.clubhouse === 'photo') {
+        depth.current = 1;
+        finish('photo');
+      } else {
+        depth.current = 0;
+        finish();
+      }
+    };
+    window.addEventListener('popstate', popped);
+    return () => window.removeEventListener('popstate', popped);
+  }, [overlay]);
+  const open = (panel: ParkOverlay) => {
+    if (closing.current || (panel === 'proof' ? overlay !== 'photo' : overlay)) return;
+    if (panel !== 'proof' || depth.current === 1) {
+      try {
+        history.pushState({ ...history.state, clubhouse: panel }, '', location.href);
+        depth.current++;
+      } catch {
+        // Some standalone browsers disallow history changes.
+      }
+    }
+    set(panel);
+  };
+  const close = (next?: () => void) => {
+    if (closing.current) return;
+    if (!overlay) return next?.();
+    pending.current = next;
+    if (depth.current) {
+      closing.current = true;
+      history.go(-depth.current);
+    } else finish();
+  };
+  const retake = () => {
+    if (closing.current || overlay !== 'proof') return;
+    if (depth.current === 2) {
+      closing.current = true;
+      history.back();
+    } else finish('photo');
+  };
+  return { overlay, open, close, retake };
+}
