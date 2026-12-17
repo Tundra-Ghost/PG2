@@ -1,205 +1,437 @@
-import { useState } from 'react';
-import { act, applyDraft, enemyTurn, moves, startBattle, tickTimeout, useCard, usePower } from './battle';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  CircleCheck,
+  CirclePlay,
+  Eye,
+  Feather,
+  Link2,
+  Play,
+  RotateCcw,
+  Shield,
+  SkipForward,
+  Undo2,
+  X,
+} from 'lucide-react';
+import { illustration } from '../ModCard/illustration';
+import { loadSettings, motionScale, prefersCalm, type AppSettings } from '../../settings';
+import { playClick, playMove, playPageTurn, playSound } from '../../sound';
+import { districtStyle } from './ArenaArt';
+import { scout } from './ArenaScout';
+import { roostCue, roostImpact } from './audio';
+import { moves } from './battle';
+import { Portrait } from './Cast';
+import { attempt, explainMiss, feedback, guide, lessons, practice, type Action } from './practice';
 import { lossSummary, square } from './scouting';
-import { glyph } from './Library';
-import { playCapture, playMove } from '../../sound';
-import type { Battle, Fighter } from './types';
+import { playSigils } from './SigilAudio';
+import { activations } from './sigils';
+import type { Battle, Goal } from './types';
+import { modifiers } from './winterRules';
 import s from './Trials.module.css';
 
-// Small, isolated snapshots use the actual battle resolver. No archive,
-// consumable or run metadata is passed into the practice table.
-export const drills = [
-  [
-    'Rescue',
-    'Capture the marked pawn on c4 with the rook. Ignore the knight.',
-    'Only the target matters here. Removing it wins immediately.',
-  ],
-  [
-    'Hazard',
-    'A broom will sweep c1. Move the rook or try passing.',
-    'The broom resolves before the rival moves. Double replies are shown above the board.',
-  ],
-  [
-    'Shield',
-    'Play Aegis, then pass to protect the rook on red.',
-    'A shield takes one hit. Aegis is spent for the fight.',
-  ],
-  [
-    'Power',
-    'Use Pip’s Wingbeat, then move. Watch whose turn it is.',
-    'Wingbeat keeps the move with you. Extra actions are capped to stop infinite chains.',
-  ],
-  [
-    'Chaos',
-    'Capture on c4. Watch the golden band on your neighbour at d4.',
-    'At 50% chaos a fallen pawn hits its neighbours. Keep the flock spread out.',
-  ],
-  [
-    'Build',
-    'Pair Bodyguard and Air raid shelter. Inspect the leader before and after.',
-    'Citadel grants a shield as well as the health and shelter from your cards.',
-  ],
-  [
-    'Supplies',
-    'Move the rook onto the bread at c3.',
-    'A loaf is worth two crumbs here. In Bread Heist, collect three and return home.',
-  ],
-  [
-    'Mutation',
-    'Move the sniper rook onto the marked pawn.',
-    'A Sniper shoots without moving when ready. A trained piece can specialise at 6 XP and mutate at 14 XP.',
-  ],
-] as const;
+export { practice } from './practice';
 
-export function practice(id: number): Battle {
-  const u = (id: string, kind: Fighter['kind'], at: number, enemy = false): Fighter => ({
-    id,
-    kind,
-    at,
-    enemy,
-    hp: kind === 'king' ? 3 : 1,
-    maxHp: kind === 'king' ? 3 : 1,
-    xp: 0,
-  });
-  const units = [
-    u('captain', 'king', 20),
-    u('rook', 'rook', 22),
-    u('target', 'pawn', 7, true),
-    u('guard', 'knight', 4, true),
-  ];
-  if (id === 4) units.push(u('friend', 'bishop', 8));
-  if (id === 7) Object.assign(units[1], { evo: 'sniper', mutation: 'reload', xp: 14 });
-  const base = startBattle({
-    goal: 'hunt',
-    seed: 123,
-    level: 1,
-    district: 0,
-    difficulty: 0,
-    elite: false,
-    hero: 0,
-    units: units.slice(0, 2),
-    relics: [],
-  });
-  const sweep = id === 1 || id === 2;
-  return {
-    ...base,
-    w: 5,
-    h: 5,
-    units,
-    leader: 'captain',
-    mark: 'target',
-    danger: sweep ? [22] : [],
-    terrain: {},
-    holes: [],
-    bread: id === 6 ? [12] : [],
-    targets: [7],
-    warning: sweep ? 'Broom sweep · 1 damage on red' : '',
-    hazard: sweep ? 'sweep' : undefined,
-    meter: id === 4 ? 50 : 0,
-    charged: id === 4,
-    log: [],
-    fx: [],
-  };
-}
+const Arena = lazy(() => import('./Arena'));
+
 export function Trials() {
-  const [id, select] = useState(0);
-  const [b, set] = useState(() => practice(0));
-  const [selected, pick] = useState(22);
-  const [done, finish] = useState(false);
-  const options = moves(b, selected);
-  const leader = b.units.find((p) => p.id === b.leader);
-  function reset(i: number) {
-    select(i);
-    set(practice(i));
-    pick(22);
-    finish(false);
-  }
-  function resolve(next: Battle) {
-    if (next === b) return;
-    const after = next.phase === 'enemy' ? enemyTurn(next) : next;
-    if (after.deaths?.length) playCapture();
-    else playMove();
-    set(after);
-    finish(true);
-  }
+  const [settings] = useState(loadSettings);
+  const [missions, switchPage] = useState(false);
+  const [active, open] = useState<number>();
+  const [cleared, mark] = useState<number[]>([]);
+  const available = lessons.flatMap(({ goal }, id) => (!!goal === missions ? [id] : []));
   return (
-    <div className={s.trials}>
-      <small>Practice · No lives or supplies spent</small>
-      <div>
-        {drills.map(([title], i) => (
-          <button key={title} aria-pressed={id === i} onClick={() => reset(i)}>
-            {title}
+    <div className={s.school}>
+      <div className={s.pages}>
+        {[false, true].map((page) => (
+          <button
+            key={String(page)}
+            aria-pressed={page === missions}
+            onClick={() => {
+              playClick();
+              switchPage(page);
+            }}
+          >
+            {page ? 'Missions' : 'Basics'}
           </button>
         ))}
       </div>
-      <p>{drills[id][1]}</p>
-      <section className={s.grid} aria-label="Practice board">
-        {Array.from({ length: 25 }, (_, i) => {
-          const piece = b.units.find((p) => p.at === i);
-          const allowed = options.includes(i);
-          return (
+      <div className={s.indexLine}>
+        <span>Try a move. Your run stays untouched.</span>
+        <span>
+          {available.filter((id) => cleared.includes(id)).length} / {available.length} this visit
+        </span>
+      </div>
+      <div className={s.index}>
+        {available.map((id, i) => (
+          <button
+            key={id}
+            aria-haspopup="dialog"
+            data-cleared={cleared.includes(id)}
+            onClick={() => {
+              playPageTurn();
+              open(id);
+            }}
+            style={districtStyle((i + (missions ? 2 : 0)) % 6)}
+          >
+            <span>
+              {cleared.includes(id) ? (
+                <Check aria-label="Complete" size={18} />
+              ) : (
+                String(i + 1).padStart(2, '0')
+              )}
+            </span>
+            <strong>{lessons[id].title}</strong>
+            <span>{lessons[id].caption}</span>
+            <ChevronRight aria-hidden size={19} />
+          </button>
+        ))}
+      </div>
+      {active !== undefined && (
+        <Table
+          key={active}
+          id={active}
+          settings={settings}
+          close={() => open(undefined)}
+          complete={() => mark((done) => (done.includes(active) ? done : [...done, active]))}
+          next={
+            active + 1 === lessons.length
+              ? undefined
+              : () => {
+                  switchPage(!!lessons[active + 1].goal);
+                  open(active + 1);
+                }
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+export function PracticeMission({
+  objective,
+  goal,
+  settings,
+  pause,
+}: {
+  objective: string;
+  goal: Goal;
+  settings: AppSettings;
+  pause: () => () => void;
+}) {
+  const [visit, setVisit] = useState<{ resume: () => void }>();
+  return (
+    <>
+      <div className={s.objective}>
+        <p>{objective}</p>
+        <button
+          aria-haspopup="dialog"
+          aria-label="Practice this mission"
+          onClick={() => {
+            playPageTurn();
+            setVisit({ resume: pause() });
+          }}
+        >
+          <CirclePlay aria-hidden size={17} /> Practice
+        </button>
+      </div>
+      {visit && (
+        <Table
+          id={lessons.findIndex((lesson) => lesson.goal === goal)}
+          settings={settings}
+          close={() => {
+            visit.resume();
+            setVisit(undefined);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function sound(b: Battle, calm: boolean) {
+  const cues = Array.from(new Set(activations(b).map((f) => f.cue)));
+  if (cues.length) playSigils(cues);
+  roostImpact(b.fx, b.spec.hero, b.w, calm);
+  if (b.fx.some((f) => f.type === 'strike' || f.type === 'boom'))
+    playSound('capture', cues.length ? 0.48 : 0.68);
+  else if (b.fx.some((f) => f.type === 'move')) playMove();
+  else if (!cues.length) playClick();
+}
+
+interface Frame {
+  b: Battle;
+  step: number;
+  phase: 'ready' | 'reply' | 'success' | 'retry';
+}
+
+function source(action: Action) {
+  return typeof action === 'string' ? null : action[0];
+}
+
+function Table({
+  id,
+  settings,
+  close,
+  complete,
+  next,
+}: {
+  id: number;
+  settings: AppSettings;
+  close: () => void;
+  complete?: () => void;
+  next?: () => void;
+}) {
+  const lesson = lessons[id];
+  const modal = useRef<HTMLDialogElement>(null);
+  const timer = useRef<number>();
+  const previous = useRef<Frame>();
+  const controls = useRef<HTMLDivElement>(null);
+  const [{ b, step, phase }, set] = useState<Frame>(() => ({ b: practice(id), step: 0, phase: 'ready' }));
+  const { action, prompt } = useMemo(() => guide(id, step, b), [id, step, b]);
+  const [selected, pick] = useState<number | null>(() => source(action));
+  const [hint, reveal] = useState(false);
+  const ready = phase === 'ready';
+  const success = phase === 'success';
+  const retry = phase === 'retry';
+  const calm = settings.reduceMotion || prefersCalm();
+  const legal = ready && selected !== null ? moves(b, selected) : [];
+  const forecast = useMemo(() => scout(b, ready ? selected : null), [b, ready, selected]);
+  useLayoutEffect(() => {
+    const dialog = modal.current!;
+    dialog.showModal();
+    return () => {
+      window.clearTimeout(timer.current);
+      dialog.close();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const host = modal.current;
+    // When an ability button is replaced, keep keyboard focus in the
+    // lesson. Board navigation retains its own square while it has focus.
+    if (host && !host.contains(document.activeElement))
+      controls.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [phase, step]);
+
+  function restore(frame?: Frame) {
+    window.clearTimeout(timer.current);
+    const start: Frame = frame ?? { b: practice(id), step: 0, phase: 'ready' };
+    set(start);
+    pick(source(guide(id, start.step, start.b).action));
+    reveal(false);
+    previous.current = undefined;
+    playPageTurn();
+  }
+
+  function tryAction(input: Action) {
+    if (!ready) return;
+    const outcome = attempt(id, step, b, input);
+    if (!outcome) return;
+    previous.current = { b, step, phase };
+    const { played, after, success, missed } = outcome;
+    pick(null);
+    reveal(false);
+    sound(played, calm);
+    function finish() {
+      if (after !== played) sound(after, calm);
+      if (!success && !missed) {
+        set({ b: after, step: step + 1, phase: 'ready' });
+        pick(source(guide(id, step + 1, after).action));
+        return;
+      }
+      set({ b: after, step, phase: success ? 'success' : 'retry' });
+      if (success) {
+        complete?.();
+        timer.current = window.setTimeout(() => playSound('achievement', 0.4), calm ? 160 : 420);
+      } else if (!after.fx.length) roostCue('warning');
+    }
+    // Keep the action and reply in separate frames so players see whether
+    // the move, the hazard, or the opponent caused a loss.
+    if (played === after) finish();
+    else {
+      set({ b: played, step, phase: 'reply' });
+      timer.current = window.setTimeout(finish, calm ? 410 : 760 * motionScale(settings.animationSpeed));
+    }
+  }
+
+  function choose(at: number) {
+    if (!ready) return;
+    if (selected !== null && legal.includes(at)) {
+      tryAction([selected, at]);
+      return;
+    }
+    playClick();
+    reveal(false);
+    pick(b.units.some((p) => !p.enemy && p.at === at) && selected !== at ? at : null);
+  }
+
+  const reply = phase === 'reply';
+  const turn = Math.min(b.turn, b.limit);
+  const sweep = ready && b.hazard === 'sweep';
+  const metric = sweep ? 'Broom · c1' : 'Turn ' + turn + (lesson.goal ? ' / ' + b.limit : '');
+  const progress = feedback(id, b);
+  const destination = typeof action !== 'string' && hint ? action[1] : null;
+  const canPass = ['hazard', 'shield', 'turf', 'survive'].includes(lesson.key) && action !== 'pass';
+  const headline = success
+    ? 'Lesson complete'
+    : retry
+      ? 'Try another line'
+      : reply
+        ? 'Rival reply'
+        : 'Step ' + (step + 1) + ' of ' + lesson.steps.length;
+  const body = success
+    ? lesson.takeaway
+    : retry
+      ? explainMiss(id, b)
+      : reply
+        ? b.warning || 'Watch the board as the rival answers.'
+        : prompt;
+  const exit = complete ? 'Lessons' : 'Back to draft';
+  return (
+    <dialog
+      ref={modal}
+      className={s.table}
+      aria-label={'Practice · ' + lesson.title}
+      style={districtStyle(0)}
+      data-calm={calm}
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }}
+    >
+      <div className={s.layout}>
+        <div className={s.heading}>
+          <div className={s.coach}>
+            <Portrait id={0} />
+          </div>
+          <div>
+            <small>Pip’s practice table</small>
+            <h2>{lesson.title}</h2>
+          </div>
+          <button aria-label="Close practice" onClick={close}>
+            <X aria-hidden size={22} />
+          </button>
+        </div>
+        <div role="status" aria-atomic="true" className={s.instructions} data-stage={phase}>
+          <div className={s.stage} key={phase + step}>
+            {success && <CircleCheck size={18} aria-hidden />}
+            {headline}
+            <span aria-hidden>
+              {lesson.steps.map((_, i) => (
+                <i key={i} data-lit={i <= step || success} />
+              ))}
+            </span>
+          </div>
+          <p>{body}</p>
+          {success && lossSummary(b) && <p className={s.casualty}>{lossSummary(b)}</p>}
+        </div>
+        <div
+          className={s.board}
+          data-sweep={sweep}
+          role="group"
+          aria-label="Practice board"
+          aria-disabled={!ready}
+        >
+          <Suspense
+            fallback={
+              <div className={s.loading} role="status">
+                Setting the table…
+              </div>
+            }
+          >
+            <Arena
+              battle={b}
+              selected={ready ? selected : null}
+              legal={legal}
+              forecasts={ready ? forecast.forecasts : undefined}
+              risk={ready && selected !== null ? forecast.risk : undefined}
+              preview={destination}
+              onPick={choose}
+              tilt={35}
+              settings={settings}
+            />
+          </Suspense>
+        </div>
+        <div className={s.readout}>
+          <span data-alert={sweep}>{metric}</span>
+          <strong key={progress}>{progress}</strong>
+        </div>
+        <div className={s.controls} ref={controls}>
+          {ready && typeof action !== 'string' && (
             <button
-              key={i}
-              data-ally={piece ? !piece.enemy : undefined}
-              data-danger={b.danger.includes(i)}
-              data-active={!done && i === selected}
-              data-move={!done && allowed}
-              data-mark={b.targets.includes(i)}
-              aria-label={[
-                square(b, i),
-                piece ? (piece.enemy ? 'Rival ' : 'Your ') + piece.kind : '',
-                allowed ? 'available' : '',
-              ].join(' ')}
+              className={s.main}
+              aria-label={hint ? undefined : 'Show suggested move'}
               onClick={() => {
-                if (!done && allowed) resolve(act(b, selected, i));
-                else if (!done && piece && !piece.enemy) pick(i);
+                if (hint) tryAction(action);
+                else {
+                  playClick();
+                  pick(action[0]);
+                  reveal(true);
+                }
               }}
             >
-              {piece ? glyph[piece.kind] : b.bread.includes(i) ? '◆' : !done && allowed ? '•' : ''}
-              {i % 5 === 0 && <span className={s.rank}>{5-Math.floor(i/5)}</span>}
-              {i >= 20 && <span className={s.file}>{"abcde"[i % 5]}</span>}
-              {!!piece?.shield && <sup>✦</sup>}
-            </button>
-          );
-        })}
-      </section>
-      <p>
-        King · {leader?.hp ?? 0} HP {leader?.shield ? ' + shield' : ''}　 Chaos · {b.meter}%
-      </p>
-      {!done && (
-        <div>
-          {id === 2 && (
-            <button disabled={!!b.usedCards?.length} onClick={() => set(useCard(b, 'heal'))}>
-              Aegis
+              {hint ? (
+                <>
+                  <Play size={16} aria-hidden /> Play {square(b, action[0])} → {square(b, action[1])}
+                </>
+              ) : (
+                <>
+                  <Eye size={18} aria-hidden /> Show move
+                </>
+              )}
             </button>
           )}
-          {id === 3 && (
-            <button disabled={!b.power} onClick={() => set(usePower(b, 22))}>
-              Wingbeat
+          {ready && action === 'aegis' && (
+            <button className={s.main} onClick={() => tryAction('aegis')}>
+              <Shield size={18} aria-hidden /> Aegis
             </button>
           )}
-          {id === 5 && (
-            <button onClick={() => resolve(applyDraft(b, ['escort', 'bunker', 'overtime']))}>
+          {ready && action === 'wingbeat' && (
+            <button className={s.main} onClick={() => tryAction('wingbeat')}>
+              <Feather size={18} aria-hidden /> Wingbeat
+            </button>
+          )}
+          {ready && action === 'pair' && (
+            <button className={s.main} onClick={() => tryAction('pair')}>
+              <span className={s.card} style={illustration('MOD-' + modifiers.escort[3])} />
+              <Link2 size={17} aria-hidden />
+              <span className={s.card} style={illustration('MOD-' + modifiers.bunker[3])} />
               Pair the cards
             </button>
           )}
-          {(id === 1 || id === 2) && <button onClick={() => resolve(tickTimeout(b))}>Pass</button>}
+          {ready && (canPass || action === 'pass') && (
+            <button className={canPass ? undefined : s.main} onClick={() => tryAction('pass')}>
+              <SkipForward size={18} aria-hidden /> Pass
+            </button>
+          )}
+          {reply && <span>Resolving the reply…</span>}
+          {retry && (
+            <button className={s.main} onClick={() => restore(previous.current)}>
+              <Undo2 size={18} aria-hidden /> Retry step
+            </button>
+          )}
+          {success && (
+            <button
+              className={s.main}
+              onClick={() => {
+                playPageTurn();
+                (next ?? close)();
+              }}
+            >
+              {next ? 'Next lesson' : exit} <ArrowRight size={18} aria-hidden />
+            </button>
+          )}
         </div>
-      )}
-      {done && (
-        <p role="status">
-          <b>
-            {lossSummary(b) ||
-              (b.phase === 'won' ? 'Target captured' : b.phase === 'player' ? 'Your move' : b.progress)}
-          </b>
-          <br />
-          {drills[id][2]}
-        </p>
-      )}
-      <div>
-        <button onClick={() => reset(id)}>Reset</button>
-        <button onClick={() => reset((id + 1) % drills.length)}>Next lesson →</button>
+        <div className={s.tools}>
+          <button onClick={() => restore()}>
+            <RotateCcw size={16} aria-hidden /> Reset
+          </button>
+          {(!success || next) && <button onClick={close}>{exit}</button>}
+        </div>
       </div>
-    </div>
+    </dialog>
   );
 }

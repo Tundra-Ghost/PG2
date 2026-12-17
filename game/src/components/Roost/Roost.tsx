@@ -217,6 +217,12 @@ function Session(props: Props & { reload: () => void }) {
     if (phase === 'duel') roostCue('boss');
     if (phase === 'map') roostCue('travel');
   }, [phase, r?.step]);
+  // Isolated practice costs no run time. Keep the portion of the draft
+  // already played, even if the phone sleeps while the lesson is open.
+  function pauseForPractice() {
+    const spent = Math.max(0, Date.now() - then.current);
+    return () => { then.current = Date.now() - spent; };
+  }
   function commit(run: Run, meta = archive.meta) {
     if (r && run.seed === r.seed && run.phase !== 'fight') {
       const gained =
@@ -428,7 +434,7 @@ function Session(props: Props & { reload: () => void }) {
       ) : phase === 'decision' ? (
         <Decisions r={r} meta={archive.meta} commit={commit} />
       ) : phase === 'draft' ? (
-        <DraftHand r={r} commit={commit} settings={props.settings} />
+        <DraftHand r={r} commit={commit} settings={props.settings} pauseForPractice={pauseForPractice} />
       ) : phase === 'fight' ? (
         <Combat r={r} paused={paused} settings={props.settings} meta={archive.meta} commit={commit} />
       ) : phase === 'intro' || phase === 'duel' || phase === 'ending' ? (

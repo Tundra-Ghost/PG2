@@ -1,74 +1,382 @@
-.trials {
+/* Journal and draft share one practice table. Let a compact phone fit the
+   instructions and target squares together, even inside a native dialog. */
+.school {
   display: grid;
   gap: 12px;
+  text-align: left;
 }
-.trials > div {
+.pages,
+.indexLine,
+.tools,
+.controls,
+.objective,
+.heading,
+.readout,
+.stage {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
-.trials > div button {
-  padding: 0.36em 0.58em;
+.pages > button,
+.controls > button,
+.tools > button {
+  flex: 1;
 }
-.trials .grid {
+.indexLine {
+  justify-content: space-between;
+  gap: 15px;
+  color: #d5e0f6;
+}
+.indexLine span:last-child {
+  color: #f9d597;
+  white-space: nowrap;
+}
+.index {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  width: min(305px, 100%);
-  border: 4px ridge #af8052;
-  justify-self: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
 }
-.trials .grid button {
-  position: relative;
-  aspect-ratio: 1;
-  display: block;
-  min-width: 0;
-  min-height: 0;
-  font:
-    clamp(22px, 7vw, 36px) Georgia,
-    serif;
-  border-radius: 0;
-  border: 0;
-  background: #604638;
+.school .index > button {
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 11px;
+  row-gap: 3px;
+  align-content: center;
+  min-height: 100px;
+  padding: 15px 12px;
+  overflow: hidden;
+  text-shadow: 0 1px 5px #000;
+  background:
+    linear-gradient(115deg, #0b0d19d1, #0b0f1ad9 47%, #0c101ac7 78%, #14192d87),
+    var(--scene) var(--col) var(--row) / var(--district-size);
+}
+.index > button > span:first-child {
+  display: grid;
+  place-items: center;
+  grid-row: 1/3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #dfb777;
+  background: #0b0e17db;
+  color: #ffe7b1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.index > button[data-cleared='true'] > span:first-child {
+  color: #86ffe6;
+  border-color: #83f6df;
+}
+.school .index > button > strong {
+  font-size: 1.22em;
+  color: #fff5d7;
+}
+.index > button > span:last-of-type {
+  color: #e4e8f3;
+  font-size: 0.97em;
+  line-height: 1.25;
+}
+.index > button > svg {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+.objective {
+  justify-content: center;
+  margin: 0 auto;
+  width: fit-content;
+}
+.objective > button {
+  padding: 4px 10px;
+  gap: 5px;
+  font-size: 0.95em;
+  color: #ffdf9c;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #233447f7, #0a1321f0);
+}
+dialog.table {
+  --accent: #ffdc91;
+  width: min(96vw, 950px);
+  max-width: 100vw;
+  max-height: 96dvh;
+  overscroll-behavior: contain;
+  margin: auto;
   padding: 0;
-  box-shadow: none;
-  color: #280f08;
+  color: #fff1d7;
+  background:
+    linear-gradient(142deg, #0c1223f5, #101725d4 36%, #080d17ed 80%),
+    var(--scene) var(--col) var(--row) / var(--district-size);
+  text-align: left;
+  font: inherit;
+  border-radius: 16px;
+  border: 1px solid #d9a65c;
+  box-shadow:
+    var(--shadow),
+    0 30px 100px #000;
 }
-.trials .grid button:nth-child(odd) {
-  background: #d4b282;
+.table::backdrop {
+  background: #020611db;
+  backdrop-filter: blur(5px);
 }
-.trials .grid [data-ally='true'] {
-  color: #fff4cf;
-  text-shadow:
-    0 1px 3px #09091c,
-    0 0 4px #000;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(270px, 1fr);
+  grid-template-areas:
+    'board heading'
+    'board instructions'
+    'board readout'
+    'board controls'
+    'board tools';
+  grid-template-rows: 1fr auto auto auto 1fr;
+  align-items: center;
+  gap: 14px 18px;
+  padding: clamp(14px, 2vw, 24px);
 }
-.trials .grid [data-active='true'] {
-  background: #876c2f !important;
-  box-shadow: inset 0 0 0 3px #ffcc68;
+.heading {
+  grid-area: heading;
+  align-self: end;
+  gap: 12px;
 }
-.trials .grid [data-danger='true'] {
-  background: #b83632 !important;
+.heading > button {
+  margin-left: auto;
+  padding: 6px;
+  color: #ffe6b3;
 }
-.trials .grid [data-mark='true'] {
-  box-shadow: inset 0 0 0 4px #ffe587;
+.table .heading h2 {
+  font-size: clamp(21px, 2vw, 30px);
+  line-height: 1.14;
+  overflow-wrap: anywhere;
 }
-.trials .grid [data-move='true'] {
-  background: #6eb9ac !important;
+.table .heading small {
+  color: #ffd78c;
+  margin-bottom: 3px;
+  font-size: 0.75em;
 }
-.trials .grid sup {
-  color: #b8fafa;
-  position: absolute;
-  top: 0;
-  right: 3px;
-  font-size: 16px;
+.coach {
+  overflow: hidden;
+  width: 54px;
+  height: 54px;
+  border: 1px solid #cf9e62;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #d5a46729;
+  background: linear-gradient(140deg, #647187, #402428 75%);
+  flex-shrink: 0;
 }
-.grid .file,
-.grid .rank {
-  position:absolute;
-  font:700 12px/1.1 'Barlow Condensed', sans-serif;
-  text-shadow:0 1px 2px #0a0e14,0 0 4px #000;
-  color:#fff9e6;
-  pointer-events:none;
+.instructions {
+  grid-area: instructions;
+  padding: 14px;
+  border-radius: 9px;
+  background: linear-gradient(130deg, #25344bf0, #101628ef 86%);
+  border: 1px solid #7486a762;
 }
-.file {right:4px; bottom:2px}
-.rank {left:4px; top:2px}
+.stage {
+  font-size: 0.84em;
+  text-transform: uppercase;
+  color: #ffdc94;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.stage span {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.stage i {
+  width: 16px;
+  height: 5px;
+  border-radius: 10px;
+  background: #485675;
+}
+.stage i[data-lit='true'] {
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+.table .instructions p {
+  color: #fff4df;
+  margin: 6px 0 0;
+  font-size: 1.08em;
+  line-height: 1.28;
+}
+.table .instructions .casualty {
+  font-size: 0.9em;
+  color: #ffbc9d;
+}
+.instructions[data-stage='success'] {
+  background: linear-gradient(130deg, #123b40, #0c1a26);
+  border-color: #65d4b9;
+}
+.instructions[data-stage='success'] .stage {
+  color: #97ffe2;
+}
+.instructions[data-stage='retry'] .stage {
+  color: #ffb29b;
+}
+.readout {
+  grid-area: readout;
+  border-block: 1px solid #ffdb9744;
+  justify-content: space-between;
+  color: #edf2ff;
+  padding: 8px 4px;
+}
+.table .readout strong {
+  color: #9ef9e8;
+}
+.board {
+  grid-area: board;
+  min-width: 0;
+  position: relative;
+  width: 100%;
+  height: min(53vw, 480px, 80dvh);
+  background: radial-gradient(closest-side, #a95a2c56, transparent);
+}
+.loading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.controls {
+  grid-area: controls;
+  justify-content: center;
+  min-height: 48px;
+}
+.table .controls button.main {
+  flex: 1.65;
+  gap: 0.42em;
+  padding: 5px;
+  min-height: 48px;
+  background:
+    radial-gradient(ellipse at 50% 165%, #eb6e27, transparent 65%), linear-gradient(#9b3614, #591605);
+  color: #fff1d6;
+  border-color: #ffdf95;
+  box-shadow:
+    inset 0 0 0 3px #6e200a,
+    inset 0 0 0 4px #e8a84e,
+    0 1px 13px #ff80392e;
+  font-weight: 700;
+}
+.card {
+  display: block;
+  width: 35px;
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid #e6b776;
+}
+.tools {
+  grid-area: tools;
+  align-self: start;
+}
+.table .tools button {
+  padding-inline: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table[data-calm='false'] .stage,
+  .table[data-calm='false'] .readout strong {
+    animation: reveal 0.24s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      transform: translateY(4px);
+      opacity: 0.35;
+    }
+  }
+}
+@media (max-width: 705px) and (orientation: portrait), (max-width: 589px) {
+  dialog.table {
+    width: min(96vw, 520px);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'heading' 'instructions' 'board' 'readout' 'controls' 'tools';
+    gap: 8px;
+    padding: 14px;
+  }
+  .board {
+    height: clamp(226px, min(89vw, calc(94dvh - 347px)), 438px);
+  }
+  .instructions {
+    padding: 10px 12px;
+  }
+  .table .instructions p {
+    font-size: 1.02em;
+  }
+  .table .heading h2 {
+    font-size: clamp(20px, 5.8vw, 27px);
+  }
+  .coach {
+    width: 46px;
+    height: 46px;
+  }
+  .readout {
+    padding: 5px 4px;
+  }
+}
+@media (max-width: 600px) {
+  .index {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .school .index > button {
+    min-height: 72px;
+    padding-block: 9px;
+  }
+  .objective p {
+    text-align: left;
+  }
+  .objective {
+    gap: 6px;
+  }
+  .indexLine {
+    font-size: 0.92em;
+  }
+}
+@media (max-height: 690px), (max-width: 355px) {
+  .layout {
+    gap: 6px 12px;
+    padding: 10px;
+  }
+  .instructions {
+    padding: 7px 9px;
+  }
+  .table .instructions p {
+    font-size: 1em;
+    margin-top: 4px;
+  }
+  .heading {
+    gap: 8px;
+  }
+  .coach {
+    width: 40px;
+    height: 40px;
+  }
+  .readout {
+    padding: 4px 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 590px) {
+  .table .heading small {
+    display: none;
+  }
+  .table .heading h2 {
+    font-size: 21px;
+  }
+  .table .instructions p {
+    font-size: 16px;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+  }
+}
+/* The gold selection ring and the landing markers still need to leave
+   the broom's red origin legible while c1 is selected. */
+.board[data-sweep='true'] [data-square='22'] {
+  box-shadow:
+    inset 0 0 0 3px #ff432d,
+    inset 0 0 0 5px #530815;
+  background: #ff1d172b;
+}
+.readout [data-alert='true'] {
+  color: #ffb194;
+}

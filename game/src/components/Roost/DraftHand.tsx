@@ -8,6 +8,7 @@ import { type Battle } from './types';
 import { combos, chooseRule, lockHand, modifiers, offer, type Rule } from './hand';
 import { canScout, opening } from './formation';
 import { Opening } from './Opening';
+import { PracticeMission } from './Trials';
 import { ScanEye } from 'lucide-react';
 import type { AppSettings } from '../../settings';
 import { playSigils } from './SigilAudio';
@@ -87,7 +88,9 @@ export function DraftHand({
   r,
   commit,
   settings,
+  pauseForPractice,
 }: {
+  pauseForPractice: () => () => void;
   r: Run;
   settings: AppSettings;
   commit: (run: Run) => void;
@@ -159,7 +162,7 @@ export function DraftHand({
           </span>
         </div>
         <h1>Draft your hand</h1>
-        <p>{b.objective}</p>
+        <PracticeMission objective={b.objective} goal={b.spec.goal} settings={settings} pause={pauseForPractice} />
         {canChangeDeal(r) && (
           <div className={s.encore}>
             <span>
