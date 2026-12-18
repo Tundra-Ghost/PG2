@@ -88,6 +88,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
     await tap('Done');
   }
 
+  const invest = t.stats.invest;
   let retries = 0;
   async function map(r, meta) {
     if (!shots.has('map-' + r.chapter)) await t.sample(r);
@@ -97,10 +98,20 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
     t.action('route', { lane, id: node.id, kind: node.kind });
     await think(6);
     if (lane !== r.choice) await tap(p.locator('[data-current="true"] button[data-kind]').nth(lane));
-    assert.equal((await read()).r.choice, lane, 'Wrong sector selected');
+    const chosen = (await read()).r;
+    assert.equal(chosen.choice, lane, 'Wrong sector selected');
+    const offer = g.courierOffer(chosen);
+    if (invest && offer?.affordable && !offer.reserved) {
+      await tap(p.getByRole('checkbox', { name: /Bell courier/ }));
+      const current = (await read()).r;
+      assert.equal(current.crumbs, chosen.crumbs);
+      assert.ok(g.courierOffer(current)?.reserved, 'Courier did not reserve a charge');
+      t.action('courier', { cost: offer.price, ...fields(current) });
+      await snap('courier-' + r.chapter);
+    }
     await think(4);
     await snap('map-' + r.chapter);
-    await tap(/^(Visit|Face the boss|Start battle)$/);
+    await tap(/^(Visit|Face the boss( · Pay [0-9]+)?|Start battle)$/);
   }
   async function draft(r) {
     const hand = policy.draft(g, r.battle, retries);
@@ -135,12 +146,29 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
   }
   async function visit(r, meta) {
     const focus = r.squad[1].id;
-    const id = policy.buy(g, r);
+    const project = g.projectOffer(r);
+    if (invest && project && !project.paid && project.after >= 0) {
+      await tap(/Light the table/);
+      await snap('project-' + r.chapter);
+      await think(8);
+      await tap('Send ' + project.cost + ' crumbs');
+      const paid = await read();
+      const [expected] = g.lightDistrict(r, meta);
+      assert.deepEqual(paid.r, JSON.parse(JSON.stringify({ ...expected, elapsed: paid.r.elapsed })));
+      assert.ok(paid.meta.letters.includes(project.id), 'Letter was not delivered');
+      t.stats.verified++;
+      t.action('project', { cost: project.cost, id: project.id, ...fields(paid.r) });
+      r = paid.r;
+      meta = paid.meta;
+    }
+    let id = policy.buy(g, r, invest);
     const phase = r.phase;
     t.action(phase, { id: id ?? 'skip', ...fields(r) });
     await snap(phase + '-' + r.chapter);
     await think(8);
-    if (id) {
+    let purchases = 0;
+    while (id) {
+      assert.ok(++purchases <= 12, 'Unexpected number of purchases at one counter');
       const deals = g.deals(r, focus);
       const index = deals.findIndex((d) => d.id === id);
       const offer = p.locator('button[data-risk][aria-haspopup="dialog"]').nth(index);
@@ -150,11 +178,17 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       );
       await tap(offer);
       await confirm();
-      const current = (await read()).r;
+      const updated = await read();
+      const current = updated.r;
       const [expected] = g.trade(r, meta, focus, id);
       assert.deepEqual(current, JSON.parse(JSON.stringify({ ...expected, elapsed: current.elapsed })));
       t.stats.verified++;
+      if (invest && phase === 'shop')
+        t.action('purchase', { id, cost: deals[index].cost, ...fields(current) });
       r = current;
+      meta = updated.meta;
+      id = invest && r.phase === 'shop' ? policy.buy(g, r, true) : undefined;
+      if (id) await think(5);
     }
     if (r.phase === 'shop' || r.phase === 'loot') {
       await tap(phase === 'loot' ? /^(Skip reward|Take the keys)$/ : /^(Leave|Finish here)$/);

@@ -76,13 +76,29 @@ function upgrade(g, p, meta) {
   );
   return prefer(options, styles[p.kind]);
 }
-function buy(g, r) {
-  // One transaction per visit. Default trainee is the first non-king.
+function buy(g, r, invest = false) {
+  // The first non-king is selected at the counter. The investor also
+  // considers safe relics and saves enough for the next courier.
   const deals = g.deals(r, r.squad[1].id);
   const ids = deals
     .filter((d) => !d.blocked && d.cost <= r.crumbs && (d.id !== 'rest' || r.injured.length))
     .map((d) => d.id);
-  return prefer(ids, r.life <= 2 ? ['life', ...shopping] : shopping);
+  if (!invest) return prefer(ids, r.life <= 2 ? ['life', ...shopping] : shopping);
+  const reserve = g.courierPrice(r);
+  const canSpend = ids.filter((id) => {
+    const cost = deals.find((d) => d.id === id).cost;
+    return !cost || r.crumbs - cost >= reserve || (id === 'life' && r.life <= 2);
+  });
+  const safe = Object.keys(g.relics).filter((id) => !g.cursed.includes(id));
+  return prefer(canSpend, [
+    ...(r.life <= 2 ? ['life'] : []),
+    'armor',
+    'shock',
+    'echo',
+    'queen',
+    ...safe,
+    ...shopping,
+  ]);
 }
 function draft(g, b, retries) {
   const deck = g.offer(b);
