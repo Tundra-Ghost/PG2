@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MATCH_NAPKINS, startReplayState, withNapkins, type GameState } from '@pigeon-chess/game-core';
 import { applyAction } from '../../savedBotReplay';
 import { boardPickSquares, legalTargets, napkinBadges, napkinTrayReason, NAPKIN_STEPS } from './napkinPlay';
+import { tapPick } from '../Board/boardPick';
 import { buildSquareViews } from '../Board/boardView';
 
 const start = (): GameState => withNapkins(startReplayState('napkin-tray', 7, [], []), 'white');
@@ -57,13 +58,12 @@ describe('Napkin targets on the board', () => {
 });
 
 describe('Tapping the board during a Napkin pick', () => {
-  it('a highlighted square is picked; any other square only gets the hint', async () => {
-    const { tapPick } = await import('../Board/Board');
+  it('a highlighted square is picked; any other square only gets the hint', () => {
     const picked: string[] = [];
     const info: string[] = [];
     const pick = { squares: ['e2', 'd2'] as const, onPick: (sq: string) => picked.push(sq), hint: 'Tap a highlighted square.' };
-    tapPick(pick as never, 'e2', m => info.push(m));
-    tapPick(pick as never, 'e4', m => info.push(m));
+    tapPick(pick, 'e2', m => info.push(m));
+    tapPick(pick, 'e4', m => info.push(m));
     expect(picked).toEqual(['e2']);
     expect(info).toEqual(['Tap a highlighted square.']);
   });

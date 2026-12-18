@@ -35,6 +35,7 @@ import { startFakeBeat, type FakeBeat } from './fakeDotBeat';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, oldRuleCards, shouldForfeitTurnForGerald, viewerModifierIds, type MarkerLegendEntry } from './interaction';
 import SquareComponent from '../Square/Square';
+import { tapPick, type BoardPick } from './boardPick';
 import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
 import { firstFocus, nextFocus, turnKey } from './keyboard';
@@ -99,19 +100,7 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.yeet]: 'yeet',
 };
 
-/** A tap during a Napkin pick: a highlighted square is picked, any other square gets the hint. Never a move. */
-export function tapPick(pick: BoardPick, square: Square, onInfo?: (message: string) => void): void {
-  if (pick.squares.includes(square)) pick.onPick(square);
-  else onInfo?.(pick.hint);
-}
-
-/** A Story Napkin's target pick on the board (see `pick`). */
-export interface BoardPick {
-  squares: readonly Square[];
-  onPick: (square: Square) => void;
-  /** Said when another square is tapped. */
-  hint: string;
-}
+export { tapPick, type BoardPick } from './boardPick';
 
 interface BoardProps {
   state: GameState;
