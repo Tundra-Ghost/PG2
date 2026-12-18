@@ -85,6 +85,7 @@ const spec = z.strictObject({
   courierCharge: z.boolean().optional(),
   flagRush: z.literal(true).optional(),
   crossfire: z.literal(true).optional(),
+  material: z.literal(true).optional(),
   blitz: z.boolean().optional(),
   size: extent.optional(),
   finish: count.optional(),
@@ -145,7 +146,7 @@ const position = z
     xp: z.record(id, count),
     combo: count,
     fx: z
-      .strictObject({ type: word, at: space, from: space.optional(), cue: word.optional() })
+      .strictObject({ type: word, at: space, from: space.optional(), cue: word.optional(), impact: n(500, 1).optional() })
       .array()
       .max(512),
     seq: count,
@@ -162,6 +163,7 @@ const position = z
     mark: id.optional(),
     ban: squares.optional(),
     hazard: keys(hazardSigils).optional(),
+    lastTrain: count.optional(),
     storm: z.enum(disaster).optional(),
     royalUntil: count.optional(),
     charged: z.boolean().optional(),
@@ -182,6 +184,7 @@ const position = z
       ...b.units.map((u) => u.at),
     ];
     return (
+      (b.lastTrain === undefined || (b.spec.material && b.lastTrain <= b.turn)) &&
       all.every((i) => i < squares) &&
       unique(b.units.map((u) => u.at)) &&
       unique(b.units.map((u) => u.id)) &&

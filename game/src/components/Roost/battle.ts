@@ -1,3 +1,5 @@
+import { scheduled, tracksOpen, trainRoutes } from './railService';
+import { blastDamage, material, strikeDamage } from './material';
 import { stormWide, strikeZone, thunderAimed } from './thunder';
 import { flagRush, flagScore, kingRequired } from './victory';
 import { combinations, combos, type Rule, type Combo } from './winterRules';
@@ -263,6 +265,7 @@ export function applyDraft(current: Battle, rules: Rule[]): Battle {
   return b;
 }
 function unit(b: Battle, kind: Kind, at: number, enemy: boolean, hp = 1, base?: Unit) {
+  if (b.spec.material && hp === 1 && kind !== 'king') hp = material[kind];
   const p: Fighter = { ...(base ?? { id: '@' + b.nextId++, kind, xp: 0 }), enemy, at, hp, maxHp: hp };
   b.units.push(p);
   return p;
@@ -707,7 +710,7 @@ function onKill(b: Battle, p: Fighter, blast: boolean) {
     if (has(b, 'falcon')) {
       const candidate = b.units.find((u) => !u.enemy && u.kind === 'pawn');
       if (candidate) {
-        candidate.kind = 'knight';
+        promote(b, candidate, 'knight');
         mark(b, 'falcon', candidate.at, p.at);
       }
     }
@@ -862,9 +865,15 @@ function revive(b: Battle, p: Fighter, at: number) {
 export function guardedLoaf(b: Battle, at: number) {
   return b.spec.hero === 7 && !b.used?.includes('diceGuard') && !!b.used?.includes('diceAt' + at);
 }
+function promote(b: Battle, p: Fighter, kind: 'knight' | 'queen') {
+  // A promotion is permanent for this battle. Borrowed movement never
+  // changes the piece's body. Keep any extra HP granted by the draft.
+  if (b.spec.material) health(p, material[kind] - material[p.kind]);
+  p.kind = kind;
+}
 function collect(b: Battle, p: Fighter) {
   if (p.kind === 'pawn' && row(b, p.at) === (p.enemy ? b.h - 1 : 0)) {
-    p.kind = 'queen';
+    promote(b, p, 'queen');
     p.movement = undefined;
     mark(b, 'promote', p.at);
     if (!p.enemy && has(b, 'laurel')) {
@@ -911,7 +920,7 @@ function label(b: Battle, p: Fighter) {
   if (p.boss) return districts[b.spec.district][1];
   return (p.charmedUntil ? 'Charmed ' : p.temp ? 'Summoned ' : '') + p.kind;
 }
-function burst(b: Battle, at: number, enemyOnly: boolean, source: string, damage = 1, reach = 1) {
+function burst(b: Battle, at: number, enemyOnly: boolean, source: string, damage = 1, reach = 1, chained = false) {
   fx(b, 'boom', at);
   // Snapshot victims before resolving nested detonations so recruits survive the blast that created them.
   for (const u of [...b.units])
@@ -928,7 +937,7 @@ function burst(b: Battle, at: number, enemyOnly: boolean, source: string, damage
                 ? 'Blast hits adjacent rivals'
                 : 'Exploding pawns hit all neighbours, including allies',
         },
-        damage,
+        blastDamage(b, u, chained) + damage - 1,
         true,
       );
 }
@@ -965,12 +974,19 @@ function hit(b: Battle, p: Fighter, cause: Cause, n = 1, blast = false) {
     note(b, 'Air raid shelter · blocked the hazard on ' + name(b, p.at));
     return;
   }
+  const before = p.hp;
   fx(b, 'strike', p.at);
   // A high-damage build can force phase II immediately, but must answer
   // its new mechanic before bypassing the rest of the boss's health.
   const threshold = bossThreshold(b, p);
   const enters = p.boss && b.bossPhase === 1 && p.hp > threshold && p.hp - n <= threshold;
   p.hp = enters ? threshold : p.hp - n;
+  if (b.spec.material) {
+    const impact = before - Math.max(0, p.hp);
+    b.fx[b.fx.length - 1].impact = impact;
+    if (p.hp > 0)
+      note(b, cause.source + ' · ' + label(b, p) + ' on ' + name(b, p.at) + ' −' + impact + ' · ' + p.hp + ' HP left');
+  }
   if (enters) {
     b.bossPhase = 2;
     b.bossPreview = 'Phase II · ' + bossPhases[b.spec.district];
@@ -1103,6 +1119,7 @@ function hit(b: Battle, p: Fighter, cause: Cause, n = 1, blast = false) {
       titleOf(p.evo === 'bomb' ? 'bomb' : fuse ? 'fuse' : b.charged ? 'powder' : 'chain'),
       1,
       p.mutation === 'shrapnel' ? 2 : 1,
+      blast,
     );
   }
 }
@@ -1206,7 +1223,7 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
   }
   if (victim) {
     const fang = !!victim.boss && has(b, 'fang');
-    let damage = 1 + Number(fang);
+    let damage = strikeDamage(b, p, victim) + Number(fang);
     const bonuses: string[] = [];
     if (!p.enemy) {
       const straight = col(b, from) === col(b, to) || row(b, from) === row(b, to);
@@ -1495,12 +1512,12 @@ function forecast(b: Battle, reroll = false) {
   // A bonus action may fill the meter in the middle of a turn. That
   // schedules Mayhem for the next forecast, never for this cast.
   if (reroll ? b.storm : b.meter >= 100) {
-    const event = pick(b, disaster);
+    const event = pick(b, tracksOpen(b) ? disaster : disaster.filter((id) => id !== disaster[1]));
     b.storm = event;
     b.warning = 'Flocking Mayhem · ' + event;
     switch (event) {
       case disaster[1]:
-        b.danger = lane();
+        b.danger = b.spec.material ? pick(b, trainRoutes(b)) ?? [] : lane();
         break;
       case disaster[2]:
         b.danger = b.units.filter((p) => row(b, p.at) > 0).map((p) => p.at);
@@ -1605,7 +1622,7 @@ function forecast(b: Battle, reroll = false) {
     else b.warning = 'Clock winding · ' + pending + ' targeted next round';
   } else if (boss(b, 0) && (b.turn % 2 === 0 || b.bossPhase === 2))
     warn('sweep', 'Broom sweep · 1 damage on red', lane());
-  else if (b.turn % (d === 1 ? 4 : 3) === 2 || b.spec.blitz || (boss(b, 2) && b.bossPhase === 2)) {
+  else if (scheduled(b) || (boss(b, 2) && b.bossPhase === 2)) {
     switch (d) {
       case 0:
         warn(
@@ -1617,6 +1634,11 @@ function forecast(b: Battle, reroll = false) {
         );
         break;
       case 1: {
+        if (b.spec.material) {
+          const route = pick(b, trainRoutes(b));
+          if (route) warn('train', 'Subway express · 1 damage on red after your turn', route);
+          break;
+        }
         const line = lane();
         warn(
           'train',
@@ -1672,6 +1694,7 @@ function forecast(b: Battle, reroll = false) {
   if (volley(b)) b.warning = 'Double reply' + (b.warning ? ' · ' + b.warning : '');
 }
 function environment(b: Battle) {
+  if (b.spec.material && (b.storm === disaster[1] || b.hazard === 'train')) b.lastTrain = b.turn;
   const endangered = b.units.filter((u) => b.danger.includes(u.at));
   if (b.storm) {
     note(b, b.warning);
@@ -1693,7 +1716,10 @@ function environment(b: Battle) {
         break;
       case disaster[1]:
         for (const p of endangered)
-          hit(b, p, { source: titleOf('express'), reason: 'Mayhem struck the marked rank' });
+          hit(b, p, {
+            source: titleOf('express'),
+            reason: b.spec.material ? 'Mayhem struck the red track' : 'Mayhem struck the marked rank',
+          });
         break;
       case disaster[2]:
         for (const p of [...b.units].sort((u, v) => u.at - v.at))
@@ -1944,7 +1970,7 @@ export function enemyTurn(current: Battle): Battle {
     if (!b.units.some((u) => !u.enemy && legal(b, u).length)) {
       const pawn = b.units.find((p) => !p.enemy && p.kind === 'pawn');
       if (pawn) {
-        pawn.kind = 'queen';
+        promote(b, pawn, 'queen');
         pawn.movement = undefined;
         mark(b, 'promote', pawn.at);
         if (has(b, 'laurel')) {

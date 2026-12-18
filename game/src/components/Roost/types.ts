@@ -75,6 +75,8 @@ export type Spec = {
   // Absent on tables already in progress before the three-flag rule.
   flagRush?: true;
   crossfire?: true;
+  // Stored on the table so older suspended fights keep their original rules.
+  material?: true;
   blitz?: boolean;
   size?: number;
   finish?: number;
@@ -127,7 +129,7 @@ export type Battle = {
   earned: number;
   xp: Record<string, number>;
   combo: number;
-  fx: { type: string; at: number; from?: number; cue?: string }[];
+  fx: { type: string; at: number; from?: number; cue?: string; impact?: number }[];
   seq: number;
   rng: number;
   nextId: number;
@@ -142,6 +144,7 @@ export type Battle = {
   mark?: string;
   ban?: number[];
   hazard?: string;
+  lastTrain?: number;
   storm?: string;
   royalUntil?: number;
   charged?: boolean;

@@ -156,7 +156,7 @@ function warning(b: Battle): Moment | undefined {
     const index = disaster.indexOf(b.storm);
     const special = [
       'Watch for new pawns on both sides.',
-      'Keep off the train’s marked rank.',
+      b.spec.material ? 'Red track deals 1 damage. Move your pawns first.' : 'Keep off the train’s marked rank.',
       'Pieces rise a rank if there’s room.',
       'Pawns gain queen moves for two turns.',
       'Avoid the cracks. Empty tiles can break away.',
@@ -352,7 +352,9 @@ export function lessonFor(b: Battle, topic: Topic): Lesson {
     return {
       ...moment,
       title: 'Explosive pawns',
-      rule: 'When a pawn falls, its band can hit all eight neighbours, including allies and diagonal pieces.',
+      rule: b.spec.material
+        ? 'A fallen pawn hits all eight neighbours for 2. Chained blasts hit rivals for 3. Kings and marked targets take 1.'
+        : 'When a pawn falls, its band can hit all eight neighbours, including allies and diagonal pieces.',
       turn: turn(b, moment),
     };
   const [title, rule] = changes[b.spec.district];

@@ -245,7 +245,7 @@ export const traits: Record<string, [string, string]> = {
   wake: ['Ghost trail', 'Drop bread on the vacated capture square.'],
   fury: ['Red mist', 'First kill restores one captain charge.'],
   hide: ['Thick hide', 'Start with 1 extra HP.'],
-  trample: ['Trample', 'First blast deals 2 damage. A blocked strike still spends it.'],
+  trample: ['Trample', 'First blast deals +1 damage. A blocked strike still spends it.'],
   hoard: ['Prize rider', 'Gain 3 extra crumbs per kill.'],
   flight: ['Long wing', 'Also slide two squares diagonally.'],
   lance: ['Sun lance', 'Straight strikes pierce shields.'],

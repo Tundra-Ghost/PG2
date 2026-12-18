@@ -1,3 +1,5 @@
+import { DamageLab } from './DamageLab';
+import { materialHit, protectedTarget } from './material';
 import { favourDetails, favourLeft, favourPrompt } from './royalFavour';
 import { showBriefing } from './showBriefing';
 import { TableBriefing } from './TableBriefing';
@@ -569,7 +571,7 @@ export function Combat({
                     ) : exposed.length ? (
                       'In reach of ' + label(b, exposed[0])
                     ) : (
-                      'Preview a move before playing it'
+                      b.spec.material ? 'Preview damage and landing' : 'Preview a move before playing it'
                     )
                   ) : briefing.risk ? (
                     'King · ' + briefing.risk
@@ -812,6 +814,18 @@ export function Combat({
                 {study.shield ? ' · Shielded' : ''}
               </small>
               <h2>{study.boss ? districts[d][1] : study.kind}</h2>
+              {b.spec.material && (
+                <>
+                  <p>
+                    {protectedTarget(b, study)
+                      ? 'This piece takes 1 damage per hit before bonuses.'
+                      : 'Base damage against a knight · ' + materialHit(study.kind, 'knight') +
+                        ' · against a queen · ' + materialHit(study.kind, 'queen')}
+                    {' '}A surviving target stops the attacker. A shield blocks one hit.
+                  </p>
+                  <DamageLab initial={study.enemy ? 'knight' : study.kind} target={study.enemy && !study.boss && !b.spec.fugitive ? study.kind : 'queen'} />
+                </>
+              )}
               {!!favourLeft(b, study) && (
                 <p><b>Royal favour · </b>{favourDetails(b, study)}</p>
               )}
@@ -864,10 +878,12 @@ export function Combat({
             <HandList b={b} />
           ) : sheet === 'log' ? (
             <>
-              <h2>Field guide</h2>
-              <button className={s.dismissGuide} autoFocus onClick={() => open(null)}>
-                Close guide
-              </button>
+              <header className={s.dismissGuide}>
+                <h2>Field guide</h2>
+                <button autoFocus onClick={() => open(null)}>
+                  Close guide
+                </button>
+              </header>
               {r.winter && r.mode === 'campaign' && (
                 <p>
                   <b>Stolen minute · </b>

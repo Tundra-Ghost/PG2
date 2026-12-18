@@ -340,6 +340,7 @@ export function spec(r: Run): Spec {
       Number(!!revenge) +
       Math.min(3, r.difficulty + Math.floor(r.wins / 20) * (r.mode === 'endless' ? 1 : 0)),
     goal: node.kind as Goal,
+    ...(r.mode === 'campaign' ? { material: true as const } : {}),
     ...(r.mode === 'campaign' && node.kind !== 'boss' ? { crossfire: true as const } : {}),
     ...(r.mode === 'campaign' && node.kind === 'turf' ? { flagRush: true as const } : {}),
     ...(r.mode === 'campaign' && node.kind === 'boss' && r.winter?.bossVersion === 2

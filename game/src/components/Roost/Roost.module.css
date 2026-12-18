@@ -1051,11 +1051,29 @@
 .root .recapLink b {
   color: #ffe09b;
 }
+.root .dialog:has(.dismissGuide) {
+  padding-top: 0;
+  scroll-padding-top: 70px;
+}
 .root .dismissGuide {
   position: sticky;
   top: 0;
-  z-index: 1;
-  align-self: flex-end;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 0;
+  background: #0b101e;
+  border-bottom: 1px solid var(--edge);
+}
+.root .dismissGuide h2 {
+  font-size: clamp(19px, 6vw, 28px);
+  margin: 0;
+}
+.root .dismissGuide button {
+  min-height: 44px;
+  flex-shrink: 0;
 }
 @media (min-width: 981px) {
   .arena {

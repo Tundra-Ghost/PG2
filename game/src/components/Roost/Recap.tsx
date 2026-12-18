@@ -1,3 +1,4 @@
+import { DamageLab } from './DamageLab';
 import { useState } from 'react';
 import { defeatReason, label, lossSummary, square, threats } from './scouting';
 import { relics, traits } from './lore';
@@ -36,6 +37,19 @@ export function FieldGuide({ b }: { b: Battle }) {
   return (
     <div className={s.guide}>
       <Recap b={b} />
+      {b.spec.material && (
+        <>
+          <h3>Hearts & captures</h3>
+          <p>
+            Pawn 1 · Knight 3 · Bishop 3 · Rook 5 · Queen 9 HP. Kings start at 3. A shield absorbs one hit.
+          </p>
+          <p>
+            Wound a rival and you stay put. Take its last heart to take its square. Use Preview to check
+            damage before you move.
+          </p>
+          <DamageLab />
+        </>
+      )}
       <h3>Before you move</h3>
       <p>
         Tap your piece to see its moves. <b>!</b> means risk. <b>×</b> means a friendly piece falls before the
@@ -59,20 +73,25 @@ export function FieldGuide({ b }: { b: Battle }) {
           ) : null;
         })}
       <p>
-        Red tiles resolve after your last action, before the rival moves. A shield absorbs a hit. Most pieces have
-        just 1 HP. Attacking a tougher piece can leave you on your original square.
+        Red tiles resolve after your last action, before the rival moves.{' '}
+        {b.spec.material
+          ? 'The Underground train starts on turn 3, then runs every fifth turn unless Mayhem changes the forecast. Even a surprise express leaves four train-free turns.'
+          : 'A shield absorbs a hit. Most pieces have just 1 HP. Attacking a tougher piece can leave you on your original square.'}
       </p>
       <p>
-        Hazards can move pieces and open new attacks. The marks show visible risks, so watch for hidden rivals, new
-        arrivals and explosions too.
+        Hazards can move pieces and open new attacks. The marks show visible risks, so watch for hidden
+        rivals, new arrivals and explosions too.
       </p>
       <details>
         <summary>Try a turn · dodge a strike</summary>
-        <p>A train will hit the red row. Move the knight to a highlighted square or pass to see what happens.</p>
+        <p>
+          A train will hit the red track.{b.spec.material ? ' Your knight has 3 HP.' : ''} Move the knight to
+          a highlighted square or pass to see what happens.
+        </p>
         <div className={s.demo}>
           {Array.from({ length: 15 }, (_, i) => (
-            <span data-red={i >= 5 && i <= 9} key={i}>
-              {i === 7 && choice === undefined ? (
+            <span data-red={i >= 5 && i <= (b.spec.material ? 8 : 9)} key={i}>
+              {i === 7 && (choice === undefined || (b.spec.material && choice === -1)) ? (
                 '♞'
               ) : [0, 4, 10, 14].includes(i) ? (
                 <button onClick={() => choose(i)} aria-label={'Jump to ' + squareNameForDemo(i)}>
@@ -89,26 +108,30 @@ export function FieldGuide({ b }: { b: Battle }) {
           {choice === undefined
             ? 'This practice turn won’t affect your run.'
             : choice === -1
-              ? 'The knight stayed on red. The train dealt 1 damage and took its last HP.'
-              : 'Your knight jumped clear. The train struck the empty row.'}
+              ? b.spec.material
+                ? 'The train dealt 1 damage. The knight survives with 2 HP. A pawn would lose its only heart.'
+                : 'The knight stayed on red. The train dealt 1 damage and took its last HP.'
+              : 'Your knight jumped clear. The train missed.'}
         </p>
       </details>
       <details>
         <summary>Why pawns explode</summary>
         <p>
-          At 50% chaos, a fallen pawn on either side deals a hit to every neighbour, even diagonally. A knight can
-          take it from outside the blast. Kamikaze pawns can explode even below 50%.
+          At 50% chaos, a fallen pawn on either side deals a hit to every neighbour, even diagonally. A knight
+          can take it from outside the blast. Kamikaze pawns can explode even below 50%.
+          {b.spec.material &&
+            ' Blasts deal 2. A pawn detonated by a blast deals 3 to ordinary rivals and 2 to your flock. Kings, bosses and marked targets take 1 before bonuses.'}
         </p>
       </details>
       <details>
         <summary>Terrain and reserves</summary>
         <p>
-          Holes and walls block movement. A portal leads to its free partner. Seal a grate or grave by landing on
-          it to stop a return there. Bread pays two crumbs.
+          Holes and walls block movement. A portal leads to its free partner. Seal a grate or grave by landing
+          on it to stop a return there. Bread pays two crumbs.
         </p>
         <p>
-          After a win, fallen regulars can rest on the bench for a fight when you have reserves. Your king stays in
-          the lineup. Temporary recruits disappear.
+          After a win, fallen regulars can rest on the bench for a fight when you have reserves. Your king
+          stays in the lineup. Temporary recruits disappear.
         </p>
       </details>
       {b.spec.relics.map((id) => (

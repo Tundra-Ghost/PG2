@@ -13,6 +13,25 @@ function archive(seed = 9): Archive {
   return { version: 2, checkpoint, slots: { campaign }, meta: blank() };
 }
 
+it('restores material damage and the express cooldown without upgrading open legacy tables', () => {
+  const a = archive();
+  const b = a.slots.campaign!.battle!;
+  expect(b.spec.material).toBe(true);
+  b.turn = 4;
+  b.lastTrain = 3;
+  b.fx = [{ type: 'strike', at: 3, impact: 6 }];
+  expect(readBackup(backup(a)).campaign!.battle).toEqual(b);
+  b.lastTrain = 5;
+  expect(() => backup(a)).toThrow();
+  delete b.spec.material;
+  delete b.lastTrain;
+  delete b.fx[0].impact;
+  const old = readBackup(backup(a)).campaign!.battle!;
+  expect(old.spec.material).toBeUndefined();
+  expect(old.lastTrain).toBeUndefined();
+  expect(old.fx).toEqual(b.fx);
+});
+
 it('keeps the Thunderclap deal in force when a table opened', () => {
   const a = archive();
   const spec = a.slots.campaign!.battle!.spec;

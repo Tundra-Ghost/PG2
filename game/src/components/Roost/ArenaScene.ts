@@ -148,8 +148,12 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
     const prop = decor.make(type === 'sweep' ? 'broom' : 'train');
     const start = position(Math.min(...previous.danger)),
       end = position(Math.max(...previous.danger));
-    start.x -= 1.13;
-    end.x += 1.13;
+    // A short express can end in the middle of the board. Rise out
+    // of the track there instead of clipping pieces on safe squares.
+    if (type !== 'train' || !previous.spec.material) {
+      start.x -= 1.13;
+      end.x += 1.13;
+    }
     lane = { prop, start, end };
     scene.add(prop);
   }
