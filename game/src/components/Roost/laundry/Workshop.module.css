@@ -1,0 +1,372 @@
+.bench {
+  width: min(1140px, 100%);
+  margin: auto;
+  display: grid;
+  gap: clamp(20px, 3.8vw, 64px);
+  grid-template-columns: minmax(0, 1.23fr) minmax(350px, 1fr);
+  align-items: center;
+  padding: clamp(14px, 3vw, 40px);
+}
+.machine,
+.card,
+.paper {
+  min-width: 0;
+  display: grid;
+  align-items: center;
+}
+.machine {
+  gap: 7px;
+  justify-items: center;
+}
+.mast {
+  text-align: center;
+}
+.mast small,
+.paper small,
+.plate {
+  text-transform: uppercase;
+  font:
+    600 14px/1.12 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.15em;
+}
+.mast small {
+  color: var(--foam);
+}
+.mast h1 {
+  color: var(--amber);
+  text-shadow:
+    0 2px #804419,
+    0 4px 6px #04071b;
+  font:
+    900 clamp(25px, 3.4vw, 47px)/1.08 Cinzel,
+    serif;
+  margin: 6px 0 0;
+}
+.plate {
+  letter-spacing: 0.21em;
+  font-size: 13px;
+  color: #d7b589;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.plate::before,
+.plate::after {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: var(--edge);
+}
+.card {
+  gap: 14px;
+  background: linear-gradient(138deg, #453150, #221d2c 60%, #141627);
+  border: 1px solid var(--edge);
+  box-shadow:
+    0 18px 35px #07081466,
+    inset 0 0 0 3px #0e0f20,
+    inset 0 0 0 4px #796279;
+  padding: clamp(12px, 2.2vw, 26px);
+  border-radius: 16px;
+}
+.paper {
+  padding: 18px;
+  gap: 10px;
+  background:
+    repeating-linear-gradient(112deg, #42255708 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #fcf1d9, #ecd4ae);
+  color: #332537;
+  position: relative;
+  clip-path: polygon(
+    0 10px,
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
+}
+.paper::before {
+  pointer-events: none;
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed #8249698c;
+  border-radius: 6px;
+}
+.paper small {
+  color: #743651;
+  letter-spacing: 0.12em;
+}
+.paper h2 {
+  font:
+    900 clamp(22px, 2.3vw, 32px)/1.1 Cinzel,
+    serif;
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #6f496250;
+}
+.paper :is(p, ol, blockquote) {
+  font-size: 1.04em;
+  line-height: 1.28;
+  margin: 0;
+}
+.paper ol {
+  padding-left: 1.6em;
+}
+.paper li::marker {
+  color: #753456;
+  font-weight: 700;
+}
+.paper li + li {
+  margin-top: 6px;
+}
+.paper blockquote {
+  padding: 10px;
+  background: #e0b98970;
+  border-left: 3px solid #763256;
+  font:
+    italic 600 1.23em/1.38 Georgia,
+    serif;
+}
+.dials {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.dials button {
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 8px;
+  position: relative;
+  background: linear-gradient(
+    #15101d,
+    #87522f 9%,
+    #f3d999 14%,
+    #4a2b26 17%,
+    #171528 23%,
+    #253955 58%,
+    #1d1225 81%,
+    #d4974c 85%,
+    #80502c 90%,
+    #1d1a2a
+  );
+  padding: clamp(14px, 2.6vh, 24px) 0;
+  min-height: 97px;
+  color: #ffdfa0;
+}
+.dials button small {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 21px;
+  height: 20px;
+  transform: translate(-50%, -13%);
+  border: 1px solid var(--edge);
+  background: #25152b;
+  border-radius: 50%;
+  color: #f4d299;
+  line-height: 1.26;
+}
+.dials b {
+  font-size: max(14px, 0.9em);
+  text-transform: capitalize;
+  color: #fff5e0;
+}
+.answer {
+  text-align: center;
+  line-height: 1.22;
+  font-size: 1em;
+  color: var(--foam);
+}
+.actions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1.7fr;
+}
+.actions button {
+  font-size: 1.05em;
+}
+.bench button.go {
+  color: #fff4d7;
+  background: linear-gradient(#a4380a, #77200d);
+  border-color: #f8d181;
+  box-shadow:
+    inset 0 0 0 2px #722617,
+    inset 0 0 0 3px #e58549,
+    0 2px 12px #120b16ad;
+}
+.actions [aria-pressed='true'] {
+  border-color: var(--foam);
+  color: var(--foam);
+}
+.card [aria-disabled='true'] {
+  cursor: wait;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .bench {
+    width: min(505px, 100%);
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 10px;
+  }
+  .machine {
+    gap: 2px;
+  }
+  .machine > div:nth-child(2) {
+    width: min(85vw, 43dvh, 100%);
+  }
+  .mast small {
+    font-size: 13px;
+  }
+  .mast h1 {
+    margin: 3px 0 0;
+  }
+  .plate {
+    display: none;
+  }
+  .card {
+    padding: 13px;
+    gap: 11px;
+  }
+  .paper {
+    gap: 6px;
+    padding: 15px;
+  }
+  .paper ol {
+    font-size: 1em;
+  }
+  .paper li + li {
+    margin-top: 4px;
+  }
+  .actions button {
+    font-size: 1em;
+  }
+  .dials button {
+    min-height: 81px;
+    gap: 3px;
+    padding: 19px 0 17px;
+  }
+}
+@media (max-height: 670px) and (orientation: portrait) {
+  .machine > div:nth-child(2) {
+    width: min(69vw, 33dvh, 100%);
+  }
+  .mast small,
+  .paper small {
+    display: none;
+  }
+  .paper ol {
+    line-height: 1.15;
+  }
+  .card {
+    gap: 10px;
+    padding: 10px;
+  }
+  .dials button {
+    min-height: 72px;
+  }
+  .dials button svg {
+    height: 21px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr) minmax(295px, 1.45fr);
+    gap: 10px;
+    padding: 9px;
+    align-items: start;
+  }
+  .card {
+    gap: 8px;
+    padding: 11px;
+  }
+  .paper {
+    gap: 5px;
+    padding: 14px;
+  }
+  .paper ol {
+    font-size: 0.94em;
+    line-height: 1.17;
+  }
+  .paper li + li {
+    margin-top: 4px;
+  }
+  .card .paper small,
+  .plate,
+  .mast small {
+    display: none;
+  }
+  .machine {
+    align-self: start;
+    position: sticky;
+    top: 14px;
+  }
+  .dials button {
+    min-height: 73px;
+    padding: 18px 0 14px;
+    gap: 2px;
+  }
+  .dials button svg {
+    height: 19px;
+  }
+}
+@media (max-height: 670px) and (orientation: portrait) {
+  .bench {
+    gap: 6px;
+    padding-block: 6px;
+  }
+  .machine {
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .mast h1 {
+    font-size: clamp(19px, 6.2vw, 24px);
+    line-height: 1.1;
+  }
+  .machine > div:nth-child(2) {
+    width: min(30dvh, 100%);
+  }
+  .paper {
+    padding: 13px;
+    gap: 5px;
+  }
+  .card .paper h2 {
+    font-size: 18px;
+    padding-bottom: 4px;
+  }
+  .paper blockquote {
+    font-size: 1.08em;
+  }
+  .card .dials button {
+    padding: 15px 0 14px;
+  }
+}
+@media (max-height: 590px) and (orientation: portrait) {
+  .card .paper h2 {
+    display: none;
+  }
+  .card {
+    gap: 7px;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .bench {
+    padding-block: 5px;
+  }
+  .card {
+    gap: 6px;
+  }
+  .paper h2 {
+    font-size: 19px;
+    padding-bottom: 4px;
+  }
+  .paper blockquote {
+    font-size: 1.01em;
+    line-height: 1.15;
+  }
+  .card .dials button {
+    padding: 16px 0 11px;
+  }
+}

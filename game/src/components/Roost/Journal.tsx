@@ -1,3 +1,6 @@
+import { Tag } from './laundry/Tag';
+import type { AppSettings } from '../../settings';
+import type { Satchel } from './laundry/ledger';
 import { Signal } from '../Radio/Signal';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BookOpen, Clapperboard, Search, X, HardDrive, ScrollText, Play, Volume2 } from 'lucide-react';
@@ -75,9 +78,17 @@ export default function Journal({
   play,
   films,
   archive,
+  settings,
+  pause,
+  mark,
+  volatile,
   apply,
 }: {
   archive: Archive;
+  settings: AppSettings;
+  pause: () => () => void;
+  mark: (entry: Satchel) => void;
+  volatile: boolean;
   apply?: (next: Archive) => boolean;
   films: boolean;
   r?: Run;
@@ -161,6 +172,16 @@ export default function Journal({
                   : 'A city is trading its flock for a winter’s worth of bread. Choose a captain to begin. Try a practice turn before you set out.'}
               </p>
             </div>
+            {(meta.laundry || meta.clears > 0) && (
+              <Tag
+                book={meta.washBook}
+                seed={r?.seed ?? meta.wins}
+                mark={mark}
+                settings={settings}
+                pause={pause}
+                volatile={volatile}
+              />
+            )}
             {w && (
               <>
                 <div className={s.roads}>

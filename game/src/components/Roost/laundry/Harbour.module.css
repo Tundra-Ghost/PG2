@@ -1,0 +1,367 @@
+.room {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1 0 auto;
+  outline: 0;
+}
+.room .action {
+  background: linear-gradient(170deg, #c24e14, #8c2707);
+  color: #fff6db;
+  border-color: #ffe5a4;
+  box-shadow:
+    inset 0 0 0 2px #701511,
+    inset 0 0 0 3px #df8842,
+    0 3px 10px #0403148c;
+}
+.reel,
+.book,
+.crew {
+  width: min(1110px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr);
+  padding: clamp(22px, 3.6vw, 54px);
+  align-items: center;
+  gap: clamp(26px, 4vw, 66px);
+}
+.pic,
+.script,
+.list,
+.title {
+  min-width: 0;
+}
+.reel small,
+.book small,
+.crew small {
+  display: block;
+  font:
+    600 max(14px, 0.9em)/1.24 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--foam);
+  letter-spacing: 0.14em;
+}
+.reel h1,
+.book h1,
+.crew h1 {
+  margin: 0.14em 0;
+  font:
+    900 clamp(28px, 3.4vw, 46px)/1.1 Cinzel,
+    serif;
+  color: var(--amber);
+  text-shadow:
+    0 2px #783721,
+    0 4px 6px #0a0415;
+}
+.script blockquote {
+  margin: 16px 0 25px;
+  font:
+    500 clamp(21px, 1.63vw, 27px)/1.4 Georgia,
+    serif;
+  color: #fff6e7;
+}
+.script p,
+.title p,
+.crew p {
+  font-size: 1.07em;
+  font-weight: 500;
+  margin: 0.85em 0 1.15em;
+  line-height: 1.33;
+}
+.script .foot {
+  font-size: 0.97em;
+  color: #d2ccdf;
+}
+.script .postmark {
+  color: #ffdea2;
+  background: #3a2034;
+  padding: 0.55em;
+  border-left: 3px solid var(--amber);
+}
+.nav {
+  display: flex;
+  gap: 8px;
+}
+.nav .action {
+  flex: 1;
+}
+.room .nav button {
+  padding-inline: 0.7em;
+  min-height: 47px;
+}
+.verdict {
+  display: grid;
+  gap: 12px;
+}
+.room .verdict button {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  text-align: left;
+  font-weight: 500;
+  gap: 17px;
+  line-height: 1.25;
+}
+.verdict b {
+  color: var(--amber);
+  display: block;
+  margin-bottom: 4px;
+  font-size: 1.12em;
+}
+.verdict button:nth-child(2) b {
+  color: var(--foam);
+}
+.crew {
+  width: min(570px, 100%);
+  text-align: center;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+.crew p,
+.crew h1 {
+  margin: 0;
+}
+.choose {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 10px 0;
+}
+.room .choose button {
+  position: relative;
+  flex-direction: column;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 18px;
+  font-weight: 500;
+  font-size: 1.02em;
+}
+.choose button span {
+  width: 62%;
+  aspect-ratio: 1;
+}
+.choose b {
+  text-transform: capitalize;
+  color: var(--amber);
+  font:
+    800 1.14em Cinzel,
+    serif;
+}
+.choose [aria-pressed='true'] {
+  border-color: var(--foam);
+  box-shadow:
+    inset 0 0 0 3px #150e25,
+    inset 0 0 0 4px #65c0b9;
+  background: radial-gradient(ellipse at 45% 30%, #2e717e, #182234);
+}
+.choose button > svg {
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  color: var(--foam);
+}
+.book {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+}
+.title {
+  text-align: center;
+}
+.title button {
+  width: 100%;
+  margin: 4px auto;
+}
+.title p {
+  margin: 0.8em 0;
+}
+.stamps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0;
+}
+.stamps span {
+  display: grid;
+  place-items: center;
+  width: min(14%, 53px);
+  aspect-ratio: 1;
+  border: 1px dashed #6c5e76;
+  border-radius: 50%;
+  color: #b5adc6;
+  background: #0c1424;
+}
+.stamps [data-printed='silver'] {
+  color: var(--foam);
+  border: 1px solid;
+}
+.stamps [data-printed='gold'] {
+  color: #482929;
+  border: 1px solid #ffe08f;
+  box-shadow: inset 0 0 0 3px #805137;
+  background: linear-gradient(110deg, #fbedb3, #e4a74d);
+}
+.list {
+  display: grid;
+  gap: 7px;
+}
+.list h2 {
+  margin: 11px 0 3px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--amber);
+  font:
+    800 1.2em Cinzel,
+    serif;
+}
+.room .list > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  text-align: left;
+}
+.list span,
+.list button > svg {
+  color: var(--amber);
+}
+.films {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  .book,
+  .reel {
+    grid-template-columns: 1fr;
+    max-width: 545px;
+    gap: 21px;
+  }
+  .script blockquote {
+    margin: 0.53em 0 0.88em;
+  }
+  .reel,
+  .crew,
+  .book {
+    padding: 21px 18px;
+  }
+  .title .stamps {
+    margin: 0.6em auto;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .book,
+  .reel {
+    padding: 12px 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(306px, 1.13fr);
+    gap: 19px;
+  }
+  .pic {
+    width: min(100%, 112dvh);
+    justify-self: center;
+  }
+  .script blockquote {
+    font-size: max(18px, 1.12em);
+    margin: 0.55em 0 0.8em;
+  }
+  .script p,
+  .title p {
+    font-size: 1em;
+    line-height: 1.22;
+    margin: 0.45em 0;
+  }
+  .script small,
+  .title small {
+    font-size: 13px;
+  }
+  .script h1,
+  .crew h1,
+  .title h1 {
+    font-size: 24px;
+  }
+  .room .verdict button {
+    padding: 9px;
+    gap: 12px;
+  }
+  .verdict {
+    gap: 7px;
+  }
+  .crew {
+    padding: 8px 16px;
+    gap: 3px;
+  }
+  .choose {
+    margin: 6px 0;
+  }
+  .room .choose button {
+    padding: 10px;
+    gap: 5px;
+  }
+  .choose button span {
+    width: min(25dvh, 75px);
+  }
+  .title,
+  .pic {
+    align-self: start;
+    position: sticky;
+    top: 18px;
+    margin: auto;
+  }
+}
+@media (max-width: 360px) {
+  .script blockquote {
+    font-size: 1.12em;
+    line-height: 1.3;
+  }
+  .room .nav button {
+    padding-inline: 0.47em;
+  }
+  .room .choose button {
+    padding: 13px 9px;
+  }
+}
+@media (orientation: portrait) and (max-height: 710px) {
+  [data-harbour='choice'] .reel {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  [data-harbour='choice'] .pic {
+    width: min(51vw, 31dvh);
+    justify-self: center;
+  }
+  [data-harbour='choice'] h1 {
+    font-size: 23px;
+  }
+  [data-harbour='choice'] .script p {
+    margin: 6px 0;
+    font-size: 0.98em;
+  }
+  .verdict {
+    gap: 8px;
+  }
+  .room .verdict button {
+    padding: 10px;
+    gap: 10px;
+  }
+  .script .foot {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  .book {
+    gap: 10px;
+    padding-block: 14px;
+  }
+  .title p {
+    margin: 0.5em 0 0.7em;
+  }
+  .list {
+    gap: 5px;
+  }
+  .films {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -64,6 +64,10 @@ export function Epilogue({ r }: { r: Run }) {
           {reports.map((text) => (
             <p key={text}>{text}</p>
           ))}
+          <p>
+            <b>Lost property</b> · A damp ticket turned up between the pages of your Journal.
+            Ask for the night porter.
+          </p>
         </div>
         <div>
           <small>{reset ? 'Letters without a date' : 'Letters to the editor'}</small>

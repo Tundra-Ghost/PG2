@@ -255,6 +255,9 @@ function Session(props: Props & { reload: () => void }) {
           ? record
           : archive.checkpoint,
     };
+    persist(data);
+  }
+  function persist(data: Archive) {
     if (changed) return;
     if (!blocked) {
       const result = saveArchive(data, saved.current);
@@ -389,6 +392,10 @@ function Session(props: Props & { reload: () => void }) {
         <Suspense fallback={null}>
           <Journal
             archive={archive}
+            settings={props.settings}
+            pause={pauseForPractice}
+            volatile={failed}
+            mark={(washBook) => persist({ ...archive, meta: { ...archive.meta, laundry: true, washBook } })}
             apply={
               blocked
                 ? undefined
