@@ -54,6 +54,37 @@ describe('card signatures', () => {
       { spell: { id: M.yeet }, beat: 'ability' },
     ]);
   });
+  it('gives both seats a signed ability even on consecutive plays and reserves a slot under check', () => {
+    const m = createEffectsTracker();
+    const start = { ...base, cards: [M.yeet, M.yeet] };
+    strikesForUpdate(m, start);
+    const reply: MoveRecord = { ...ability, move: { ...ability.move, playerColor: 'black' } };
+    for (const [i, last] of [ability, reply].entries()) {
+      const r = strikesForUpdate(m, { ...start, plies: i + 1, last, events: [hit(M.yeet, i + 1)] });
+      expect(r.samples).toEqual(['boing']);
+      expect(r.strikes).toMatchObject([{ beat: 'ability', sound: true }]);
+    }
+    const crowded = strikesForUpdate(m, {
+      ...start,
+      plies: 3,
+      last: ability,
+      inCheck: true,
+      events: [M.floorIsLava, M.youDied, M.yeet].map((id) => hit(id, 3)),
+    });
+    expect(crowded.samples).toEqual(['gong', 'check']);
+    expect(crowded.strikes.filter((s) => s.sound).map((s) => s.spell.id)).toEqual([M.yeet, M.youDied]);
+  });
+  it('does not spend cooldown on a check-displaced sound or promote a muted sibling via a shared sample', () => {
+    const m = createEffectsTracker();
+    strikesForUpdate(m, base);
+    const update = (plies: number, ids: string[], inCheck = false) =>
+      strikesForUpdate(m, { ...base, plies, inCheck, events: ids.map((id) => hit(id, plies)) });
+    expect(update(1, [M.gravitationalAnomaly, M.heavyIsTheCrown], true).samples).toEqual(['gong', 'check']);
+    expect(update(2, [M.heavyIsTheCrown]).samples).toEqual(['chime']);
+    const r = update(3, [M.heavyIsTheCrown, M.smallCouncil]);
+    expect(r.samples).toEqual(['chime']);
+    expect(r.strikes.map((s) => s.sound)).toEqual([false, true]);
+  });
   it('suppresses replays, previous events, blackouts, hidden moves and obscured squares', () => {
     const m = createEffectsTracker();
     const saved = { ...base, plies: 17, events: [hit(M.winterIsComing, 17)] };

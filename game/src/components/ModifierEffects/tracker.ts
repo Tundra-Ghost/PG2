@@ -72,7 +72,10 @@ export function strikesForUpdate(memory: ReturnType<typeof createEffectsTracker>
   const opening = first && u.plies > 0 ? [] : newCards(first ? [] : memory.cards, u.cards);
   memory.cards = u.cards;
   if (first || audio.plies > u.plies) memory.lastPassive.clear();
-  const samples = soundsForUpdate(audio, u);
+  const last = moved && !u.last?.hidden ? u.last : undefined;
+  const ability = last?.move.ability;
+  const selected = new Set<string>();
+  const samples = soundsForUpdate(audio, u, { ability, selected });
   const strikes: Strike[] = [];
   if (u.silent) return { samples, strikes };
   const played = new Set<string>();
@@ -88,22 +91,27 @@ export function strikesForUpdate(memory: ReturnType<typeof createEffectsTracker>
     if (canSound) played.add(id);
     strikes.push({ spell, squares: visible, beat, sound: canSound });
   };
-  const last = moved && !u.last?.hidden ? u.last : undefined;
-  const ability = last?.move.ability;
-  for (const event of fresh) {
-    const sample = getEventSound(event.modifierId, event.title);
-    if (!sample && event.modifierId === M.rubberBanding) continue;
-    const match = event.modifierId === ability;
-    const loud = sample !== null && samples.includes(sample);
-    add(event.modifierId, match ? 'ability' : 'trigger', event.squares ?? [], loud && played.size < 2);
+  // Reserve a melodic slot for an explicit move even if its sample is
+  // displaced by a bigger hit. Merge the event's more precise coordinates.
+  if (last && ability && u.cards.includes(ability) && !u.hidden?.({ modifierId: ability })) {
+    const event = fresh.find((e) => e.modifierId === ability);
+    add(ability, 'ability', event?.squares?.length ? event.squares : [last.move.from, last.move.to], true);
   }
-  if (last) {
-    const id = ability ?? passive(last);
+  for (const event of fresh) {
+    if (event.modifierId === M.rubberBanding && !getEventSound(event.modifierId, event.title)) continue;
+    add(
+      event.modifierId,
+      event.modifierId === ability ? 'ability' : 'trigger',
+      event.squares ?? [],
+      selected.has(event.modifierId) && played.size < 2,
+    );
+  }
+  if (last && !ability) {
+    const id = passive(last);
     if (id && u.cards.includes(id) && !u.hidden?.({ modifierId: id })) {
-      const gap = u.plies - (memory.lastPassive.get(id) ?? -Infinity);
-      const audible = !!ability || gap >= 6;
-      if (audible) memory.lastPassive.set(id, u.plies);
-      add(id, ability ? 'ability' : 'trigger', [last.move.from, last.move.to], audible && played.size < 2);
+      const audible = u.plies - (memory.lastPassive.get(id) ?? -Infinity) >= 6;
+      add(id, 'trigger', [last.move.from, last.move.to], audible && played.size < 2);
+      if (played.has(id)) memory.lastPassive.set(id, u.plies);
     }
   }
   if (u.active)

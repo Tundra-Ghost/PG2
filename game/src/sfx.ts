@@ -415,19 +415,30 @@ export function getEventSound(modifierId: string, title?: string): SfxName | nul
 export function pickEventSounds(
   events: readonly { modifierId: string; ply: number; title?: string }[],
   lastPly: Map<string, number>,
+  options: { check?: boolean; ability?: string; selected?: Set<string> } = {},
 ): SfxName[] {
-  const picked: SfxName[] = [];
+  // Preserve provenance through both limits. A displaced hit did not play,
+  // and a quiet sibling sharing its sample should not sing by accident.
+  const candidates = new Map<SfxName, (typeof events)[number]>();
   for (const event of events) {
     const sound = getEventSound(event.modifierId, event.title);
     if (!sound) continue;
     const last = lastPly.get(event.modifierId);
     const tooSoon = last !== undefined && event.ply >= last && event.ply - last < REPEAT_GAP;
-    if (tooSoon && !ALWAYS.includes(sound)) continue;
-    lastPly.set(event.modifierId, event.ply);
-    if (!picked.includes(sound)) picked.push(sound);
+    const deliberate = event.modifierId === options.ability;
+    if (tooSoon && !deliberate && !ALWAYS.includes(sound)) continue;
+    if (deliberate || !candidates.has(sound)) candidates.set(sound, event);
   }
   const rank = (s: SfxName) => (ALWAYS.includes(s) ? ALWAYS.indexOf(s) : ALWAYS.length);
-  return picked.sort((a, b) => rank(a) - rank(b)).slice(0, MAX_SOUNDS);
+  const sounds = [...candidates.keys()].sort((a, b) => rank(a) - rank(b)).slice(0, MAX_SOUNDS);
+  if (options.check && !sounds.includes('check')) sounds.splice(MAX_SOUNDS - 1, sounds.length, 'check');
+  for (const sound of sounds) {
+    const event = candidates.get(sound);
+    if (!event) continue;
+    lastPly.set(event.modifierId, event.ply);
+    options.selected?.add(event.modifierId);
+  }
+  return sounds;
 }
 
 /** What a board remembers between updates, to decide which sounds are new. */
@@ -461,7 +472,11 @@ export interface SoundUpdate {
  * does not replay old events. Going back in moves (a puzzle retry, an
  * undo) lets every card sound again.
  */
-export function soundsForUpdate(tracker: SoundTracker, update: SoundUpdate): SfxName[] {
+export function soundsForUpdate(
+  tracker: SoundTracker,
+  update: SoundUpdate,
+  options: { ability?: string; selected?: Set<string> } = {},
+): SfxName[] {
   if (!tracker.heard || tracker.gameId !== update.gameId) {
     tracker.gameId = update.gameId;
     tracker.plies = update.plies;
@@ -477,11 +492,10 @@ export function soundsForUpdate(tracker: SoundTracker, update: SoundUpdate): Sfx
   fresh.forEach(event => heard.add(event.id));
   if (update.silent) return [];
   const audible = update.hidden ? fresh.filter(event => !update.hidden!(event)) : fresh;
-  const sounds = pickEventSounds(audible, tracker.lastPly);
-  if (moved && update.active && update.inCheck && !sounds.includes('check')) {
-    sounds.splice(MAX_SOUNDS - 1, sounds.length, 'check');
-  }
-  return sounds;
+  return pickEventSounds(audible, tracker.lastPly, {
+    ...options,
+    check: moved && update.active && update.inCheck,
+  });
 }
 
 /** Two short, different transients for the opening and closing shutter. */

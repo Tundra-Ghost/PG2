@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Play } from 'lucide-react';
+import { soundQueue } from '../../sound';
 import { motionScale, prefersCalm } from '../../settings';
 import { getEventSound, playSynth, type SfxName } from '../../sfx';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -90,20 +91,17 @@ function EffectLayer({
       if (!calm) frame = requestAnimationFrame(draw);
     }
     frame = requestAnimationFrame(draw);
-    // Let React's double mounting in development settle before playing.
-    const tones = window.setTimeout(() => chime(strikes), 12);
-    const timers = samples.map((sound, i) =>
-      window.setTimeout(
-        () => {
-          if (!document.hidden) playSynth(sound);
-        },
-        90 + i * 220,
-      ),
-    );
+    // Board audio follows the move, independent of this animation's lifetime.
+    const queue = soundQueue();
+    if (surface !== 'board') {
+      queue.after(12, () => chime(strikes));
+      samples.forEach((sound, i) => queue.after(90 + i * 220, () => playSynth(sound)));
+    }
     const stop = window.setTimeout(() => clearRef.current(), Math.max(length, 550));
     return () => {
       cancelAnimationFrame(frame);
-      [tones, stop, ...timers].forEach((id) => window.clearTimeout(id));
+      queue.clear();
+      window.clearTimeout(stop);
     };
   }, [batch, surface, board]);
   if (!strikes.length) return null;
@@ -156,31 +154,21 @@ export function BoardEffects({
   const tracker = useRef(createEffectsTracker());
   // Keep scheduled check/impact sounds alive across fast replies, but cancel
   // them on leaving the match or entering a silent replay.
-  const pending = useRef(new Set<number>());
-  useEffect(() => {
-    const timers = pending.current;
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-      timers.clear();
-    };
-  }, [update.gameId, update.silent]);
+  const [queue] = useState(soundQueue);
+  useEffect(() => queue.clear, [update.gameId, update.silent, queue]);
   const [batch, set] = useState<Batch | null>(null);
   useEffect(() => {
     const changed = tracker.current.audio.gameId !== update.gameId;
+    const rewind = update.plies < tracker.current.audio.plies;
+    if (rewind) queue.clear();
     const next = strikesForUpdate(tracker.current, update);
-    if (update.silent || changed) set(null);
-    next.samples.forEach((sound, i) => {
-      const timer = window.setTimeout(
-        () => {
-          pending.current.delete(timer);
-          if (!document.hidden) playSynth(sound);
-        },
-        90 + i * 220,
-      );
-      pending.current.add(timer);
-    });
-    if (next.strikes.length) set({ strikes: next.strikes, samples: [] });
-  }, [update]);
+    if (update.silent || changed || rewind) set(null);
+    next.samples.forEach((sound, i) => queue.after(90 + i * 220, () => playSynth(sound)));
+    if (next.strikes.length) {
+      chime(next.strikes);
+      set({ strikes: next.strikes, samples: [] });
+    }
+  }, [update, queue]);
   return batch ? <EffectLayer batch={batch} board={board} surface="board" clear={() => set(null)} /> : null;
 }
 

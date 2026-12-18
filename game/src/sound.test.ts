@@ -230,3 +230,36 @@ describe('live effects bus', () => {
     expect(audios.every(a => a.paused)).toBe(true);
   });
 });
+
+it('cancels delayed effects on navigation, mute, volume zero and a quick tab switch', async () => {
+  vi.useFakeTimers();
+  try {
+    const sound = await loadSound();
+    const queue = sound.soundQueue();
+    const hit = vi.fn();
+    queue.after(90, hit);
+    queue.clear();
+    queue.after(180, hit);
+    hide();
+    queue.after(310, hit);
+    show();
+    queue.after(90, hit);
+    sound.setSoundOptions({ sfxEnabled: false });
+    queue.after(90, hit);
+    sound.setSoundOptions({ sfxEnabled: true });
+    queue.after(90, hit);
+    sound.setSoundOptions({ sfxVolume: 0 });
+    sound.setSoundOptions({ sfxVolume: 0.8 });
+    queue.after(90, hit);
+    win.fire('pagehide');
+    win.fire('pageshow');
+    vi.advanceTimersByTime(320);
+    expect(hit).not.toHaveBeenCalled();
+    queue.after(90, hit);
+    queue.after(310, hit);
+    vi.advanceTimersByTime(320);
+    expect(hit).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});

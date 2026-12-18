@@ -1,4 +1,4 @@
-import type { MoveRecord } from '@pigeon-chess/game-core';
+import type { GameState, Move, MoveRecord } from '@pigeon-chess/game-core';
 
 /** The board sounds a move can make (sound.ts: playMove, playCapture, playCastle). */
 export type BoardSound = 'move' | 'capture' | 'castle';
@@ -34,6 +34,15 @@ export interface MoveSoundUpdate {
   own: OwnMove | null;
   /** Moves this player may not see (fog, hidden pieces): only a plain tap, never a capture. */
   hidden: (record: MoveRecord) => boolean;
+}
+
+/** Classic moves can sound immediately. In a card game, occupancy alone
+ * can mean a hidden blocker, a shove or a swap. Wait for the public result
+ * there instead of guessing or playing a speculative capture. */
+export function soundForInput(state: Pick<GameState, 'pieces' | 'activeModifiers'>, move: Move): BoardSound | null {
+  if (move.ability || move.nuke || state.activeModifiers.length) return null;
+  if (move.isCastle) return 'castle';
+  return move.isEnPassant || state.pieces.has(move.to) ? 'capture' : 'move';
 }
 
 /** The sound for one move as this player may know it. */

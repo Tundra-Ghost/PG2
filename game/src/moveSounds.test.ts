@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { MoveRecord } from '@pigeon-chess/game-core';
-import { createMoveSoundTracker, moveSoundsForUpdate, soundForRecord, type MoveSoundUpdate } from './moveSounds';
+import { buildMove, chessEngine, MODIFIER_IDS, type MoveRecord, type Square } from '@pigeon-chess/game-core';
+import { createMoveSoundTracker, moveSoundsForUpdate, soundForInput, soundForRecord, type MoveSoundUpdate } from './moveSounds';
 
 const piece = { id: 'p', type: 'pawn', color: 'white', square: 'e2', cooldowns: {} } as const;
 const rec = (extra: Partial<MoveRecord> & { castle?: boolean } = {}): MoveRecord => ({
@@ -69,5 +69,27 @@ describe('board sounds for moves from elsewhere', () => {
     moveSoundsForUpdate(t, update([rec()]));
     const other: MoveRecord = { ...rec(), move: { from: 'g8', to: 'f6', playerColor: 'black' } };
     expect(moveSoundsForUpdate(t, update([rec(), other], { own: { ply: 2, from: 'e2', to: 'e4' } }))).toEqual(['move']);
+  });
+});
+
+
+describe('feedback on local inputs', () => {
+  function position(steps: [Square, Square][]) {
+    let s = chessEngine.getInitialState();
+    for (const [from, to] of steps) s = chessEngine.applyMove(s, buildMove(s, from, to));
+    return s;
+  }
+  it('requires the engine en passant flag, not just the destination', () => {
+    const knight = position([['g1', 'f3'], ['a7', 'a6'], ['f3', 'e5'], ['c7', 'c5']]);
+    expect(knight.flags.enPassantSquare).toBe('c6');
+    expect(soundForInput(knight, buildMove(knight, 'e5', 'c6'))).toBe('move');
+    const pawn = position([['e2', 'e4'], ['a7', 'a6'], ['e4', 'e5'], ['d7', 'd5']]);
+    expect(soundForInput(pawn, buildMove(pawn, 'e5', 'd6'))).toBe('capture');
+  });
+  it('waits for an ability result even on an occupied target', () => {
+    const s = position([]);
+    expect(soundForInput(s, { ...buildMove(s, 'a1', 'a2'), ability: MODIFIER_IDS.yeet })).toBeNull();
+    expect(soundForRecord(rec(), false)).toBe('move');
+    expect(soundForRecord(rec({ pieceCaptured: captured }), false)).toBe('capture');
   });
 });

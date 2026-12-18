@@ -61,7 +61,35 @@ export const UI_VOLUME = 0.5;
 // player mutes or backgrounds the game, even during a victory flourish.
 const sounding = new Map<HTMLAudioElement, number>();
 
+// A scheduled cue has no audio node yet. Discard it on a cut even if the
+// page has become visible or unmuted again by the time the timer would run.
+const pendingSounds = new Set<() => void>();
+
+export function soundQueue() {
+  const own = new Set<() => void>();
+  return {
+    after(ms: number, play: () => void) {
+      if (!opts.sfxEnabled || !opts.sfxVolume || effectsHidden()) return;
+      const timer = setTimeout(() => {
+        cancel();
+        if (!effectsHidden() && opts.sfxEnabled && opts.sfxVolume) play();
+      }, ms);
+      function cancel() {
+        clearTimeout(timer);
+        pendingSounds.delete(cancel);
+        own.delete(cancel);
+      }
+      pendingSounds.add(cancel);
+      own.add(cancel);
+    },
+    clear() {
+      own.forEach(cancel => cancel());
+    },
+  };
+}
+
 function stopEffects() {
+  pendingSounds.forEach(cancel => cancel());
   cutEffects();
   for (const el of sounding.keys()) {
     el.pause();

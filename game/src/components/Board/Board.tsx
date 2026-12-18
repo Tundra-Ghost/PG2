@@ -25,8 +25,8 @@ import {
   modifierRegistry,
 } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
-import { playCapture, playCastle, playMove } from '../../sound';
-import { createMoveSoundTracker, moveSoundsForUpdate, type OwnMove } from '../../moveSounds';
+import { playSound, soundQueue } from '../../sound';
+import { createMoveSoundTracker, moveSoundsForUpdate, soundForInput, type OwnMove } from '../../moveSounds';
 import { BoardEffects } from '../ModifierEffects/ModifierEffects';
 import { createHapticTracker, hapticFor, vibrate } from '../../haptics';
 import { motionScale, prefersCalm } from '../../settings';
@@ -84,7 +84,6 @@ import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
 const WINTER_ID = MODIFIER_IDS.winterIsComing;
-const FREAKY_FRIDAY_ID = MODIFIER_IDS.freakyFriday;
 const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.floorIsLava]: 'lava',
   [MODIFIER_IDS.berserker]: 'berserker',
@@ -198,20 +197,6 @@ const ENGINE_REASONS = new Set([
   'cannot castle through check',
   'blocked by modifier',
 ]);
-
-function playSfxForMove(state: GameState, from: Square, to: Square, isCastle: boolean) {
-  if (isCastle) {
-    playCastle();
-    return;
-  }
-  // A sideways pawn step (MOD-E014) onto the en passant square is not a capture.
-  const enPassant = state.flags.enPassantSquare === to && from[1] !== to[1];
-  if (state.pieces.has(to) || enPassant) {
-    playCapture();
-    return;
-  }
-  playMove();
-}
 
 /** One arrow drawn over the board. */
 export interface BoardArrow {
@@ -417,9 +402,8 @@ export default function Board({
     return () => window.clearTimeout(timer);
   }, [plies, pieceMovedNow]);
 
-  // Board sounds for moves that arrive from elsewhere: the opponent's, the bot's, a 2v1 friend's
-  // (moveSounds.ts). This player's own move sounds at once when played; markOwnSound keeps it from
-  // being heard a second time when it comes back in the state.
+  // Ordinary classic inputs sound immediately. Modified moves and replies
+  // use the public record so a push or a bump cannot masquerade as a kill.
   const ownSound = useRef<(OwnMove & { gameId: string }) | null>(null);
   const pliesNow = useRef({ gameId: state.id, plies: state.moveHistory.length });
   pliesNow.current = { gameId: state.id, plies: state.moveHistory.length };
@@ -428,10 +412,13 @@ export default function Board({
     ownSound.current = { gameId, ply: plies + 1, from: move.from, to: move.to };
   };
   const moveSoundTracker = useRef(createMoveSoundTracker());
+  const [replies] = useState(soundQueue);
+  useEffect(() => replies.clear, [state.id, silent, replies]);
   const lastSeen = useRef<{ id: string; plies: number; turn: string } | null>(null);
   useEffect(() => {
     const viewer = controlColor ?? state.turn;
     const own = ownSound.current?.gameId === state.id ? ownSound.current : null;
+    if (state.moveHistory.length < moveSoundTracker.current.plies) replies.clear();
     const sounds = moveSoundsForUpdate(moveSoundTracker.current, {
       gameId: state.id,
       history: state.moveHistory,
@@ -439,14 +426,17 @@ export default function Board({
       own,
       hidden: record => isMoveHidden(state, record, viewer),
     });
-    sounds.forEach((sound, i) => window.setTimeout(() => (sound === 'castle' ? playCastle() : sound === 'capture' ? playCapture() : playMove()), i * 180));
+    sounds.forEach((sound, i) => {
+      if (i) replies.after(i * 180, () => playSound(sound));
+      else playSound(sound);
+    });
     // The mark lasts until the board moves on: a move that never landed (turned down, a pending
     // Spoiler choice dropped by a skipped turn) must not silence a later move by someone else.
     const seen = { id: state.id, plies: state.moveHistory.length, turn: String(state.turn) };
     const last = lastSeen.current;
     if (last && (last.id !== seen.id || last.plies !== seen.plies || last.turn !== seen.turn)) ownSound.current = null;
     lastSeen.current = seen;
-  }, [state, silent, controlColor]);
+  }, [state, silent, controlColor, replies]);
 
   // Light haptics on phones (haptics.ts): your move, a capture, check, the result. Never on replays.
   const hapticTracker = useRef(createHapticTracker());
@@ -625,10 +615,15 @@ export default function Board({
   const sendMove = useCallback(
     (move: Move) => {
       sentRef.current = true;
+      const sound = !silent && soundForInput(state, move);
+      if (sound) {
+        markOwnSound(move);
+        playSound(sound);
+      }
       if (onMove) onMove(move);
       else onStateChange?.(chessEngine.applyMove(state, move));
     },
-    [onMove, onStateChange, state],
+    [onMove, onStateChange, state, silent],
   );
   const commitMove = useCallback(
     (move: Move) => {
@@ -690,8 +685,6 @@ export default function Board({
       if (revive) move.revive = true;
       const validation = chessEngine.validateMove(state, move);
       if (validation.valid) {
-        markOwnSound(move);
-        playSfxForMove(state, pendingPromotion.from, pendingPromotion.to, false);
         commitMove(move);
       }
       setPendingPromotion(null);
@@ -706,8 +699,6 @@ export default function Board({
       if (pendingDrop && type) {
         const move = { ...pendingDrop.move, dropType: type };
         if (chessEngine.validateMove(state, move).valid) {
-          markOwnSound(move);
-          playMove();
           commitMove(move);
         }
       }
@@ -856,11 +847,6 @@ export default function Board({
           return;
         }
         if (validation.valid) {
-          // A swap (MOD-C012) targets an own piece and captures nothing.
-          // An ability on the piece's own square (MOD-C017) captures nothing either.
-          markOwnSound(move);
-          if (state.pieces.has(to) && to !== selected && abilityMode !== FREAKY_FRIDAY_ID) playCapture();
-          else playMove();
           commitMove(move);
         } else if (validation.reason) {
           onInfo?.(validation.reason);
@@ -938,8 +924,6 @@ export default function Board({
             move.promotion = getValidPromotionTypes(state, selected, to)[0] ?? 'queen';
             const validation = chessEngine.validateMove(state, move);
             if (validation.valid) {
-              markOwnSound(move);
-              playSfxForMove(state, selected, to, false);
               commitMove(move);
             } else if (validation.reason) {
               onInfo?.(validation.reason);
@@ -956,8 +940,6 @@ export default function Board({
         const move = withTempo(buildMove(state, selected, to));
         const validation = chessEngine.validateMove(state, move);
         if (validation.valid) {
-          markOwnSound(move);
-          playSfxForMove(state, selected, to, !!move.isCastle);
           commitMove(move);
         } else if (validation.reason) {
           onInfo?.(validation.reason);
@@ -1563,8 +1545,6 @@ export default function Board({
               onClick={() => {
                 const { move } = pendingQuirk;
                 cancelQuirk();
-                markOwnSound(move);
-                playMove();
                 commitMove(move);
               }}
             >
