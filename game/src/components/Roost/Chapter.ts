@@ -21,11 +21,13 @@ export function sequence(r: Run): string[] {
   return [];
 }
 
-export function advanceScene(r: Run, meta: Meta): [Run, Meta] {
+export function advanceScene(r: Run, meta: Meta, reading?: string): [Run, Meta] {
   const list = sequence(r);
   const index = r.cinema?.index ?? 0;
   if (!list[index]) return [r, meta];
-  const seen = Array.from(new Set([...(meta.seen ?? []), list[index]]));
+  const viewed = new Set([...(meta.seen ?? []), list[index]]);
+  if (reading === list[index] + '@' + r.hero) viewed.add(reading);
+  const seen = Array.from(viewed);
   const active = { ...r, cinema: undefined };
   const next: Run =
     r.phase === 'decision' || index + 1 < list.length

@@ -1,3 +1,4 @@
+import { FilmPreference } from './FilmPreference';
 import { LightArchive } from './LightTable';
 import { NightLine } from './NightLine';
 import { PiecePortrait } from './PiecePortrait';
@@ -482,6 +483,7 @@ export function Library({
                   {saved.winter && (
                     <>
                       <CampaignStatus r={saved} />
+                      {saved.mode === 'campaign' && <FilmPreference />}
                       <Recollection meta={meta} />
                     </>
                   )}
@@ -732,6 +734,7 @@ export function Library({
                   {mode === 'campaign' && (
                     <>
                       <p className={c.foot}>60 battles · About 3 hours · Autosaves every move</p>
+                      {meta.seen?.some((id) => id.startsWith('hero-')) && <FilmPreference />}
                       <Recollection meta={meta} />
                     </>
                   )}

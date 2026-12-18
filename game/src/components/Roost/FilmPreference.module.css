@@ -1,0 +1,29 @@
+.preference {
+  cursor: pointer;
+  text-align: left;
+  color: #fff2d7;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  font: 600 17px/1.2 'Barlow Condensed', sans-serif;
+  border-radius: 8px;
+  background: #0608168a;
+  border: 1px solid #c19d5d68;
+}
+.preference input {
+  accent-color: #ffd784;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+}
+.preference span span {
+  display: block;
+  margin-top: 3px;
+  color: #e7d8c5;
+  font: 500 15px/1.2 'Barlow Condensed', sans-serif;
+}
+.preference:focus-within {
+  outline: 2px solid #ffe19f;
+}

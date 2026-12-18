@@ -207,3 +207,9 @@ export function gesture(action: Shot['action'], seconds: number, t: number, acti
   }
   return { x, y, tilt, pitch, extend, wing, stride };
 }
+
+// The gallery groups all readings under one title. A returning captain
+// can still have an unheard reply in a previously unlocked scene.
+export function readingKey(scene: string, script: Sequence, hero: number) {
+  return script.beats.some((shot) => shot.replies?.[hero]) ? scene + '@' + hero : scene;
+}

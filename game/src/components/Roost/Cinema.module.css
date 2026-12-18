@@ -102,6 +102,7 @@
   overflow: hidden;
   cursor: pointer;
   container-type: size;
+  isolation: isolate;
 }
 .stage::before {
   content: '';

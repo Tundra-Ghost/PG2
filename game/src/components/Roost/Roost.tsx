@@ -330,9 +330,9 @@ function Session(props: Props & { reload: () => void }) {
   } as CSSProperties;
   const zone = districts[d];
   if (cinematic && (r || replay)) {
-    const finish = () => {
+    const finish = (reading?: string) => {
       if (replay) watch(undefined);
-      else if (r) commit(...advanceScene(r, archive.meta));
+      else if (r) commit(...advanceScene(r, archive.meta, reading));
     };
     return (
       <main ref={root} className={s.root} style={art} data-phase={replay ? 'replay' : phase}>
@@ -347,6 +347,7 @@ function Session(props: Props & { reload: () => void }) {
               if (replay) watch({ ...replay, beat });
               else if (r) commit({ ...r, cinema: { index: r.cinema?.index ?? 0, beat } });
             }}
+            history={replay ? undefined : archive.meta.seen ?? []}
             onDone={finish}
             onExit={replay ? finish : back}
           />

@@ -13,7 +13,8 @@ import {
   StepForward,
 } from 'lucide-react';
 import { screenplay, type Sequence } from './Screenplay';
-import { blocking } from './CinemaCues';
+import { FilmPreference, skipFamiliar } from './FilmPreference';
+import { blocking, readingKey } from './CinemaCues';
 import { Projection } from './Projection';
 import { Portrait } from './Cast';
 import { momentSound } from './MomentAudio';
@@ -31,7 +32,7 @@ type Props = {
   // Optional side stories share the director without entering the campaign gallery.
   sequence?: Sequence;
   hero: number;
-  onDone: () => void;
+  onDone: (reading?: string) => void;
   onBeat: (beat: number) => void;
   beat: number;
   paused: boolean;
@@ -49,15 +50,31 @@ let autoAdvance = true;
 let playbackRate = 1;
 export default function Cinema(props: Props) {
   const script = props.sequence ?? screenplay[props.scene];
+  const reading = script && readingKey(props.scene, script, props.hero);
+  // Lock the decision at entry. Changing the preference in the pause menu
+  // affects future scenes, never the one currently playing or a resumed line.
+  const [skip] = useState(
+    () => !!reading && !props.sequence && !props.beat && !!props.history?.includes(reading) && skipFamiliar(),
+  );
+  const finished = useRef(false);
+  useEffect(() => {
+    if (skip && !props.paused && !finished.current) {
+      finished.current = true;
+      props.onDone(reading);
+    }
+  }, [skip, props.paused, props.onDone, reading]);
+  if (skip) return null;
+  const finish = () => props.onDone(reading);
   return script ? (
-    <Playback key={props.scene} {...props} script={script} />
+    <Playback key={props.scene} {...props} script={script} onDone={finish} />
   ) : (
-    <button onClick={props.onDone}>Continue</button>
+    <button onClick={finish}>Continue</button>
   );
 }
 
 function Playback({
   script,
+  history,
   scene,
   hero,
   paused,
@@ -65,7 +82,7 @@ function Playback({
   onBeat,
   onDone,
   onExit,
-}: Props & { script: Sequence }) {
+}: Omit<Props, 'onDone'> & { script: Sequence; onDone: () => void }) {
   const cuts = useMemo(() => blocking(script, hero), [script, hero]);
   const index = cuts[beat] ? beat : 0;
   const cut = cuts[index],
@@ -374,6 +391,7 @@ function Playback({
               <ChevronsRight size={19} />
               Skip scene
             </button>
+            {history && <FilmPreference />}
             {onExit && (
               <button type="button" onClick={onExit}>
                 <LogOut size={18} />
