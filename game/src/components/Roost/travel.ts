@@ -1,6 +1,8 @@
 // A file can come from anywhere. Only this versioned, campaign-only format
 // crosses the boundary. In particular we never replay a set of storage keys.
 import { z } from 'zod';
+import { validSlip } from './laundry';
+import { combineBooks, pins, shifts } from './laundry/ledger';
 import type { Archive, CampaignSlot } from './archive';
 import { district, route, type Meta, type Run } from './campaign';
 import { sequence } from './Chapter';
@@ -90,6 +92,7 @@ const position = z
   .strictObject({
     openingSwap: z.tuple([member, member]).optional(),
     handVersion: z.literal(2).optional(),
+    restitch: z.tuple([keys(modifiers), keys(modifiers)]).optional(),
     encore: z.literal(true).optional(),
     rules: picks.optional(),
     sheltered: z.boolean().optional(),
@@ -194,6 +197,10 @@ const winter = z.strictObject({
   itineraryVersion: z.literal(2).optional(),
   marketVersion: z.literal(2).optional(),
   servicesVersion: z.literal(2).optional(),
+  laundry: z.strictObject({
+    ticket: n(5, 2),
+    punches: n(5, 2).array().max(4).refine(unique),
+  }).optional(),
   lights: n(7).array().max(6).refine(unique).optional(),
   bossVersion: z.literal(2).optional(),
   chargeReserved: z.boolean().optional(),
@@ -310,6 +317,7 @@ const run = z
     )
       return false;
     if (r.lastTurn && r.lastTurn.battle.encore !== r.battle?.encore) return false;
+    if (!validSlip(r)) return false;
     if (r.phase === 'shop' && !(node.kind in stops)) return false;
     if (['fight', 'loot', 'lost', 'defeated'].includes(r.phase) !== !!r.battle) return false;
     if (
@@ -359,6 +367,16 @@ const progress = z.strictObject({
   rivalHistory: z.record(z.string().regex(/^[012]$/), history).optional(),
   lastRival: rival.optional(),
   letters: n(7).array().max(8).refine(unique).optional(),
+  laundry: z.literal(true).optional(),
+  washBook: z.strictObject({
+    key: n(23),
+    dials: n(3).array().length(4),
+    solved: z.boolean(),
+    passed: n(shifts),
+    clean: n(shifts-1).array().max(shifts).refine(unique),
+    endings: n(1).array().max(2).refine(unique),
+  }).refine(b=>(!b.solved || pins(b)===4) && (b.solved || !b.passed)
+    && b.clean.every(i=>i<b.passed) && (b.passed===shifts || !b.endings.length)).optional(),
 });
 const envelope = z
   .strictObject({
@@ -424,6 +442,8 @@ function merge(a: Meta, b: Transfer['progress']): Meta {
   return {
     ...a,
     wins: Math.max(a.wins, b.wins),
+    washBook: combineBooks(a.washBook, b.washBook),
+    ...((a.laundry || b.laundry) ? { laundry: true as const } : {}),
     clears: Math.max(a.clears, b.clears),
     best: Math.max(a.best, b.best),
     feathers: Math.max(a.feathers, b.feathers),

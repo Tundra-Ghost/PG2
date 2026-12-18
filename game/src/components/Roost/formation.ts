@@ -40,7 +40,7 @@ export function planOpening(r: Run, ids?: [string, string]): Run {
 }
 export function opening(r: Run, picks: Rule[]) {
   const b = r.battle!;
-  const { openingSwap, ...base } = b;
+  const { openingSwap, restitch: _, ...base } = b;
   const pair = canScout(r) && pairFor(b, openingSwap);
   if (!pair) return applyDraft(base, picks);
   const [a, c] = pair;

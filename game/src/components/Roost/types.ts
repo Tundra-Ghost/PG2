@@ -78,6 +78,8 @@ export type Spec = {
   fugitive?: boolean;
 };
 export type Battle = {
+  /** An approved substitution in a pending draft. Removed when the three lock. */
+  restitch?: [Rule, Rule];
   openingSwap?: [string, string];
   handVersion?: 2;
   encore?: true;

@@ -52,6 +52,7 @@ export function canChangeDeal(r: Run) {
     !!b &&
     !b.seq &&
     !b.rules &&
+    !b.restitch &&
     b.handVersion === 2 &&
     b.spec.goal === 'boss' &&
     !!r.winter?.encores?.includes(b.spec.district)

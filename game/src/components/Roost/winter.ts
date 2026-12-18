@@ -8,6 +8,8 @@ export type Winter = {
   servicesVersion?: 2;
   /** Lit neighborhoods for this run. Absent on earlier campaigns. */
   lights?: number[];
+  /** Bandstand laundry. The ticket is free and can only be punched in its chapter. */
+  laundry?: { ticket: number; punches: number[] };
   /** Purchased boss retry deals. A district can unlock its alternate packet once. */
   encores?: number[];
   bossVersion?: 2;

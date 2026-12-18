@@ -1,3 +1,4 @@
+import type { Satchel } from './laundry/ledger';
 import { projectOffer } from './winterLights';
 import { itinerary } from './itinerary';
 import {
@@ -43,6 +44,8 @@ export type Meta = {
   rivalHistory?: Partial<Record<number, RivalHistory>>;
   lastRival?: number;
   letters?: number[];
+  laundry?: true;
+  washBook?: Satchel;
 };
 export const blank = (): Meta => ({
   wins: 0,

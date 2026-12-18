@@ -28,7 +28,7 @@ const original: Rule[] = [
 
 // Every deal contains a complete named combo, a card of each role, and a
 // wildcard. Ranking by ID rather than roll order keeps save/reload stable.
-export function offer(b: Battle): Rule[] {
+function initialOffer(b: Battle): Rule[] {
   // The lost train never pays crumbs. Each station has two possible
   // strategies and a wild card, all of which work on this specific table.
   if (b.spec.rail === 1) return ['gravecall', 'glide', 'mourning', 'lightning', 'watch'];
@@ -51,10 +51,10 @@ export function offer(b: Battle): Rule[] {
   return best;
 }
 
-function deal(b: Battle, seed: string | number): Rule[] {
+function ranked(b: Battle, seed: string | number): Rule[] {
   const squad = b.units.filter((u) => !u.enemy);
   const legacy = b.handVersion !== 2;
-  const pool = (legacy ? original : (Object.keys(modifiers) as Rule[]))
+  return (legacy ? original : (Object.keys(modifiers) as Rule[]))
     .filter((id) => {
       switch (id) {
         case 'pressure':
@@ -106,8 +106,11 @@ function deal(b: Battle, seed: string | number): Rule[] {
     .map((id) => ({ id, rank: hash(seed + '-hand-' + id) }))
     .sort((a, c) => a.rank - c.rank)
     .map((x) => x.id);
+}
 
-  if (legacy) {
+function deal(b: Battle, seed: string | number): Rule[] {
+  const pool = ranked(b, seed);
+  if (b.handVersion !== 2) {
     const required = Array.from(new Set(pool.map((id) => modifiers[id][1])), (role) =>
       pool.find((id) => modifiers[id][1] === role)!,
     );
@@ -139,6 +142,57 @@ function deal(b: Battle, seed: string | number): Rule[] {
     selected.add(id);
   }
   return pool.filter((id) => selected.has(id));
+}
+
+export function offer(b: Battle): Rule[] {
+  const cards = initialOffer(b);
+  const patch = b.restitch;
+  return patch ? cards.map((id) => (id === patch[0] ? patch[1] : id)) : cards;
+}
+
+export type Exchange = [Rule, Rule];
+
+/** Only the order slip gets two suggestions. The draft remains five cards.
+ * Share the eligibility filter with ordinary deals, keep the original combo,
+ * and prefer one thread that completes an additional combination. */
+export function patterns(b: Battle): Exchange[] {
+  if (
+    b.handVersion !== 2 ||
+    b.spec.rail ||
+    b.spec.blitz ||
+    b.turn !== 1 ||
+    b.seq ||
+    b.rules ||
+    b.phase !== 'player'
+  )
+    return [];
+  const cards = initialOffer(b);
+  const pool = ranked(b, b.spec.seed + '-wash').filter(
+    (id) => !cards.includes(id) && modifiers[id][1] !== 'Gambit',
+  );
+  const original = combinations.filter((c) => c.pair.every((id) => cards.includes(id)));
+  const options: { exchange: Exchange; weight: number }[] = [];
+  for (const replacement of pool) {
+    for (const out of cards) {
+      const next = cards.map((id) => (id === out ? replacement : id));
+      if (new Set(next.map((id) => modifiers[id][1])).size !== 4) continue;
+      if (!original.some((c) => c.pair.every((id) => next.includes(id)))) continue;
+      const pairs = combinations.filter((c) => c.pair.every((id) => next.includes(id)));
+      const extra = pairs.some((c) => c.pair.some((k) => k === replacement));
+      options.push({
+        exchange: [out, replacement],
+        weight: +extra * 8 + pairs.length * 2 + Number(modifiers[out][1] === 'Gambit'),
+      });
+    }
+  }
+  options.sort((a, b) => b.weight - a.weight);
+  const first = options[0]?.exchange;
+  if (!first) return [];
+  const other =
+    options.find(
+      ({ exchange: [out, id] }) => out !== first[0] && modifiers[id][1] !== modifiers[first[1]][1],
+    ) ?? options.find(({ exchange: [, id] }) => id !== first[1]);
+  return other ? [first, other.exchange] : [first];
 }
 
 export function chooseRule(r: Run, id: Rule): Run {

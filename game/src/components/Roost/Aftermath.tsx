@@ -1,3 +1,4 @@
+import { Counter } from './laundry/Counter';
 import { Signal } from '../Radio/Signal';
 import { LightTable, reliefReview } from './LightTable';
 import { lightDistrict, projectOffer } from './winterLights';
@@ -251,6 +252,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
           }}
         />
       )}
+      <Counter r={r} meta={meta} commit={commit} />
       {targets && (
         <div className={s.targets}>
           <small>

@@ -1,3 +1,4 @@
+import { LaundryDraft } from './laundry/Counter';
 import { canChangeDeal, changeDeal } from './encore';
 import { useState, type CSSProperties } from 'react';
 import { Check, ArrowRight, Clock3, Heart, Flame, Link2, Wheat } from 'lucide-react';
@@ -163,6 +164,7 @@ export function DraftHand({
         </div>
         <h1>Draft your hand</h1>
         <PracticeMission objective={b.objective} goal={b.spec.goal} settings={settings} pause={pauseForPractice} />
+        <LaundryDraft r={r} commit={commit} />
         {canChangeDeal(r) && (
           <div className={s.encore}>
             <span>
