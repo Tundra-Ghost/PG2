@@ -26,7 +26,14 @@
   content: '';
   z-index: -2;
   pointer-events: none;
-  background: var(--scene) var(--col) var(--row) / var(--district-size, 200% 300%);
+}
+.root:before {
+  --cell-w: max(101vw, 101dvh * var(--district-ratio));
+  --cell-h: max(101dvh, 101vw / var(--district-ratio));
+  background-image: var(--scene);
+  background-size: calc(2 * var(--cell-w)) calc(var(--district-rows) * var(--cell-h));
+  background-position: calc(50% + var(--district-x) * var(--cell-w)) calc(50% + var(--district-y) * var(--cell-h));
+  background-repeat: no-repeat;
 }
 .root[data-phase='hub']:before,
 .root[data-phase='map']:before {
