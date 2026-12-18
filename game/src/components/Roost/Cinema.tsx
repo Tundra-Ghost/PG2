@@ -11,23 +11,10 @@ import {
   Gauge,
   Feather,
   StepForward,
-  Crown,
-  KeyRound,
-  Mail,
-  Wheat,
-  Bell,
-  Gem,
-  Clock,
-  Lamp,
-  Castle,
-  Apple,
-  Scan,
-  Coffee,
-  Brush,
-  CircleUserRound,
 } from 'lucide-react';
 import { screenplay, type Sequence } from './Screenplay';
-import { blocking, type Prop } from './CinemaCues';
+import { blocking } from './CinemaCues';
+import { Projection } from './Projection';
 import { Portrait } from './Cast';
 import { momentSound } from './MomentAudio';
 import { voiceTrack } from './CastVoice';
@@ -37,29 +24,6 @@ import { districtStyle } from './ArenaArt';
 import { prefersCalm } from '../../settings';
 import type { createDirector } from './CinemaStage';
 import s from './Cinema.module.css';
-
-// During an insert both performers may be offstage. Keep that composition
-// even when WebGL is unavailable instead of bringing back departed actors.
-const token: Record<Prop, typeof Crown> = {
-  crown: Crown,
-  key: KeyRound,
-  letter: Mail,
-  crumb: Wheat,
-  bell: Bell,
-  glass: Gem,
-  feather: Feather,
-  clock: Clock,
-  lantern: Lamp,
-  chess: Crown,
-  rook: Castle,
-  pawn: CircleUserRound,
-  pear: Apple,
-  mirror: Scan,
-  sack: Wheat,
-  tea: Coffee,
-  broom: Brush,
-  glassRook: Castle,
-};
 
 export const scenes = Object.entries(screenplay).map(([id, seq]) => ({ id, title: seq.title }));
 type Props = {
@@ -129,7 +93,6 @@ function Playback({
   const latest = useRef({ next, previous, auto });
   latest.current = { next, previous, auto };
   const district = script.location;
-  const Token = cut.prop ? token[cut.prop] : Feather;
   useEffect(() => {
     const target = canvas.current;
     if (!target) return;
@@ -261,8 +224,14 @@ function Playback({
       </header>
       <div className={s.stage} aria-hidden="true" onClick={next}>
         {mode !== 'live' && (
-          <div className={s.fallback}>
-            {cut.visible.length === 0 && <Token className={s.token} strokeWidth={1.3} />}
+          <div
+            className={s.fallback}
+            data-camera={shot.camera}
+            data-company={cut.visible.length}
+            data-side={cut.marks.indexOf(cut.visible[0])}
+            data-show={!!cut.projection}
+          >
+            <Projection cut={cut} />
             {cut.visible.map((id) => (
               <div
                 key={id}

@@ -101,7 +101,27 @@
   position: relative;
   overflow: hidden;
   cursor: pointer;
-  background: var(--scene) var(--col) var(--row) / var(--district-size) no-repeat;
+  container-type: size;
+}
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Match the director's cover crop. The subtitle track changes height
+     between shots, so measure the actual stage, not the entire screen. */
+  --cell-w: max(101vw, 101vh * var(--district-ratio));
+  --cell-h: max(101vh, 101vw / var(--district-ratio));
+  background-image: var(--scene);
+  background-size: calc(2 * var(--cell-w)) calc(var(--district-rows) * var(--cell-h));
+  background-position: calc(50% + var(--district-x) * var(--cell-w))
+    calc(50% + var(--district-y) * var(--cell-h));
+  background-repeat: no-repeat;
+}
+@supports (width: 1cqw) {
+  .stage::before {
+    --cell-w: max(101cqw, 101cqh * var(--district-ratio));
+    --cell-h: max(101cqh, 101cqw / var(--district-ratio));
+  }
 }
 .stage canvas,
 .vignette,
@@ -127,24 +147,84 @@
   justify-content: space-evenly;
   background: linear-gradient(#05081833, #07071695);
 }
-.fallback .token {
+.fallback::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 62%, #130e21b3),
+    linear-gradient(transparent 59%, #996736 59.2%, #372336 59.6%, #0b0b12 60%, transparent 60.4%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10cqh - 5px),
+      #17121d calc(10cqh - 4px) calc(10cqh - 2px),
+      #916538 calc(10cqh - 1px),
+      transparent 10cqh
+    );
+  mask-image: linear-gradient(transparent 59%, black 59%);
+}
+.fallback::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 9%;
+  z-index: 1;
+  background: linear-gradient(#e8bb72 0, #57332c 5%, #0a0b12 11% 26%, #7f5232 28%, #0b0911 35%);
+}
+.object,
+.tableau {
+  position: absolute;
+  z-index: 2;
   align-self: center;
-  width: clamp(72px, 16vmin, 200px);
-  height: auto;
-  padding: clamp(14px, 3.4vmin, 43px);
-  color: #ffd697;
-  background: radial-gradient(#58422e, #15121d);
-  border: 2px solid #c0965d;
-  border-radius: 50%;
-  box-shadow:
-    0 0 45px #ffbb5387,
-    inset 0 0 0 4px #15121d;
+  aspect-ratio: 1;
+  width: min(73%, 75vh);
+  width: min(84%, 95cqh);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 5px 8px #090513ba) drop-shadow(0 0 24px #ffbe568c);
+}
+.tableau {
+  aspect-ratio: 4/3;
+  width: min(100%, 90vh);
+  width: min(100%, 127cqh);
+}
+.fallback:not([data-company='0']) .object {
+  bottom: 1%;
+  width: min(44%, 24vh);
+  width: min(44%, 39cqh);
+}
+.fallback[data-show='true'][data-company='1'] > div {
+  position: absolute;
+  left: max(1%, 50% - 103cqh);
+  width: min(74%, 94cqh);
+}
+.fallback[data-show='true'][data-company='1'][data-side='1'] > div {
+  left: auto;
+  right: max(1%, 50% - 103cqh);
+}
+.fallback[data-company='1'][data-side='0'] .object {
+  left: 48%;
+}
+.fallback[data-company='1'][data-side='1'] .object {
+  right: 48%;
 }
 .fallback > div {
   height: auto;
   aspect-ratio: 1;
-  width: min(49%, 56vh);
+  width: min(52%, 56vh);
+  flex-shrink: 0;
+  width: min(55%, 98cqh);
   filter: brightness(0.74);
+}
+.fallback > div:only-of-type {
+  width: min(84%, 60vh);
+  width: min(84%, 100cqh);
+}
+.fallback[data-camera='close'] > div:only-of-type,
+.fallback[data-camera='reverse'] > div:only-of-type {
+  width: min(108%, 114cqh);
+}
+.fallback[data-company='3'] > div {
+  width: min(36%, 94cqh);
 }
 .fallback > div[data-talk='true'] {
   filter: drop-shadow(0 0 32px #f2b75274);

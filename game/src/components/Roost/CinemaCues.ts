@@ -1,3 +1,4 @@
+import { captainLine } from './winter/direction';
 import type { Sequence, Shot } from './Screenplay';
 import { cast } from './CastData';
 import { dialogue } from './CastVoice';
@@ -45,7 +46,8 @@ export function blocking(script: Sequence, hero: number) {
   let prop: Prop | undefined;
   let previous = lead;
   let since = 0;
-  return script.beats.map((shot, index) => {
+  return script.beats.map((base, index) => {
+    const shot = captainLine(base, hero);
     const speaker = resolve(shot.speaker);
     const listener = resolve(shot.listener ?? -2);
     if (shot.prop) prop = variant(shot);
