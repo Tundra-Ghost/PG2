@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS } from '../../gameCoreLite';
 import { playAchievement } from '../../sound';
 import { motionScale } from '../../settings';
@@ -50,8 +50,11 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
   }, [shown, id, bottom]);
 
   // Once per popup, as it shows: the music-box twinkle for rare cards, an arpeggio for the rest.
+  const played = useRef<string>();
   useEffect(() => {
-    if (id && shown) playAchievement(rare);
+    if (!id || !shown || played.current === id) return;
+    played.current = id;
+    playAchievement(rare);
   }, [id, shown, rare]);
 
   // Its time on screen starts when it shows.

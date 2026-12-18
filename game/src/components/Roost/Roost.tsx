@@ -1,3 +1,4 @@
+import { useHoldResultMoment } from '../GameStatus/resultHold';
 import type { Cover } from '../Arcana/Corner';
 import { Theatre } from '../Arcana/Theatre';
 import { Aftermath } from './Aftermath';
@@ -177,6 +178,11 @@ function Session(props: Props & { reload: () => void }) {
   const cinematic = replay?.scene ?? activeScene;
   const paused = !!cover || changed || (journal && !replay) || open || props.paused || !visible;
   const phase = r?.phase === 'fight' && r.draft ? 'draft' : r?.phase;
+  // A queued award may open another screen. Leave the objective, the
+  // speaking actor and the live positions uninterrupted until a break.
+  useHoldResultMoment(
+    paused || !!cinematic || phase === 'draft' || phase === 'fight' || phase === 'duel' || phase === 'intro',
+  );
   const boss = r?.battle?.spec.goal === 'boss' || phase === 'duel';
   const chaos =
     phase === 'fight' && r?.battle

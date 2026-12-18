@@ -2553,8 +2553,11 @@ export default function App() {
   // Puzzle screens keep Back and Restart in the header, so popups go to the bottom (#970).
   const toastsAtBottom = baseScreenNow === 'puzzles';
   const resultHeld = useResultMomentHeld();
-  const achievementNow = usePopupWhenFree(achievements.announce[0], resultHeld);
-  const unlockNow = usePopupWhenFree(unlockNotices.toast, resultHeld);
+  // Entering a Roost encounter suspends an existing notice too. Leaving a
+  // tap target over the board could take a player out of a running fight.
+  const quietTable = resultHeld && baseScreenNow === 'story';
+  const achievementNow = usePopupWhenFree(quietTable ? null : achievements.announce[0], resultHeld);
+  const unlockNow = usePopupWhenFree(quietTable ? null : unlockNotices.toast, resultHeld);
   const achievementToast = (
     <AchievementToast
       bottom={toastsAtBottom}
