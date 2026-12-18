@@ -1022,17 +1022,19 @@ export default function Board({
   const [held3d, setHeld3d] = useState<number | null>(null);
   const [view3d, setView3d] = useState<View3D>(() => typeof window !== "undefined" && window.innerWidth >= 980 ? { ...START_VIEW, tilt: 55 } : START_VIEW);
   // 3D presets follow the board's width: a phone's steep angle is 45°, not 55° (#935).
-  const [boardWidth, setBoardWidth] = useState(0);
+  const cameraRoom = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0 });
   useEffect(() => {
-    const el = boardRef.current;
+    const el = cameraRoom.current;
     if (!use3d || !el) return;
-    const measure = () => setBoardWidth(el.clientWidth);
+    const measure = () => setRoom({ width: el.clientWidth, height: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [use3d]);
-  const tilts3d = useMemo(() => tiltPresets(boardWidth, focus3d ? focus3d.to - focus3d.from : columns), [boardWidth, focus3d, columns]);
+  const visibleColumns = focus3d ? focus3d.to - focus3d.from : columns;
+  const tilts3d = useMemo(() => tiltPresets(room.width, visibleColumns, room.height), [room, visibleColumns]);
   // A view resting on a preset this width no longer has (a rotated phone) moves to the matching
   // one: the steep preset stays the steep preset, else the nearest.
   const lastTilts = useRef(tilts3d);
@@ -1274,13 +1276,16 @@ export default function Board({
   const legendMeasure = useRef<HTMLDivElement>(null);
   const [legendTall, setLegendTall] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [compactKey, setCompactKey] = useState(false);
   // Before paint, so the legend never shows unfolded for a frame and then jumps to the Key button.
   // Runs after every render too: new legend rows are measured before paint, not a frame later by the observer.
   const checkLegend = () => {
     const el = legendMeasure.current;
     if (!el) return;
     const item = el.firstElementChild as HTMLElement | null;
-    const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+    const measureStyle = getComputedStyle(el);
+    setCompactKey(measureStyle.getPropertyValue('--compact-key').trim() === '1');
+    const gap = parseFloat(measureStyle.rowGap) || 0;
     const phone = window.matchMedia?.(LEGEND_FOLD_QUERY)?.matches === true;
     setLegendTall(legendFolds(el.offsetHeight, item?.offsetHeight ?? 0, gap, phone));
   };
@@ -1298,15 +1303,16 @@ export default function Board({
       phone?.removeEventListener?.('change', check);
     };
   }, [hasLegend]);
-  const legendFolded = legendTall && !legendOpen;
-  const legendButton = hasLegend && legendTall && (
+  const legendFolded = (legendTall || compactKey) && !legendOpen;
+  const legendButton = hasLegend && (legendTall || compactKey) && (
     <button
       type="button"
       className={styles.legendToggle}
+      aria-label={compactKey ? (legendOpen ? 'Hide key' : 'Key to board markers') : undefined}
       aria-expanded={legendOpen}
       onClick={() => setLegendOpen(open => !open)}
     >
-      {legendOpen
+      {compactKey ? (legendOpen ? 'Hide' : 'Key') : legendOpen
         ? 'Hide key'
         : markerLegend.length > 0
           ? `Key · ${markerLegend.length} marker${markerLegend.length === 1 ? '' : 's'}`
@@ -1410,6 +1416,11 @@ export default function Board({
             )}
             {recalcKey > 0 && (
               <div key={recalcKey} className={styles.recalcFlash} role="status">RECALCULATING…</div>
+            )}
+            {use3d && (
+              <span aria-hidden="true" className={styles.cameraRoom}>
+                <span ref={cameraRoom} />
+              </span>
             )}
             {pendingSpoiler && (
               <div

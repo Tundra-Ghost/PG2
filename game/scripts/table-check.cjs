@@ -56,6 +56,7 @@ if (out) mkdirSync(out, { recursive: true });
       [360, 740],
       [640, 320],
       [812, 375],
+      [844, 390],
       [820, 1180],
       [980, 600],
       [1440, 900],
@@ -63,6 +64,22 @@ if (out) mkdirSync(out, { recursive: true });
     ]) {
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(1100);
+      // A steep camera must not disappear from the switcher after the
+      // player flattens the board. Check projected targets after each fit.
+      if (width === 844) {
+        const bar = p.getByRole('group', { name: '3D board view' });
+        for (const label of ['55°', 'Flat', '55°', '35°']) {
+          const button = bar.getByRole('button', { name: label, exact: true });
+          await button.tap({ timeout: 12000 });
+          await p.waitForFunction((text) => {
+            const pressed = document.querySelector('[aria-label="3D board view"] [aria-pressed="true"]');
+            return pressed?.textContent === text &&
+              [...document.querySelectorAll('[data-square]')].filter((el) =>
+                el.getBoundingClientRect().height >= 24).length === 64;
+          }, label, { timeout: 12000 });
+          await p.waitForTimeout(350);
+        }
+      }
       const result = await p.evaluate(() => {
         const hud = document.querySelector('[data-drawer]');
         const tab = document.querySelector('[data-match-drawer]');
@@ -98,6 +115,10 @@ if (out) mkdirSync(out, { recursive: true });
           if (x > .5 && y > .5) issues.push('timer overlaps player name');
         }
         const board = hud.querySelector('[data-board3d]').getBoundingClientRect();
+        const squares = [...hud.querySelectorAll('[data-square]')]
+          .map((square) => square.getBoundingClientRect()).filter((r) => r.width);
+        if (squares.length !== 64 || squares.some((r) => r.height < 24 || r.width < 24))
+          issues.push(['square size', squares.length, Math.min(...squares.map((r) => r.height))]);
         if (board.top < 0 || board.bottom > limit || board.left < 0 || board.right > innerWidth)
           issues.push('board');
         return { clocks: clocks.length, controls: controls.length, issues };

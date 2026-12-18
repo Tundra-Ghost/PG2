@@ -1039,11 +1039,10 @@
 @media (orientation: landscape) and (max-height: 520px) {
   :global([data-arena]) .frame:not(.wide):has([data-board3d]) {
     --land-height: calc(var(--land-board) - var(--land-extra) - 49px - env(safe-area-inset-bottom));
-    width: var(--land-height);
+    --camera-width: calc(100vw - 286px);
+    --camera-height: var(--land-height);
+    width: min(var(--camera-width), calc(var(--camera-height) / var(--board3d-hf)));
     max-width: none;
-  }
-  :global([data-arena]) .frame:not(.wide):has([data-board3d-tilted]) {
-    width: min(calc(100vw - 286px), calc(var(--land-height) / var(--board3d-hf)));
   }
   .frame .view3dBar {
     flex-wrap: nowrap;
@@ -1055,5 +1054,77 @@
   }
   .frame .view3dHint {
     display: none;
+  }
+}
+
+/* Measure where the whole table could fit even at Flat. Keep this
+   independent of the current tilt and out of hit testing and overflow. */
+.cameraRoom {
+  position: absolute;
+  inset: 0;
+  contain: strict;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.cameraRoom > span {
+  display: block;
+  width: var(--camera-width, 100%);
+  height: var(--camera-height, 0px);
+}
+
+/* On a wide screen the two steep presets have different footprints.
+   Fit the live angle between the turn strip and the table controls. */
+@media (min-width: 980px) and (min-height: 600px) {
+  :global([data-arena]) .frame:not(.wide):has(.board[data-board3d]) {
+    --camera-width: calc(100vw - 2 * var(--rail) - 2 * var(--rim) - 28px);
+    --camera-height: calc(100dvh - 208px - var(--speedrun-bar, 0px));
+  }
+  :global([data-arena]) .frame:not(.wide):has(.board[data-steep]) {
+    --board-size: min(var(--camera-width), calc(var(--camera-height) / var(--board3d-hf)));
+  }
+}
+
+/* Keep the last rank reachable on short touch screens. The angle
+   switcher occupies a narrow gutter when both side panels have room. */
+@media (orientation: landscape) and (min-width: 632px) and (max-height: 520px) {
+  :global([data-arena]) .frame:not(.wide):has(.board[data-board3d]) {
+    position: relative;
+    --land-height: calc(var(--land-board) - var(--land-extra) - env(safe-area-inset-bottom));
+    --camera-width: calc(100vw - 336px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    margin-right: 52px;
+  }
+  :global([data-arena]) .frame:not(.wide):has(.board[data-board3d]) .view3dBar {
+    position: absolute;
+    left: calc(100% + 3px);
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    width: 48px;
+  }
+}
+
+/* Only fold the key on the shortest tables. Its regular slot still opens
+   below the pieces so there's no overlay swallowing a move. */
+@media (orientation: landscape) and (min-width: 632px) and (max-height: 359px) {
+  :global([data-arena]) .frame:not(.wide):has([data-board3d]) .legendMeasure {
+    --compact-key: 1;
+    display: flex;
+  }
+  :global([data-arena]) .frame:not(.wide):has([data-board3d]) .legend {
+    overflow: clip;
+  }
+  :global([data-arena]) .frame:not(.wide):has([data-board3d]):has([data-legend-folded]) {
+    --land-legend: 0px;
+  }
+  :global([data-arena]) .frame:not(.wide):has([data-board3d]) .legend[data-legend-folded] {
+    height: 0;
+    padding-block: 0;
+    border: none;
+  }
+  .frame .view3dBar .legendToggle {
+    margin: 0;
+    color: #ffd794;
+    font-size: .9rem;
   }
 }

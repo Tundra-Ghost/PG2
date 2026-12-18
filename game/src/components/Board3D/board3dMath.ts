@@ -1,6 +1,5 @@
 /**
- * 3D board (dev prototype): the geometry, kept apart from three.js so it can
- * be tested. The board lies on the ground plane (y = 0), one unit per
+ * 3D board geometry shared by the preset picker, gestures and camera. The board lies on the ground plane (y = 0), one unit per
  * square, centred on the origin. Screen row 0 (the far side at the start) is
  * at negative z; column 0 is at negative x.
  */
@@ -8,14 +7,13 @@
 /** Camera tilt presets, in degrees from straight down (a wide board). */
 export const TILTS = [0, 35, 55] as const;
 export const MAX_TILT = TILTS[TILTS.length - 1];
-/** Boards narrower than this (phones) get a gentler steep preset, so every square stays at least 24 px tall to tap. */
 /** Squares stay at least this tall on screen at every preset where the board allows it (#935). */
 export const MIN_TAP_PX = 24;
 /** Frame bands beside the board, in squares, that share the width with the files. */
 const SIDE_BANDS = 2 * 0.66;
 /**
- * A tilted square's height is about this share of its width x cos(tilt), after perspective and
- * the fit. Measured: 0.87 on 8-file boards (360 to 1440 px), 0.82 on 2v1's 12-file board.
+ * Allow for the frame and foreshortening when choosing presets. tableCamera
+ * then fits the lens against projected cells at the actual viewport size.
  */
 const tiltHeightShare = (columns: number) => (columns > 8 ? 0.82 : 0.87);
 
@@ -25,13 +23,17 @@ const tiltHeightShare = (columns: number) => (columns > 8 ? 0.82 : 0.87);
  * 40° on a 360 px phone, 45° for 2v1 on a small laptop, 55° on a desktop. Where even 35° is
  * too steep for that (very small screens), there is no steep preset. Unknown width: the wide set.
  */
-export function tiltPresets(boardWidthPx: number, columns = 8): number[] {
+export function tiltPresets(boardWidthPx: number, columns = 8, roomHeight = 0): number[] {
   if (boardWidthPx <= 0) return [...TILTS];
-  const square = boardWidthPx / (columns + SIDE_BANDS);
-  const ratio = MIN_TAP_PX / (tiltHeightShare(columns) * square);
-  const steepest = ratio >= 1 ? 0 : (Math.acos(ratio) * 180) / Math.PI;
-  const steep = Math.min(MAX_TILT, Math.floor(steepest / 5) * 5);
-  return steep > 35 ? [0, 35, steep] : [0, 35];
+  // Landscape can trade spare width for height as the camera tilts. Check
+  // the footprint of each candidate, independent of the current angle.
+  for (let tilt: number = MAX_TILT; tilt > 35; tilt -= 5) {
+    const width = roomHeight > 0 ? Math.min(boardWidthPx, roomHeight / tiltBoxRatio(tilt)) : boardWidthPx;
+    const square = width / (columns + SIDE_BANDS);
+    if (Math.cos(tilt * Math.PI / 180) * tiltHeightShare(columns) * square >= MIN_TAP_PX)
+      return [0, 35, tilt];
+  }
+  return [0, 35];
 }
 
 /**

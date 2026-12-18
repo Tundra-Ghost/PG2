@@ -12,8 +12,9 @@ import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { motionScale, prefersCalm } from '../../settings';
 import { webglAvailable } from './webgl';
-import { FRAME_BAND, FRAME_DEPTH, TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look, type StillPiece, type TallKind, type TallThing } from './look3d';
-import { MAX_TILT, TILTS, labelShows, cameraDirection, risenSquares, isCupReveal, isCupTexture, isFreshStart, type ShownGame, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { tableCamera, NORMAL_LENS } from './tableCamera';
+import { TILTED_LOOK, buildLook, cellToWorld, labelTexture, type Look, type StillPiece, type TallKind, type TallThing } from './look3d';
+import { MAX_TILT, TILTS, labelShows, risenSquares, isCupReveal, isCupTexture, isFreshStart, type ShownGame, risingCells, tableUpload, wrapDegrees, type TableUpload, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -66,8 +67,6 @@ export interface Board3DProps {
 const NO_LOOKS: CardLooks = {};
 /** The keyboard focus ring's two bands, each this wide, in squares (about 3 px on a phone, as on the flat board). */
 const FOCUS_BAND = 0.09;
-/** A narrow lens: less perspective, so the far ranks shrink less. */
-const FOV = 18;
 /** Piece base sits this far up the picture (its feet, under the transparent edge). */
 const FOOT = 0.12;
 /** A lifted piece floats this high. */
@@ -256,7 +255,7 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
     renderer.domElement.className = styles.canvas;
     wrap.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
+    const camera = new THREE.PerspectiveCamera(NORMAL_LENS, 1, 0.1, 400);
 
     const top = new THREE.CanvasTexture(game.canvas);
     top.colorSpace = THREE.SRGBColorSpace;
@@ -716,75 +715,10 @@ export default function Board3D({ showCoordinates = true, views, files = 8, rank
     const cur: View3D = { ...latest.current.view };
     let dragView: View3D | null = null;
     let size = { w: 1, h: 1 };
-    /**
-     * The part of the board the camera fits: all of it, or the focused files (2v1 on a phone).
-     * Where the board really ends, the whole wooden frame stays in view (FRAME_BAND, look3d.ts):
-     * its top corners, and its bottom corners, since a tilted board shows its near side whichever
-     * way it is turned.
-     */
-    const fitPointsFor = (focus: { from: number; to: number } | undefined) => {
-      const left = (focus ? focus.from : 0) - files / 2;
-      const right = (focus ? focus.to : files) - files / 2;
-      const ml = !focus || focus.from === 0 ? FRAME_BAND : 0;
-      const mr = !focus || focus.to === files ? FRAME_BAND : 0;
-      const far = -ranks / 2 - FRAME_BAND;
-      const near = ranks / 2 + FRAME_BAND;
-      return [
-        new THREE.Vector3(left - ml, 0, far),
-        new THREE.Vector3(right + mr, 0, far),
-        new THREE.Vector3(left - ml, 0, near),
-        new THREE.Vector3(right + mr, 0, near),
-        new THREE.Vector3(left - ml, -FRAME_DEPTH, far),
-        new THREE.Vector3(right + mr, -FRAME_DEPTH, far),
-        new THREE.Vector3(left - ml, -FRAME_DEPTH, near),
-        new THREE.Vector3(right + mr, -FRAME_DEPTH, near),
-        // Far pieces' heads.
-        new THREE.Vector3(left, 0.8, -ranks / 2),
-        new THREE.Vector3(right, 0.8, -ranks / 2),
-        new THREE.Vector3(left, 0.8, ranks / 2),
-        new THREE.Vector3(right, 0.8, ranks / 2),
-      ];
-    };
     const ndc = new THREE.Vector3();
-    const target = new THREE.Vector3();
+    const position = tableCamera(camera, files, ranks);
     const place = (v: View3D) => {
-      const dir = cameraDirection(v);
-      const up = screenUp(v);
-      camera.up.set(up.x, 0, up.z);
-      camera.aspect = size.w / size.h;
-      let dist = 22;
-      target.set(0, 0, 0);
-      const right = new THREE.Vector3();
-      const camUp = new THREE.Vector3();
-      for (let i = 0; i < 6; i++) {
-        camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
-        camera.lookAt(target);
-        camera.updateProjectionMatrix();
-        camera.updateMatrixWorld();
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        for (const p of fitPointsFor(latest.current.focus)) {
-          ndc.copy(p).project(camera);
-          minX = Math.min(minX, ndc.x);
-          maxX = Math.max(maxX, ndc.x);
-          minY = Math.min(minY, ndc.y);
-          maxY = Math.max(maxY, ndc.y);
-        }
-        const halfH = dist * Math.tan((FOV * Math.PI) / 360);
-        const halfW = halfH * camera.aspect;
-        right.setFromMatrixColumn(camera.matrixWorld, 0);
-        camUp.setFromMatrixColumn(camera.matrixWorld, 1);
-        target.addScaledVector(right, ((minX + maxX) / 2) * halfW).addScaledVector(camUp, ((minY + maxY) / 2) * halfH);
-        dist *= Math.max((maxX - minX) / 2, (maxY - minY) / 2) / 0.97;
-      }
-      camera.position.set(target.x + dir.x * dist, target.y + dir.y * dist, target.z + dir.z * dist);
-      // A narrow lens puts the camera far away: keep near and far close around the board, or
-      // the depth buffer runs out of precision and the table shows through the squares.
-      const reach = Math.max(files, ranks) + 4;
-      camera.near = Math.max(0.1, dist - reach);
-      camera.far = dist + reach;
-      camera.updateProjectionMatrix();
-      camera.lookAt(target);
-      camera.updateMatrixWorld();
+      position(v, size, latest.current.focus);
       // The far side's labels would sit among the back rank's pieces: only the near and side labels show.
       for (const m of labelMeshes) m.visible = labelShows(m.position.x, m.position.z, v, files, ranks);
     };
