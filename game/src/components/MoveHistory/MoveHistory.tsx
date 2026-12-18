@@ -1,3 +1,5 @@
+import { PAYOFF_NAME } from '../../streak/streakText';
+import { RollMark } from '../../streak/RollMark';
 import PortraitArt from '../CharacterAvatar/PortraitArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motionScale, prefersCalm } from '../../settings';
@@ -41,6 +43,7 @@ interface MoveHistoryProps {
 }
 
 interface FeedEntry {
+  payoff?: boolean;
   key: string;
   kind: 'move' | 'event' | 'chat';
   actor: string;
@@ -154,11 +157,13 @@ export default function MoveHistory({
       const emphasis = mine ? 'player' : 'opponent';
       const visibleEvents = (eventsByPly.get(ply) ?? []).filter(event => !blackout || event.modifierId === MODIFIER_IDS.fiftyFirstMoves);
 
+      const hidden = isMoveHidden(state, move, viewer, visible);
       if (!blackout) feedEntries.push({
         key: `move-${ply}`,
         kind: 'move',
         actor,
-        text: isMoveHidden(state, move, viewer, visible) ? hiddenMoveText(state, index, actor, viewer) : formatActorMove(actor, getShownNotation(state, move, viewer)),
+        payoff: !hidden && move.move.nuke,
+        text: hidden ? hiddenMoveText(state, index, actor, viewer) : formatActorMove(actor, move.move.nuke ? PAYOFF_NAME : getShownNotation(state, move, viewer)),
         detail: `Ply ${ply}`,
         emphasis,
         order: ply * 100,
@@ -377,7 +382,7 @@ export default function MoveHistory({
                     entry.kind === 'event' ? styles.bubbleEvent : styles.bubbleMove
                   }`}
                 >
-                  {entry.text}
+                  {entry.payoff && <RollMark size={22} />} {entry.text}
                 </div>
               </>
             )}

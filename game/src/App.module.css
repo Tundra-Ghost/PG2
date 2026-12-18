@@ -786,3 +786,18 @@
     max-height: clamp(245px, calc(100dvh - 836px), 440px);
   }
 }
+
+/* The rare streak reward shares the turn bar. Even a sticky warning
+   must leave the full back rank visible and the board stationary. */
+.broadcast:empty {
+  display: none;
+}
+.broadcast:not(:empty) {
+  margin: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.app[data-arena] .header .broadcast:not(:empty) + .turnBanner,
+.app[data-arena] .header:has(.broadcast:not(:empty)) .title {
+  display: none;
+}

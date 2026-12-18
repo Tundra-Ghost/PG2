@@ -333,6 +333,7 @@ export default function App() {
     targetScreen.current = screen;
   }, [screen]);
   const [accountStart, setAccountStart] = useState<'signin' | 'register' | undefined>(undefined);
+  const [streakSlot, setStreakSlot] = useState<HTMLDivElement | null>(null);
   const [match, setMatch] = useState<MatchLog>(() => ({ state: NO_MATCH, actions: [] }));
   /** The game part of the app (engine, board, draft). Null until it has loaded. */
   const [rt, setRt] = useState<GameRuntime | null>(loadedGameRuntime);
@@ -3394,6 +3395,7 @@ export default function App() {
         {recentMove?.pieceCaptured && !rt.isMoveHidden(gameState,recentMove,playerSide) && <b key={gameState.moveHistory.length}/>}
       </div>
       <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings}>
+        <div className={styles.broadcast} ref={setStreakSlot} />
         <div className={styles.turnBanner} key={gameState.moveHistory.length}>
           <strong>{gameState.status !== 'active' ? 'Match complete'
             : vsBot ? gameState.turn === playerSide ? 'Your move' : 'Opponent’s move'
@@ -3504,6 +3506,7 @@ export default function App() {
               <div className={styles.boardShell}>
                 <Board
                   state={gameState}
+                  streakSlot={streakSlot}
                   frameLook={frameLookFor(storyMatch?.tower, Boolean(storyMatch?.boss))}
                   onPopupChange={setBoardPopup}
                   onMove={move => (rt.pendingBossChoice(gameState)?.by === 'player' ? (setInfoIsEvent(false), setInfoMessage('Answer the Treaty first: Accept or Refuse.')) : act({ t: 'move', move }))}

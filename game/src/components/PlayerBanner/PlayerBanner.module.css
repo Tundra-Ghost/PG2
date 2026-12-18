@@ -382,6 +382,10 @@
   white-space: nowrap;
 }
 
+.streak svg {
+  vertical-align: -0.28em;
+}
+
 /* An extra control (the opponent's cards chip): over the strip's empty corner. */
 .withExtra {
   position: relative;

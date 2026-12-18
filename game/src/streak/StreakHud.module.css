@@ -1,23 +1,23 @@
-/* The capture streak's popups, payoff button and countdown (docs/design/tactical-nuke.md section 6). */
+/* The capture streak's popups and payoff button (docs/design/tactical-nuke.md section 6). */
 
 .toast {
-  position: absolute;
-  top: 0.4rem;
-  left: 50%;
-  transform: translateX(-50%);
+  margin: auto;
   z-index: 30;
-  max-width: calc(100% - 1rem);
-  padding: 0.35rem 0.8rem;
-  border-radius: 6px;
-  border: 1px solid #ffffff;
-  background: #1f4fa8;
+  width: fit-content;
+  padding: 3px 8px;
+  line-height: 1.1;
+  border-radius: 8px;
+  border: 1px solid #ffd27e;
+  box-shadow:
+    0 3px 12px #0009,
+    inset 0 0 0 2px #15152d;
+  background: linear-gradient(#214c87, #0b2554);
   color: #ffffff;
   font-family: var(--font-body);
   font-size: 0.85rem;
   font-weight: 700;
   text-align: center;
   pointer-events: none;
-  box-shadow: 0 2px 8px rgba(13, 35, 60, 0.45);
   animation: toastIn 180ms ease-out;
 }
 
@@ -28,25 +28,38 @@
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, -6px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .payoffBar {
   display: flex;
   justify-content: center;
-  padding: 0.35rem 0.5rem;
 }
 
 .payoffButton {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  text-align: left;
+  row-gap: 0;
+  column-gap: 0.6rem;
   align-items: center;
-  gap: 0.5rem;
   min-height: 44px;
-  padding: 0.4rem 1rem;
+  padding: 2px 8px;
+  line-height: 1.07;
+  max-width: 100%;
   border: 2px solid #f2b234;
   border-radius: 6px;
-  background: #1f4fa8;
+  background: linear-gradient(115deg, #152f59, #235393 55%, #122645);
+  box-shadow:
+    inset 0 0 0 2px #080d29,
+    0 2px 8px #0004;
   color: #ffffff;
   font-family: var(--font-body);
   font-size: 0.95rem;
@@ -61,125 +74,41 @@
   cursor: not-allowed;
 }
 
-.payoffIcon {
-  font-size: 1.15rem;
-  color: #f2b234;
+.payoffButton svg {
+  grid-row: 1 / 3;
 }
-
 .payoffState {
-  font-weight: 400;
-  font-size: 0.78rem;
+  font-size: max(13px, 0.8rem);
+  font-weight: 500;
 }
-
-/* The countdown. Fixed over the whole screen, above the result screen. */
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: rgba(13, 35, 60, 0.35);
-  animation: dim 300ms ease-out;
-  cursor: pointer;
-  overflow: hidden;
+.payoffButton:focus-visible {
+  outline: 3px solid #fff8c7;
+  outline-offset: 2px;
 }
-
-/* One slow fade to warm white, never a flash. */
-.overlayBoom {
-  background: #fbf3e2;
-  transition: background 400ms ease-in;
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
 }
-
-@keyframes dim {
-  from { background: rgba(13, 35, 60, 0); }
-  to { background: rgba(13, 35, 60, 0.35); }
-}
-
-.banner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  width: min(100%, 22rem);
-  padding: 0.9rem 1rem;
-  border-radius: 8px;
-  font-family: var(--font-body);
-  text-align: center;
-  box-shadow: 0 4px 16px rgba(13, 35, 60, 0.5);
-}
-
-/* Yours: blue with white text. Theirs: amber with dark navy text. */
-.bannerMine {
-  background: #1f4fa8;
-  color: #ffffff;
-}
-
-.bannerTheirs {
-  background: #f2b234;
-  color: #14213d;
-}
-
-.bannerTitle {
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.count {
-  min-height: 2.6rem;
-  font-size: 2.4rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.skip {
-  font-size: 0.8rem;
-}
-
-/* Bread crumbs and feathers drifting down. Decoration only. */
-.crumbs {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.crumb {
-  position: absolute;
-  top: -1rem;
-  width: 0.5rem;
-  height: 0.35rem;
-  border-radius: 40%;
-  background: #c98a3c;
-  animation: drift 3s linear infinite;
-}
-
-@keyframes drift {
-  from { transform: translateY(0) rotate(0deg); }
-  to { transform: translateY(110vh) rotate(200deg); }
-}
-
-/* Keeps the result screen from taking the skip tap. */
-.tapGuard {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-}
-
-/* Reduce Motion: no dimming animation, no drifting crumbs, no fade. The numbers change in place. */
-:global(body.reduce-motion) .toast,
-:global(body.reduce-motion) .overlay {
+:global(body.reduce-motion) .toast {
   animation: none;
 }
 
-/* The end is a plain cut to the result screen. */
-:global(body.reduce-motion) .overlayBoom {
-  display: none;
+.toast small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
 }
-
-:global(body.reduce-motion) .crumbs {
-  display: none;
+.payoffButton:not(:disabled):hover {
+  border-color: #fff4bf;
+}
+@media (max-width: 400px) {
+  .toast {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+  .payoffButton {
+    column-gap: 5px;
+    padding-inline: 5px;
+  }
 }

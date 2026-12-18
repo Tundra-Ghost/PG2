@@ -67,6 +67,7 @@ function stepLabel(action: ReplayAction, before: GameState, after: GameState, vi
       if (after.moveHistory.length > before.moveHistory.length) {
         const record = after.moveHistory[after.moveHistory.length - 1];
         if (record.hidden) return 'Hidden move';
+        if (record.move.nuke) return PAYOFF_NAME;
         return viewer ? getShownNotation(after, record, viewer) : record.notation;
       }
       // An enemy ability used out of the seat's sight stays hidden, like its event.

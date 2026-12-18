@@ -1,5 +1,4 @@
 import { STREAK_GOAL } from '../gameCoreLite';
-import type { SfxName } from '../sfx';
 
 /**
  * Player-facing words for the capture streak and its payoff (docs/design/tactical-nuke.md).
@@ -38,7 +37,7 @@ export interface StreakToast {
   text: string;
   /** Stays until the streak changes (the opponent's last warning). */
   sticky?: boolean;
-  sound: SfxName | null;
+  sound: StreakCue | null;
   /** Amber warning for the opponent. */
   warning?: boolean;
 }
@@ -50,12 +49,12 @@ export interface StreakToast {
 export function milestoneToast(count: number, mine: boolean): StreakToast | null {
   if (mine) {
     switch (count) {
-      case 5: return { text: `${STREAK_NAME}: 5`, sound: STREAK_SOUNDS.streak };
-      case 10: return { text: `${STREAK_NAME}: 10`, sound: STREAK_SOUNDS.streak };
-      case 15: return { text: `${STREAK_NAME}: 15. Unstoppable pigeon.`, sound: STREAK_SOUNDS.streak };
-      case 20: return { text: `20. ${STREAK_GOAL - 20} more.`, sound: STREAK_SOUNDS.streak };
-      case STREAK_GOAL - 1: return { text: 'ONE MORE.', sound: STREAK_SOUNDS.warning };
-      case STREAK_GOAL: return { text: `${PAYOFF_NAME} ready`, sound: STREAK_SOUNDS.ready };
+      case 5: return { text: `${STREAK_NAME}: 5`, sound: 'streak' };
+      case 10: return { text: `${STREAK_NAME}: 10`, sound: 'streak' };
+      case 15: return { text: `${STREAK_NAME}: 15. Unstoppable pigeon.`, sound: 'streak' };
+      case 20: return { text: `20. ${STREAK_GOAL - 20} more.`, sound: 'streak' };
+      case STREAK_GOAL - 1: return { text: 'ONE MORE.', sound: 'warning' };
+      case STREAK_GOAL: return { text: `${PAYOFF_NAME} ready`, sound: 'ready' };
       default: return null;
     }
   }
@@ -63,21 +62,10 @@ export function milestoneToast(count: number, mine: boolean): StreakToast | null
     case 10: return { text: `Enemy ${STREAK_NAME.toLowerCase()}: 10`, sound: null, warning: true };
     case 15: return { text: `Enemy ${STREAK_NAME.toLowerCase()}: 15`, sound: null, warning: true };
     case 20: return { text: `Enemy ${STREAK_NAME.toLowerCase()}: 20. Take a piece!`, sound: null, warning: true };
-    case STREAK_GOAL - 1: return { text: `Enemy is 1 away from a ${PAYOFF_NAME}`, sound: STREAK_SOUNDS.warning, warning: true, sticky: true };
-    case STREAK_GOAL: return { text: `Enemy ${PAYOFF_NAME} ready`, sound: STREAK_SOUNDS.ready, warning: true };
+    case STREAK_GOAL - 1: return { text: `Enemy is 1 away from a ${PAYOFF_NAME}`, sound: 'warning', warning: true, sticky: true };
+    case STREAK_GOAL: return { text: `Enemy ${PAYOFF_NAME} ready`, sound: 'ready', warning: true };
     default: return null;
   }
 }
 
-/**
- * Placeholder sounds until the real ones are made (docs/audio/sfx-list.md, section 5 rows
- * nuke-streak, nuke-warning, nuke-ready, nuke-siren, nuke-tick, nuke-boom).
- */
-export const STREAK_SOUNDS: Record<'streak' | 'warning' | 'ready' | 'siren' | 'tick' | 'boom', SfxName> = {
-  streak: 'coo',
-  warning: 'check',
-  ready: 'chime',
-  siren: 'storm',
-  tick: 'ability',
-  boom: 'gong',
-};
+export type StreakCue = 'streak' | 'warning' | 'ready' | 'siren' | 'tick' | 'boom';

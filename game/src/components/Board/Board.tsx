@@ -165,6 +165,7 @@ interface BoardProps {
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
   canRevive?: (from: Square, to: Square) => boolean;
   /** A Story Tower's frame look (Tower 2: the clock bezel, Tower 3: the garden rim). Decoration only, drawn outside the squares. */
+  streakSlot?: HTMLElement | null;
   frameLook?: TowerFrameLook;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
@@ -282,6 +283,7 @@ export default function Board({
   silent = false,
   haptics = 'all',
   frameLook,
+  streakSlot,
   canRevive,
   seeAll = false,
   skins: skinsProp,
@@ -1522,6 +1524,8 @@ export default function Board({
         )}
         {state.streak && (
           <StreakHud
+            slot={streakSlot}
+            key={state.id}
             state={state}
             viewerKey={mySeat ?? controlColor ?? null}
             viewerColor={controlColor ?? state.turn}

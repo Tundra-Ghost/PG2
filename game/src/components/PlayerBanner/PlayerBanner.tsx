@@ -2,6 +2,7 @@ import PortraitArt from '../CharacterAvatar/PortraitArt';
 import type { ReactNode } from 'react';
 import type { PortraitMotion } from '../Story/diplomatMotion';
 import styles from './PlayerBanner.module.css';
+import { RollMark } from '../../streak/RollMark';
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 
 interface PlayerBannerProps {
@@ -71,7 +72,7 @@ export default function PlayerBanner({
           {badge ? <span className={`${styles.badge} ${badgeBusy ? styles.badgeBusy : ''}`}>{badge}</span> : null}
           {streak !== null && streak >= 5 ? (
             <span className={styles.streak} title={STREAK_RULE} aria-label={`${STREAK_NAME} ${streak}`}>
-              <span aria-hidden="true">🔥</span> {streak}
+              <RollMark size={16} /> {streak}
             </span>
           ) : null}
         </div>

@@ -1,3 +1,4 @@
+import { PAYOFF_NAME } from './streak/streakText';
 import type { GameEvent, GameState } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, blackoutMovesLeft, getShownNotation, isHistoryBlackout, isMoveHidden, type Color } from '@pigeon-chess/game-core';
 import { formatActorMove, formatEventMessage, type MatchChatEntry } from './matchChat';
@@ -23,7 +24,7 @@ export function latestFeedLine(state: GameState, whiteLabel: string, blackLabel:
   if (!lastMove) return 'No moves yet.';
   const actor = lastMove.pieceMoved.color === 'white' ? whiteLabel : blackLabel;
   if (isMoveHidden(state, lastMove, viewer ?? state.turn)) return hiddenMoveText(state, moveHistory.length - 1, actor, viewer ?? state.turn);
-  return formatActorMove(actor, getShownNotation(state, lastMove, viewer ?? state.turn));
+  return formatActorMove(actor, lastMove.move.nuke ? PAYOFF_NAME : getShownNotation(state, lastMove, viewer ?? state.turn));
 }
 
 /** The log line for a move the viewer cannot see. */

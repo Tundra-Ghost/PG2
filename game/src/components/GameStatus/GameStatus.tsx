@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { getLights, getMasks, getSky, getSpoilerChances, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
 import { avatarForSpeaker } from '../../characters';
 import { isDirection } from '../../story/replyLines';
+import { endedByPayoff } from '../../streak/finale';
+import GrandFinish from '../../streak/Flourish';
 import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
 import LevelBadge from './LevelBadge';
 import ResultCard from './ResultCard';
@@ -214,7 +216,9 @@ export default function GameStatus({
         </div>
       )}
 
-      {splash && outcome && msg && (
+      {splash && endedByPayoff(state) ? (
+        <GrandFinish key={state.id} id={state.id} mine={outcome !== 'lose'} onDone={() => setSplash(false)} />
+      ) : splash && outcome && msg && (
         <ResultSplash outcome={outcome} line={`${msg.headline}, ${msg.sub}`} mate={state.status === 'checkmate'} onDone={() => setSplash(false)} />
       )}
 

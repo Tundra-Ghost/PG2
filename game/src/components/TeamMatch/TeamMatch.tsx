@@ -10,6 +10,8 @@ import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScree
 import { ParkPanel, ParkScreen, Plank, ParkTopBar } from '../ParkUI/ParkUI';
 import OpponentCards from '../OpponentCards/OpponentCards';
 import { opponentCardRows } from '../OpponentCards/opponentCards';
+import { endedByPayoff } from '../../streak/finale';
+import GrandFinish from '../../streak/Flourish';
 import ResultSplash, { splashOutcome, splashShowing, splashStarts } from '../ResultSplash/ResultSplash';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -565,6 +567,8 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, devOutcome =
       </MatchTopBar>
       {splash && (() => {
         const outcome = splashOutcome(getWinner(state), 'white');
+        if (endedByPayoff(state))
+          return <GrandFinish key={state.id} id={state.id} mine={outcome !== 'lose'} onDone={() => setSplash(false)} />;
         return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} mate={state.status === 'checkmate'} onDone={() => setSplash(false)} /> : null;
       })()}
       {!splash && !seeBoard && (() => {
