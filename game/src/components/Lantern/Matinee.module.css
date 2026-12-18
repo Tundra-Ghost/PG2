@@ -84,7 +84,7 @@
   transform: translateY(2px);
 }
 @media (hover: hover) {
-  .cinema button:hover:not(:disabled) {
+  .cinema button:hover:not(:disabled, .booth) {
     filter: brightness(1.2);
   }
 }
@@ -194,9 +194,6 @@
 }
 .booth[data-lit] svg {
   filter: drop-shadow(0 0 24px #ffb45052);
-}
-.cinema .stage button.booth:hover {
-  filter: none;
 }
 .screen {
   animation: focus 0.3s ease-out;
