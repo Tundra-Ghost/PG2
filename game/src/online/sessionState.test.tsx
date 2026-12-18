@@ -59,7 +59,9 @@ describe('signed-in players never see signed-out screens while the session is un
     expect(render('checking')).not.toContain('Sign in');
     expect(render('unknown')).toContain('>Retry</button>');
     expect(render('unknown')).not.toContain('Sign in');
-    expect(render('signedOut')).toContain('Sign in to keep full stats');
+    expect(render('checking')).toContain('Checking your account');
+    expect(render('unknown')).toContain('the game server to check your account');
+    expect(render('signedOut')).toContain('Sign in to track captures, checks, streaks and personal records.');
   });
 
   it('Ongoing games: says the online games could not load, not "No games in progress"', () => {
