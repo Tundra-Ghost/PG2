@@ -1,5 +1,5 @@
 import { cutEffects, effectsHidden } from './effectsBus';
-import { setMusic, setMusicOptions, stopMusic, unlockMusic } from './music';
+import { duckResult, releaseResult, setMusic, setMusicOptions, stopMusic, unlockMusic } from './music';
 import { unlockSfx } from './sfx';
 
 /**
@@ -92,6 +92,7 @@ function stopEffects() {
   pendingSounds.forEach(cancel => cancel());
   cutEffects();
   for (const el of sounding.keys()) {
+    releaseResult(el);
     el.pause();
     el.onended = el.onerror = null;
   }
@@ -103,19 +104,25 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   window.addEventListener?.('pagehide', stopEffects);
 }
 
-function playSfx(path: string, scale = 1) {
+function playSfx(path: string, scale = 1, result = false) {
   if (!opts.sfxEnabled || opts.sfxVolume <= 0 || effectsHidden() || typeof Audio === 'undefined') return;
   const src = getSfx(path);
   // Use new Audio(src) rather than cloneNode — more reliable cross-browser
   const clone = new Audio(src.src);
   clone.volume = Math.min(1, Math.max(0, opts.sfxVolume * scale));
   const release = () => {
+    if (result) releaseResult(clone);
     sounding.delete(clone);
     clone.onended = clone.onerror = null;
   };
   sounding.set(clone, scale);
   clone.onended = clone.onerror = release;
-  clone.play().catch(release);
+  const started = clone.play();
+  if (result) {
+    void started.then(() => {
+      if (sounding.has(clone)) duckResult(clone);
+    }, release);
+  } else void started.catch(release);
 }
 
 // ── Public API ─────────────────────────────────────────────────────────────
@@ -133,7 +140,7 @@ export function getSoundOptions(): Readonly<SoundOptions> {
 
 export function playSound(name: SoundName, scale = 1) {
   const url = soundUrl(name);
-  if (url) playSfx(url, scale);
+  if (url) playSfx(url, scale, name === 'win' || name === 'lose' || name === 'draw');
 }
 
 /**

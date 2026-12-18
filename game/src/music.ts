@@ -133,6 +133,9 @@ let stingerEl: HTMLAudioElement | null = null;
 let stingQueue: string[] = [];
 let duck = 1;
 let duckTarget = 1;
+let result: HTMLAudioElement | undefined;
+let resultLimit: ReturnType<typeof setTimeout> | undefined;
+const RESULT_DUCK = 0.5;
 let timer: ReturnType<typeof setInterval> | null = null;
 /** A play() the browser blocked until the first tap. */
 let pendingUnlock = false;
@@ -142,10 +145,29 @@ function pageHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';
 }
 
+/** Fast tables already play the storm recording. Push that same transport
+ * up a whole tone under check or clock pressure. No second, out-of-phase
+ * copy and no pitch-correction work on phones. */
+function pressure(v: Voice) {
+  return tension && base === 'battle-fast' && v.path === resolveTrack('battle-fast');
+}
+
+function setTempo(v: Voice) {
+  const raised = pressure(v);
+  const rate = raised ? 2 ** (2 / 12) : 1;
+  if (v.el.playbackRate === rate) return;
+  try {
+    v.el.preservesPitch = !raised;
+    v.el.playbackRate = rate;
+  } catch {
+    // A restricted media element still makes room for the clock and check.
+  }
+}
+
 function applyVolume(v: Voice) {
   const level = Math.max(0, Math.min(1, v.gain * volume * duck));
   const current = v.target > 0 && !tension && !usingFallback() ? layers : undefined;
-  if (v.target > 0) v.bed = current?.bed ?? 1;
+  if (v.target > 0) v.bed = current?.bed ?? (pressure(v) ? 0.82 : 1);
   v.el.volume = level * v.bed;
   if (current && !pageHidden()) current.update(v.el, level);
 }
@@ -176,8 +198,9 @@ function tick() {
     if (v.gain < v.target) v.gain = Math.min(v.target, v.gain + step);
     else if (v.gain > v.target) v.gain = Math.max(v.target, v.gain - step);
   }
-  if (duck < duckTarget) duck = Math.min(duckTarget, duck + step);
-  else if (duck > duckTarget) duck = Math.max(duckTarget, duck - step);
+  // Give the result attack space within 100 ms, then recover over 600 ms.
+  if (duck < duckTarget) duck = Math.min(duckTarget, duck + TICK_MS / 1200);
+  else if (duck > duckTarget) duck = Math.max(duckTarget, duck - TICK_MS / 200);
   const done = voices.filter(v => v.target === 0 && v.gain === 0);
   done.forEach(park);
   voices = voices.filter(v => !done.includes(v));
@@ -216,6 +239,7 @@ function sync() {
   const path = wantedPath();
   const top = voices.find(v => v.target > 0);
   if (top && top.path === path) {
+    setTempo(top);
     applyVolume(top);
     return;
   }
@@ -244,6 +268,7 @@ function sync() {
       voices.push(voice);
     }
     voice.target = 1;
+    setTempo(voice);
     applyVolume(voice);
     if (pageHidden()) pausedByHide = true;
     else tryPlay(voice.el);
@@ -261,7 +286,7 @@ function endStinger() {
     playOneStinger(next);
     return;
   }
-  duckTarget = 1;
+  duckTarget = result ? RESULT_DUCK : 1;
   startTicking();
 }
 
@@ -305,7 +330,33 @@ export function playStingers(ids: readonly MusicTrackId[]) {
   playOneStinger(paths[0]);
 }
 
+/** The recorded outcome is SFX, so only duck when play() really starts.
+ * A superseded recording must not release its successor's mix. */
+export function duckResult(el: HTMLAudioElement) {
+  if (!enabled || !volume || pageHidden() || !voices.length || el.paused) return;
+  result = el;
+  clearTimeout(resultLimit);
+  // All three clips finish in under two seconds. Guard a lost media event.
+  resultLimit = setTimeout(() => releaseResult(el), 2400);
+  if (!stingerEl) {
+    duckTarget = RESULT_DUCK;
+    startTicking();
+  }
+}
+
+export function releaseResult(el: HTMLAudioElement) {
+  if (el !== result) return;
+  clearTimeout(resultLimit);
+  result = undefined;
+  if (!stingerEl) {
+    duckTarget = 1;
+    startTicking();
+  }
+}
+
 function stopStingers() {
+  clearTimeout(resultLimit);
+  result = undefined;
   stingQueue = [];
   if (stingerEl) {
     silence(stingerEl);

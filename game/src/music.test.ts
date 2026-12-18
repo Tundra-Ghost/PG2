@@ -5,6 +5,8 @@ class FakeAudio {
   paused = true;
   loop = false;
   volume = 1;
+  playbackRate = 1;
+  preservesPitch = true;
   currentTime = 0;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -68,6 +70,68 @@ describe('track fallback', () => {
 });
 
 describe('crossfades', () => {
+  it('shifts the fast score without restarting its playhead or carrying the shift into a new match', async () => {
+    const m = await loadMusic();
+    m.setMusicOptions({ enabled: true, volume: 0.5 });
+    m.setMusic(battleTrack({ control: 'blitz' }));
+    const [storm] = playing();
+    storm.currentTime = 31;
+    m.setMusicTension(true);
+    expect(playing()).toEqual([storm]);
+    expect(storm.currentTime).toBe(31);
+    expect(storm.volume).toBeCloseTo(0.41);
+    expect(storm.playbackRate).toBeCloseTo(2 ** (2 / 12));
+    expect(storm.preservesPitch).toBe(false);
+    m.setMusicTension(false);
+    expect(storm.playbackRate).toBe(1);
+    expect(storm.volume).toBeCloseTo(0.5);
+    m.setMusicTension(true);
+    m.stopMusic();
+    m.setMusic(battleTrack({ control: 'untimed', modifiers: true }));
+    expect(playing()).toEqual([storm]);
+    expect(storm.playbackRate).toBe(1);
+    expect(storm.preservesPitch).toBe(true);
+  });
+
+  it('ducks only for audible results and recovers after release, interruption or a missing ended event', async () => {
+    const m = await loadMusic();
+    const sound = await import('./sound');
+    sound.setSoundOptions({ sfxEnabled: false, bgmVolume: 0.6 });
+    m.setMusic('battle-casual');
+    const [bed] = playing();
+    sound.playResult('loss');
+    vi.advanceTimersByTime(200);
+    expect(bed.volume).toBeCloseTo(0.6);
+    sound.setSoundOptions({ sfxEnabled: true });
+    sound.playResult('win');
+    await Promise.resolve();
+    vi.advanceTimersByTime(100);
+    expect(playing()).toHaveLength(2);
+    expect(bed.volume).toBeCloseTo(0.3);
+    const victory = playing()[1];
+    sound.playResult('draw');
+    await Promise.resolve();
+    victory.onended?.();
+    vi.advanceTimersByTime(150);
+    expect(bed.volume).toBeCloseTo(0.3);
+    playing()[2].onended?.();
+    vi.advanceTimersByTime(700);
+    expect(bed.volume).toBeCloseTo(0.6);
+    sound.playResult('loss');
+    await Promise.resolve();
+    vi.advanceTimersByTime(100);
+    expect(bed.volume).toBeCloseTo(0.3);
+    sound.setSoundOptions({ sfxEnabled: false });
+    vi.advanceTimersByTime(700);
+    expect(bed.volume).toBeCloseTo(0.6);
+    sound.setSoundOptions({ sfxEnabled: true });
+    sound.playResult('draw');
+    await Promise.resolve();
+    vi.advanceTimersByTime(3200);
+    expect(bed.volume).toBeCloseTo(0.6);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('does nothing when two ids share a file', async () => {
     const m = await loadMusic();
     m.setMusic('menu-morning');
@@ -199,7 +263,7 @@ describe('Rule the Roost score', () => {
     expect(audios).toHaveLength(0);
     expect(starts).toHaveLength(0);
     setSoundOptions({ sfxEnabled: true, sfxVolume: 0.25 });
-    for (const id of ['combo', 'boss', 'chaos', 'power', 'evolve', 'buy', 'travel', 'warning'] as const) {
+    for (const id of ['combo', 'boss', 'chaos', 'power', 'evolve', 'buy', 'travel', 'warning', 'watch', 'exposed', 'opportunity', 'expired'] as const) {
       const before = starts.length;
       roostCue(id);
       expect(starts.length).toBeGreaterThan(before);
