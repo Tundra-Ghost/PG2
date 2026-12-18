@@ -22,7 +22,26 @@ const mural: Drawing = paint => (
   </g>
 );
 
+const matinee: Drawing = paint => (
+  <g stroke="#290f1d" strokeWidth="2.5">
+    <path d="M140 115 Q105 165 176 177 Q200 185 225 201L215 232L189 210L163 214Q73 170 83 125" fill={paint('silk')}/>
+    <circle cx="110" cy="110" r="94" fill={paint('steel')}/>
+    <circle cx="110" cy="102" r="94" fill={paint('brass')}/>
+    <circle cx="110" cy="102" r="86" fill={paint('bronze')} stroke={paint('edge')} strokeWidth="3"/>
+    {Array.from({length:8},(_,i)=>(
+      <g key={i} transform={'rotate('+i*45+' 110 102)'}>
+        <path d="M87 39Q110 22 133 39L117 71H103Z" fill={paint('steel')} stroke={paint('brass')} strokeWidth="4"/>
+        <circle cx="110" cy="40" r="5.5" fill={paint(i%2?'opal':'ruby')}/>
+      </g>
+    ))}
+    <circle cx="110" cy="102" r="21" fill={paint('brass')}/>
+    <circle cx="110" cy="102" r="15" fill={paint('ruby')}/>
+    <path d="M103 89Q92 103 106 110L106 104Z" fill="#fff8e2" stroke="none"/>
+  </g>
+);
+
 const miniatures = {
+  matinee,
   mural,
   ticket,
   silver,

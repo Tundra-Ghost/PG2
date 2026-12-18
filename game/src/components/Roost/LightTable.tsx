@@ -1,3 +1,4 @@
+import { Door } from '../Lantern/Door';
 import { LampDesk, Check, Mail } from 'lucide-react';
 import { courierPrice, type Run } from './campaign';
 import { districts } from './lore';
@@ -104,14 +105,15 @@ export function LightRoute({ r, council = false }: { r: Run; council?: boolean }
 }
 
 const all = [0, 1, 6, 2, 3, 7, 4, 5];
-export function LightArchive({ lit = [] }: { lit?: number[] }) {
+export function LightArchive({ lit = [], journal = false }: { lit?: number[]; journal?: boolean }) {
   return (
     <>
       <p>
-        After a district boss, spend spare crumbs to feed the neighborhood. Letters stay here across runs.
+        After a district boss, spend spare crumbs to feed the neighborhood. Letters stay here and in your Journal across runs.
         Take both paths through the city to find all eight.
       </p>
       <Skyline route={all} lit={lit} />
+      {journal && <Door letters={lit} />}
       <Mailbag lit={all.filter((id) => lit.includes(id))} />
     </>
   );

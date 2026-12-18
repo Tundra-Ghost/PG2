@@ -1,3 +1,4 @@
+import { LightArchive } from './LightTable';
 import { showBriefing } from './showBriefing';
 import { Tag } from './laundry/Tag';
 import type { AppSettings } from '../../settings';
@@ -173,6 +174,10 @@ export default function Journal({
                   : 'A city is trading its flock for a winter’s worth of bread. Choose a captain to begin. Try a practice turn before you set out.'}
               </p>
             </div>
+            <details className={s.post}>
+              <summary>Winter lights · {meta.letters?.length ?? 0} / 8 letters</summary>
+              <LightArchive journal lit={meta.letters} />
+            </details>
             {(meta.laundry || meta.clears > 0) && (
               <Tag
                 book={meta.washBook}

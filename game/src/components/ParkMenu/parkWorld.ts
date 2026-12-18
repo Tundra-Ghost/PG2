@@ -1,3 +1,4 @@
+import { makeProjector } from '../Lantern/projector';
 import { platformLamp } from '../NightLine/lamps';
 import { nightTicket } from '../NightLine/ticket';
 import * as T from 'three';
@@ -126,6 +127,12 @@ export function parkWorld(
     body.scale.setScalar(1.16);
     contacts.push([body.position.x, -0.015, 0.045, 1.12, 0.57]);
   });
+  const lantern = makeProjector(true);
+  lantern.root.position.set(3.94, -0.019, 2.23);
+  lantern.root.rotation.y = -0.54;
+  lantern.root.scale.setScalar(0.53);
+  scene.add(lantern.root);
+  contacts.push([3.94, -0.015, 2.23, 0.76, 0.65]);
   contactShadows(scene, contacts);
   const stars = new T.Group();
   const flare = document.createElement('canvas');
@@ -264,12 +271,14 @@ export function parkWorld(
   if (signalLamps & 1) lanterns.push(platformLamp(scene, -1));
   if (signalLamps & 2) lanterns.push(platformLamp(scene, 1));
   return {
+    projector: new T.Vector3(3.94, 0.54, 2.23),
     ticket: night ? nightTicket(scene) : undefined,
     ready: () =>
       Boolean((!show || show.ready()) && park.image && marble.image && birds.every((b) => b.ready())),
     birds,
     knight,
-    animate(t: number, focus: number, elapsed: number, zoom: number, x: number, y: number) {
+    animate(t: number, focus: number, elapsed: number, zoom: number, x: number, y: number, lit = false, still = false) {
+      lantern.update(t, lit ? 1 : 0.32 + 0.09 * Math.sin(2.1 * t), lit ? 9 : 8, lit ? t * 0.14 : 0, still);
       show?.animate(t);
       lanterns.forEach((light) => light(t));
       const pulse = Math.sin(Math.PI * Math.min(elapsed, 1)) ** 2;
@@ -335,6 +344,7 @@ export function parkWorld(
       magic.intensity = 10 + 3 * Math.cos(4 * t) + pulse * 9;
     },
     dispose() {
+      lantern.dispose();
       scene.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.Points) {
           if (o instanceof T.InstancedMesh) o.dispose();

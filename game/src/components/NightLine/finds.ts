@@ -26,6 +26,7 @@ const editions = [
   'belfry',
   'bell',
   'mural',
+  'matinee',
 ] as const;
 export type Find = (typeof editions)[number];
 const prefix = 'pigeon-chess:found:1:';
@@ -83,6 +84,7 @@ export function listenForFinds() {
   window.addEventListener('pigeon:nightline', theatre);
   window.addEventListener('storage', sync);
   registerLocalReset('lost property', (store) => {
+    for (let n = 0; n < 10; n++) store.removeItem('pigeon-chess:matinee:1:' + n);
     for (const id of editions) store.removeItem(prefix + id);
     for (const mark of ['mirror', 'sand', 'thread', 'cup', 'post', 'die'])
       store.removeItem(prefix + 'shop-' + mark);

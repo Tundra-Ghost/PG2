@@ -1,3 +1,4 @@
+import {Door} from '../Lantern/Door';
 import { Trace } from '../Mural/Trace';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
@@ -77,6 +78,8 @@ export default function Clubhouse(p: Props) {
   useEffect(() => {
     if (!station && !belfry) returnToCase(false);
   }, [station, belfry]);
+  const projector = useRef<HTMLButtonElement>(null);
+  const [cinema, showCinema] = useState(false);
   const stamp = useRef<HTMLButtonElement>(null);
   const finds = useFinds();
   const [lights, setLights] = useState(wantLights);
@@ -149,7 +152,7 @@ export default function Clubhouse(p: Props) {
       data-photo={photo || undefined}
       data-sky={sky}
       data-aurora={aurora || undefined}
-      data-covered={p.covered || station || ride || more || undefined}
+      data-covered={p.covered || cinema || station || ride || more || undefined}
       onPointerMove={(e) => {
         if (p.covered || overlay) return;
         e.currentTarget.style.setProperty('--x', e.clientX + 'px');
@@ -163,9 +166,11 @@ export default function Clubhouse(p: Props) {
             <Tableau
               lamps={Number(finds.has('east')) + 2 * Number(finds.has('west'))}
               stamp={stamp}
+              projector={projector}
+              matinee={finds.has('matinee')}
               aurora={aurora}
               sky={sky}
-              paused={!!p.covered || station || ride || more || proof}
+              paused={!!p.covered || cinema || station || ride || more || proof}
               lens={lens}
               ready={setReady}
             />
@@ -233,6 +238,7 @@ export default function Clubhouse(p: Props) {
         </button>
       </header>
       <button className={s.spell} aria-label="Cast a spell to change the park" onClick={cycleSky} />
+      <Door anchor={projector} flat={!ready} cover={showCinema} className={s.projector} />
       {sky === 1 && (
         <button
           ref={stamp}

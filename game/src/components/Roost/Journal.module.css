@@ -162,3 +162,17 @@
     display: none;
   }
 }
+
+.post {
+  padding: 0 16px;
+  border: 1px solid #bb9b6459;
+  border-radius: 9px;
+  background: linear-gradient(120deg, #2b2332, #0d1424);
+}
+.post summary {
+  cursor: pointer;
+  padding: 14px 0;
+  color: #ffe0a8;
+  font-weight: 600;
+}
+.post[open] { padding-bottom: 12px; }

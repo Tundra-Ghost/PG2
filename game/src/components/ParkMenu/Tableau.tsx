@@ -12,12 +12,16 @@ type Props = {
   paused: boolean;
   lens: MutableRefObject<ParkLens | undefined>;
   ready: (visible: boolean) => void;
+  matinee: boolean;
+  projector: React.RefObject<HTMLButtonElement>;
   stamp: React.RefObject<HTMLButtonElement>;
   lamps: number;
   aurora: boolean;
 };
-export default function Tableau({ sky, paused, lens, ready, stamp, lamps, aurora }: Props) {
+export default function Tableau({ sky, paused, lens, ready, stamp, projector, matinee, lamps, aurora }: Props) {
   // Opening a sheet should not rebuild the world or reset a manually aimed camera.
+  const illuminated = useRef(matinee);
+  illuminated.current = matinee;
   const covered = useRef(paused);
   const resync = useRef<() => void>();
   useLayoutEffect(() => {
@@ -308,16 +312,19 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps, aurora
         );
         camera.lookAt(side * zoom * 2.8, 1.74 + zoom * 0.47, 0);
       }
-      park.animate(t, elapsed < 1.92 ? focus : -1, elapsed, zoom, gaze.x, gaze.y);
+      park.animate(t, elapsed < 1.92 ? focus : -1, elapsed, zoom, gaze.x, gaze.y, illuminated.current, calm);
       gl.render(scene, camera);
-      if (park.ticket && stamp.current && !view) {
-        projected.copy(park.ticket).project(camera);
-        const bounds = canvas.getBoundingClientRect();
+      const bounds = canvas.getBoundingClientRect();
+      function anchor(node: HTMLButtonElement | null, point?: T.Vector3) {
+        if (!node || !point || view) return;
+        projected.copy(point).project(camera);
         const x = bounds.left + bounds.width * (1 + projected.x) * 0.5;
         const y = bounds.top + bounds.height * (1 - projected.y) * 0.5;
-        stamp.current.style.transform =
+        node.style.transform =
           'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translate(-50%,-50%)';
       }
+      anchor(stamp.current, park.ticket);
+      anchor(projector.current, park.projector);
       if (!canvas.hasAttribute('data-park-ready')) {
         revealed = true;
         canvas.style.opacity = '1';
@@ -351,6 +358,6 @@ export default function Tableau({ sky, paused, lens, ready, stamp, lamps, aurora
       gl.forceContextLoss();
       canvas.remove();
     };
-  }, [lens, ready, stamp]);
+  }, [lens, ready, stamp, projector]);
   return <div ref={host} />;
 }
