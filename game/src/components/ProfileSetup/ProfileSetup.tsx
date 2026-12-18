@@ -1,6 +1,6 @@
 import { Hallmark } from '../PawnShop/Hallmark';
 import { Crown, CalendarDays, Trophy, Layers } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import NewHere from '../NewHere/NewHere';
 import type { UnlockNotice } from '../../unlocks';
@@ -14,7 +14,8 @@ import {
   getProfileLevel,
   getSelectedTitle,
   getTotalModeStats,
-  historyGroup,
+  getProfileXp,
+  PROFILE_LEVEL_XP,
   getUnlockedTitles,
   ownedTitleItems,
   getWinRate,
@@ -22,10 +23,13 @@ import {
   saveProfile,
   updateProfile,
   type LocalProfile,
-  type MatchMode,
   type ModeStats,
 } from '../../profile';
-import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
+import { Portrait } from './Portrait';
+import { MatchHistory } from './MatchHistory';
+import { DeviceCity } from './DeviceCity';
+import { fieldsChanged, localCity, staleProfile } from './profileReview';
+import { useFieldVisibility } from './editHelp';
 import type { AchievementProgress } from '../../gameCoreLite';
 import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
@@ -63,10 +67,17 @@ function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
 }
 
 /** Linked shows a badge; not linked offers a button that links (never signs in, never makes an account). */
-export type OwnDiscord = { linked: true; username: string } | { linked: false; onLink: () => Promise<string | null> };
+export type OwnDiscord =
+  { linked: true; username: string } | { linked: false; onLink: () => Promise<string | null> };
 
 /** The Discord row on the player's own profile card. */
-function DiscordRow({ discord }: { discord: OwnDiscord }) {
+function DiscordRow({
+  discord,
+  requestExit,
+}: {
+  discord: OwnDiscord;
+  requestExit: (leave: () => void) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (discord.linked) {
@@ -83,19 +94,29 @@ function DiscordRow({ discord }: { discord: OwnDiscord }) {
         type="button"
         className={styles.secondaryBtn}
         disabled={busy}
-        onClick={async () => {
-          playClick();
-          setBusy(true);
-          setError(null);
-          const problem = await discord.onLink();
-          // Always clear: Back from Discord can restore this page from the browser's cache.
-          setBusy(false);
-          setError(problem);
-        }}
+        onClick={() =>
+          requestExit(async () => {
+            playClick();
+            setBusy(true);
+            setError(null);
+            try {
+              setError(await discord.onLink());
+            } catch {
+              setError('Could not link Discord. Try again.');
+            } finally {
+              // Back from Discord can restore the page from the browser cache.
+              setBusy(false);
+            }
+          })
+        }
       >
         {busy ? 'One moment…' : 'Link Discord'}
       </button>
-      {error && <span className={styles.discordError} role="alert">{error}</span>}
+      {error && (
+        <span className={styles.discordError} role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
@@ -153,15 +174,6 @@ const TAB_LABELS: Record<TabId, string> = {
   edit: 'Edit profile',
 };
 
-/** On a phone the tab row scrolls sideways: brings a tab fully into view, scrolling only the row, never the page. */
-function scrollTabIntoRow(tabEl: HTMLElement) {
-  const bar = tabEl.parentElement;
-  if (bar && bar.scrollWidth > bar.clientWidth) {
-    // Reduce Motion: jump, no glide (a JS smooth scroll ignores the global CSS rule).
-    bar.scrollTo({ left: tabEl.offsetLeft - (bar.clientWidth - tabEl.offsetWidth) / 2, behavior: prefersCalm() ? 'auto' : 'smooth' });
-  }
-}
-
 const REGIONS = [
   'North America',
   'South America',
@@ -175,24 +187,14 @@ const REGIONS = [
   'Local Bot Pool',
 ];
 
-function getModifierName(id: string): string {
-  return ALL_MODIFIERS.find(mod => mod.id === id)?.name ?? id;
-}
-
 /** The empty card's line when no games are finished. Another player's profile has no "your" stats to promise. */
 export function deviceEmptyText(notMine: boolean): string {
-  return notMine ? 'No games finished yet.' : 'No games finished yet. Finish a game and your stats show here.';
+  return notMine
+    ? 'No games finished yet.'
+    : 'No games finished yet. Finish a game and your stats show here.';
 }
 
-function StatCard({
-  label,
-  stats,
-  placeholder,
-}: {
-  label: string;
-  stats: ModeStats;
-  placeholder?: string;
-}) {
+function StatCard({ label, stats, placeholder }: { label: string; stats: ModeStats; placeholder?: string }) {
   // Finished games, the same count the wins, losses and draws add up to (#1059).
   const games = finishedGames(stats);
 
@@ -201,7 +203,14 @@ function StatCard({
       <span className={styles.statCardLabel}>{label}</span>
       {games > 0 ? (
         <>
-          <div className={styles.statMain}>{games}</div>
+          <div className={styles.statMain}>
+            {games} <small>{games === 1 ? 'game' : 'games'}</small>
+          </div>
+          <div className={styles.score} aria-hidden>
+            <i style={{ flex: stats.wins }} />
+            <i style={{ flex: stats.draws }} />
+            <i style={{ flex: stats.losses }} />
+          </div>
           <div className={styles.statGrid}>
             <span>Wins {stats.wins}</span>
             <span>Losses {stats.losses}</span>
@@ -255,43 +264,92 @@ export default function ProfileSetup({
   const [draftMotto, setDraftMotto] = useState(profile?.motto ?? '');
   const [draftRegion, setDraftRegion] = useState(profile?.region ?? 'North America');
   const [draftCountry, setDraftCountry] = useState(profile?.country ?? '');
-  const [draftSelectedTitleId, setDraftSelectedTitleId] = useState(profile?.selectedTitleId ?? 'title_street_pigeon');
+  const [draftSelectedTitleId, setDraftSelectedTitleId] = useState(
+    profile?.selectedTitleId ?? 'title_street_pigeon',
+  );
   const tabs: TabId[] = editable
     ? ['overview', 'stats', 'titles', 'achievements', 'history', 'edit']
     : ['overview', 'stats', 'titles', 'achievements', 'history'];
-  const [activeTab, setActiveTab] = useState<TabId>(initialTab && editable ? initialTab : serverStats ? 'stats' : 'overview');
-  // On a phone the tab row scrolls sideways; its right edge fades while more tabs are off to the side.
+  const [activeTab, setActiveTab] = useState<TabId>(
+    initialTab && editable ? initialTab : serverStats ? 'stats' : 'overview',
+  );
   const tabBarRef = useRef<HTMLDivElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const ids = useId();
+  const [departure, setDeparture] = useState<{ leave: () => void } | null>(null);
+  const exit = useRef<HTMLDialogElement>(null);
+  const [saveProblem, setProblem] = useState('');
+  const problem = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!saveProblem) return;
+    problem.current?.focus({ preventScroll: true });
+    problem.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [saveProblem]);
+  useFieldVisibility(scroll);
   useLayoutEffect(() => {
-    const bar = tabBarRef.current;
-    if (!bar) return;
-    const mark = () => { bar.dataset.more = String(bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2); };
-    mark();
-    bar.addEventListener('scroll', mark, { passive: true });
-    window.addEventListener('resize', mark);
-    return () => {
-      bar.removeEventListener('scroll', mark);
-      window.removeEventListener('resize', mark);
-    };
-  }, []);
-  const [rulesId, setRulesId] = useState<string | null>(null);
-  const rulesCard = rulesId ? ALL_MODIFIERS.find(mod => mod.id === rulesId) ?? null : null;
+    if (!departure) return;
+    const modal = exit.current;
+    modal?.showModal();
+    return () => modal?.close();
+  }, [departure]);
+  function revert() {
+    setDraftName(seedProfile.displayName);
+    setDraftMotto(seedProfile.motto);
+    setDraftRegion(seedProfile.region);
+    setDraftCountry(seedProfile.country);
+    setDraftSelectedTitleId(seedProfile.selectedTitleId);
+    setDeparture(null);
+    setProblem('');
+  }
+  // A route change can reuse this component for the read-only Stats screen.
+  // Never expose a stale Edit tab or unsaved profile details in the viewer.
+  useLayoutEffect(() => {
+    if (!editable) {
+      revert();
+      if (activeTab === 'edit') setActiveTab(serverStats ? 'stats' : 'overview');
+    }
+  }, [editable]);
 
-  const viewProfile = useMemo<LocalProfile>(() => ({
-    ...seedProfile,
-    displayName: draftName.trim() || seedProfile.displayName || 'Player',
-    motto: draftMotto.trim(),
-    region: draftRegion,
-    country: draftCountry.trim(),
-    selectedTitleId: draftSelectedTitleId,
-  }), [
-    seedProfile,
-    draftName,
-    draftMotto,
-    draftRegion,
-    draftCountry,
-    draftSelectedTitleId,
-  ]);
+  const previous = useRef(seedProfile);
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = seedProfile;
+    if (fieldsChanged(old, seedProfile)) revert();
+  }, [seedProfile]);
+  const city = useMemo(
+    () => (parkSkin && !notMine && (activeTab === 'stats' || activeTab === 'history') ? localCity() : null),
+    [parkSkin, notMine, activeTab],
+  );
+
+  function activate(tab: TabId) {
+    playClick();
+    flushSync(() => setActiveTab(tab));
+    const bar = tabBarRef.current;
+    if (!bar || !panel.current || !scroll.current) return;
+    bar.querySelector<HTMLElement>('[data-tab="' + tab + '"]')?.focus({ preventScroll: true });
+    // A wrapped tab bar and the beginning of the panel should fit together,
+    // even when opening Edit from the portrait or switching in landscape.
+    const bounds = bar.getBoundingClientRect();
+    if (bounds.top < 4 || panel.current.getBoundingClientRect().top > window.innerHeight - 140) {
+      scroll.current.scrollTop += bounds.top - 10;
+    }
+  }
+  const [rulesId, setRulesId] = useState<string | null>(null);
+  const rulesCard = rulesId ? (ALL_MODIFIERS.find(mod => mod.id === rulesId) ?? null) : null;
+
+  const viewProfile = useMemo<LocalProfile>(
+    () => ({
+      ...seedProfile,
+      displayName: draftName.trim() || seedProfile.displayName || 'Player',
+      motto: draftMotto.trim(),
+      region: draftRegion,
+      country: draftCountry.trim(),
+      selectedTitleId: draftSelectedTitleId,
+    }),
+    [seedProfile, draftName, draftMotto, draftRegion, draftCountry, draftSelectedTitleId],
+  );
 
   const level = getProfileLevel(viewProfile);
   // After a level-up, the player's own Level chip on the Roost pulses once, the next time it shows (levelMoment.ts).
@@ -305,25 +363,46 @@ export default function ProfileSetup({
   const daysOn = getDaysOnPigeonChess(viewProfile);
   const selectedTitle = getSelectedTitle(viewProfile);
   const totalStats = getTotalModeStats(viewProfile);
-  const owned = notMine ? new Set<string>() : ownedTitleItems(viewProfile);
+  const owned = useMemo(
+    () => (notMine ? new Set<string>() : ownedTitleItems(seedProfile)),
+    [notMine, seedProfile],
+  );
   const unlockedTitles = getUnlockedTitles(viewProfile, owned);
   // The title being worn is never listed as locked, even before its items load.
-  const lockedTitles = getLockedTitles(viewProfile, owned).filter(title => title.id !== viewProfile.selectedTitleId);
+  const lockedTitles = getLockedTitles(viewProfile, owned).filter(
+    title => title.id !== viewProfile.selectedTitleId,
+  );
   const earned = achievements
     ? ACHIEVEMENTS.filter(item => achievements.unlocked[item.id]).length
     : getAchievementCompletion(viewProfile).unlocked.length;
-  const favoriteAllTime = getFavoriteModifiers(viewProfile, 'all');
-  const favoriteRecent = getFavoriteModifiers(viewProfile, 'recent');
-  const offlineHistory = historyGroup(viewProfile.matchHistory, 'offline');
-  const onlineHistory = historyGroup(viewProfile.matchHistory, 'online');
+  const favoriteAllTime = useMemo(() => getFavoriteModifiers(seedProfile, 'all'), [seedProfile]);
+  const favoriteRecent = useMemo(() => getFavoriteModifiers(seedProfile, 'recent'), [seedProfile]);
+  const xp = getProfileXp(viewProfile) % PROFILE_LEVEL_XP;
   const canSave = editable && draftName.trim().length >= 2;
   // Something to save (#1026): Save shows on the card, and is live in Edit, only after a change.
-  const dirty = !profile
-    || draftName.trim() !== profile.displayName
-    || draftMotto.trim() !== (profile.motto ?? '')
-    || draftRegion !== profile.region
-    || draftCountry.trim() !== (profile.country ?? '')
-    || draftSelectedTitleId !== profile.selectedTitleId;
+  const dirty =
+    !profile ||
+    draftName.trim() !== profile.displayName ||
+    draftMotto.trim() !== (profile.motto ?? '') ||
+    draftRegion !== profile.region ||
+    draftCountry.trim() !== (profile.country ?? '') ||
+    draftSelectedTitleId !== profile.selectedTitleId;
+
+  const pending = editable && dirty;
+  useEffect(() => {
+    if (!pending) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pending]);
+
+  function requestExit(leave: () => void) {
+    if (pending) setDeparture({ leave });
+    else leave();
+  }
 
   // After Save the player stays here (round 17 retest): a short "Profile saved." where they
   // pressed Save takes the focus, since that button goes away or turns into "Saved".
@@ -331,9 +410,13 @@ export default function ProfileSetup({
   const savedNote = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (dirty) setSavedFrom(null);
+    else setProblem('');
   }, [dirty]);
   useEffect(() => {
-    if (savedFrom) savedNote.current?.focus({ preventScroll: true });
+    if (savedFrom) {
+      savedNote.current?.focus({ preventScroll: true });
+      savedNote.current?.scrollIntoView?.({ block: 'nearest' });
+    }
   }, [savedFrom]);
   const savedLine = (from: 'card' | 'edit') =>
     savedFrom === from ? (
@@ -343,160 +426,110 @@ export default function ProfileSetup({
     ) : null;
 
   const titleLabel = heading ?? (editable ? 'Your profile' : `${viewProfile.displayName} profile`);
-  const titleSub =
-    subtitle ??
-    (editable
-      ? 'Change your name, title and motto, or dress your pigeon, under Edit profile.'
-      : 'Read-only profile view.');
+  const Heading = parkSkin ? 'h1' : 'h2';
 
-  /** Saves the drafts (so leaving for the editor loses nothing), then opens the pigeon editor. */
+  function commit() {
+    setProblem('');
+    try {
+      if (profile && staleProfile(profile)) {
+        setProblem('This profile changed elsewhere. Refresh to see the latest progress before editing.');
+        return null;
+      }
+      const patch = {
+        displayName: draftName.trim(),
+        motto: draftMotto.trim(),
+        region: draftRegion,
+        country: draftCountry.trim(),
+        selectedTitleId: draftSelectedTitleId,
+      };
+      return profile ? updateProfile(profile, patch) : saveProfile(patch);
+    } catch {
+      setProblem('Could not save on this device. Check available storage and try again.');
+      return null;
+    }
+  }
+
   function handleEditPigeon() {
-    if (!onEditPigeon) return;
-    const saved = editable && profile && canSave
-      ? updateProfile(profile, {
-          displayName: draftName.trim(),
-          motto: draftMotto.trim(),
-          region: draftRegion,
-          country: draftCountry.trim(),
-          selectedTitleId: draftSelectedTitleId,
-        })
-      : null;
-    onEditPigeon(saved);
+    if (!onEditPigeon || !editable || !canSave) return;
+    if (!dirty) {
+      onEditPigeon(null);
+      return;
+    }
+    const saved = commit();
+    if (saved) onEditPigeon(saved);
   }
 
   function handleSave(from: 'card' | 'edit') {
-    if (!editable || !onSave || !canSave) return;
-    setSavedFrom(from);
-
-    const next = profile
-      ? updateProfile(profile, {
-          displayName: draftName.trim(),
-          motto: draftMotto.trim(),
-          region: draftRegion,
-          country: draftCountry.trim(),
-          selectedTitleId: draftSelectedTitleId,
-        })
-      : saveProfile({
-          displayName: draftName.trim(),
-          motto: draftMotto.trim(),
-          region: draftRegion,
-          country: draftCountry.trim(),
-          selectedTitleId: draftSelectedTitleId,
-        });
-
-    onSave(next);
-  }
-
-  function renderHistoryGroup(group: 'offline' | 'online', title: string) {
-    const history = group === 'online' ? onlineHistory : offlineHistory;
-    const isOffline = group !== 'online';
-
-    return (
-      <section className={styles.historySection}>
-        <div className={styles.sectionHead}>
-          <span className={styles.sectionTitle}>{title}</span>
-        </div>
-        {history.length === 0 ? (
-          <p className={styles.placeholder}>
-            {isOffline ? 'No recorded matches in this category yet.' : 'Online games are not recorded here yet.'}
-          </p>
-        ) : (
-          <div className={styles.historyList}>
-            {history.map(match => (
-              <article key={match.id} className={styles.historyCard}>
-                <div className={styles.historyTop}>
-                  <span className={styles.historyResult}>{match.result.toUpperCase()}</span>
-                  <span className={styles.historyMeta}>
-                    {new Date(match.playedAt).toLocaleDateString()} · {match.opponentName}
-                  </span>
-                </div>
-                <div className={styles.historyBody}>
-                  <span>{match.mode.toUpperCase()}</span>
-                  <span>{match.outcome}</span>
-                  <span>{match.moveCount} moves</span>
-                </div>
-                <div className={styles.historyModifiers}>
-                  {match.draftedModifierIds.length > 0
-                    ? match.draftedModifierIds.map(id => (
-                        <span key={id} className={styles.chip}>
-                          {getModifierName(id)}
-                        </span>
-                      ))
-                    : <span className={styles.placeholderInline}>No drafted modifiers</span>}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    );
+    if (!editable || !onSave || !canSave || !dirty) return;
+    const next = commit();
+    if (next) {
+      setSavedFrom(from);
+      onSave(next);
+    }
   }
 
   return (
     <div className={`${styles.root} menu-theme ${parkSkin ? 'park-screen' : ''}`}>
-      <div className={styles.scroll}>
+      <div className={styles.scroll} ref={scroll}>
         <div className={`${parkSkin ? 'park-panel' : ''} ${styles.content}`}>
           <header className={styles.header}>
             <BackButton
               className={styles.backBtn}
+              aria-label="Back"
               onClick={() => {
                 playClick();
-                onBack();
+                requestExit(onBack);
               }}
             />
             <div className={styles.heading}>
-              <span className={styles.kicker}>{editable ? (guest ? 'Guest Profile' : 'Profile') : 'Profile Viewer'}</span>
-              <h2 className={styles.title}>{titleLabel}</h2>
-              <p className={styles.sub}>{parkSkin && activeTab === 'stats' && <Hallmark id="sand" />}{titleSub}</p>
+              {editable && guest && <span className={styles.kicker}>Guest · On this device</span>}
+              <Heading className={styles.title}>{titleLabel}</Heading>
+              {!serverStats && subtitle && <p className={styles.sub}>{subtitle}</p>}
             </div>
             {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead.
                 Not in the profile viewer over a match (parkSkin false): the match has its own gear, and Settings would open under the viewer. */}
-            {parkSkin && <SettingsGear inline className={styles.gear} />}
+            {parkSkin && (
+              <div className={styles.gear}>
+                {activeTab === 'stats' && <Hallmark id="sand" />}
+                <SettingsGear inline />
+              </div>
+            )}
           </header>
           <NewHere notices={newHere} note={newHere.length ? 'Choose one under Edit.' : undefined} />
 
           <div className={styles.dashboard}>
             <section className={`on-dark ${styles.heroCard}`}>
-              <div className={styles.avatarShell}>
-                {portraitSrc ? (
-                  <img src={portraitSrc} alt={`${viewProfile.displayName} portrait`} className={styles.avatarImage} />
-                ) : (
-                  <PigeonAvatar parts={pigeon ?? {}} size={280} label={`${viewProfile.displayName}'s pigeon`} className={styles.avatarPigeon} />
-                )}
-              </div>
-
+              <Portrait
+                name={viewProfile.displayName}
+                portraitSrc={portraitSrc}
+                pigeon={pigeon}
+                reversible={parkSkin && !notMine}
+              />
               <div className={styles.heroCopy}>
                 <div className={styles.heroTop}>
                   <span className={styles.heroName}>{viewProfile.displayName || 'Player'}</span>
                   <span className={styles.heroTitle}>{selectedTitle.name}</span>
                 </div>
                 <div className={styles.heroMeta}>
-                  <span className={`${styles.chip} ${levelPulse ? styles.chipPulse : ''}`} data-level-chip="">Level {level}</span>
+                  <span className={`${styles.chip} ${levelPulse ? styles.chipPulse : ''}`} data-level-chip="">
+                    Level {level}
+                  </span>
                   <span className={styles.chip}>Elo {viewProfile.elo}</span>
-                  <span className={styles.chip}>Days {daysOn}</span>
-                  <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
+
+                  <span className={styles.chip}>
+                    {viewProfile.region}
+                    {viewProfile.country ? ` · ${viewProfile.country}` : ''}
+                  </span>
                 </div>
-                <p className={styles.heroMotto}>{viewProfile.motto || 'No motto set yet.'}</p>
-                {editable && discord && <DiscordRow discord={discord} />}
+                {viewProfile.motto && <p className={styles.heroMotto}>{viewProfile.motto}</p>}
+                {editable && discord && <DiscordRow discord={discord} requestExit={requestExit} />}
               </div>
 
               {/* The Edit profile tab has its own pigeon button and Save under the form, so the card's pair hides there (#1045). */}
               {editable && activeTab !== 'edit' ? (
                 <div className={styles.heroActions}>
                   {/* One way in (#1094): the card's button opens the Edit profile tab, where the pigeon is dressed too. */}
-                  <button
-                    className={styles.secondaryBtn}
-                    onClick={() => {
-                      playClick();
-                      // Selected before focus moves, so a screen reader hears "Edit profile, tab, selected".
-                      flushSync(() => setActiveTab('edit'));
-                      const tabEl = tabBarRef.current?.querySelector<HTMLElement>('[data-tab="edit"]');
-                      if (tabEl) {
-                        scrollTabIntoRow(tabEl);
-                        tabEl.focus({ preventScroll: true });
-                      }
-                    }}
-                  >
+                  <button className={styles.secondaryBtn} onClick={() => activate('edit')}>
                     Edit profile
                   </button>
                   {dirty && (
@@ -512,110 +545,206 @@ export default function ProfileSetup({
                     </button>
                   )}
                   {savedLine('card')}
+                  {saveProblem && (
+                    <p ref={problem} className={styles.problem} tabIndex={-1} role="alert">
+                      {saveProblem}
+                    </p>
+                  )}
+                  {!canSave && <p className={styles.problem}>Edit your name to save.</p>}
                 </div>
               ) : null}
             </section>
 
-            <div className={styles.tabBar} role="tablist" ref={tabBarRef}>
+            <div
+              className={styles.tabBar}
+              role="tablist"
+              aria-label="Profile"
+              ref={tabBarRef}
+              onKeyDown={event => {
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                const current = tabs.indexOf(activeTab);
+                const next =
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? tabs.length - 1
+                      : event.key === 'ArrowRight'
+                        ? (current + 1) % tabs.length
+                        : event.key === 'ArrowLeft'
+                          ? (current + tabs.length - 1) % tabs.length
+                          : null;
+                if (next !== null) {
+                  event.preventDefault();
+                  activate(tabs[next]);
+                }
+              }}
+            >
               {tabs.map(tab => (
                 <button
                   key={tab}
                   role="tab"
+                  id={ids + tab}
+                  aria-controls={ids + 'panel'}
+                  tabIndex={activeTab === tab ? 0 : -1}
                   aria-selected={activeTab === tab}
                   data-tab={tab}
                   className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
-                  onClick={event => {
-                    playClick();
-                    setActiveTab(tab);
-                    scrollTabIntoRow(event.currentTarget);
-                  }}
+                  onClick={() => activate(tab)}
                 >
                   {TAB_LABELS[tab]}
                 </button>
               ))}
             </div>
 
-            <section className={styles.panel}>
+            <section
+              ref={panel}
+              role="tabpanel"
+              tabIndex={0}
+              id={ids + 'panel'}
+              aria-labelledby={ids + activeTab}
+              className={styles.panel}
+            >
               {activeTab === 'overview' && (
                 <div className={styles.panelGrid}>
                   <article className={styles.infoCard}>
                     {parkSkin && <Hallmark id="mirror" />}
-                    <span className={styles.sectionTitle}><Crown aria-hidden size={19} />Current Title</span>
+                    <span className={styles.sectionTitle}>
+                      <Crown aria-hidden size={19} />
+                      Current Title
+                    </span>
                     <div className={styles.infoMain}>{selectedTitle.name}</div>
                     <p className={styles.infoBody}>{selectedTitle.unlockText}</p>
                   </article>
 
                   <article className={styles.infoCard}>
-                    <span className={styles.sectionTitle}><CalendarDays aria-hidden size={19} />Days On Pigeon Chess</span>
+                    <span className={styles.sectionTitle}>
+                      <CalendarDays aria-hidden size={19} />
+                      Days On Pigeon Chess
+                    </span>
                     <div className={styles.infoMain}>{daysOn}</div>
-                    <p className={styles.infoBody}>Time since this local profile was first created.</p>
+                    <p className={styles.infoBody}>
+                      Level {level} · {xp} / {PROFILE_LEVEL_XP} XP to level {level + 1}
+                    </p>
+                    <progress
+                      className={styles.meter}
+                      aria-label={'XP to level ' + (level + 1)}
+                      value={xp}
+                      max={PROFILE_LEVEL_XP}
+                    />
                   </article>
 
                   <article className={styles.infoCard}>
-                    <span className={styles.sectionTitle}><Layers aria-hidden size={19} />Most Played Modifiers</span>
+                    <span className={styles.sectionTitle}>
+                      <Layers aria-hidden size={19} />
+                      Most Played Modifiers
+                    </span>
                     <div className={styles.infoList}>
                       <div>
-                        <span className={styles.infoMinorLabel}>All Time</span>
+                        <span className={styles.infoMinorLabel}>Match history</span>
                         <div className={styles.inlineList}>
-                          {favoriteAllTime.length > 0 ? favoriteAllTime.map(id => (
-                            <ModChip key={id} id={id} onOpen={setRulesId} />
-                          )) : <span className={styles.placeholderInline}>None yet. Finish a few games with cards and your most played show up here.</span>}
+                          {favoriteAllTime.length > 0 ? (
+                            favoriteAllTime.map(id => <ModChip key={id} id={id} onOpen={setRulesId} />)
+                          ) : (
+                            <span className={styles.placeholderInline}>
+                              {notMine
+                                ? 'No recorded cards.'
+                                : 'Finish a match with cards to see your favourites here.'}
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <div>
-                        <span className={styles.infoMinorLabel}>Last 10 Games</span>
-                        <div className={styles.inlineList}>
-                          {favoriteRecent.length > 0 ? favoriteRecent.map(id => (
-                            <ModChip key={id} id={id} onOpen={setRulesId} />
-                          )) : <span className={styles.placeholderInline}>None yet.</span>}
+                      {viewProfile.matchHistory.length > 10 && (
+                        <div>
+                          <span className={styles.infoMinorLabel}>Last 10 Games</span>
+                          <div className={styles.inlineList}>
+                            {favoriteRecent.length > 0 ? (
+                              favoriteRecent.map(id => <ModChip key={id} id={id} onOpen={setRulesId} />)
+                            ) : (
+                              <span className={styles.placeholderInline}>None yet.</span>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   </article>
 
                   <article className={styles.infoCard}>
-                    <span className={styles.sectionTitle}><Trophy aria-hidden size={19} />Achievement Gallery</span>
-                    <div className={styles.infoMain}>{earned}/{ACHIEVEMENTS.length}</div>
-                    <progress className={styles.meter} aria-label="Achievements unlocked" value={earned} max={ACHIEVEMENTS.length} />
-                    <p className={styles.infoBody}>Achievements you have earned so far.</p>
+                    <span className={styles.sectionTitle}>
+                      <Trophy aria-hidden size={19} />
+                      Achievement Gallery
+                    </span>
+                    <div className={styles.infoMain}>
+                      {earned}/{ACHIEVEMENTS.length}
+                    </div>
+                    <progress
+                      className={styles.meter}
+                      aria-label="Achievements unlocked"
+                      value={earned}
+                      max={ACHIEVEMENTS.length}
+                    />
+                    <p className={styles.infoBody}>
+                      {notMine ? 'Achievements unlocked.' : 'See all badges under Achievements.'}
+                    </p>
                   </article>
                 </div>
               )}
 
-              {activeTab === 'stats' && (() => {
-                // No games on this device: one empty card, not four boxes that each say so.
-                const deviceEmpty = finishedGames(totalStats) === 0;
-                const deviceCards = (
-                  <div className={styles.panelGrid}>
-                    <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
-                    <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Story matches finished yet." />
-                    <StatCard label="Quick play" stats={viewProfile.stats.modes.quick} placeholder="No quick play games finished yet." />
-                    <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="No online games finished yet." />
-                  </div>
-                );
-                return serverStats ? (
-                  <PlayerStats
-                    signedIn={serverStats.signedIn}
-                    session={serverStats.session}
-                    onRetrySession={serverStats.onRetrySession}
-                    deviceEmpty={deviceEmpty}
-                    deviceStats={
-                      deviceEmpty ? (
-                        <ParkEmpty>{deviceEmptyText(false)}</ParkEmpty>
-                      ) : (
-                        <>
-                          <h3 className={styles.deviceHeading}>On this device</h3>
-                          {deviceCards}
-                        </>
-                      )
-                    }
-                  />
-                ) : deviceEmpty ? (
-                  <ParkEmpty>{deviceEmptyText(notMine)}</ParkEmpty>
-                ) : (
-                  deviceCards
-                );
-              })()}
+              {activeTab === 'stats' &&
+                (() => {
+                  // No games on this device: one empty card, not four boxes that each say so.
+                  const deviceEmpty = finishedGames(totalStats) === 0;
+                  const deviceCards = (
+                    <div className={styles.panelGrid}>
+                      <StatCard label="Overall" stats={totalStats} placeholder="No games finished yet." />
+                      <StatCard
+                        label="Tower Story"
+                        stats={viewProfile.stats.modes.story}
+                        placeholder="No Story matches finished yet."
+                      />
+                      <StatCard
+                        label="Quick play"
+                        stats={viewProfile.stats.modes.quick}
+                        placeholder="No quick play games finished yet."
+                      />
+                      <StatCard
+                        label="Online"
+                        stats={viewProfile.stats.modes.online}
+                        placeholder="No online games finished yet."
+                      />
+                    </div>
+                  );
+                  const campaign = city ? <DeviceCity city={city} /> : null;
+                  const local = deviceEmpty ? (
+                    <ParkEmpty>
+                      {city
+                        ? 'Quick play, Tower Story and online matches will appear here.'
+                        : deviceEmptyText(notMine)}
+                    </ParkEmpty>
+                  ) : (
+                    <>
+                      <h3 className={styles.deviceHeading}>
+                        {notMine ? 'Match results' : 'Matches · On this device'}
+                      </h3>
+                      {deviceCards}
+                    </>
+                  );
+                  return serverStats ? (
+                    <PlayerStats
+                      key={seedProfile.createdAt}
+                      signedIn={serverStats.signedIn}
+                      session={serverStats.session}
+                      onRetrySession={serverStats.onRetrySession}
+                      campaign={campaign}
+                      deviceEmpty={deviceEmpty}
+                      deviceStats={local}
+                    />
+                  ) : (
+                    <>
+                      {campaign}
+                      {local}
+                    </>
+                  );
+                })()}
 
               {activeTab === 'titles' && (
                 <div className={styles.titleGrid}>
@@ -623,6 +752,9 @@ export default function ProfileSetup({
                     <div className={styles.sectionHead}>
                       <span className={styles.sectionTitle}>Unlocked Titles</span>
                     </div>
+                    {editable && (
+                      <p className={styles.infoBody}>Pick a title to preview it. Save profile to wear it.</p>
+                    )}
                     <div className={styles.titleList}>
                       {unlockedTitles.map(title => {
                         const selected = title.id === draftSelectedTitleId;
@@ -635,6 +767,7 @@ export default function ProfileSetup({
                               playClick();
                               setDraftSelectedTitleId(title.id);
                             }}
+                            aria-pressed={selected}
                             disabled={!editable}
                           >
                             <span className={styles.titleCardName}>{title.name}</span>
@@ -664,7 +797,12 @@ export default function ProfileSetup({
               {activeTab === 'achievements' && achievements && (
                 <div>
                   {onOpenAchievements && (
-                    <button type="button" className={styles.secondaryBtn} style={{ marginBottom: "1rem" }} onClick={onOpenAchievements}>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      style={{ marginBottom: '1rem' }}
+                      onClick={() => requestExit(onOpenAchievements)}
+                    >
                       Open Achievements to track progress
                     </button>
                   )}
@@ -684,7 +822,9 @@ export default function ProfileSetup({
                       >
                         <span className={styles.achievementName}>{hidden ? '???' : item.name}</span>
                         <span className={styles.achievementCategory}>{item.category}</span>
-                        <p className={styles.achievementBody}>{hidden ? 'A secret. Keep playing to find it.' : item.description}</p>
+                        <p className={styles.achievementBody}>
+                          {hidden ? 'A secret. Keep playing to find it.' : item.description}
+                        </p>
                         <span className={styles.achievementMeta}>
                           {unlockedAt ? `Unlocked ${new Date(unlockedAt).toLocaleDateString()}` : 'Locked'}
                         </span>
@@ -695,10 +835,7 @@ export default function ProfileSetup({
               )}
 
               {activeTab === 'history' && (
-                <div className={styles.historyGrid}>
-                  {renderHistoryGroup('offline', 'Offline Match History')}
-                  {renderHistoryGroup('online', 'Online Match History')}
-                </div>
+                <MatchHistory games={viewProfile.matchHistory} mine={!notMine} hasCity={!!city} />
               )}
 
               {activeTab === 'edit' && editable && (
@@ -708,10 +845,19 @@ export default function ProfileSetup({
                     <input
                       className={styles.input}
                       value={draftName}
+                      ref={nameField}
+                      autoComplete="nickname"
+                      aria-invalid={!canSave}
+                      aria-describedby={!canSave ? ids + 'name-help' : undefined}
                       maxLength={20}
                       onChange={e => setDraftName(e.target.value)}
                       placeholder="Enter player name"
                     />
+                    {!canSave && (
+                      <span role="alert" id={ids + 'name-help'} className={styles.problem}>
+                        Use at least two characters.
+                      </span>
+                    )}
                   </label>
 
                   <Picker
@@ -721,7 +867,10 @@ export default function ProfileSetup({
                     value={draftSelectedTitleId}
                     onChange={setDraftSelectedTitleId}
                     /* A kept title whose items have not loaded yet still shows, so saving keeps it. */
-                    options={(unlockedTitles.some(t => t.id === selectedTitle.id) ? unlockedTitles : [selectedTitle, ...unlockedTitles]).map(title => ({
+                    options={(unlockedTitles.some(t => t.id === selectedTitle.id)
+                      ? unlockedTitles
+                      : [selectedTitle, ...unlockedTitles]
+                    ).map(title => ({
                       value: title.id,
                       label: title.name,
                       description: title.unlockText,
@@ -761,6 +910,9 @@ export default function ProfileSetup({
                   </label>
 
                   <div className={styles.editActions}>
+                    {dirty && canSave && onEditPigeon && (
+                      <span className={styles.note}>Dressing your pigeon also saves these changes.</span>
+                    )}
                     {onEditPigeon && (
                       <button
                         className={styles.secondaryBtn}
@@ -768,6 +920,7 @@ export default function ProfileSetup({
                           playClick();
                           handleEditPigeon();
                         }}
+                        disabled={!canSave}
                       >
                         Dress your pigeon
                       </button>
@@ -783,6 +936,11 @@ export default function ProfileSetup({
                       {dirty ? 'Save changes' : 'Saved'}
                     </button>
                     {savedLine('edit')}
+                    {saveProblem && (
+                      <p ref={problem} className={styles.problem} tabIndex={-1} role="alert">
+                        {saveProblem}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -796,7 +954,7 @@ export default function ProfileSetup({
               <button
                 className={styles.primaryBtn}
                 onClick={() => {
-                  onLinkAccount();
+                  requestExit(onLinkAccount);
                 }}
               >
                 Link account
@@ -806,7 +964,7 @@ export default function ProfileSetup({
                   className={styles.secondaryBtn}
                   onClick={() => {
                     playClick();
-                    onDiscordSignUp();
+                    requestExit(onDiscordSignUp);
                   }}
                 >
                   Sign up with Discord
@@ -814,10 +972,39 @@ export default function ProfileSetup({
               )}
             </section>
           )}
-
-
         </div>
       </div>
+      {departure && (
+        <dialog
+          ref={exit}
+          className={styles.leave}
+          aria-labelledby={ids + 'leave'}
+          onCancel={() => setDeparture(null)}
+        >
+          <h2 id={ids + 'leave'}>Unsaved changes</h2>
+          <p>Leaving now discards your profile edits.</p>
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setDeparture(null);
+              if (!canSave && activeTab === 'edit') nameField.current?.focus();
+            }}
+          >
+            Keep editing
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              revert();
+              departure.leave();
+            }}
+          >
+            Discard and leave
+          </button>
+        </dialog>
+      )}
       {rulesCard && <ModRulesSheet card={rulesCard} onClose={() => setRulesId(null)} parchment={parkSkin} />}
     </div>
   );

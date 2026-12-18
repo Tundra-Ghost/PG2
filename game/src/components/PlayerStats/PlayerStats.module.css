@@ -1,4 +1,4 @@
-/* The Stats screen (PlayerStats.tsx). Park look: parchment cards, wood accents. Phone first. */
+/* The Statistics screen shares the engraved Profile panel. */
 .root {
   display: grid;
   gap: 0.8rem;
@@ -7,7 +7,7 @@
 
 .switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 0.84fr 1.16fr;
   gap: 0.4rem;
 }
 
@@ -58,7 +58,7 @@
 
 .hero {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.4rem;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .big {
-  /* Six-digit numbers fit a phone's third of the row (full-profile audit). */
+  overflow-wrap: anywhere;
   max-width: 100%;
   font-family: var(--font-display);
   font-size: clamp(1.05rem, 6vw, 1.6rem);
@@ -88,11 +88,6 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ui-muted);
-}
-
-.filters {
-  display: grid;
-  gap: 0.6rem;
 }
 
 .kindLine {
@@ -145,6 +140,7 @@
   flex: 1 1 45%;
   color: var(--ui-muted);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* A value wraps between words first, so a number that fits stays whole ("132,4" / "56" before);
@@ -250,6 +246,9 @@
 /* Phones: a first stacks the player's name under its label, so a long name gets the whole
    width instead of a sliver beside it. Personal records (short values) keep one row. */
 @media (max-width: 480px) {
+  .hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .firsts .record {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -260,22 +259,12 @@
 }
 
 @media (min-width: 720px) {
-  .filters {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .big {
     font-size: 2rem;
-  }
-}
-
-@media (min-width: 1100px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -334,4 +323,69 @@
 }
 .root .cardTitle {
   font: 600 18px/1.2 var(--font-display);
+}
+.root .grid[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.root :global(.park-picker-labeltext) {
+  color: #ffd29a;
+  letter-spacing: 0.07em;
+  font-size: 15px;
+}
+.root :global(.park-picker-caret) {
+  border-top-color: #ecc584;
+}
+.root :global(.park-picker-button) {
+  border: var(--line);
+  font-size: 17px;
+}
+.summary {
+  display: grid;
+  gap: 12px;
+}
+.split {
+  height: 7px;
+  display: flex;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 12px 0 6px;
+}
+.split i:first-child {
+  background: #69e1c4;
+}
+.split i:nth-child(2) {
+  background: #f7cf89;
+}
+.split i:last-child {
+  background: #f19b8e;
+}
+.heroNumber:nth-child(2) .big {
+  color: #83e3ca;
+}
+.heroNumber:nth-child(4) .big {
+  color: #ffab9e;
+}
+.detailHeading {
+  border-top: 1px solid #b7955f55;
+  padding-top: 16px;
+  margin-top: 6px;
+  display: grid;
+  align-items: center;
+  gap: 12px;
+}
+.detailHeading h3 {
+  font:
+    900 20px Cinzel,
+    serif;
+  color: #ffdc9a;
+  margin: 0;
+}
+@media (min-width: 560px) {
+  .detailHeading {
+    grid-template-columns: 1fr minmax(230px, 46%);
+  }
+}
+:global(body.high-contrast) .root :is(.card, .heroNumber) {
+  background: #080d19;
+  border-color: #e1c184;
 }

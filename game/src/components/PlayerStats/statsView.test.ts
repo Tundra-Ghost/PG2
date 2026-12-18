@@ -63,6 +63,12 @@ describe('stats view', () => {
     ]);
   });
 
+  it('counts lost queens instead of guessing in how many games they were lost', () => {
+    const facts = funFacts(own({ detailGames: 10, lost: { queen: 12 } }));
+    expect(facts.join(' ')).toContain('12 Queens across 10 games');
+    expect(facts.join(' ')).not.toContain('120%');
+  });
+
   it('never mentions unannounced features', () => {
     const text = JSON.stringify(buildSections(own({ all: { games: 1, wins: 1, losses: 0, draws: 0 } }))) + funFacts(own()).join(' ');
     expect(text.toLowerCase()).not.toMatch(/nuke|kill ?streak/);

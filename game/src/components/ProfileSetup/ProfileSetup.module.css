@@ -11,9 +11,11 @@
 }
 .scroll {
   overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
   height: 100%;
   padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(22px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    calc(max(22px, env(safe-area-inset-bottom)) + var(--keyboard, 0px)) max(12px, env(safe-area-inset-left));
 }
 :root .root .content {
   --ui-gold-deep: #f7d18f;
@@ -50,19 +52,22 @@
 }
 .header .gear {
   justify-self: end;
+  display: flex;
+  gap: 5px;
 }
 .header .backBtn {
   justify-self: start;
 }
 .heading {
   text-align: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .kicker {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
+  display: block;
+  color: #c3cddd;
+  font: 500 15px/1.3 var(--font-body);
+  margin-bottom: 2px;
 }
 .heading .title {
   font: 700 clamp(23px, 3vw, 38px)/1.2 var(--font-display);
@@ -108,6 +113,11 @@
   max-width: 250px;
   aspect-ratio: 1;
   background: radial-gradient(circle, #ffc76b78, transparent 72%);
+  min-width: 0;
+  position: relative;
+  padding: 0;
+  color: inherit;
+  border-radius: 50%;
 }
 .avatarPigeon,
 .avatarImage {
@@ -249,7 +259,6 @@
 }
 .panelGrid,
 .titleGrid,
-.historyGrid,
 .editGrid,
 .achievementGrid {
   display: grid;
@@ -448,7 +457,7 @@ button.titleCard {
   background:
     linear-gradient(90deg, #0b101e 10%, #101122bf 53%, #0c0f1f14),
     url('../../assets/parkday/B.webp') 70% 45% / cover;
-  min-height: 220px;
+  min-height: 178px;
   display: flex;
   align-items: flex-start;
   flex-direction: column;
@@ -518,7 +527,7 @@ button.titleCard {
 }
 @media (max-width: 640px) {
   .scroll {
-    padding-inline: 8px;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
     padding-top: max(8px, env(safe-area-inset-top));
   }
   :root .root .content {
@@ -529,8 +538,12 @@ button.titleCard {
     margin-bottom: 12px;
     grid-template-columns: auto 1fr auto;
   }
+  .backBtn :global(.park-back-label) {
+    display: none;
+  }
   .heading .title {
     font-size: clamp(17px, 5vw, 24px);
+    letter-spacing: 0;
   }
   .heading .sub {
     font-size: 15px;
@@ -545,9 +558,10 @@ button.titleCard {
   }
   .heroActions button {
     width: auto;
+    padding-inline: 8px;
   }
   .heroName {
-    font-size: 23px;
+    font-size: 22px;
   }
   .heroTitle,
   .heroMotto {
@@ -568,12 +582,11 @@ button.titleCard {
   .content .tab {
     flex: 1 1 29%;
     min-height: 44px;
-    font-size: 16px;
+    font-size: clamp(15px, 4.6vw, 17px);
     padding: 5px 2px;
   }
   .panelGrid,
   .titleGrid,
-  .historyGrid,
   .editGrid,
   .achievementGrid {
     grid-template-columns: 100%;
@@ -588,11 +601,356 @@ button.titleCard {
   .linkBanner button {
     flex: 1;
   }
+  .panel :global(.park-empty) {
+    min-height: 145px;
+  }
   .panel :global(.park-empty-text) {
     max-width: 80%;
     font-size: 21px;
   }
 }
+.historyFilters :global(.park-picker-caret),
 .editGrid .field :global(.park-picker-caret) {
   border-top-color: #e9c17c;
+}
+
+.enamel,
+.enamel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.turn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 5%;
+  right: 2%;
+  border-radius: 50%;
+  color: #ffdc9a;
+  background: linear-gradient(#2f3648, #0b111e);
+  border: 1px solid #ffd69399;
+  box-shadow: 0 3px 8px #0805139d;
+}
+@media (max-width: 640px) {
+  .turn {
+    width: 22px;
+    height: 22px;
+    bottom: 0;
+    right: 0;
+  }
+  .turn svg {
+    width: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(body:not(.reduce-motion)) .avatarShell[data-turned] .enamel {
+    animation: reveal 0.34s ease-out;
+  }
+  :global(body:not(.reduce-motion)) .blink {
+    transform-origin: 20px 11px;
+    animation: blink 2.4s ease-out 2;
+  }
+}
+@keyframes reveal {
+  from {
+    transform: perspective(380px) rotateY(-86deg);
+    opacity: 0.4;
+  }
+  to {
+    transform: perspective(380px) rotateY(0);
+    opacity: 1;
+  }
+}
+@keyframes blink {
+  0%,
+  64%,
+  76%,
+  100% {
+    transform: scaleY(1);
+  }
+  69% {
+    transform: scaleY(0.12);
+  }
+}
+
+.statMain small {
+  font-size: 17px;
+  color: #cdd6df;
+}
+.score {
+  display: flex;
+  gap: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 6px;
+  margin-top: 10px;
+}
+.score i:first-child {
+  background: #5bd2b8;
+}
+.score i:nth-child(2) {
+  background: #f8d994;
+}
+.score i:last-child {
+  background: #ea9285;
+}
+.statGrid span:first-child {
+  color: #8be1c7;
+}
+.statGrid span:nth-child(2) {
+  color: #ffb3a4;
+}
+.statGrid span:nth-child(3) {
+  color: #ffe0a2;
+}
+.deviceHeading {
+  margin: 4px 0 10px;
+}
+.city {
+  border: var(--line);
+  padding: 16px;
+  border-radius: 12px;
+  background:
+    linear-gradient(115deg, #061725f9 5%, #0a1223da 44%, #1415265e),
+    url('../../assets/roost/map.webp') 58% 43% / cover;
+  color: #fef2da;
+  text-shadow: 0 2px 5px #060912;
+  margin-bottom: 14px;
+}
+.city h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font: 700 clamp(18px, 4.5vw, 23px)/1.15 var(--font-display);
+  color: #ffdb97;
+}
+.city p {
+  margin: 4px 0 10px;
+  color: #d8d8e8;
+  font-size: 16px;
+}
+.city dl {
+  display: flex;
+  gap: 12px;
+  width: min(100%, 430px);
+  margin: 0;
+}
+.city dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 1;
+  min-width: 0;
+}
+.city dt {
+  font-size: 16px;
+  color: #fff2de;
+}
+.city dd {
+  font-size: 29px;
+  margin: 0;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.route {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 13px;
+  font-size: 16px;
+}
+.route b {
+  color: #ffdf9f;
+  font-weight: 600;
+}
+.route > div {
+  width: 100%;
+  display: flex;
+  gap: 5px;
+}
+.route > div span {
+  flex: 1;
+  height: 7px;
+  border-radius: 2px;
+  background: #0e1126;
+  box-shadow: 0 0 0 1px #ffe3a84f;
+  overflow: hidden;
+}
+.route i {
+  display: block;
+  background: linear-gradient(#ffe4ae, #ca8848);
+  height: 100%;
+}
+
+.historyFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.historySection :global(.park-picker-labeltext) {
+  font: 600 15px/1.25 var(--font-body);
+  color: #f7d18f;
+  letter-spacing: 0.07em;
+}
+.historySection :global(.park-picker-button) {
+  font-size: 16px;
+  padding-inline: 8px;
+  border: var(--line);
+}
+.historySummary,
+.historyList {
+  font-size: 17px;
+  margin: 8px 0;
+}
+.historySummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 44px;
+  color: #c4cde1;
+  gap: 4px;
+}
+.historySummary button {
+  font: inherit;
+  color: #ffdc9a;
+  background: none;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.historyCard {
+  border-inline-start: 3px solid var(--tint, #d9b571);
+}
+.historyCard[data-result='win'] {
+  --tint: #79e0c0;
+}
+.historyCard[data-result='loss'] {
+  --tint: #ffac9a;
+}
+.historyCard[data-result='draw'] {
+  --tint: #ffe0a2;
+}
+.historyResult {
+  color: var(--tint);
+  text-transform: uppercase;
+  font-size: 17px;
+}
+.historyMeta {
+  margin-left: auto;
+  font-size: 15px;
+}
+.opponent {
+  font-size: 20px;
+}
+.historyBody {
+  gap: 0;
+  color: #c7cedd;
+}
+.historyBody span + span::before {
+  content: '·';
+  margin-inline: 6px;
+}
+.historyModifiers .chip:first-child {
+  background: #202838;
+  color: #f1eef4;
+  border-color: #abb8d134;
+}
+.historyCard:focus-visible,
+.panel:focus-visible {
+  outline: 2px solid #ffdfaa;
+  outline-offset: 2px;
+}
+.titleSection .infoBody {
+  margin-top: 8px;
+}
+.titleCardSelected .titleCardName::after {
+  content: ' ✓';
+  color: #ffdc99;
+}
+.content button.titleCard:disabled {
+  opacity: 1;
+}
+.editActions {
+  align-items: stretch;
+}
+.editActions .savedNote:focus {
+  outline: none;
+}
+.note,
+.problem,
+.savedNote {
+  width: 100%;
+  margin: 0;
+  font-size: 16px;
+}
+.note {
+  color: #c6cfe2;
+}
+.problem {
+  color: #ffb4a5;
+}
+.leave {
+  margin: auto;
+  padding: 22px;
+  border-radius: 14px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - 26px);
+  border: 1px solid #dba95e;
+  color: #f0e8da;
+  background: linear-gradient(145deg, #202b43, #101829);
+  font:
+    600 18px/1.35 'Barlow Condensed',
+    sans-serif;
+}
+.leave::backdrop {
+  background: #050511bd;
+}
+.leave h2 {
+  font:
+    900 22px Cinzel,
+    serif;
+  color: #ffdf9d;
+  margin: 0;
+}
+.leave p {
+  margin: 9px 0 14px;
+}
+.leave button {
+  display: block;
+  width: 100%;
+  background: linear-gradient(#ffdf9d, #d7a461);
+  color: #251815;
+  font: inherit;
+  padding: 9px;
+  border-radius: 8px;
+  min-height: 46px;
+  border: 1px solid #d69f5d;
+}
+.leave button + button {
+  margin-top: 8px;
+  background: #0d1221;
+  border-color: #cd937066;
+  color: #ffba9d;
+}
+:global(body.high-contrast) .content {
+  --line: 1px solid #efc677;
+}
+:global(body.high-contrast) .content :is(.infoCard, .historyCard, .city, .statCard, .editGrid) {
+  background: #080e18;
+  border-color: #cfb070;
+}
+
+/* The achievements strip already scrolls independently. Keep its padded
+   focus ring inside the profile instead of pushing the whole page sideways. */
+@media (max-width: 600px) {
+  .panel nav[aria-label='Achievement sections'] {
+    margin-inline: 0;
+  }
 }
