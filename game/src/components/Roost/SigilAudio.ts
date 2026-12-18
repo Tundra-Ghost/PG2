@@ -85,9 +85,11 @@ export function scoreSigils(keys: readonly Sigil[]) {
   }
   return tones;
 }
-export function playSigils(keys: readonly Sigil[]) {
-  const { sfxEnabled, sfxVolume } = getSoundOptions();
-  if (!keys.length || !sfxEnabled || sfxVolume <= 0 || typeof document === 'undefined' || document.hidden) return;
+export function playSigils(keys: readonly Sigil[], scale = 1) {
+  const { sfxEnabled, sfxVolume: volume } = getSoundOptions();
+  const sfxVolume = volume * scale;
+  if (!keys.length || !sfxEnabled || sfxVolume <= 0 || typeof document === 'undefined' || document.hidden)
+    return;
   const ctx = audio();
   if (!ctx) return;
   const t = ctx.currentTime;

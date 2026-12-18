@@ -28,8 +28,9 @@ import { heroes, districts, cards, traits } from './lore';
 import { settle, type Run, type Meta, type Card } from './campaign';
 import { Portrait } from './Cast';
 import type { Battle } from './types';
-import { focusImpact, roostCue, roostImpact } from './audio';
-import { playMove, playResult, playSound } from '../../sound';
+import { focusImpact, roostCue } from './audio';
+import { combatSignals } from './CombatSignals';
+import { playResult } from '../../sound';
 import type { AppSettings } from '../../settings';
 import s from './Roost.module.css';
 const ArenaInspect = lazy(() => import('./ArenaInspect'));
@@ -93,6 +94,15 @@ export function Combat({
   const [remaining, seconds] = useState(r.clock ?? 12);
   const own = b.phase === 'player';
   const enabled = own && !paused && !sheet;
+  const [expired, setExpired] = useState(false);
+  const [sounds] = useState(() => combatSignals(b));
+  useLayoutEffect(() => sounds.stop, [sounds]);
+  useLayoutEffect(() => {
+    if (paused || sheet) sounds.stop();
+  }, [sounds, paused, sheet]);
+  useLayoutEffect(() => {
+    if (enabled) return sounds.forecast(b);
+  }, [sounds, b, enabled]);
   const powerSquares = useMemo(() => powerTargets(b), [b]);
   const powers = useMemo(() => (power ? powerScout(b, powerSquares) : undefined), [power, b, powerSquares]);
   const targets = power ? powerSquares : selected !== null ? moves(b, selected) : [];
@@ -151,11 +161,15 @@ export function Combat({
             ? 'Tap your piece, then a lit square'
             : 'Tap a rival to see its moves';
 
-  function resolve(next: Battle, hand = r.hand, conceded = false, confirmed = false) {
+  function resolve(
+    next: Battle,
+    hand = r.hand,
+    reason: 'action' | 'concede' | 'confirm' | 'timeout' = 'action',
+  ) {
     if (next === b) return;
     // Only interrupt an otherwise certain defeat. Blitz keeps its running
     // clock, and a normal sacrifice, rewind or concealed move stays one tap.
-    if (!confirmed && !conceded && !b.spec.blitz && own) {
+    if (reason === 'action' && !b.spec.blitz && own) {
       const risk = fallout(b, next);
       if (risk?.terminal) {
         hold({ before: b, action: next, hand, risk });
@@ -166,17 +180,10 @@ export function Combat({
     }
     const triggered = Array.from(new Set(activations(next).map((f) => f.cue)));
     if (triggered.length && next.seq !== b.seq) {
-      playSigils(triggered);
       next = { ...next, log: [...next.log.slice(-17), triggered.map(titleOf).join(' · ')] };
     }
-    if (!paused && next.seq !== b.seq) roostImpact(next.fx, r.hero, next.w, calm);
-    if (next.fx.some((e) => e.type === 'mayhem')) roostCue('chaos');
-    else if (next.combo > 1 && next.combo !== b.combo) roostCue('combo');
-    else if (next.fx.some((e) => e.type === 'strike' || e.type === 'boom')) {
-      // The recorded attack shares headroom with the board impact and seals.
-      playSound('capture', triggered.length ? 0.57 : 0.72);
-    } else if (next.fx.some((e) => e.type === 'move')) playMove();
-    else if (next.warning && next.warning !== b.warning) roostCue('warning');
+    setExpired(reason === 'timeout');
+    if (!paused) sounds.action(b, next, triggered, calm, reason === 'timeout');
     if (!b.spec.blitz && r.mode === 'campaign') {
       if (next.bossPhase === 2 && b.bossPhase === 1 && !['lost', 'won'].includes(next.phase)) {
         // Both thresholds may cross on one move. Keep the existing single
@@ -199,7 +206,7 @@ export function Combat({
     const clock = next.phase === 'player' && b.phase === 'player' ? remaining : 12;
     seconds(clock);
     commit(
-      { ...r, battle: next, hand, clock, lastTurn: rememberTurn(r, next, conceded) },
+      { ...r, battle: next, hand, clock, lastTurn: rememberTurn(r, next, reason === 'concede') },
       !b.charged && next.charged && r.mode === 'campaign' && !meta.seen?.includes('powder-seen')
         ? { ...meta, seen: [...(meta.seen ?? []), 'powder-seen'] }
         : meta,
@@ -231,8 +238,9 @@ export function Combat({
   useEffect(() => {
     if (!b.spec.blitz || !enabled) return;
     const timer = setTimeout(() => {
-      if (remaining <= 1) resolve(tickTimeout(b));
+      if (remaining <= 1) resolve(tickTimeout(b), r.hand, 'timeout');
       else {
+        sounds.second(remaining - 1);
         seconds(remaining - 1);
         commit({ ...r, clock: remaining - 1 });
       }
@@ -302,7 +310,9 @@ export function Combat({
             targets.length ? targets.length + ' moves' : 'Blocked',
           ].join('  ·  ')
         : b.phase === 'enemy'
-          ? 'Rival turn'
+          ? expired
+            ? 'Time up · Rival turn'
+            : 'Rival turn'
           : b.phase === 'won'
             ? 'Table secured'
             : b.phase === 'lost'
@@ -336,9 +346,12 @@ export function Combat({
       ) : (
         <b>{instruction}</b>
       )}
-      <span className={readout.count} data-final={briefing.remaining === 1 && own}>
+      <span
+        className={readout.count}
+        data-final={own && (briefing.remaining === 1 || (b.spec.blitz && remaining <= 3))}
+      >
         {briefing.remaining === 1 && own ? 'Last turn' : Math.min(b.turn, b.limit) + ' / ' + b.limit}
-        {b.spec.blitz ? ' · ' + remaining + 's' : ''}
+        {b.spec.blitz && own ? ' · ' + remaining + 's' : ''}
       </span>
     </div>
   );
@@ -349,6 +362,7 @@ export function Combat({
         aria-atomic="true"
         style={{ position: 'absolute', width: 1, height: 1, clipPath: 'inset(50%)', overflow: 'hidden' }}
       >
+        {own && b.warning && <span>{b.warning}. </span>}
         {impact && (
           <span key={b.seq}>
             {impact.label} on {square(b, impact.at)}
@@ -666,7 +680,7 @@ export function Combat({
                 onClick={() => {
                   open(null);
                   hold(undefined);
-                  if (pending.before === b) resolve(pending.action, pending.hand, false, true);
+                  if (pending.before === b) resolve(pending.action, pending.hand, 'confirm');
                 }}
               >
                 Play anyway
@@ -809,7 +823,7 @@ export function Combat({
               <button
                 onClick={() => {
                   open(null);
-                  resolve({ ...b, phase: 'lost' }, r.hand, true);
+                  resolve({ ...b, phase: 'lost' }, r.hand, 'concede');
                 }}
               >
                 Concede <ArrowRight />

@@ -75,7 +75,21 @@ export function stopCinema() {
   stopMusicLayers(cinematicScore);
 }
 
-type Cue = 'lantern' | 'rewind' | 'combo' | 'boss' | 'chaos' | 'power' | 'evolve' | 'buy' | 'travel' | 'warning';
+type Cue =
+  | 'lantern'
+  | 'rewind'
+  | 'combo'
+  | 'boss'
+  | 'chaos'
+  | 'power'
+  | 'evolve'
+  | 'buy'
+  | 'travel'
+  | 'warning'
+  | 'watch'
+  | 'exposed'
+  | 'opportunity'
+  | 'expired';
 
 /** A short motif for each action. Every node ends within 1.3 seconds. */
 export function roostCue(id: Cue) {
@@ -158,6 +172,26 @@ export function roostCue(id: Cue) {
     case 'travel':
       accent(0.52, 0.072, 700, 2150, 0.095);
       chimes([294, 349, 440, 659], 0.093, 0.56);
+      break;
+    // The forecast's two short whistles leave room for the next move.
+    // The sharper call is reserved for allied pieces already in the lane.
+    case 'watch':
+      note(0, 587, 0.124, 0.102, 554, 'triangle');
+      note(0.092, 494, 0.165, 0.088, 466, 'triangle');
+      break;
+    case 'exposed':
+      note(0, 880, 0.123, 0.146, 831, 'triangle');
+      note(0.089, 659, 0.184, 0.144, 587, 'triangle');
+      accent(0.071, 0.08, 2400, 1560);
+      break;
+    case 'opportunity':
+      note(0, 494, 0.124, 0.094);
+      note(0.096, 740, 0.18, 0.086);
+      break;
+    case 'expired':
+      accent(0.18, 0.15, 2130, 270);
+      note(0, 659, 0.124, 0.2, 392, 'triangle');
+      note(0.124, 330, 0.222, 0.21, 147, 'triangle');
       break;
     case 'warning':
       accent(0.23, 0.1, 2200, 700);
