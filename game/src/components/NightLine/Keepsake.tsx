@@ -57,7 +57,31 @@ const mask: Drawing = paint => (
   </g>
 );
 
+const aria: Drawing = paint => (
+  <g stroke="#180b21" strokeWidth="3">
+    <circle cx="120" cy="124" r="105" fill={paint('bronze')}/>
+    <circle cx="120" cy="119" r="105" fill={paint('brass')}/>
+    <circle cx="120" cy="119" r="98" fill={paint('steel')} stroke={paint('lip')}/>
+    {['#ffd45a','#7abbff','#a483ea','#28c6aa','#f1759f','#e67c3b'].map((tone, i) => (
+      <g key={tone} transform={'rotate(' + 60*i + ' 120 119)'}>
+        <path d="M120 17Q49 51 120 111Q191 51 120 17Z" fill={paint('edge')}/>
+        <path d="M120 27Q70 52 120 98Q170 52 120 27Z" fill={tone}/>
+        <path d="M120 27L115 56L97 54M115 56L133 63L140 43M133 63L120 98M115 56L110 83" fill="none" strokeWidth="2"/>
+        <path d="M117 32Q102 43 100 51L112 52Z" fill="#fffae9" opacity=".8" stroke="none"/>
+        <circle cx="160" cy="50" r="9" fill={paint('opal')} stroke={paint('brass')}/>
+      </g>
+    ))}
+    <circle cx="120" cy="119" r="47" fill={paint('brass')}/>
+    <circle cx="120" cy="119" r="38" fill={paint('steel')}/>
+    <path d="M92 138Q115 117 107 110L97 105L109 100C116 80 137 93 134 110Q132 124 148 136Q119 155 92 138Z" fill={paint('nickel')}/>
+    <circle cx="119" cy="102" r="4" fill="#fcb846"/>
+    <path d="M111 118Q117 125 130 116L136 131Q121 140 104 132Z" fill={paint('opal')} stroke="none"/>
+    <path d="M43 64L46 77L59 80L46 83L43 96L40 83L27 80L40 77Z" stroke="none" fill="#fffbd2"/>
+  </g>
+);
+
 const miniatures = {
+  aria,
   mask,
   matinee,
   mural,

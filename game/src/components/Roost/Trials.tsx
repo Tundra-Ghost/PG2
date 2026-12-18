@@ -1,3 +1,4 @@
+import { trail, learn, keys, chords, windows } from './glass/ledger';
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -9,6 +10,7 @@ import {
   Feather,
   Link2,
   Play,
+  Music2,
   RotateCcw,
   Shield,
   SkipForward,
@@ -33,6 +35,7 @@ import s from './Trials.module.css';
 
 export { practice } from './practice';
 
+const Aria = lazy(() => import('./glass/Aria'));
 const Arena = lazy(() => import('./Arena'));
 
 // Keep the index and check marks for this journal visit. Only the active
@@ -46,6 +49,19 @@ export function usePracticeIndex() {
 export function Trials({ missions, switchPage, cleared, mark }: ReturnType<typeof usePracticeIndex>) {
   const [settings] = useState(loadSettings);
   const [active, open] = useState<number>();
+  const [earned, record] = useState(trail);
+  const [listening, listen] = useState(false);
+  const reveal = useRef(false);
+  const invitation = useRef<HTMLButtonElement>(null);
+  const echo = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (active !== undefined || !reveal.current) return;
+    reveal.current = false;
+    const item = invitation.current ?? echo.current;
+    item?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    item?.focus({ preventScroll: true });
+  }, [active]);
+  const missing = keys.filter((_, i) => !(earned & (1 << i)));
   const available = lessons.flatMap(({ goal }, id) => (!!goal === missions ? [id] : []));
   return (
     <div className={s.school}>
@@ -69,6 +85,44 @@ export function Trials({ missions, switchPage, cleared, mark }: ReturnType<typeo
           {available.filter((id) => cleared.includes(id)).length} / {available.length} this visit
         </span>
       </div>
+      {(!missions || chords(earned)) && earned > 0 && (
+        chords(earned) ? (
+          <button
+            ref={invitation}
+            className={s.invitation}
+            aria-haspopup="dialog"
+            onClick={() => {
+              playPageTurn();
+              listen(true);
+            }}
+          >
+            <Music2 aria-hidden size={22} />
+            <span>
+              <b>The Glass Aria</b>
+              {windows(earned) === 6 ? 'Return to the choir' : 'A door behind the organ · ' + windows(earned) + ' / 6'}
+            </span>
+            <ChevronRight aria-hidden size={18} />
+          </button>
+        ) : (
+          <p ref={echo} tabIndex={-1} className={s.echo}>
+            <Music2 aria-hidden size={18} />
+            A note rings out. Listen for the rest in{' '}
+            {missing.map((key) => lessons.find((l) => l.key === key)?.title).join(' and ')}.
+          </p>
+        )
+      )}
+      {listening && (
+        <Suspense fallback={<p role="status">Lighting the gallery…</p>}>
+          <Aria
+            settings={settings}
+            close={() => {
+              listen(false);
+              record(trail());
+            }}
+            sound={sound}
+          />
+        </Suspense>
+      )}
       <div className={s.index}>
         {available.map((id, i) => (
           <button
@@ -100,7 +154,12 @@ export function Trials({ missions, switchPage, cleared, mark }: ReturnType<typeo
           id={active}
           settings={settings}
           close={() => open(undefined)}
-          complete={() => mark((done) => (done.includes(active) ? done : [...done, active]))}
+          complete={() => {
+            mark((done) => (done.includes(active) ? done : [...done, active]));
+            const notes = learn(lessons[active].key);
+            if (notes !== earned) reveal.current = true;
+            record(notes);
+          }}
           next={
             active + 1 === lessons.length
               ? undefined
@@ -440,7 +499,12 @@ function Table({
           <button onClick={() => restore()}>
             <RotateCcw size={16} aria-hidden /> Reset
           </button>
-          {(!success || next) && <button onClick={close}>{exit}</button>}
+          {(!success || next) && (
+            <button onClick={close}>
+              {success && complete && keys.includes(lesson.key) && <Music2 aria-hidden size={16} />}
+              {exit}
+            </button>
+          )}
         </div>
       </div>
     </dialog>

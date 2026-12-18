@@ -380,3 +380,33 @@ dialog.table {
 .readout [data-alert='true'] {
   color: #ffb194;
 }
+
+.school button.invitation,
+.school .echo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 15px;
+  text-align: left;
+  color: #f2e7ff;
+  border: 1px solid #9b815e;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 5% 120%, #54355a 0%, transparent 65%),
+    linear-gradient(100deg, #1e2041, #11172c);
+}
+.school .echo {
+  margin: 0;
+}
+.school .echo svg,
+.school .invitation svg {
+  color: #ffc874;
+  flex-shrink: 0;
+}
+.school .invitation span {
+  margin-right: auto;
+}
+.school .invitation b {
+  font: 700 1.1em/1.3 'Cinzel', serif;
+  color: #ffe19b;
+  display: block;
+}

@@ -133,6 +133,18 @@ let stingerEl: HTMLAudioElement | null = null;
 let stingQueue: string[] = [];
 let duck = 1;
 let duckTarget = 1;
+
+// Leave the backing track playing through a short solo. Owners release
+// independently, including when a dialog is dismissed during playback.
+const solos = new Set<symbol>();
+export function lowerMusicForSolo() {
+  const owner = Symbol();
+  solos.add(owner);
+  startTicking();
+  return () => {
+    if (solos.delete(owner)) startTicking();
+  };
+}
 let result: HTMLAudioElement | undefined;
 let resultLimit: ReturnType<typeof setTimeout> | undefined;
 const RESULT_DUCK = 0.5;
@@ -199,13 +211,14 @@ function tick() {
     else if (v.gain > v.target) v.gain = Math.max(v.target, v.gain - step);
   }
   // Give the result attack space within 100 ms, then recover over 600 ms.
-  if (duck < duckTarget) duck = Math.min(duckTarget, duck + TICK_MS / 1200);
-  else if (duck > duckTarget) duck = Math.max(duckTarget, duck - TICK_MS / 200);
+  const level = solos.size ? 0.08 : duckTarget;
+  if (duck < level) duck = Math.min(level, duck + TICK_MS / 1200);
+  else if (duck > level) duck = Math.max(level, duck - TICK_MS / 200);
   const done = voices.filter(v => v.target === 0 && v.gain === 0);
   done.forEach(park);
   voices = voices.filter(v => !done.includes(v));
   voices.forEach(applyVolume);
-  const settled = voices.every(v => v.gain === v.target) && duck === duckTarget;
+  const settled = voices.every(v => v.gain === v.target) && duck === level;
   if (settled && timer) {
     clearInterval(timer);
     timer = null;

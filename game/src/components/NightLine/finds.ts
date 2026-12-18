@@ -1,5 +1,6 @@
 // Personal keepsakes. A single stamp never rewrites another tab's progress.
 // No pictures, player details, campaign data or visit history are stored here.
+import { clearLedger } from '../Roost/glass/ledger';
 import { clearPages } from './waybill';
 import { useSyncExternalStore } from 'react';
 import { registerLocalReset } from '../../accountReset';
@@ -28,6 +29,7 @@ const editions = [
   'mural',
   'matinee',
   'mask',
+  'aria',
 ] as const;
 export type Find = (typeof editions)[number];
 const prefix = 'pigeon-chess:found:1:';
@@ -101,6 +103,7 @@ export function listenForFinds() {
     store.removeItem('pigeon-chess:rooftop-radio:1');
     store.removeItem('pigeon-chess:aurora:off');
     store.removeItem('pigeon-chess:belfry:1');
+    clearLedger(store);
     clearPages();
     temporary.clear();
     refresh();

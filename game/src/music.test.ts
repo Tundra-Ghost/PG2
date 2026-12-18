@@ -70,6 +70,24 @@ describe('track fallback', () => {
 });
 
 describe('crossfades', () => {
+  it('makes room for a solo, restoring the same music after its last owner leaves', async () => {
+    const m = await loadMusic();
+    m.setMusicOptions({ enabled: true, volume: 0.5 });
+    m.setMusic('menu-night');
+    vi.advanceTimersByTime(1500);
+    const [bed] = playing();
+    const first = m.lowerMusicForSolo();
+    const second = m.lowerMusicForSolo();
+    first();
+    first();
+    vi.advanceTimersByTime(500);
+    expect(bed.volume).toBeCloseTo(0.04);
+    second();
+    vi.advanceTimersByTime(1600);
+    expect(playing()).toEqual([bed]);
+    expect(bed.volume).toBeCloseTo(0.5);
+  });
+
   it('shifts the fast score without restarting its playhead or carrying the shift into a new match', async () => {
     const m = await loadMusic();
     m.setMusicOptions({ enabled: true, volume: 0.5 });

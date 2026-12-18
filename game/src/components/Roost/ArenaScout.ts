@@ -85,7 +85,7 @@ function otherWounds(b: Battle, next: Battle, mover?: Fighter, victim?: Fighter)
 
 // Use the same pure action as the real turn. The alternate state is never
 // committed. A future threat is different from a guaranteed casualty.
-export function scout(b: Battle, selected: number | null) {
+export function scout(b: Battle, selected: number | null, puzzleMiss?: (after: Battle) => string) {
   const forecasts: Record<number, Forecast> = {};
   if (selected === null || b.phase !== 'player') return { forecasts, risk: warnings(b, selected) };
   const risk: Record<number, string> = {};
@@ -289,6 +289,13 @@ export function scout(b: Battle, selected: number | null) {
       }
     }
     if (alert) risk[to] = alert;
+    // An optional puzzle can forbid even a single wound or require a
+    // faster win. Its objective takes precedence over the campaign result.
+    const miss = puzzleMiss?.(next);
+    if (miss) {
+      forecasts[to] = { summary: miss, risk: 'Puzzle fails', terminal: true, loss: !!losses.length, attackers: [] };
+      continue;
+    }
     forecasts[to] = {
       summary: summary.join(' · '),
       risk: alert,

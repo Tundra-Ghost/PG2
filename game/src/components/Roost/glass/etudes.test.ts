@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { scout } from '../ArenaScout';
 import { act, moves } from '../battle';
 import { material } from '../material';
 import type { Battle } from '../types';
@@ -144,4 +145,14 @@ it('spends both shields before the pawn promotes in the finale', () => {
   expect(piece(opening, 'c6')).toMatchObject({ kind: 'queen', hp: 9, enemy: false, shield: 0 });
   expect(piece(opening, 'f6')).toMatchObject({ kind: 'queen', hp: 9, enemy: true, shield: 0 });
   expect(failure(5, opening)).toBe('');
+});
+
+it('reports the clean-sweep condition in previews without changing normal combat', () => {
+  const position = play(etude(2), 'b3d4');
+  const from = at(position, 'a1');
+  const to = at(position, 'a4');
+  const preview = scout(position, from, (after) => failure(2, after)).forecasts[to];
+  expect(preview).toMatchObject({ terminal: true, risk: 'Puzzle fails' });
+  expect(preview.summary).toContain('clipped your knight on d4');
+  expect(scout(position, from).forecasts[to].summary).toContain('Objective met');
 });
