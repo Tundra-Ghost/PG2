@@ -1,12 +1,12 @@
 import marble from '../../assets/boards/marble.webp';
 import wood from '../../assets/boards/wood.webp';
+import { carve } from './ArenaRelief';
 import { districts } from './ArenaDistrict';
 import { RAIL } from './ArenaProjection';
 import type { Battle, Fighter } from './types';
 
 type Paint = CanvasRenderingContext2D;
 export const districtLight = districts.map((d) => d.accent);
-export const pieceGlyph = { king: '♚', queen: '♛', bishop: '♝', rook: '♜', pawn: '♟', knight: '♞' };
 const WHITE = '#fff4d3';
 const GOLD = '#f0bd69';
 export type FloorOptions = {
@@ -192,19 +192,6 @@ function loaf(c: Paint) {
   c.restore();
 }
 
-function piece2d(c: Paint, u: Fighter) {
-  c.save();
-  c.scale(0.01, 0.01);
-  const glyph = u.hidden ? '?' : pieceGlyph[u.kind] + '\uFE0E';
-  c.font = '85px "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2",serif';
-  c.fillStyle = u.enemy ? '#1c1128' : '#fff4cd';
-  c.strokeStyle = u.enemy ? '#ebbf7b' : '#321c13';
-  c.lineWidth = 5;
-  c.strokeText(glyph, 0, 4);
-  c.fillText(glyph, 0, 4);
-  c.restore();
-}
-
 function ring(c: Paint, color: string, width: number, r: number) {
   c.strokeStyle = color;
   c.lineWidth = width;
@@ -383,7 +370,7 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
     }
   }
   if (flat && unit) {
-    piece2d(c, unit);
+    carve(c, unit, options.contrast);
     if (b.charged && unit.kind === 'pawn' && !unit.hidden) {
       c.fillStyle = '#ff2710';
       c.fillRect(-0.224, 0.09, 0.448, 0.079);

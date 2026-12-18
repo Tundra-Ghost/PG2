@@ -150,10 +150,10 @@
 .turntable canvas:focus-visible {
   outline: 2px solid #ffdb8d;
 }
-.turntable > span {
-  font:
-    5rem/1 Georgia,
-    serif;
+.turntable canvas.stamp {
+  cursor: default;
+  touch-action: auto;
+  object-fit: contain;
 }
 .turntable > small {
   position: absolute;

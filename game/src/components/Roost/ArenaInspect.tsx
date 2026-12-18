@@ -4,7 +4,7 @@ import { tableSet } from '../Board3D/silversmith';
 import { webglAvailable } from '../Board3D/webgl';
 import { prefersCalm, type AppSettings } from '../../settings';
 import { ornaments } from './ArenaOrnaments';
-import { pieceGlyph } from './ArenaFloor';
+import { carve } from './ArenaRelief';
 import { qualityListener, preference, hardwareDetail } from './ArenaQuality';
 import type { Unit, Fighter } from './types';
 import { traits } from './lore';
@@ -15,6 +15,7 @@ type Props = { unit: Unit & Partial<Fighter>; settings: AppSettings; phase?: num
 /** The codex and active table share exactly the same sculpture and attachments. */
 export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const stamp = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
   const [turn, setTurn] = useState(0);
   const script = useRef<(degrees: number) => void>();
@@ -26,6 +27,13 @@ export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
         .filter(Boolean)
         .join(' · ');
   useLayoutEffect(() => {
+    const c = stamp.current?.getContext('2d');
+    if (!c) return;
+    c.setTransform(200, 0, 0, 200, 100, 100);
+    c.clearRect(-0.5, -0.5, 1, 1);
+    carve(c, unit, settings.highContrast);
+  }, [visible, unit.kind, unit.enemy, unit.hidden, settings.highContrast]);
+  useLayoutEffect(() => {
     const target = canvas.current;
     if (!target) return;
     if (!webglAvailable()) {
@@ -34,7 +42,12 @@ export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
     }
     let gl: T.WebGLRenderer;
     try {
-      gl = new T.WebGLRenderer({ canvas: target, alpha: true, antialias: true, powerPreference: 'low-power' });
+      gl = new T.WebGLRenderer({
+        canvas: target,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'low-power',
+      });
     } catch {
       setFallback(true);
       return;
@@ -80,7 +93,8 @@ export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
       last = 0;
     const calm = settings.reduceMotion || prefersCalm();
     const autoQuality = hardwareDetail(gl.getContext());
-    const powerSaving = () => preference() === 'Battery' || (preference() === 'Auto' && autoQuality === 'Battery');
+    const powerSaving = () =>
+      preference() === 'Battery' || (preference() === 'Auto' && autoQuality === 'Battery');
     let battery = powerSaving();
     function render(t = performance.now()) {
       cancelAnimationFrame(frame);
@@ -198,9 +212,15 @@ export default function ArenaInspect({ unit, settings, phase, finish }: Props) {
           }}
         />
       ) : (
-        <span aria-label={name} role="img">
-          {unit.hidden ? '?' : pieceGlyph[unit.kind]}
-        </span>
+        <canvas
+          key="stamp"
+          ref={stamp}
+          width={200}
+          height={200}
+          className={s.stamp}
+          aria-label={name}
+          role="img"
+        />
       )}
       {visible && <small aria-hidden="true">↔ Rotate</small>}
     </div>
