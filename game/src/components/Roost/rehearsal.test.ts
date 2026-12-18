@@ -8,19 +8,22 @@ for (const [kind, opts] of Object.entries(evolutions))
   for (const evo of opts) {
     for (const mutation of [undefined, ...mutations[evo]]) {
       const id = mutation ?? evo;
-      it('demonstrates ' + traits[id][0] + ' with a legal move and its combat cue', () => {
-        const p = { id: 'crew', kind: kind as Kind, evo, mutation, xp: 18 };
-        const before = JSON.stringify(p);
-        const { board, from, to, frames } = rehearse(p);
-        expect(JSON.stringify(p)).toBe(before);
-        expect(moves(board, from)).toContain(to);
-        expect(
-          [board, ...frames].flatMap((b) => b.fx.map((f) => f.cue)),
-          frames.map((f) => f.log.join(' | ')).join(' • '),
-        ).toContain(id);
-        for (const b of [board, ...frames])
-          expect(new Set(b.units.map((u) => u.at)).size).toBe(b.units.length);
-      });
+      it.each([true, false])(
+        'demonstrates ' + traits[id][0] + ' with a legal move and its combat cue, material %s',
+        (campaign) => {
+          const p = { id: 'crew', kind: kind as Kind, evo, mutation, xp: 18 };
+          const before = JSON.stringify(p);
+          const { board, from, to, frames } = rehearse(p, campaign);
+          expect(JSON.stringify(p)).toBe(before);
+          expect(moves(board, from)).toContain(to);
+          expect(
+            [board, ...frames].flatMap((b) => b.fx.map((f) => f.cue)),
+            frames.map((f) => f.log.join(' | ')).join(' • '),
+          ).toContain(id);
+          for (const b of [board, ...frames])
+            expect(new Set(b.units.map((u) => u.at)).size).toBe(b.units.length);
+        },
+      );
     }
   }
 
@@ -38,4 +41,17 @@ it('represents upgraded and unmodified pieces with distinct portraits', async ()
   expect(models).toHaveLength(54);
   expect(rows * columns).toBe(54);
   expect(new Set(models.map(modelPosition)).size).toBe(54);
+});
+
+it('shows campaign impact numbers and wounded targets in the Flock demonstrations', () => {
+  const pair = (kind: Kind, evo: string, mutation?: string) =>
+    rehearse({ kind, id: 'p1', evo, mutation, xp: 18 }, true);
+  const copy = pair('pawn', 'mimic');
+  expect(copy.board.units.find((u) => u.at === copy.to)).toMatchObject({ hp: 3, maxHp: 5 });
+  expect(copy.frames[0].units.find((u) => u.id === 'student')).toMatchObject({ movement: 'rook', hp: 1 });
+  const stomp = pair('knight', 'stampede', 'trample');
+  expect(stomp.frames[0].fx.find((f) => f.at === stomp.to - 1 && f.type === 'strike')?.impact).toBe(3);
+  expect(pair('knight', 'stampede', 'hoard').frames[0]).toMatchObject({ kills: 3, earned: 12 });
+  expect(pair('knight', 'berserker', 'hide').board.units[1].hp).toBe(4);
+  expect(pair('pawn', 'bomb', 'shrapnel').frames[1].kills).toBe(3);
 });

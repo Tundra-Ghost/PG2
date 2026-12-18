@@ -1,4 +1,5 @@
 import { act, enemyTurn, startBattle } from './battle';
+import { material } from './material';
 import type { Battle, Fighter, Kind, Unit } from './types';
 
 export type Rehearsal = {
@@ -13,10 +14,11 @@ export type Rehearsal = {
  * are authored. Real combat resolves the effects, including a rival response
  * for upgrades which trigger on death. No live board or run is passed in.
  */
-export function rehearse(unit: Unit): Rehearsal {
+export function rehearse(unit: Unit, campaign = false): Rehearsal {
   const { evo, mutation: m } = unit;
   const from = 26;
   const board = startBattle({
+    ...(campaign ? { material: true as const } : {}),
     seed: 110,
     district: 0,
     difficulty: 0,
@@ -44,14 +46,15 @@ export function rehearse(unit: Unit): Rehearsal {
   board.log = [];
   board.fx = board.fx.filter((f) => f.cue === m && m).map((f) => ({ ...f, at: from }));
   function place(at: number, enemy = true, kind: Kind = 'pawn', extras: Partial<Fighter> = {}) {
-    board.units.push({ at, kind, enemy, id: 'local' + at, xp: 0, hp: 1, maxHp: 1, ...extras });
+    const hp = campaign ? material[kind] : 1;
+    board.units.push({ at, kind, enemy, id: 'local' + at, xp: 0, hp, maxHp: hp, ...extras });
   }
   const death = evo === 'bomb' || m === 'martyr';
   const pierce = m === 'lance' || m === 'scope' || m === 'sunfire';
   let to: number;
   if (death) {
     to = m === 'martyr' ? 21 : 20;
-    place(to - 12, true, 'rook');
+    place(to - 12, true, 'rook', campaign && m === 'shrapnel' ? { hp: 2 } : {});
     place(to - 1);
     place(to + 1, false);
     if (m === 'shrapnel') place(to + 2);
@@ -61,7 +64,7 @@ export function rehearse(unit: Unit): Rehearsal {
     if (m !== 'march') place(27, false);
   } else if (evo === 'freight') {
     to = 14;
-    place(8, true, 'rook', { hp: 2, maxHp: 2 });
+    place(8, true, 'rook', campaign ? {} : { hp: 2, maxHp: 2 });
     if (m === 'ram') board.terrain[2] = 'wall';
   } else if (evo === 'wrecking') {
     to = m === 'breach' ? 21 : 14;
@@ -76,7 +79,10 @@ export function rehearse(unit: Unit): Rehearsal {
     if (unit.kind === 'knight' || evo === 'oracle' || m === 'talons') to = 15;
     if (unit.kind === 'rook' || evo === 'pegasus' || m === 'vision') to = 14;
     if ((unit.kind === 'bishop' && evo !== 'oracle') || m === 'flight') to = 16;
-    place(to, true, evo === 'mimic' ? 'rook' : 'pawn', pierce ? { shield: 1 } : {});
+    // Mimic only copies after a capture. Give the pawn a wounded
+    // rook it can finish; the target still shows its full capacity.
+    if (evo === 'mimic') place(to, true, 'rook', campaign ? { hp: 3 } : {});
+    else place(to, true, 'pawn', pierce ? { shield: 1 } : {});
     if (m === 'cache') board.bread = [to];
     if (evo === 'ghost') {
       if (m === 'wraith') board.terrain[21] = 'wall';
@@ -87,7 +93,8 @@ export function rehearse(unit: Unit): Rehearsal {
       if (m === 'hymn') place(14, false);
     }
     if (evo === 'stampede' || evo === 'zealot') {
-      place(to - 1, true, 'rook', m === 'trample' ? { hp: 2, maxHp: 2 } : {});
+      if (campaign) place(to - 1, true, 'rook', { hp: m === 'trample' ? 3 : 2 });
+      else place(to - 1, true, 'rook', m === 'trample' ? { hp: 2, maxHp: 2 } : {});
       place(to + 1);
     }
   }

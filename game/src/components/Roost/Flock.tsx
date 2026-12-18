@@ -180,7 +180,11 @@ export function Flock({ r, meta, settings, set, close }: Props) {
           ) : (
             <div className={f.split}>
               {study.evo ? (
-                <Drill unit={study} settings={settings} />
+                <Drill
+                  unit={study}
+                  settings={settings}
+                  campaign={r.battle ? !!r.battle.spec.material : r.mode === 'campaign'}
+                />
               ) : (
                 <section className={f.standard}>
                   <span aria-hidden>

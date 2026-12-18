@@ -64,12 +64,19 @@ const lesson: Record<string, string> = {
   breach: 'The rook stepped diagonally into a wall and broke both obstacles.',
 };
 
-export function Drill({ unit, settings }: { unit: Unit; settings: AppSettings }) {
+const fieldNotes: Record<string, string> = {
+  hide: 'Thick hide raised your knight from 3 to 4 HP. The capture earned another action.',
+  trample: 'Trample raised the first blast from 2 to 3, enough to finish the wounded rook.',
+  mimic: 'The pawn took the rook’s last 3 HP and copied its movement. It still has 1 HP.',
+  shrapnel: 'Black powder reached the wounded rook two ranks away. Your adjacent pawn was caught too.',
+};
+
+export function Drill({ unit, settings, campaign }: { unit: Unit; settings: AppSettings; campaign: boolean }) {
   const { kind, evo, mutation } = unit;
   const key = (mutation ?? evo)!;
   const trial = useMemo(
-    () => rehearse({ kind, evo, mutation, xp: 0, id: 'example' }),
-    [kind, evo, mutation, unit.id],
+    () => rehearse({ kind, evo, mutation, xp: 0, id: 'example' }, campaign),
+    [kind, evo, mutation, unit.id, campaign],
   );
   const [played, setPlayed] = useState<{ trial: typeof trial; step: number }>();
   const step = played?.trial === trial ? played.step : 0;
@@ -118,7 +125,7 @@ export function Drill({ unit, settings }: { unit: Unit; settings: AppSettings })
       </button>
       <p role="status">
         {finished
-          ? lesson[key]
+          ? (campaign && fieldNotes[key]) || lesson[key]
           : step
             ? 'Watch the rook’s reply.'
             : trial.frames.length > 1
