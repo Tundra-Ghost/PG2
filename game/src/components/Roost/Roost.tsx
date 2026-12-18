@@ -1,3 +1,4 @@
+import type { Bookmark, Screening } from './FilmShelf';
 import { useHoldResultMoment } from '../GameStatus/resultHold';
 import type { Cover } from '../Arcana/Corner';
 import { Theatre } from '../Arcana/Theatre';
@@ -156,12 +157,12 @@ function Session(props: Props & { reload: () => void }) {
   const [archive, save] = useState(initial);
   const [journal, read] = useState(false);
   const [cover, display] = useState<Cover>();
-  const [films, filmList] = useState(false);
+  const [films, filmList] = useState<Bookmark>();
   function openJournal() {
-    filmList(false);
+    filmList(undefined);
     read(true);
   }
-  const [replay, watch] = useState<{ scene: string; hero: number; beat: number }>();
+  const [replay, watch] = useState<Screening & { beat: number }>();
   const [mode, choose] = useState<Mode>('campaign');
   const [inside, enterRun] = useState(false);
   const [short, legacy] = useState(false);
@@ -340,6 +341,7 @@ function Session(props: Props & { reload: () => void }) {
           <Cinema
             key={cinematic}
             scene={cinematic}
+            sequence={replay?.sequence}
             hero={replay?.hero ?? r?.hero ?? 0}
             paused={paused}
             beat={replay?.beat ?? r?.cinema?.beat ?? 0}
@@ -427,9 +429,9 @@ function Session(props: Props & { reload: () => void }) {
             r={archive.slots.campaign}
             close={() => read(false)}
             films={films}
-            play={(scene, hero) => {
-              filmList(true);
-              watch({ scene, hero, beat: 0 });
+            play={(movie, back) => {
+              filmList(back);
+              watch({ ...movie, beat: 0 });
             }}
           />
         </Suspense>

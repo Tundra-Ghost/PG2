@@ -101,3 +101,17 @@ export const outtakes: Sequence[] = [
     [INSERT, 'prop', 'speak', 'The director steps in to show them how.', 'chess', undefined, 5, 'sweep'],
   ]),
 ];
+
+// A last quiet beat after every member of the cast has had a turn.
+export const curtainCall = scene('Acceptance speech', 3, [
+  [INSERT, 'prop', 'speak', 'The Golden Crumb. Best Supporting Role.', 'crumb'],
+  [DUCHESS, 'pair', 'offer', 'Eight pictures. Never once asked for its own trailer.', 'crumb'],
+  [PIP, 'close', 'whisper', 'We gave it a cupboard.'],
+  [DUCHESS, 'prop', 'take', 'The envelope, please.', 'letter'],
+  [DUCHESS, 'close', 'recoil', 'Oh. It’s a note.'],
+  [PIP, 'reverse', 'whisper', 'What does it say?'],
+  [INSERT, 'prop', 'speak', '“If you must throw confetti, throw it in one corner.”', 'letter'],
+  [DUCHESS, 'pair', 'leave', 'I’ll get the dustpan.'],
+  [PIP, 'pair', 'leave', 'I’ll take the other end.'],
+  [INSERT, 'prop', 'speak', 'For once, the broom gets the night off.', 'chess', undefined, 4],
+]);

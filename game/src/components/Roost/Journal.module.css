@@ -59,8 +59,7 @@
   border: 1px solid #bb9b6459;
   background: #0d1424;
 }
-.journal article small,
-.journal .films small {
+.journal article small {
   font-size: 0.76em;
   letter-spacing: 0.075em;
 }
@@ -82,8 +81,7 @@
   font-size: 1.55em;
 }
 .roads,
-.catalog,
-.films {
+.catalog {
   display: grid;
   gap: 8px;
   grid-template-columns: 1fr 1fr;
@@ -91,8 +89,7 @@
 .roads {
   grid-template-columns: repeat(3, 1fr);
 }
-.journal .roads article,
-.journal .films button {
+.journal .roads article {
   padding: 14px;
   min-height: 98px;
   background:
@@ -148,7 +145,6 @@
   .roads {
     grid-template-columns: 1fr 1fr;
   }
-  .films,
   .catalog {
     grid-template-columns: 1fr;
   }

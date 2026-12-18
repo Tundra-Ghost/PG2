@@ -6,7 +6,7 @@ import { foley } from '../MomentAudio';
 import { screenplay } from '../Screenplay';
 import { districts, heroes } from '../lore';
 import { INSERT } from './direction';
-import { outtakes } from './Outtakes';
+import { curtainCall, outtakes } from './Outtakes';
 
 describe('Journal outtakes', () => {
   it('gives each captain a separate reel outside the campaign', () => {
@@ -64,4 +64,11 @@ describe('Journal outtakes', () => {
       expect(sweep.visible).toEqual([]);
     }
   });
+});
+
+it('clears both performers before the acceptance speech ends', () => {
+  const cuts = blocking(curtainCall, 1);
+  expect(cuts[cuts.length - 1]).toMatchObject({ speaker: INSERT, visible: [], projection: 'broom' });
+  expect(cuts[cuts.length - 2].visible).toEqual([0]);
+  expect(cuts[cuts.length - 3].visible).toEqual([1, 0]);
 });

@@ -12,7 +12,7 @@ import { BookOpen, Clapperboard, Search, X, HardDrive, ScrollText, Play, Volume2
 import { districts, heroes, relics, traits, cursed, goals, evolutions, mutations } from './lore';
 import { modifiers, combinations } from './winterRules';
 import { rivals, challenges, rivalMemory } from './winter';
-import { screenplay } from './Screenplay';
+import FilmShelf, { type ProjectionRoom } from './FilmShelf';
 import { SigilIcon } from './SigilBadge';
 import { sigils, type Sigil } from './sigils';
 import { playSigils } from './SigilAudio';
@@ -89,7 +89,7 @@ export default function Journal({
   mark,
   volatile,
   apply,
-}: {
+}: ProjectionRoom & {
   onOpen: Invite;
   archive: Archive;
   settings: AppSettings;
@@ -97,11 +97,9 @@ export default function Journal({
   mark: (entry: Satchel) => void;
   volatile: boolean;
   apply?: (next: Archive) => boolean;
-  films: boolean;
   r?: Run;
   meta: Meta;
   close: () => void;
-  play: (id: string, hero: number) => void;
 }) {
   const index = usePracticeIndex();
   const stamps = useAlbum();
@@ -117,7 +115,6 @@ export default function Journal({
     showBriefing(dialog);
     return () => dialog.close();
   }, []);
-  const seen = meta.seen?.filter((id) => screenplay[id]) ?? [];
   const results = entries.filter(
     (e) =>
       (scope === 'All' || scope === e.group) &&
@@ -241,40 +238,7 @@ export default function Journal({
             </button>
           </>
         )}
-        {tab === 'Scenes' && (
-          <>
-            <p>
-              {seen.length} / {Object.keys(screenplay).length} scenes unlocked · Replays never change your
-              run.
-            </p>
-            {!seen.length && <p>Complete or skip a campaign scene to add it here.</p>}
-            <div className={s.films}>
-              {seen
-                .slice()
-                .reverse()
-                .map((id) => {
-                  const clip = screenplay[id],
-                    length = Math.ceil(clip.beats.reduce((n, b) => n + b.seconds, 0));
-                  const captain = id.startsWith('hero-')
-                    ? Number(id.split('-')[1])
-                    : id.startsWith('interlude-')
-                      ? Math.floor(Number(id.split('-')[1]) / 2)
-                      : (r?.hero ?? 0);
-                  return (
-                    <button key={id} style={districtStyle(clip.location)} onClick={() => play(id, captain)}>
-                      <small>
-                        {districts[clip.location][0]} · {Math.floor(length / 60)}:
-                        {String(length % 60).padStart(2, '0')}
-                      </small>
-                      <strong>
-                        <Play size={15} /> {clip.title}
-                      </strong>
-                    </button>
-                  );
-                })}
-            </div>
-          </>
-        )}
+        {tab === 'Scenes' && <FilmShelf meta={meta} captain={r?.hero} films={films} play={play} />}
         {tab === 'Guide' && (
           <>
             <div className={s.find}>
