@@ -2,29 +2,36 @@
 // PILOT_PACE=1 plays all scenes and pauses to consider choices (~3 h on seed 2).
 // PILOT_SAVES=1 writes a raw guest archive per line to saves.jsonl.
 // PILOT_RESUME accepts a single saved guest archive at a reward or map before table 59.
+// PILOT_SCREEN=393x851 runs with touch and a phone viewport. PILOT_HERO=4 selects Bishop Beak.
 // PILOT_WEBGL=1 uses software WebGL. PILOT_SEED overrides the campaign seed.
 // Only QA code imports local TS modules. Chromium gets the ordinary dev app.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { tmpdir } = require('node:os');
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const local = require('./roost-pilot/local.cjs');
 const { trace } = require('./roost-pilot/trace.cjs');
 const pilot = require('./roost-pilot/play.cjs');
 
 async function run() {
-  const hero = process.env.PILOT_MAGPIE === '1' ? 5 : 0;
+  const hero = Number(process.env.PILOT_HERO ?? (process.env.PILOT_MAGPIE === '1' ? 5 : 0));
+  assert.ok(Number.isInteger(hero) && hero >= 0 && hero < 8, 'Invalid PILOT_HERO');
+  const screen = process.env.PILOT_SCREEN;
+  if (screen) assert.ok(/^\d{3,4}x\d{3,4}$/.test(screen), 'Expected PILOT_SCREEN=WIDTHxHEIGHT');
+  const [width, height] = (screen ?? '1360x840').split('x').map(Number);
+  assert.ok(Math.min(width, height) >= 320 && Math.max(width, height) <= 2560, 'Invalid viewport');
   const seed = Number(process.env.PILOT_SEED ?? 2);
   const pace = Number(process.env.PILOT_PACE ?? 0);
   const webgl = process.env.PILOT_WEBGL === '1';
   assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647, 'Invalid PILOT_SEED');
   assert.ok(Number.isFinite(pace) && pace >= 0 && pace <= 5, 'Invalid PILOT_PACE');
   const output = fs.mkdtempSync(path.join(tmpdir(), 'roost-pilot-'));
-  console.log('Pilot output:', output, { seed, pace, webgl, hero });
+  console.log('Pilot output:', output, { seed, pace, webgl, hero, width, height });
   const env = await local(output);
   const { origin, game: g } = env;
   const t = trace(output, seed, pace, webgl);
+  t.stats.viewport = { width, height, mobile: !!screen };
   t.stats.captain = g.heroes[hero][0];
   let browser, page;
   try {
@@ -50,7 +57,10 @@ async function run() {
       t.log('restart', { hash: t.hash(raw), wins: r.wins, phase: r.phase });
     }
     const context = await browser.newContext({
-      viewport: { width: 1360, height: 840 },
+      viewport: { width, height },
+      ...(screen
+        ? { isMobile: true, userAgent: devices['Pixel 7'].userAgent, screen: { width, height } }
+        : {}),
       hasTouch: true,
       reducedMotion: pace ? 'no-preference' : 'reduce',
       serviceWorkers: 'block',

@@ -23,3 +23,13 @@ For per-chapter and per-objective medians during or after a run, use `node scrip
 For Bread Heist after the third loaf, the pilot uses the same legal example offered by the mission guide when one is available. This includes opening a gap on a crowded home rank. The balance simulation policies remain independent.
 
 Set `PILOT_MAGPIE=1` to start the same Street test as Magpie. This substitutes her ordinary starting squad and a targeting policy that compares visible legal destinations before and after a theft. Pilfer uses the live two-tap confirmation, verifies that a preview spends no charge, and avoids copying the same pattern repeatedly. The checkpoint still starts at the first scene. The harness does not exercise unlocking this captain.
+
+### Phone and captain coverage
+
+```sh
+PILOT_SCREEN=393x851 PILOT_HERO=4 PILOT_SEED=73 PILOT_SAVES=1 node scripts/roost-pilot.cjs
+```
+
+The optional screen size selects a mobile Chromium viewport, touch input and a Pixel 7 user agent with a 1x scale for software rendering. It can exercise phone layouts and input handling. Device GPU, memory and thermal performance require separate testing. The pilot checks for horizontal page overflow and logs viewport and canvas measurements beside each screenshot.
+
+Use an index from 0 to 7 for the eight captains in roster order. The older Magpie flag still selects index 5 when no index is specified. Bishop Beak looks for the most exposed cluster without spending charges on a fully shielded squad. The Rat King and Architect follow the same preview confirmation as Magpie. Powers outside of Magpie and Bishop use the first legal target, so results reflect a simple player policy. This test starts with the selected captain available and does not test roster unlocks.

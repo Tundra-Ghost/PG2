@@ -29,6 +29,25 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
   async function snap(label) {
     if (shots.has(label)) return;
     shots.add(label);
+    const bounds = await p.evaluate(() => {
+      const root = document.documentElement;
+      const view = window.visualViewport;
+      const rect = (node) => {
+        const r = node.getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height].map(Math.round);
+      };
+      const boards = [...document.querySelectorAll('canvas')]
+        .filter((e) => e.getBoundingClientRect().width > 0)
+        .map(rect);
+      return {
+        width: root.clientWidth,
+        content: root.scrollWidth,
+        view: view ? [Math.round(view.width), Math.round(view.height)] : null,
+        boards,
+      };
+    });
+    t.log('viewport', { label, ...bounds });
+    assert.ok(bounds.content <= bounds.width + 1, 'Page overflows at ' + label);
     await p.screenshot({ path: path.join(output, label + '.jpg'), quality: 87, timeout: 15000 });
   }
   async function open(expected) {
@@ -184,7 +203,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       expected = g.usePower(b, x.power);
       await tap(g.heroes[b.spec.hero][1] + ' · ' + b.power);
       await tap(cell(x.power));
-      if (b.spec.hero === 5 && !b.spec.blitz) {
+      if ([3, 5, 6].includes(b.spec.hero) && !b.spec.blitz) {
         await p.getByText(/again to cast/).waitFor();
         assert.equal((await read()).r.battle.power, b.power);
         await tap(cell(x.power));
@@ -280,6 +299,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
       case 'lost':
         retries++;
         t.action('loss', fields(r));
+        await p.locator('[data-arena-grid] canvas[data-arena-renderer]').waitFor();
         await snap('loss-' + r.chapter);
         await think(12);
         await tap(/^(Change route|Review approach)$/);

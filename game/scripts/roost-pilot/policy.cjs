@@ -139,8 +139,29 @@ function play(g, r) {
     if (r.hand.includes(card) && !g.cardBlock(b, card)) return { card };
   }
   const options = g.powerTargets(b);
-  const at = b.spec.hero === 5 ? pilfer(g, b, options) : options[0];
-  if (at !== undefined) return { power: at }; // Pip's Wingbeat accepts any ally.
+  // Sanctuary sets a shield rather than stacking charges. Protect the
+  // largest exposed cluster, favouring the captain in a tie. Save a charge
+  // while the entire flock is protected.
+  if (b.spec.hero === 4 && options.length) {
+    const exposed = b.units.filter((p) => !p.enemy && !p.shield);
+    const row = (n) => Math.floor(n / b.w);
+    let best = 0;
+    let target;
+    for (const n of options) {
+      const group = exposed.filter(
+        (p) => Math.abs(row(p.at) - row(n)) <= 1 && Math.abs((p.at % b.w) - (n % b.w)) <= 1,
+      );
+      const score = group.length * 2 + Number(group.some((p) => p.id === b.leader));
+      if (score > best) {
+        best = score;
+        target = n;
+      }
+    }
+    if (target !== undefined) return { power: target };
+  } else {
+    const at = b.spec.hero === 5 ? pilfer(g, b, options) : options[0];
+    if (at !== undefined) return { power: at };
+  }
   const { goal } = b.spec;
   const enemies = b.units.filter((p) => p.enemy);
   const risk = new Set(enemies.filter((p) => !p.hidden).flatMap((p) => g.legal(b, p)));
