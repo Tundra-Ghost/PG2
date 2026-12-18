@@ -191,9 +191,11 @@
   background: #ffcb87;
   font-weight: 700;
 }
-.row button.gold:enabled:hover {
-  color: #201322;
-  background: #f9d7a6;
+@media (hover: hover) {
+  .row button.gold:enabled:hover {
+    color: #201322;
+    background: #f9d7a6;
+  }
 }
 .notes .tip {
   font-size: 0.92rem;

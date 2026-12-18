@@ -84,9 +84,11 @@
     0 0 23px #ff822230;
   min-height: 50px;
 }
-.studio .accept:enabled:hover {
-  color: #221027;
-  background: #ffdb94;
+@media (hover: hover) {
+  .studio .accept:enabled:hover {
+    color: #221027;
+    background: #ffdb94;
+  }
 }
 .bar {
   display: flex;

@@ -24,9 +24,15 @@ button.trace[data-ink='1'] {
 button.trace[data-ink='2'] {
   --paint: #7ae0d4;
 }
-button.trace:is(:hover, :focus-visible) {
+button.trace:focus-visible {
   border-color: currentColor;
   color: #fff3da;
+}
+@media (hover: hover) {
+  button.trace:hover {
+    border-color: currentColor;
+    color: #fff3da;
+  }
 }
 button.trace:focus-visible {
   outline: 2px solid #ffbf75;
