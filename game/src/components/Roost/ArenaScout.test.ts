@@ -130,3 +130,38 @@ it('does not trigger the marked tile after victory, or disclose masked abilities
   b.units[2].hidden = true;
   expect(scout(b, 35).forecasts[29].loss).toBe(false);
 });
+
+function standoff() {
+  const b = setup();
+  b.units[0].hp = 1;
+  Object.assign(b.units[2], { at: 29, hp: 3, maxHp: 4, boss: true, kind: 'king' });
+  b.spec.goal = 'boss';
+  b.mark = b.units[2].id;
+  return b;
+}
+
+it('explains a nonlethal boss strike that leaves the one-hit king behind', () => {
+  const b = standoff();
+  const hit = scout(b, 35).forecasts[29];
+  expect(hit.counter).toEqual('f2 · Boss survives. King stays exposed on f1.');
+  expect(hit.risk).toContain('King at 1 HP · In reach of king f2');
+  expect(hit.loss).toBe(false);
+  expect(hit.terminal).toBeFalsy();
+  expect(hit.attackers).toContain(29);
+});
+
+it('reserves the counter warning for visible reply windows that risk the fight', () => {
+  for (const edit of [
+    (b: ReturnType<typeof setup>) => (b.units[0].shield = 1),
+    (b: ReturnType<typeof setup>) => (b.units[0].hp = 2),
+    (b: ReturnType<typeof setup>) => (b.units[2].hp = 1),
+    (b: ReturnType<typeof setup>) => (b.bonus = 1),
+    (b: ReturnType<typeof setup>) => (b.spec.goal = 'survive' as const),
+    (b: ReturnType<typeof setup>) => (b.units[2].hidden = true),
+    (b: ReturnType<typeof setup>) => (b.units[2].kind = 'knight' as const),
+  ]) {
+    const b = standoff();
+    edit(b);
+    expect(scout(b, 35).forecasts[29].counter).toBeUndefined();
+  }
+});

@@ -176,6 +176,7 @@ export default function Arena(props: ArenaProps) {
             data-friendly={(inspected && (!!props.powers || props.formation?.friendlyReach)) || undefined}
             data-preview={props.preview === i || undefined}
             data-source={source || undefined}
+            data-counter={forecast?.counter ? true : undefined}
             data-risk={alert ? (forecast?.terminal ? 'defeat' : forecast?.loss ? 'loss' : 'risk') : undefined}
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') props.onPreview?.(forecast || power ? i : null);

@@ -130,7 +130,10 @@ export function Combat({
   const exposed = unit ? threats(b, unit.at) : [];
   const atStake = !!unit && !power && targets.some((at) => forecasts[at]?.terminal);
   const casualty = !!unit && !power && targets.some((at) => forecasts[at]?.loss);
-  const explainLoss = justLost && !casualty;
+  const counter = !casualty && !power && !preview && (
+    (bossUnit && forecasts[bossUnit.at]?.counter) || targets.map((at) => forecasts[at]?.counter).find(Boolean)
+  );
+  const explainLoss = justLost && !casualty && !counter;
   const targetsAtRisk = targets.filter((at) => risk[at]);
   const tutorial = examined
     ? 'Red rings show this rival’s moves and captures'
@@ -474,8 +477,8 @@ export function Combat({
             ) : (
               <button
                 className={s.recapLink}
-                data-loss={!!(explainLoss || atStake)}
-                onClick={() => open(explainLoss ? 'loss' : 'log')}
+                data-loss={!!(explainLoss || atStake || counter)}
+                onClick={() => open(counter ? 'piece' : explainLoss ? 'loss' : 'log')}
                 aria-live="polite"
               >
                 <span>
@@ -488,6 +491,8 @@ export function Combat({
                       )}
                       × Casualty · ! Risk
                     </>
+                  ) : counter ? (
+                    counter
                   ) : explainLoss ? (
                     lossSummary(b) + (recent.length > 1 ? ' + ' + (recent.length - 1) + ' more' : '')
                   ) : unit && targets.length ? (
@@ -512,7 +517,7 @@ export function Combat({
                     briefing.caption + ' · ' + briefing.clock
                   )}
                 </span>
-                <b>{explainLoss ? 'Why?' : 'Guide'} ›</b>
+                <b>{counter || explainLoss ? 'Why?' : 'Guide'} ›</b>
               </button>
             )}
             {(unit || power) && targets.length > 0 && own && (
@@ -730,6 +735,12 @@ export function Combat({
               {b.danger.includes(study.at) && <strong>{b.warning}</strong>}
               {b.delayed?.includes(study.at) && (
                 <p>Blue clock · {clockNotice(b, study.at)}. Move off this square before it strikes.</p>
+              )}
+              {counter && (
+                <p>
+                  A shield or spare HP can stop a capture. Your king stays put when the target survives.
+                  At 1 HP without a shield, a single reply could end the battle. Check the red outlines in Preview.
+                </p>
               )}
               {targetsAtRisk.map((at) => (
                 <p key={at}>

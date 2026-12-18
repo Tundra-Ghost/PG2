@@ -8,6 +8,8 @@ export interface Forecast {
   risk: string;
   loss: boolean;
   terminal?: boolean;
+  /** A surviving target pins the unshielded leader in visible striking range. */
+  counter?: string;
   trigger?: number;
   /** These are source squares on the current board, never predicted AI destinations. */
   attackers: number[];
@@ -151,6 +153,20 @@ export function scout(b: Battle, selected: number | null) {
         }
       }
     }
+    // A surviving target leaves the king on its starting square. Identify
+    // the opportunity, never predict who the rival will move or roll a reply.
+    let counter: string | undefined;
+    if (
+      king && ally.id === king.id && mover?.at === selected &&
+      victim && next.units.some((p) => p.id === victim.id && p.enemy) &&
+      mover.hp === 1 && !mover.shield && attackers.length &&
+      next.phase === 'enemy' && !losses.length && !next.danger.includes(selected) &&
+      !b.units.some((p) => p.hidden)
+    ) {
+      const target = victim.boss ? 'Boss' : 'Rival';
+      counter = square(b, to) + ' · ' + target + ' survives. King stays exposed on ' + square(b, selected) + '.';
+      alert = 'King at 1 HP · ' + alert;
+    }
     if (alert) risk[to] = alert;
     forecasts[to] = {
       summary: summary.join(' · '),
@@ -159,6 +175,7 @@ export function scout(b: Battle, selected: number | null) {
       loss: !!losses.length,
       terminal: outcome?.terminal,
       trigger: outcome?.cause?.at,
+      counter,
       sidestep,
     };
   }

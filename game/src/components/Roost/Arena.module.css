@@ -183,6 +183,12 @@
   color: #ffdc77;
   border-color: #ffcf72;
 }
+.cell[data-risk='risk'][data-counter] .alert {
+  color: #350f0c;
+  background: #ffb283;
+  border-color: #fff4c4;
+  box-shadow: 0 0 0 1px #310d0a, 0 0 7px 2px #ff733b;
+}
 .cell[data-risk='loss'] .alert {
   font-size: clamp(13px, 24cqw, 20px);
   background: #b70e38;
