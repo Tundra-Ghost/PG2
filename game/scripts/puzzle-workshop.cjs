@@ -126,6 +126,24 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:5173/';
       await hit('Hide hint');
       await move('a1', 'a2');
       await hit('Try again');
+      // Move focus into the board immediately after React commits, before
+      // the next paint. A stale reset callback used to take it right back.
+      const kept = await action('Restart').evaluate(
+        button => new Promise(resolve => {
+          requestAnimationFrame(() => {
+            button.click();
+            queueMicrotask(() => {
+              const goal = document.activeElement;
+              const first = document.querySelector('[data-board-grid] [data-square="a1"]');
+              first?.focus();
+              requestAnimationFrame(() => resolve(
+                goal?.matches('section[aria-live="polite"]') && first === document.activeElement,
+              ));
+            });
+          });
+        }),
+      );
+      assert(kept, 'Retry must not steal an immediate keyboard selection');
       await square('a1').focus();
       await key('Enter');
       await key('PageUp');

@@ -1,6 +1,6 @@
 import { Trace } from '../Mural/Trace';
 import { ArrowRight, Lightbulb, RotateCcw, Target, Trophy, Undo2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   buildPuzzleState,
   chessEngine,
@@ -102,6 +102,14 @@ export default function PuzzlePlay({
   const solvedHeading = useRef<HTMLHeadingElement>(null);
   const goalPanel = useRef<HTMLElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
+  const focusAfterReset = useRef(false);
+  // Restore focus when the new position commits. A deferred frame could
+  // otherwise steal focus back from a square selected immediately on retry.
+  useLayoutEffect(() => {
+    if (!focusAfterReset.current) return;
+    focusAfterReset.current = false;
+    goalPanel.current?.focus();
+  }, [state, resetKey]);
   useEffect(() => {
     if (progress.status === 'failed') retry.current?.focus();
   }, [progress.status]);
@@ -116,17 +124,17 @@ export default function PuzzlePlay({
     playClick();
     setInfo(null);
     setCheckpoints(checkpoints.slice(0, -1));
+    focusAfterReset.current = true;
     setState(previous);
-    requestAnimationFrame(() => goalPanel.current?.focus());
   }
   function restart() {
     playClick();
     setInfo(null);
     setCheckpoints([]);
     showMove(false);
+    focusAfterReset.current = true;
     if (state === start) setResetKey(key => key + 1);
     setState(start);
-    requestAnimationFrame(() => goalPanel.current?.focus());
   }
 
   useEffect(() => {
