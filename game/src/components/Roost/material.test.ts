@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { act, applyDraft, beforeRivals, disaster, enemyTurn, startBattle, tickTimeout } from './battle';
+import { act, applyDraft, beforeRivals, disaster, enemyTurn, moves, startBattle, tickTimeout } from './battle';
+import { offer } from './hand';
 import { encounter } from './balanceFixtures';
 import { material, strikeDamage } from './material';
 import { scheduled, tracksOpen, trainRoutes } from './railService';
@@ -142,5 +143,42 @@ describe('Rival positioning', () => {
     // If the hit can finish the rook, taking its flag is worth more.
     b.units.find((u) => u.at === 13)!.hp = 4;
     expect(enemyTurn(tickTimeout(b)).units.find((u) => u.enemy)?.at).toBe(13);
+  });
+});
+
+describe('Escort formation', () => {
+  it('reserves a forward step for a full flock, opening summons and Hatchlings', () => {
+    for (let seed = 0; seed < 72; seed++) {
+      const spec = encounter(seed % 6, 'escort', seed);
+      spec.units.push({ id: 'x', kind: 'pawn', xp: 0 }, { id: 'y', kind: 'rook', xp: 0 });
+      const start = startBattle({ ...spec, material: true, relics: ['egg', 'hollow', 'prison'] });
+      const drafted = applyDraft(start, ['hatch', 'watch', 'escort']);
+      const king = drafted.units.find((p) => p.id === drafted.leader)!;
+      expect(king.at).toBe((drafted.h - 1) * drafted.w + drafted.w / 2);
+      expect(moves(drafted, king.at).some((at) => Math.floor(at / drafted.w) === drafted.h - 2)).toBe(true);
+      expect(new Set(drafted.units.map((p) => p.at)).size).toBe(drafted.units.length);
+      expect(drafted.units.filter((p) => !p.enemy && p.temp)).toHaveLength(4);
+      expect(drafted.rng).toBe(start.rng);
+    }
+  });
+
+  it('preserves the original captain, rival positions and deal when clearing a diagonal', () => {
+    let moved = 0;
+    for (let seed = 0; seed < 64; seed++) {
+      const spec = { ...encounter(2, 'escort', seed), relics: [] };
+      spec.units.push({ id: 'x', kind: 'pawn', xp: 0 }, { id: 'y', kind: 'rook', xp: 0 });
+      const old = startBattle(spec);
+      const next = startBattle({ ...spec, material: true });
+      const changes = old.units.filter((p, i) => p.at !== next.units[i].at);
+      expect(next.rng).toBe(old.rng);
+      expect(offer(next)).toEqual(offer(old));
+      if (!changes.length) continue;
+      moved++;
+      expect(changes).toHaveLength(1);
+      expect(changes[0].enemy).toBe(false);
+      expect(Math.abs(changes[0].at - old.units[0].at + old.w)).toBe(1);
+      expect(moves(old, old.units[0].at)).toHaveLength(0);
+    }
+    expect(moved).toBeGreaterThan(0);
   });
 });

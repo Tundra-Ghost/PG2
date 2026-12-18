@@ -146,6 +146,18 @@ function reinforcement(b: Battle, id: Sigil, kind: Kind, origin: number, enemy =
       !b.terrain[i] &&
       row(b, i) !== (enemy ? b.h - 1 : 0),
   );
+  // Relics and the hand may deploy several pieces before the first
+  // action. Keep the last forward step open, even for a full squad.
+  if (!b.seq && b.spec.material && b.spec.goal === 'escort') {
+    const king = leader(b);
+    if (king) {
+      const exits = [-1, 0, 1].map((dx) => step(b, king.at, dx, -1)).filter((i) => i >= 0 && vacant(b, i));
+      if (exits.length === 1) {
+        const last = locations.indexOf(exits[0]);
+        if (last >= 0) locations.splice(last, 1);
+      }
+    }
+  }
   const location = locations.find((i) => !b.danger.includes(i)) ?? locations[0];
   const placed = spawn(b, kind, location, enemy);
   if (placed) mark(b, id, placed.at, origin);
@@ -480,6 +492,17 @@ export function startBattle(spec: Spec): Battle {
       cells(b).filter((i) => i < home && i >= home - w),
     ),
   ];
+  if (spec.material && goal === 'escort' && roster.length < own.length) {
+    // When the opening would box in the king, keep its file covered
+    // and free a diagonal by relocating one bird along the same rank.
+    // Use the existing seed so neither the rivals nor the deal change.
+    const centre = own[0] - w;
+    const drawn = own.slice(0, roster.length);
+    if ([centre - 1, centre, centre + 1].every((at) => drawn.includes(at))) {
+      const blocked = drawn.indexOf(centre + (seed % 2 ? 1 : -1));
+      [own[blocked], own[roster.length]] = [own[roster.length], own[blocked]];
+    }
+  }
   for (const [k, u] of roster.slice(0, own.length).entries()) {
     const p = unit(b, u.kind, own[k], false, u.kind === 'king' ? 3 : 1, u);
     if (k === 0) b.leader = p.id;
