@@ -656,3 +656,17 @@
     padding: 6px 9px max(7px, env(safe-area-inset-bottom));
   }
 }
+
+.bounty {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  justify-content: center;
+  color: #eae3db;
+  line-height: 1.16;
+  font-size: clamp(14px, 1.25vw, 16px);
+}
+.bounty b {
+  color: #ffda95;
+}

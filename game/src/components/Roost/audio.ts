@@ -76,6 +76,7 @@ export function stopCinema() {
 }
 
 type Cue =
+  | 'stamp'
   | 'lantern'
   | 'rewind'
   | 'combo'
@@ -120,6 +121,13 @@ export function roostCue(id: Cue) {
     });
 
   switch (id) {
+    case 'stamp':
+      // The seal lands, then a soft rising sixth clears the capture sounds.
+      accent(0.06, 0.068, 1050, 190);
+      note(0.1, 523, 0.2, 0.07);
+      note(0.18, 880, 0.37, 0.076);
+      note(0.18, 1761, 0.17, 0.021);
+      break;
     case 'lantern':
       accent(0.49, 0.061, 450, 2800, 0.21);
       note(0, 196, 1.4, 0.16, 196, 'triangle', 0.08);

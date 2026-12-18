@@ -15,7 +15,7 @@ import { activations, titleOf, heroSigils } from './sigils';
 import { prefersCalm } from '../../settings';
 import { ArenaQuality } from './ArenaQuality';
 import { stop, note } from './campaign';
-import { challenges } from './winter';
+import { challenges, bonusProgress } from './bonus';
 import { combos, modifiers } from './winterRules';
 import { illustration } from '../ModCard/illustration';
 import { FieldGuide } from './Recap';
@@ -76,7 +76,7 @@ export function Combat({
   const [power, aim] = useState(false);
   const [angle, tilt] = useState(50);
   const [sheet, open] = useState<
-    'mission' | 'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | 'fatal' | null
+    'mission' | 'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | 'fatal' | 'forfeit' | null
   >(null);
   const [pending, hold] = useState<{
     before: Battle;
@@ -84,6 +84,8 @@ export function Combat({
     hand: Run['hand'];
     risk: NonNullable<ReturnType<typeof fallout>>;
   }>();
+  const [consumable, offerItem] = useState<Card>();
+  const risksBonus = challenge?.noItems && !b.usedCards?.length && !b.spec.blitz;
   const sheetRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const modal = sheetRef.current;
@@ -184,6 +186,14 @@ export function Combat({
     const triggered = Array.from(new Set(activations(next).map((f) => f.cue)));
     if (triggered.length && next.seq !== b.seq) {
       next = { ...next, log: [...next.log.slice(-17), triggered.map(titleOf).join(' · ')] };
+    }
+    if (challenge && reason !== 'concede') {
+      const before = bonusProgress(challenge, b);
+      const after = bonusProgress(challenge, next);
+      if (before.state !== after.state) {
+        next = { ...next, log: [...next.log.slice(-17), challenge.title + ' · ' + after.label] };
+        if (!paused && after.state === 'ready' && next.phase !== 'lost') roostCue('stamp');
+      }
     }
     setExpired(reason === 'timeout');
     if (!paused) sounds.action(b, next, triggered, calm, reason === 'timeout');
@@ -474,7 +484,9 @@ export function Combat({
           <div>
             <b>Chaos · {b.meter}%</b>
             <span>
-              {b.combo > 1 ? '×' + b.combo + ' combo · ' : ''}
+              {!b.warning && !prediction && !power && b.roundKills > 1
+                ? '×' + b.roundKills + ' combo · '
+                : ''}
               {b.warning ||
                 (power && (preview ? 'Choose a target · no charge spent' : 'One tap casts')) ||
                 (prediction
@@ -572,7 +584,7 @@ export function Combat({
         </div>
       </div>
       <aside className={s.right}>
-        <MissionCard b={b} briefing={briefing} bonus={challenge?.task} open={() => open('mission')} />
+        <MissionCard b={b} briefing={briefing} bonus={challenge} open={() => open('mission')} />
         {b.rules && (
           <button className={s.handButton} aria-label="Active modifiers" onClick={() => open('hand')}>
             <span className={s.shorthand}>
@@ -619,8 +631,15 @@ export function Combat({
                   disabled={!enabled || !!blocked}
                   key={id}
                   title={cards[id][1]}
-                  aria-label={[...cards[id], blocked].filter(Boolean).join(' · ')}
-                  onClick={() => cast(id)}
+                  aria-haspopup={risksBonus ? 'dialog' : undefined}
+                  aria-label={[...cards[id], blocked || (risksBonus && 'Costs the bonus')]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  onClick={() => {
+                    if (!risksBonus) return cast(id);
+                    offerItem(id);
+                    open('forfeit');
+                  }}
                 >
                   <SigilIcon id={id} />
                   <span>
@@ -662,14 +681,37 @@ export function Combat({
           aria-labelledby={teachingSheet ? 'roost-table-lesson' : undefined}
           data-fatal={sheet === 'fatal' || undefined}
           aria-label={
-            sheet === 'mission' ? 'Mission details' : sheet === 'fatal' ? 'Certain defeat' : 'Battle options'
+            sheet === 'mission'
+              ? 'Mission details'
+              : sheet === 'fatal'
+                ? 'Certain defeat'
+                : sheet === 'forfeit'
+                  ? 'Spend a consumable'
+                  : 'Battle options'
           }
           onCancel={(e) => {
             e.preventDefault();
             open(null);
           }}
         >
-          {sheet === 'fatal' && pending ? (
+          {sheet === 'forfeit' && consumable && challenge ? (
+            <>
+              <small>{challenge.title} · Optional</small>
+              <h2>Give up the bonus?</h2>
+              <p>
+                {cards[consumable][0]} costs you the extra {challenge.crumbs} crumbs and 3 feathers. You can
+                still win this fight. Your power and drafted modifiers are safe.
+              </p>
+              <button
+                onClick={() => {
+                  open(null);
+                  cast(consumable);
+                }}
+              >
+                Use {cards[consumable][0]}
+              </button>
+            </>
+          ) : sheet === 'fatal' && pending ? (
             <>
               <small>
                 Turn {b.turn} · {pending.risk.environmental ? 'Before the rival moves' : 'Immediate effect'}
@@ -702,7 +744,7 @@ export function Combat({
               </button>
             </>
           ) : sheet === 'mission' ? (
-            <MissionBrief show={previewRoute} b={b} briefing={briefing} bonus={challenge?.task} />
+            <MissionBrief show={previewRoute} b={b} briefing={briefing} bonus={challenge} />
           ) : sheet === 'loss' && loss ? (
             <>
               <small>Turn {loss.turn} · Your flock</small>
@@ -856,7 +898,11 @@ export function Combat({
             </>
           )}
           <button autoFocus={sheet !== 'log'} className={s.gold} onClick={() => open(null)}>
-            {sheet === 'fatal' ? 'Choose another action' : 'Back to fight'}
+            {sheet === 'fatal'
+              ? 'Choose another action'
+              : sheet === 'forfeit'
+                ? 'Keep the bonus'
+                : 'Back to fight'}
           </button>
         </dialog>
       )}

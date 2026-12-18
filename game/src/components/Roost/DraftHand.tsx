@@ -5,7 +5,8 @@ import { useState, type CSSProperties } from 'react';
 import { Check, ArrowRight, Clock3, Heart, Flame, Link2, Wheat } from 'lucide-react';
 import { illustration } from '../ModCard/illustration';
 import { playCardFlip, playClick } from '../../sound';
-import { type Run } from './campaign';
+import { stop, type Run } from './campaign';
+import { challenges } from './bonus';
 import { type Battle } from './types';
 import { combos, chooseRule, lockHand, modifiers, offer, type Rule } from './hand';
 import { canScout, opening } from './formation';
@@ -103,6 +104,8 @@ export function DraftHand({
     full = picked.length === 3;
   // Evaluate the real opening, including relics and survival wave limits.
   const projected = opening(r, picked);
+  const index = r.winter && stop(r).challenge;
+  const bonus = index === undefined ? undefined : challenges[index];
   const objective = escortPace(projected)?.boxed
     ? 'King boxed in. Clear a lane to rank ' + b.h + '.'
     : b.objective;
@@ -168,6 +171,16 @@ export function DraftHand({
         </div>
         <h1>Draft your hand</h1>
         <PracticeMission objective={objective} goal={b.spec.goal} settings={settings} pause={pauseForPractice} />
+        {bonus && (
+          <div className={s.bounty}>
+            <b>Bonus · +{bonus.crumbs} crumbs &amp; 3 feathers</b>
+            <span>
+              {bonus.task}
+              {bonus.noItems && ' Your draft and power are safe.'}
+              {bonus.spare && ' Win by turn ' + (projected.limit - bonus.spare) + '.'}
+            </span>
+          </div>
+        )}
         <LaundryDraft r={r} commit={commit} />
         {canChangeDeal(r) && (
           <div className={s.encore}>

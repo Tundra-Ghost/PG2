@@ -1,4 +1,4 @@
-import type { Battle, Goal, Relic } from './types';
+import type { Relic } from './types';
 import type { Meta } from './campaign';
 
 // Absent on old saves: those runs finish on the original six-district shuffle.
@@ -48,91 +48,7 @@ export const destinies = [
   ['Last Timeline', 'Wind the great clock back to the first theft. Let the forgotten flock stop it.'],
 ] as const;
 
-type Challenge = {
-  title: string;
-  goal: Goal;
-  task: string;
-  crumbs: number;
-  success: (b: Battle) => boolean;
-};
-const unhurt = (b: Battle) => !b.casualties.length;
-const noCards = (b: Battle) => !b.usedCards?.length;
-// Two optional right-lane encounters per chapter. The extra condition never
-// invalidates a normal win or costs a life.
-export const challenges: Challenge[] = [
-  { title: 'Bare Talons', goal: 'hunt', task: 'Use no consumables.', crumbs: 24, success: noCards },
-  { title: 'Clean Sweep', goal: 'heist', task: 'Finish without a casualty.', crumbs: 32, success: unhurt },
-  {
-    title: 'Night Watch',
-    goal: 'hold',
-    task: 'Capture at least two enemies.',
-    crumbs: 26,
-    success: (b) => b.kills >= 2,
-  },
-  {
-    title: 'Express',
-    goal: 'escort',
-    task: 'Arrive with at least two rounds left.',
-    crumbs: 35,
-    success: (b) => b.limit - b.turn >= 2,
-  },
-  {
-    title: 'Bull Market',
-    goal: 'frenzy',
-    task: 'Get two captures in one turn.',
-    crumbs: 28,
-    success: (b) => b.combo >= 2,
-  },
-  {
-    title: 'Last Bid',
-    goal: 'clear',
-    task: 'Lose at most one bird.',
-    crumbs: 36,
-    success: (b) => b.casualties.length <= 1,
-  },
-  {
-    title: 'Silent Run',
-    goal: 'heist',
-    task: 'Carry out the heist without consumables.',
-    crumbs: 30,
-    success: noCards,
-  },
-  {
-    title: 'Cold Blood',
-    goal: 'survive',
-    task: 'Keep the king alive.',
-    crumbs: 40,
-    success: (b) => b.units.some((p) => p.id === b.leader && !p.enemy),
-  },
-  {
-    title: 'Bell Guard',
-    goal: 'turf',
-    task: 'Hold the territory with no casualties.',
-    crumbs: 42,
-    success: unhurt,
-  },
-  {
-    title: 'Requiem',
-    goal: 'clear',
-    task: 'Finish early without consumables.',
-    crumbs: 44,
-    success: (b) => noCards(b) && b.turn < b.limit,
-  },
-  {
-    title: 'Red Dawn',
-    goal: 'frenzy',
-    task: 'Take three enemies in one turn.',
-    crumbs: 46,
-    success: (b) => b.combo >= 3,
-  },
-  {
-    title: 'High Wire',
-    goal: 'escort',
-    task: 'Deliver the king with no casualties or consumables.',
-    crumbs: 52,
-    success: (b) => noCards(b) && unhurt(b),
-  },
-];
+export { challenges } from './bonus';
 
 export type Payment = 'meal' | 'field' | 'train' | 'wind' | 'card' | 'curse' | 'coin' | 'tithe' | 'map';
 type Event = {

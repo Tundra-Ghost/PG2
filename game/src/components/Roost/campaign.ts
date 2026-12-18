@@ -1,3 +1,4 @@
+import { bonusProgress } from './bonus';
 import type { Satchel } from './laundry/ledger';
 import { projectOffer } from './winterLights';
 import { itinerary } from './itinerary';
@@ -669,14 +670,15 @@ export function settle(r: Run, meta: Meta): [Run, Meta] {
     }
     if (node.challenge !== undefined) {
       const c = challenges[node.challenge];
-      if (c.success(b)) {
+      const progress = bonusProgress(c, b);
+      if (progress.ok) {
         current.elites = [...w.elites, node.challenge];
         result.crumbs += c.crumbs;
         update.feathers += 3;
         update.challenges = Array.from(new Set([...(meta.challenges ?? []), node.challenge]));
         result.receipt += ' · ' + c.title + ' +' + c.crumbs + ' crumbs, +3 feathers';
         if (current.elites.length === 3) result.receipt += ' · Belfry key found';
-      } else result.receipt += ' · ' + c.title + ' bonus missed';
+      } else result.receipt += ' · ' + c.title + ' bonus missed · ' + progress.label;
     }
     if (w.detour && b.spec.goal === 'boss') {
       current.secrets = [...w.secrets, w.detour];

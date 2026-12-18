@@ -1,5 +1,17 @@
-import { ChevronRight, Crown, Flag, Heart, Hourglass, ShieldAlert } from 'lucide-react';
+import {
+  Award,
+  BadgeCheck,
+  CircleAlert,
+  CircleMinus,
+  ChevronRight,
+  Crown,
+  Flag,
+  Heart,
+  Hourglass,
+  ShieldAlert,
+} from 'lucide-react';
 import type { Battle } from './types';
+import { bonusProgress, type Challenge } from './bonus';
 import { bossStepHint } from './battle';
 import { goals } from './lore';
 import { escortMove, escortPace } from './escort';
@@ -8,7 +20,72 @@ import { mission } from './objectives';
 import { square } from './scouting';
 import s from './Mission.module.css';
 
-type Props = { b: Battle; briefing: ReturnType<typeof mission>; bonus?: string };
+type Props = { b: Battle; briefing: ReturnType<typeof mission>; bonus?: Challenge };
+function Badge({ c, b }: { c: Challenge; b: Battle }) {
+  const { state, label } = bonusProgress(c, b);
+  const Icon =
+    state === 'ready' ? BadgeCheck : state === 'spent' ? CircleMinus : state === 'risk' ? CircleAlert : Award;
+  return (
+    <span className={s.badge} data-bonus={state} aria-live="polite" aria-atomic="true">
+      <Icon key={state} size={15} aria-hidden />
+      <span>
+        {state === 'spent'
+          ? 'Bonus off'
+          : state === 'ready'
+            ? 'Win to claim'
+            : state === 'risk'
+              ? 'Bonus at risk'
+              : 'Bonus'}{' '}
+        · {label}
+      </span>
+    </span>
+  );
+}
+
+function Bounty({ c, b }: { c: Challenge; b: Battle }) {
+  const { state, label } = bonusProgress(c, b);
+  return (
+    <div className={s.bounty} data-bonus={state}>
+      <small>
+        Optional · {c.title} · +{c.crumbs} crumbs &amp; 3 feathers
+      </small>
+      <strong>{c.task}</strong>
+      {state === 'spent' ? (
+        <p>{label}. The bonus is off. You can still win the fight.</p>
+      ) : (
+        <>
+          {state === 'ready' && <p>{label}. Win to claim the bonus.</p>}
+          {state === 'building' && (
+            <p>
+              {label}.{' '}
+              {c.chain
+                ? b.roundKills + ' so far this turn. The count resets after the reply.'
+                : 'Captures add up across turns.'}
+            </p>
+          )}
+          {c.noItems && <p>Aegis, Overtime and Thunderclap cost the bonus. Your draft and power are safe.</p>}
+          {c.losses !== undefined && (
+            <p>{b.casualties.length} down. Revived birds and temporary allies don’t count as losses.</p>
+          )}
+          {c.spare && (
+            <p>
+              Finish by turn {b.limit - c.spare}.{' '}
+              {c.noItems ? 'The final turn is too late.' : 'Overtime moves this deadline back three turns.'}
+            </p>
+          )}
+          {c.king && (
+            <p>
+              {state === 'risk'
+                ? 'Your king is down. Bring it back before the end for the bonus.'
+                : 'You can win this fight without the king, but it must be standing at the end for the bonus.'}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function Flags({ b, briefing, showOwner }: Props & { showOwner?: boolean }) {
   const targets = 'targets' in briefing && briefing.targets;
   if (!targets) return null;
@@ -39,7 +116,7 @@ export function MissionCard({ b, briefing: m, bonus, open }: Props & { open: () 
       </span>
       <Flags b={b} briefing={m} />
       {b.bossPreview && <span className={s.phase}>{b.bossPreview}</span>}
-      {bonus && <span className={s.phase}>Bonus · {bonus}</span>}
+      {bonus && <Badge c={bonus} b={b} />}
       <span className={s.guard} data-exposed={!!m.risk}>
         {m.risk ? <ShieldAlert size={15} aria-hidden /> : <Heart size={13} aria-hidden />}
         {m.health}
@@ -64,6 +141,7 @@ export function MissionBrief({
         {m.status} · {m.clock}
       </strong>
       <Flags b={b} briefing={m} showOwner />
+      {bonus && <Bounty c={bonus} b={b} />}
       {pace?.note && <strong className={s.alert}>{pace.note}</strong>}
       {pace && !route && (
         <p>
@@ -98,7 +176,11 @@ export function MissionBrief({
         moves this turn.
       </p>
       {b.warning && <strong className={s.alert}>{b.warning}</strong>}
-      {bonus && <p>Optional bonus · {bonus}</p>}
+      {b.combo > 0 && (
+        <p>
+          Captures this turn · {b.roundKills}. Best in one turn · {b.combo}.
+        </p>
+      )}
     </div>
   );
 }
