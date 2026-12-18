@@ -2,6 +2,7 @@ import type { MusicLayers } from '../../music';
 import { audio } from '../../sfx';
 import { getSoundOptions } from '../../sound';
 import { ring, noiseHit } from './textures';
+import { slateTine } from './SlateAudio';
 import type { Shot } from './Screenplay';
 
 // This conductor reads the playhead of the shipped MP3. Values correspond
@@ -227,6 +228,66 @@ export function punctuation(shot: Shot | undefined, captain: number, beat: numbe
   return { tone, contour, strong };
 }
 
+// "One More for Safety" · the clapper's D–F–A–D counts the crew in on
+// Snow's chords, grouped 3+3+2. Each captain answers in the back half of
+// the bar. Pairs are sixteenth and scale step above the sounding chord.
+// prettier-ignore
+const asides: [number, number][][] = [
+  [[10, 0], [11, 2], [14, 7]], // Pip overshoots
+  [[11, 7], [13, 8], [14, 4]], // Duchess dips
+  [[10, 0], [14, -3]], // Mortimer's belated second burial
+  [[9, 0], [10, 0], [12, -3], [15, 0]], // Rat King sneaks back
+  [[10, 4], [12, 7], [14, 4]], // Bishop's echo
+  [[10, 7], [11, 9], [12, 7], [13, 4]], // Magpie exits early
+  [[9, -3], [12, 0], [15, 4]], // Architect lists
+  [[10, 4], [12, -1], [13, 7], [15, 0]], // Lunatic rolls again
+];
+
+function outtake(
+  ctx: AudioContext,
+  music: AudioNode,
+  at: number,
+  cue: Direction,
+  bar: number,
+  tick: number,
+  accent: boolean,
+) {
+  const { shot, captain } = cue;
+  if (shot?.action === 'whisper') return;
+  const close = shot?.camera === 'close' || shot?.camera === 'reverse';
+  const pitch = (degree: number) => pitchAt('snow', bar, 14 + degree);
+  const [voice] = captains[captain];
+  // On the return the film runs backwards for a bar. Keep the ratchet
+  // off the actors' close-ups. The fourth bar waits for a missing downbeat.
+  const pin = [0, 3, 6, 8].indexOf(tick);
+  if (pin >= 0 && bar % 4 !== 3 && (!close || pin % 2 === 0)) {
+    const step = [0, 2, 4, 7][bar % 2 ? 3 - pin : pin];
+    const late = pin === 1 ? 0.026 : 0;
+    slateTine(ctx, music, at + late, pitch(step), close ? 0.032 : 0.084, pin === 3 && bar % 4 === 0);
+  }
+  if (close) return;
+  if (accent) {
+    // Answer physical comedy with a tiny instrumental double take.
+    if (shot?.action === 'laugh') {
+      instrument(ctx, music, at, voice, pitch(4), 0.076);
+      instrument(ctx, music, at + 0.122, voice, pitch(7), 0.057);
+    } else if (shot?.action === 'recoil' || shot?.action === 'strike' || shot?.action === 'land') {
+      instrument(ctx, music, at, 'plucked', pitch(0), 0.093);
+      instrument(ctx, music, at + 0.131, 'marimba', pitch(-7), 0.11);
+    } else if (!cue.beat) {
+      // A parked recording can open anywhere. Sign the first frame.
+      instrument(ctx, music, at, voice, pitch(asides[captain][0][1]), 0.054);
+    }
+  }
+  if (bar % 2 === 0) {
+    for (const [slot, degree] of asides[captain]) {
+      if (slot === tick) instrument(ctx, music, at, voice, pitch(degree), 0.076);
+    }
+  } else if (tick === 11 || tick === 14) {
+    instrument(ctx, music, at, 'plucked', pitch(tick === 11 ? -3 : -7), 0.079);
+  }
+}
+
 // Two owners prevent a late cinema teardown from silencing the next battle.
 export class Conductor implements MusicLayers {
   paused = false;
@@ -245,6 +306,7 @@ export class Conductor implements MusicLayers {
   private transport?: HTMLAudioElement;
   private next = 0;
   private accent = false;
+  private reel = false;
   private cue?: Direction;
   private previousTime = -1;
   private stopped() {
@@ -260,6 +322,11 @@ export class Conductor implements MusicLayers {
   }
   direct(cue: Direction, paused: boolean) {
     const before = this.cue;
+    const reel = cue.score === 'snow' && /^outtake-[0-7]$/.test(cue.scene ?? '');
+    // A gag can share the same parked recording as the next campaign
+    // scene. Retire its scheduled notes even if the media element persists.
+    if (reel !== this.reel || (reel && (paused || before?.scene !== cue.scene))) this.stopped();
+    this.reel = reel;
     this.accent ||=
       !before ||
       before.scene !== cue.scene ||
@@ -279,6 +346,7 @@ export class Conductor implements MusicLayers {
             : cue.shot?.camera === 'close'
               ? 0.3
               : 0.365;
+      if (reel) this.mix *= 0.75;
     } else this.mix = 1 - 0.017 * cue.intensity;
   }
   update(el: HTMLAudioElement | null, level: number) {
@@ -306,7 +374,7 @@ export class Conductor implements MusicLayers {
     if (this.ctx && this.music) {
       const ctx = this.ctx;
       const { sfxEnabled, sfxVolume } = getSoundOptions();
-      if (!sfxEnabled || !sfxVolume) {
+      if (this.reel || !sfxEnabled || !sfxVolume) {
         this.foley?.disconnect();
         this.foley = undefined;
       } else {
@@ -316,7 +384,10 @@ export class Conductor implements MusicLayers {
         }
         this.foley.gain.value = sfxVolume;
       }
-      this.music.gain.setTargetAtTime(level * (this.cue?.scene ? 0.85 : 1.2), ctx.currentTime, 0.021);
+      // Bring the little steel teeth out in front of Snow's sustained strings.
+      let volume = this.cue?.scene ? 0.85 : 1.2;
+      if (this.reel) volume = this.cue?.shot?.action === 'whisper' ? 0 : 1.75;
+      this.music.gain.setTargetAtTime(level * volume, ctx.currentTime, 0.021);
     }
   }
   unlock() {
@@ -349,6 +420,11 @@ export class Conductor implements MusicLayers {
       const at = ctx.currentTime + Math.max(0.002, i * step - now);
       const tick = i % width;
       const bar = Math.floor(i / width);
+      if (this.reel) {
+        outtake(ctx, music, at, cue, bar, tick, this.accent);
+        this.accent = false;
+        continue;
+      }
       const pitch = (degree: number) => pitchAt(cue.score, bar, degree);
       const role = cue.boss ? rivals[cue.district] : captains[cue.captain];
       const articulation = (theme: Theme, volume: number) => {
