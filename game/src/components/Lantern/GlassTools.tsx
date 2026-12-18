@@ -31,6 +31,7 @@ export function Move({
   sx = size,
   sy = size,
   timing,
+  joint,
 }: {
   children: ReactNode;
   x?: number;
@@ -42,6 +43,7 @@ export function Move({
   sx?: number;
   sy?: number;
   timing?: string;
+  joint?: 'toe' | 'heel' | 'body' | 'head' | 'wing' | 'tail';
 }) {
   const style: CSSProperties = {
     transform: `translate(${x}px, ${y}px) rotate(${angle}deg) scale(${sx}, ${sy})`,
@@ -50,7 +52,7 @@ export function Move({
     transitionTimingFunction: timing,
   };
   return (
-    <g className="vit-action" style={style}>
+    <g className="vit-action" data-vit-joint={joint} style={style}>
       {children}
     </g>
   );

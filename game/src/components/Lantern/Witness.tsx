@@ -180,6 +180,7 @@ export function Witness({ id, beat, x, y, size = 1, turn, nod = 0, wing = 0, lea
       {[-22, 14].map((dx, i) => (
         <g key={dx} transform={`translate(${dx} ${i ? -4 : 0})`}>
           <Move
+            joint={i ? 'toe' : 'heel'}
             x={i && beat === 1 ? 11 : 0}
             y={i && beat === 1 ? -6 : 0}
             angle={i && beat === 1 ? 20 : 0}
@@ -190,10 +191,10 @@ export function Witness({ id, beat, x, y, size = 1, turn, nod = 0, wing = 0, lea
           </Move>
         </g>
       ))}
-      <Move angle={lean}>
+      <Move joint="body" angle={lean}>
         <g className="vit-breathe">
           <g transform="translate(-51 -62)">
-            <Move angle={tail}>
+            <Move joint="tail" angle={tail}>
               <path d="M15 26L-92 57L-87 47L-109 49L-90 41L-112 41L-109 19L-18-14Z" fill={ivory ? gold : ink} />
               <path d="M-101 24L-3 0L-76 34L-102 35Z" fill={feather} stroke="none" />
               <path d="M-87 20L-81 37L-72 30L-75 16Z" fill={accent} strokeWidth={2} />
@@ -232,7 +233,7 @@ export function Witness({ id, beat, x, y, size = 1, turn, nod = 0, wing = 0, lea
           />
           <path d="M73-92Q85-61 59-46L34-31L11-45Q63-55 73-92Z" fill={ivory ? white : feather} stroke="none" />
           <g transform="translate(34 -130)">
-            <Move angle={nod}>
+            <Move joint="head" angle={nod}>
               <g transform="translate(6 -35)">
                 <path
                   d="M-39 39C-44 15-42-17-21-30C3-46 34-34 40-5L37 12L30 35Q8 49-16 33Z"
@@ -273,7 +274,7 @@ export function Witness({ id, beat, x, y, size = 1, turn, nod = 0, wing = 0, lea
           </g>
           <Collar id={id} />
           <g transform="translate(20 -85)">
-            <Move angle={wing}>
+            <Move joint="wing" angle={wing}>
               <path
                 d="M11-10Q-13-29-62-10C-91-1-107 21-150 40L-131 41L-148 53L-120 49L-124 56L-51 48Q10 56 19 17Q20-2 11-10Z"
                 fill={ivory ? white : ink}

@@ -34,7 +34,7 @@ const palettes = [
   [blue, tide],
 ];
 
-function Sky({ id }: { id: number }) {
+export function Sky({ id }: { id: number }) {
   const [a, b] = palettes[id];
   const winter = id === 9;
   return (
@@ -79,7 +79,7 @@ function Sky({ id }: { id: number }) {
   );
 }
 
-function Skyline({ y = 379 }: { y?: number }) {
+export function Skyline({ y = 379 }: { y?: number }) {
   return (
     <g transform={`translate(0 ${y})`} opacity=".48">
       {count(17).map((i) => (
@@ -336,7 +336,7 @@ function Steeple() {
   );
 }
 
-function Rose({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+export function Rose({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size})`}>
       <circle r="91" fill={ink} stroke={brass} strokeWidth="4" />
@@ -476,7 +476,7 @@ function Harbour({ beat }: Frame) {
   );
 }
 
-function Snow() {
+export function Snow() {
   return (
     <g fill={white}>
       {[0, 1, 2].map((n) => (
