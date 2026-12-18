@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { startBattle } from './battle';
+import { act, startBattle } from './battle';
 import { scout, lesson } from './ArenaScout';
 
 function setup() {
@@ -47,6 +47,35 @@ it('predicts a blocked strike before moving, including the original landing squa
   const strike = scout(b, 31).forecasts[1];
   expect(strike.summary).toContain('Break shield');
   expect(strike.summary).toContain('Stay b1');
+});
+
+it('previews the one shared Trample blast where the knight finishes, even on a block', () => {
+  const b = setup();
+  b.spec.relics = ['shock'];
+  b.bonus = 1;
+  b.units[1] = { ...b.units[1], kind: 'knight', evo: 'stampede', mutation: 'trample' };
+  b.units[2] = { ...b.units[2], at: 20, shield: 1 };
+  b.units.push({ id: 'guard', kind: 'rook', at: 30, hp: 3, maxHp: 3, enemy: true, xp: 0 });
+  const saved = JSON.stringify(b);
+  const { forecasts } = scout(b, 31);
+  expect(forecasts[20].summary).toContain('Stay b1 · Spend Trample · Hit rivals near b1 for 2');
+  expect(forecasts[18].summary).toContain('Spend Trample · Hit rivals near a3 for 2');
+  expect(JSON.stringify(b)).toBe(saved);
+
+  const blocked = act(b, 31, 20);
+  expect(blocked.fx.filter((f) => f.type === 'boom').map((f) => f.at)).toEqual([31]);
+  expect(blocked.units.find((u) => u.id === 'guard')?.hp).toBe(1);
+  expect(scout(blocked, 31).forecasts[20].summary).not.toContain('Trample');
+  expect(act(blocked, 31, 20).fx.some((f) => f.cue === 'trample')).toBe(false);
+});
+
+it('explains a stationary Zealot blast when the shield stops the direct hit', () => {
+  const b = setup();
+  b.units[1] = { ...b.units[1], kind: 'bishop', evo: 'zealot' };
+  b.units[2] = { ...b.units[2], at: 26, shield: 1 };
+  const strike = scout(b, 31).forecasts[26];
+  expect(strike.summary).toContain('Take rook · Stay b1 · Blast adjacent rivals');
+  expect(act(b, 31, 26).deaths?.[0].source).toBe('Zealot at b1');
 });
 
 it('distinguishes an immediate collateral death from a possible rival response', () => {

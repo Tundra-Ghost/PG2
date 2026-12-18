@@ -93,6 +93,13 @@ export function scout(b: Battle, selected: number | null) {
     if (sidestep !== undefined) summary.push('Boss sidesteps to ' + square(b, sidestep));
     if (mover && mover.at !== to)
       summary.push((mover.at === selected ? 'Stay ' : 'Land ') + square(b, mover.at));
+    // Use the actual blast centre, including blocked strikes and portal exits.
+    const trample = next.fx.find((f) => f.cue === 'trample');
+    if (trample) summary.push('Spend Trample · Hit rivals near ' + square(b, trample.at) + ' for 2');
+    else if (
+      next.fx.some((f) => f.at === selected && (f.cue === 'stampede' || f.cue === 'shock' || f.cue === 'zealot'))
+    )
+      summary.push('Blast adjacent rivals');
     if (mover && mover.hp < ally.hp) summary.push('Down to ' + mover.hp + ' HP');
     else if (mover && (mover.shield ?? 0) < (ally.shield ?? 0)) summary.push('Shield spent');
     if (b.spec.goal === 'heist' && next.phase !== 'won' && next.phase !== 'lost') {

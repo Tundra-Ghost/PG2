@@ -1192,7 +1192,6 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
   )
     mark(b, 'ghost', to, from);
   if (shot) mark(b, 'sniper', to, from);
-  if (victim?.boss && !victim.shield && has(b, 'fang')) mark(b, 'fang', to, from);
   if (p.evo === 'wrecking') {
     for (const [key, t] of Object.entries(b.terrain))
       if (t === 'wall' && dist(b, +key, to) <= 1) {
@@ -1236,6 +1235,8 @@ function resolve(b: Battle, p: Fighter, to: number, second = false) {
         mark(b, 'markshot', to, from);
       }
     }
+    // Iron quill and the other piercing effects resolve before the hit.
+    if (fang && !victim.shield) mark(b, 'fang', to, from);
     const source = (p.boss ? '' : p.enemy ? 'Rival ' : 'Your ') + label(b, p) + ' from ' + name(b, from);
     const attack = shot
       ? titleOf('sniper')

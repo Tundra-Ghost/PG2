@@ -490,6 +490,23 @@ describe('campaign effects and death records', () => {
       }
   });
 });
+it('signals Kingslayer only when the direct hit gets through the boss shield', () => {
+  const b = fixture('boss');
+  b.spec.relics = ['fang'];
+  const boss = add(b, 24, 'king', { boss: true, enemy: true, maxHp: 5, hp: 5, shield: 1 });
+  b.mark = boss.id;
+  add(b, 30, 'rook');
+  const blocked = act(b, 30, 24);
+  expect(at(blocked, 24)?.hp).toBe(5);
+  expect(activations(blocked).some((f) => f.cue === 'fang')).toBe(false);
+
+  b.spec.relics = ['fang', 'quiver'];
+  const pierced = act(b, 30, 24);
+  expect(at(pierced, 24)?.hp).toBe(3);
+  expect(activations(pierced).map((f) => f.cue)).toEqual(['quiver', 'fang']);
+  expect(activations(pierced)[1]).toMatchObject({ from: 30, at: 24 });
+});
+
 it('binds boss triggers and Crown phase damage to their signatures', () => {
   const cues = (b: Battle) => activations(b).map((f) => f.cue);
   expect(cues(startBattle({ ...base, district: 2, goal: 'boss' }))).toContain('ban');
