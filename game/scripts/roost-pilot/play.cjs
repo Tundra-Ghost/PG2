@@ -233,7 +233,15 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
     let expected;
     if (x.card) {
       expected = g.useCard(b, x.card);
-      await tap(g.cards[x.card].join(' · '));
+      const label = g.cards[x.card].join(' · ');
+      const wager = button(label + ' · Costs the bonus');
+      if (await wager.isVisible()) {
+        await tap(wager);
+        const held = (await read()).r;
+        assert.equal(held.battle.seq, b.seq);
+        assert.deepEqual(held.hand, r.hand);
+        await tap('Use ' + g.cards[x.card][0]);
+      } else await tap(label);
     } else if (x.power !== undefined) {
       expected = g.usePower(b, x.power);
       await tap(g.heroes[b.spec.hero][1] + ' · ' + b.power);
