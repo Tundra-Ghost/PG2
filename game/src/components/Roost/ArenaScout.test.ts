@@ -192,3 +192,16 @@ it('shows the shield loss and visible firing lines even when Hex takes another p
   b.units[2].hidden = true;
   expect(scout(b, 35).forecasts[29].counter).toBeUndefined();
 });
+
+it('warns when a borrowed piece will revert, including extra actions and concealed targets', () => {
+  const b = setup();
+  b.spec.hero = 1;
+  b.units[1].charmedUntil = b.turn + 1;
+  expect(scout(b, 31).forecasts[30].summary).toContain('Charm ends after reply');
+  b.bonus = 1;
+  expect(scout(b, 31).forecasts[30].summary).toContain('Last turn as ally');
+  b.units[2].hidden = true;
+  expect(scout(b, 31).forecasts[1].summary).toBe('Masked rival');
+  b.units[1].charmedUntil++;
+  expect(scout(b, 31).forecasts[30].summary).not.toContain('Last turn as ally');
+});

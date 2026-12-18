@@ -1,3 +1,4 @@
+import { favourDetails, favourLeft, favourPrompt } from './royalFavour';
 import { showBriefing } from './showBriefing';
 import { TableBriefing } from './TableBriefing';
 import briefStyle from './TableBriefing.module.css';
@@ -145,6 +146,7 @@ export function Combat({
     (bossUnit && forecasts[bossUnit.at]?.counter) || targets.map((at) => forecasts[at]?.counter).find(Boolean)
   );
   const explainLoss = justLost && !casualty && !counter;
+  const favour = b.spec.hero === 1 && own && !examined && !preview && !power && !hint && favourPrompt(b, unit);
   const targetsAtRisk = targets.filter((at) => risk[at]);
   const tutorial = examined
     ? 'Red rings show this rival’s moves and captures'
@@ -520,6 +522,8 @@ export function Combat({
                     </>
                   ) : explainLoss ? (
                     lossSummary(b) + (recent.length > 1 ? ' + ' + (recent.length - 1) + ' more' : '')
+                  ) : favour && !exposed.length && (favourLeft(b, unit) || !briefing.risk) ? (
+                    favour
                   ) : unit && targets.length ? (
                     preview ? (
                       b.spec.blitz ? (
@@ -729,6 +733,9 @@ export function Combat({
                 {study.shield ? ' · Shielded' : ''}
               </small>
               <h2>{study.boss ? districts[d][1] : study.kind}</h2>
+              {!!favourLeft(b, study) && (
+                <p><b>Royal favour · </b>{favourDetails(b, study)}</p>
+              )}
               <Suspense fallback={<p>Preparing the piece…</p>}>
                 <ArenaInspect
                   unit={study}
@@ -788,6 +795,13 @@ export function Combat({
                   {minuteAvailable(r)
                     ? 'Once per district, rewind the turn that cost you the battle. Conceding skips the rewind.'
                     : 'Used in this district. Your next district grants another rewind.'}
+                </p>
+              )}
+              {b.spec.hero === 1 && (
+                <p>
+                  <b>Royal favour · </b>The pink hourglass counts turns under your control, including this one.
+                  After the last reply the piece changes sides again. Extra actions keep the same count.
+                  {b.spec.goal === 'clear' && ' A charmed rival still counts toward clearing the board.'}
                 </p>
               )}
               {b.bossPreview && <strong>{b.bossPreview}</strong>}

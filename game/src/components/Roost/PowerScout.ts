@@ -73,7 +73,7 @@ export function powerScout(b: Battle, targets: number[]): Record<number, Aim> {
         result[at] = {
           text: p?.hidden
             ? 'Charm or expose the boss and gain cover'
-            : 'Recruit ' + p?.kind + ' for two turns',
+            : 'Control ' + p?.kind + ' through turn ' + (b.turn + 1),
         };
         break;
       case 2:

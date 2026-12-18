@@ -1929,6 +1929,8 @@ export function enemyTurn(current: Battle): Battle {
     if (p.charmedUntil && p.charmedUntil <= b.turn) {
       p.enemy = true;
       delete p.charmedUntil;
+      mark(b, 'release', p.at);
+      note(b, 'Royal favour ended · ' + p.kind + ' on ' + name(b, p.at) + ' is a rival again');
     }
   }
   b.phase = 'player';
@@ -1969,7 +1971,7 @@ export function partner(b: Battle, at: number) {
 }
 const hints = [
   'Tap an ally to gain one extra move.',
-  'Charm an ordinary enemy for two turns.',
+  'Charm an ordinary rival for this turn and next.',
   'Choose an empty square to return your last casualty with a shield.',
   'Summon two pawns together below the far rank.',
   'Bless an ally and shield the adjacent flock.',
@@ -2064,7 +2066,7 @@ export function usePower(current: Battle, at: number): Battle {
       p.enemy = false;
       p.charmedUntil = b.turn + 2;
       p.hidden = false;
-      note(b, 'Charmed · ' + name(b, at));
+      note(b, 'Charmed ' + p.kind + ' on ' + name(b, at) + ' · yours through turn ' + (b.turn + 1));
       break;
     }
     case 2:

@@ -1,3 +1,4 @@
+import { favourDetails, favourLeft, favourPrompt } from './royalFavour';
 import { activations, titleOf, heroSigils, mayhemSigils, hazardSigils } from './sigils';
 import { disaster } from './battle';
 import { describe, it, expect } from 'vitest';
@@ -384,10 +385,21 @@ describe('Tactical rewards', () => {
     b.targets = [20];
     const stolen = usePower(b, 0);
     expect(at(stolen, 0)?.enemy).toBe(false);
+    expect(favourLeft(stolen, at(stolen, 0))).toBe(2);
+    expect(favourDetails(stolen, at(stolen, 0)!)).toContain('start of turn 3');
+    expect(favourPrompt(stolen, undefined)).toContain('through turn 2');
     const first = pass(stolen);
     expect(at(first, 0)?.enemy).toBe(false);
+    expect(favourLeft(first, at(first, 0))).toBe(1);
+    expect(favourPrompt(first, undefined)).toContain('Last turn');
+    expect(favourLeft(first, { ...at(first, 0)!, hidden: true })).toBe(0);
+    expect(favourLeft(first, { ...at(first, 0)!, enemy: true })).toBe(0);
     const second = pass(first);
     expect(at(second, 0)?.enemy).toBe(true);
+    expect(favourLeft(second, at(second, 0))).toBe(0);
+    expect(favourPrompt(second, undefined)).toContain('Charm ended');
+    expect(activations(second)).toContainEqual(expect.objectContaining({ cue: 'release', at: 0 }));
+    expect(second.log.some((line) => line.includes('pawn on a6 is a rival again'))).toBe(true);
   });
 });
 

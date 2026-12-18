@@ -1,3 +1,4 @@
+import { favourLeft } from './royalFavour';
 import { flagScore, kingRequired } from './victory';
 import { act, moves, beforeRivals, volley } from './battle';
 import { hazardSigils, titleOf } from './sigils';
@@ -143,6 +144,9 @@ export function scout(b: Battle, selected: number | null) {
       if (later && !(now && next.hazard === 'rewind')) alert = [alert, later].filter(Boolean).join(' · ');
     }
     if (!outcome?.terminal && next.phase !== 'won' && next.phase !== 'lost') {
+      if (favourLeft(next, mover) === 1 && !losses.length) {
+        summary.push(next.phase === 'player' ? 'Last turn as ally' : 'Charm ends after reply');
+      }
       if (b.spec.goal === 'turf') {
         const { ours, rivals } = flagScore(next);
         summary.push('Flags ' + ours + ' to ' + rivals + ' before reply');

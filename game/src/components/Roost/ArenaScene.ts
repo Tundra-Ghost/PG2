@@ -19,7 +19,7 @@ interface Flight {
   group: T.Group;
   to: T.Vector3;
   from: T.Vector3;
-  event: 'stride' | 'spawn' | 'fade' | 'hit' | 'idle';
+  event: 'stride' | 'switch' | 'spawn' | 'fade' | 'hit' | 'idle';
   size: number;
   selected: boolean;
 }
@@ -179,6 +179,14 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
         group.position.y += Math.sin(t * Math.PI) * 0.63;
         group.rotation.z = -Math.sign(to.x - from.x) * Math.sin(t * Math.PI * 2) * 0.093;
         busy = true;
+      } else if (event === 'switch' && ms < 430) {
+        const u = ms / 430;
+        // The new side is visible immediately. Bow and settle under the seal.
+        const arc = Math.sin(u * Math.PI);
+        group.position.y += 0.21 * arc;
+        group.rotation.z = -0.24 * Math.sin(2 * Math.PI * u) * arc;
+        scale *= 1 + 0.16 * arc;
+        busy = true;
       } else if (event === 'spawn' && ms < 290) {
         scale *= Math.max(0.01, 1 - (1 - ms / 290) ** 3);
         group.position.y += 0.44 * (1 - ms / 290);
@@ -279,7 +287,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
           to: position(u.at),
           size: 1,
           selected: false,
-          event: !prev ? 'spawn' : prev.at !== u.at ? 'stride' : hit ? 'hit' : 'idle',
+          event: !prev ? 'spawn' : prev.at !== u.at ? 'stride' : prev.enemy !== u.enemy ? 'switch' : hit ? 'hit' : 'idle',
         });
       }
       for (const u of prior?.units ?? []) {

@@ -300,3 +300,30 @@
   transform: translate(-50%, -50%);
   width: clamp(19px, 67cqw, 36px);
 }
+
+.pact {
+  position: absolute;
+  right: -3%;
+  bottom: -1%;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08em 0.19em 0.12em 0.1em;
+  gap: 0.04em;
+  font-size: clamp(10px, 19cqw, 18px);
+  font-weight: 700;
+  background: #5f194c;
+  border: 1px solid #ffa9da;
+  color: #ffe3f3;
+  box-shadow: 0 2px 4px #080318ae;
+  pointer-events: none;
+  border-radius: 5px;
+}
+.pact[data-favour='1'] {
+  color: #4b1227;
+  background: #ffb6da;
+  border-color: #541531;
+}
+.pact[data-raised] {
+  bottom: auto;
+  top: 0;
+}

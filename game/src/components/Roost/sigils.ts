@@ -39,6 +39,7 @@ export const marks = {
   blade: 'M3 21L8 16M5 13L11 19M7 14L16 4L21 3L20 8L10 17M4 4L8 5L10 8M15 14L21 21M13 19L19 13',
   tower: 'M3 3H7V7H10V3H14V7H17V3H21V11L18 14V19H6V14L3 11ZM3 22H21M7 12H17',
   aim: 'M5 12A7 7 0 1 0 19 12A7 7 0 0 0 5 12M12 1V8M12 16V23M1 12H8M16 12H23',
+  release: 'M10 19L3 12C-2 4 9 1 11 8L9 12L12 14L10 19ZM14 21L21 14C26 6 17 3 14 8L12 11L16 13Z',
   charm: 'M12 21L3 12C-2 4 9 1 12 8C15 1 26 4 21 12ZM12 11V15',
   seal: 'M12 2L20 6V17L12 22L4 17V6ZM5 17L19 7',
   gate: 'M4 21V10A8 8 0 0 1 20 10V21M2 21H8M16 21H22M8 15V10A4 4 0 0 1 16 10V15',
@@ -251,6 +252,7 @@ export const sigils = {
   time: seal('pause', 'spiral', '#66c7ff', 'glass', 76, 72, 67, 60),
   blast: seal('spark', 'flare', '#ff897c', 'rumble', 57, 38, 25),
   wingbeat: seal('wing', 'twins', '#e8cf85', 'sweep', 60, 64, 79),
+  release: seal('release', 'fracture', '#ff8799', 'string', 79, 76, 72, 69),
   favour: seal('charm', 'spiral', '#ff72b4', 'string', 69, 72, 76, 79),
   second: seal('grave', 'lift', '#96ffa9', 'bell', 48, 60, 63, 67),
   sewer: seal('mouse', 'echo', '#b7ed60', 'reed', 60, 63, 58),
@@ -345,6 +347,7 @@ const titles: Record<string, string> = {
   portal: 'Portal',
   bread: 'Bread drop',
   powder: 'Explosive pawns',
+  release: 'Charm ended',
   recharge: 'Power restored',
   promote: 'Promotion',
 };

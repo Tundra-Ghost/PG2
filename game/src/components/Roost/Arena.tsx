@@ -1,8 +1,9 @@
+import { favourDetails, favourLeft } from './royalFavour';
 import type { Aim } from './PowerScout';
 import { guardedLoaf, keepsSteps } from './battle';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { AppSettings } from '../../settings';
-import { Crosshair, ArrowLeftRight, Crown, Skull, Flame } from 'lucide-react';
+import { Hourglass, Crosshair, ArrowLeftRight, Crown, Skull, Flame } from 'lucide-react';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
 import { clockNotice } from './scouting';
@@ -47,6 +48,7 @@ function description(b: Battle, i: number, u: Fighter | undefined, legal: boolea
     if (u.kind === 'pawn' && b.turn <= (b.royalUntil ?? 0)) tags.push('royal');
     if (u.maxHp > 1) tags.push(u.hp + ' health');
     if (u.shield) tags.push('shield');
+    if (favourLeft(b, u)) tags.push('Royal favour.', favourDetails(b, u));
     if (u.cooldown) tags.push(u.cooldown + ' turn cooldown');
   }
   if (b.terrain[i]) tags.push(b.terrain[i]);
@@ -142,6 +144,7 @@ export default function Arena(props: ArenaProps) {
     >
       {Array.from({ length: b.w * b.h }, (_, i) => {
         const u = b.units.find((p) => p.at === i);
+        const left = favourLeft(b, u);
         const available = legal.includes(i);
         const alert = props.risk?.[i];
         const inspected = props.inspect?.includes(i);
@@ -228,6 +231,12 @@ export default function Arena(props: ArenaProps) {
                 {u.id === b.mark && !u.cooldown && (
                   <span className={s.marked} aria-hidden>
                     <Crosshair size="82%" strokeWidth={2.6} />
+                  </span>
+                )}
+                {!!left && (
+                  <span className={s.pact} data-raised={u.maxHp > 1 || undefined} data-favour={left} aria-hidden>
+                    <Hourglass size="1em" strokeWidth={2.5} />
+                    {left}
                   </span>
                 )}
                 {u.maxHp > 1 && (
