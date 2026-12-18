@@ -14,6 +14,7 @@ export interface ArenaProps {
   battle: Battle;
   /** Loss review can inspect the final squares without enabling game actions. */
   review?: boolean;
+  blastStart?: number;
   selected: number | null;
   legal: number[];
   risk?: Record<number, string>;
@@ -64,8 +65,13 @@ export default function Arena(props: ArenaProps) {
   const [lost, setLost] = useState(false);
   const [tab, setTab] = useState(-1);
   const leader = b.units.find((u) => u.id === b.leader)?.at;
+  // A tile can break after an explosion. A review may still inspect its history.
+  const reachable = (at: number) =>
+    !b.holes.includes(at) || (props.review && b.deaths?.some((d) => d.at === at));
   const focused =
-    tab >= 0 && tab < b.w * b.h && !b.holes.includes(tab) ? tab : (leader ?? b.units[0]?.at ?? 0);
+    tab >= 0 && tab < b.w * b.h && reachable(tab)
+      ? tab
+      : ((props.review ? selected : null) ?? leader ?? b.units[0]?.at ?? 0);
   useLayoutEffect(() => {
     if (!host.current) return;
     const v = mountArena(
@@ -115,7 +121,7 @@ export default function Arena(props: ArenaProps) {
       y += dy;
       if (x < 0 || y < 0 || x >= b.w || y >= b.h) return;
       const next = y * b.w + x;
-      if (!b.holes.includes(next)) {
+      if (reachable(next)) {
         setTab(next);
         host.current
           ?.querySelector<HTMLButtonElement>('[data-square="' + next + '"]')
@@ -131,6 +137,7 @@ export default function Arena(props: ArenaProps) {
       role="group"
       aria-label="Tactical chessboard. Use arrows to navigate and Enter to choose a square."
       data-storm={Boolean(b.storm)}
+      data-review={props.review || undefined}
       data-arena-grid=""
     >
       {Array.from({ length: b.w * b.h }, (_, i) => {
@@ -142,7 +149,9 @@ export default function Arena(props: ArenaProps) {
         const forecast = props.forecasts?.[i];
         const power = props.powers?.[i];
         const source = props.attackers?.includes(i);
-        const trigger = props.preview != null && props.forecasts?.[props.preview]?.trigger === i;
+        const trigger = props.review
+          ? props.blastStart === i
+          : props.preview != null && props.forecasts?.[props.preview]?.trigger === i;
         const sidestep = props.preview != null && props.forecasts?.[props.preview]?.sidestep === i;
         const text = [
           description(b, i, u, available),
@@ -151,7 +160,7 @@ export default function Arena(props: ArenaProps) {
           power?.text,
           alert,
           source ? 'Threatens preview square' : '',
-          trigger ? 'Blast starts here' : '',
+          trigger ? (props.review ? 'Blast started here' : 'Blast starts here') : '',
           sidestep ? 'Boss will sidestep here' : '',
           inspected ? (props.inspectLabel ?? 'Rival move') : '',
         ]
@@ -182,9 +191,9 @@ export default function Arena(props: ArenaProps) {
             title={text}
             tabIndex={i === focused ? 0 : -1}
             aria-pressed={selected === i}
-            aria-disabled={b.holes.includes(i) || !interactive}
+            aria-disabled={!reachable(i) || !interactive}
             onClick={(e) => {
-              if (!b.holes.includes(i) && interactive) enter(e, i);
+              if (reachable(i) && interactive) enter(e, i);
             }}
             onKeyDown={(e) => navigate(e, i)}
           >

@@ -1,6 +1,6 @@
 import { flagScore, kingRequired } from './victory';
 import { act, moves, beforeRivals } from './battle';
-import { clockNotice, label, square, threats, warnings } from './scouting';
+import { blastOrigin, clockNotice, label, square, threats, warnings } from './scouting';
 import type { Battle } from './types';
 
 export interface Forecast {
@@ -31,11 +31,7 @@ export function fallout(current: Battle, action: Battle) {
   if (!fallen?.length) return;
   const kingGone = kingRequired(end) && !end.units.some((p) => p.id === end.leader);
   const decisive = (kingGone && fallen.find((d) => d.target === 'king')) || fallen[fallen.length - 1];
-  // Only draw a connection for a blast that names the other casualty's
-  // square. Several separate victims of one sweep are not a chain.
-  const cause = fallen.find(
-    (d) => d !== decisive && decisive.source.endsWith(' at ' + square(current, d.at)),
-  );
+  const cause = blastOrigin(end, decisive);
   return {
     terminal: end.phase === 'lost',
     kingGone,
@@ -176,7 +172,7 @@ export function lesson(reason: string) {
     return 'Move off the marked squares before your last action ends. Hazards resolve before the rival moves.';
   if (/double reply/i.test(reason))
     return 'The rival took two actions. The first move can open a new attack line.';
-  if (/collision|pushed|blocked/i.test(reason))
+  if (/collision|shoved|pushed|blocked/i.test(reason))
     return 'Leave space behind a piece so a push has somewhere to land.';
   if (/captured/i.test(reason))
     return 'Tap a rival before selecting a piece to see its reach. A shield absorbs a hit.';

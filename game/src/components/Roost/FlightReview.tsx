@@ -8,7 +8,8 @@ import { buyEncore, encoreOffer } from './encore';
 import { combos, modifiers } from './hand';
 import { goals } from './lore';
 import { mission, objectiveHint } from './objectives';
-import { defeatReason, label, square } from './scouting';
+import { lesson } from './ArenaScout';
+import { blastOrigin, decisiveLoss, defeatReason, finalBlow, label, square } from './scouting';
 import type { Battle } from './types';
 import base from './Roost.module.css';
 import s from './FlightReview.module.css';
@@ -114,13 +115,22 @@ function FinalBoard({
   paused,
 }: Pick<Props, 'settings' | 'paused'> & { battle: Battle }) {
   const deaths = b.deaths ?? [];
-  const latest = deaths.filter((d) => !d.enemy).at(-1);
+  const latest = decisiveLoss(b) ?? deaths.filter((d) => !d.enemy).at(-1);
   const [current, select] = useState(latest ?? deaths.at(-1));
   const [where, pick] = useState<number | null>(current?.at ?? null);
+  const log = useRef<HTMLDivElement>(null);
+  const showReason = useRef(false);
+  useLayoutEffect(() => {
+    if (!showReason.current) return;
+    showReason.current = false;
+    log.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  });
+  const trigger = current && blastOrigin(b, current);
   const index = current ? deaths.indexOf(current) : -1;
   const change = (step: number) => {
     const event = deaths[(index + step + deaths.length) % deaths.length];
     playClick();
+    showReason.current = true;
     select(event);
     pick(event.at);
   };
@@ -137,11 +147,16 @@ function FinalBoard({
           .join(' · ');
   return (
     <section className={s.table} aria-label="Final position">
-      <small>Final position · Tap a square to inspect</small>
+      <small>
+        {trigger
+          ? 'Tap the flame on ' + square(b, trigger.at) + ' to trace the blast'
+          : 'Final position · Tap a square to inspect'}
+      </small>
       <div className={s.board}>
         <Suspense fallback={<span>Loading the final position…</span>}>
           <Arena
             review
+            blastStart={trigger?.at}
             battle={b}
             selected={where}
             legal={[]}
@@ -149,14 +164,15 @@ function FinalBoard({
             paused={paused}
             tilt={49}
             onPick={(at) => {
+              showReason.current = true;
               pick(at);
-              select(deaths.filter((d) => d.at === at).at(-1));
+              select(trigger?.at === at ? trigger : deaths.filter((d) => d.at === at).at(-1));
               playClick();
             }}
           />
         </Suspense>
       </div>
-      <div className={s.log}>
+      <div className={s.log} ref={log}>
         {!!deaths.length && (
           <button type="button" aria-label="Earlier capture" onClick={() => change(index < 0 ? 0 : -1)}>
             <ArrowLeft aria-hidden />
@@ -193,6 +209,7 @@ export default function FlightReview({ run, settings, paused, commit, restart, b
   const retry = run.phase === 'lost';
   const canRoute = retry && route(run)[run.step].length > 1;
   const guide = mission(b);
+  const blow = finalBlow(b);
   const deal = encoreOffer(run);
   const boss = b.spec.goal === 'boss';
   const wager = run.receipt.includes('Wager');
@@ -205,7 +222,7 @@ export default function FlightReview({ run, settings, paused, commit, restart, b
           {Math.min(b.turn, b.limit)}
         </small>
         <h1 id="loss-heading">{retry ? 'Table lost' : 'Run over'}</h1>
-        <p className={s.cause}>{defeatReason(b)}</p>
+        <p className={s.cause}>{blow?.cause ?? defeatReason(b)}</p>
         <div className={s.tally}>
           <span>
             <Heart size={18} aria-hidden />
@@ -215,8 +232,8 @@ export default function FlightReview({ run, settings, paused, commit, restart, b
           {wager && <span>{run.receipt}</span>}
         </div>
         <div className={s.tip}>
-          <small>{guide.caption}</small>
-          <p>{guide.lesson}</p>
+          <small>{blow ? 'Last hit · ' + blow.event.reason.split(' · ').at(-1) : guide.caption}</small>
+          <p>{blow ? lesson(blow.event.reason) : guide.lesson}</p>
         </div>
         <div className={s.actions}>
           {retry ? (

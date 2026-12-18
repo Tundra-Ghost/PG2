@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Clock3, RotateCcw } from 'lucide-react';
-import { defeatReason, square } from './scouting';
+import { decisiveLoss, defeatReason, square } from './scouting';
 import { lesson } from './ArenaScout';
 import { districts, cards } from './lore';
 import type { Run } from './campaign';
@@ -33,7 +33,7 @@ export function StolenMinute({
     if (i >= 0) refund.splice(i, 1);
   }
   const lost = (b.deaths ?? []).filter((d) => !d.enemy && d.seq > start.seq);
-  const fatal = lost.find((d) => d.target === 'king') ?? lost[lost.length - 1];
+  const fatal = decisiveLoss(b);
   const price = run.wager ? Math.floor(run.crumbs / 2) : 0;
   const rematch = run.life > 1;
   return (
