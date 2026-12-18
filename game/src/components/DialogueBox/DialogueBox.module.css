@@ -358,3 +358,44 @@
   font-weight: 700;
   color: var(--dlg-accent);
 }
+
+/* A conversation stays in the left-hand column while pieces are live. */
+.rail {
+  position: absolute;
+  inset: auto 0 0;
+  --dlg-slide: 15%;
+  --bubble-max: 100cqh;
+}
+.rail .boxCompact {
+  pointer-events: auto;
+  padding: 8px;
+  border-radius: 8px;
+  gap: 6px;
+  min-height: min(58px,100cqh);
+}
+.rail .boxCompact .text {
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  font-size: .95rem;
+  overflow-wrap: anywhere;
+}
+.rail .nameInline {
+  font-size: .84em;
+}
+@container speech (width < 194px) {
+  .rail .nameplateRow {display: none;}
+  .rail .boxCompact {padding: 5px;}
+}
+@container speech (height < 125px) {
+  .rail .boxCompact .text {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    font-size: .88rem;
+  }
+}
+@container speech (height < 72px) {
+  .rail .boxCompact .text {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

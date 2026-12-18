@@ -255,35 +255,6 @@
   gap: 0.15rem;
 }
 
-.expandedBadgeClose {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.3rem;
-  flex-shrink: 0;
-}
-
-.collapseCardBtn {
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(171, 202, 237, 0.2);
-  background: rgba(171, 202, 237, 0.06);
-  color: rgba(171, 202, 237, 0.9);
-  font-size: 0.6rem;
-  cursor: pointer;
-  border-radius: 4px;
-  flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.collapseCardBtn:hover {
-  background: rgba(171, 202, 237, 0.14);
-  color: rgba(202, 219, 239, 0.88);
-}
-
 .expandedDescription {
   font-family: var(--font-body);
   font-size: 0.78rem;
@@ -589,48 +560,6 @@
 .advice strong {
   color: #ffcd76;
 }
-.panel .collapseCardBtn {
-  width: 44px;
-  height: 44px;
-  font-size: 1rem;
-  border-color: #968365;
-  color: #ffe0a6;
-}
-.panel .expandedCard .art {
-  width: 64px;
-  height: 64px;
-}
-.panel .expandedCard {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  grid-auto-rows: min-content;
-  align-content: start;
-}
-.expandedCard > :not(.art, .expandedTopBar) {
-  grid-column: 1 / -1;
-}
-.expandedCard .expandedTopBar {
-  min-width: 0;
-}
-.expandedCard .expandedBadgeClose .categoryBadgeWrap {
-  display: none;
-}
-.expandedCard .modName {
-  overflow-wrap: anywhere;
-}
-.expandedCard .modMeta {
-  font-size: 0.75rem;
-}
-@media (min-width: 980px) and (min-height: 600px) {
-  .panel .expandedCard {
-    display: flex;
-  }
-  .panel .expandedCard .art {
-    width: 100%;
-    height: auto;
-  }
-}
-
 /* Keep the card hand well below the tap targets for both back ranks. */
 @media (max-width: 720px) and (min-height: 731px) {
   .hand {
@@ -723,17 +652,133 @@
   font-size: 0.73rem;
   letter-spacing: 0.04em;
 }
-@media (orientation: landscape) and (max-height: 520px) {
+/* A narrow side rail and a portrait drawer can share the same viewport.
+   Size the artwork and lettering from the actual space the card owns. */
+.panel {
+  container: cards / inline-size;
+}
+.panel:has(.backToList) .header {
+  padding: 0 12px 0 5px;
+  gap: 4px;
+}
+.backToList {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: start;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  color: #ffda9e;
+  min-height: 44px;
+  font: 600 1rem 'Barlow Condensed', sans-serif;
+  cursor: pointer;
+}
+.panel .expandedCard {
+  display: flex;
+  gap: 8px;
+  padding: 7px;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-color: #9f8056 transparent;
+}
+.expandedCard:focus-visible {
+  outline-offset: -3px;
+}
+.expandedCard > * {
+  flex: none;
+}
+.picture {
+  display: grid;
+  place-items: center;
+  height: min(24dvh, 76cqw);
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #ffcf8144;
+}
+.picture .art {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: none;
+}
+.panel .expandedTitleBlock .modName {
+  font-size: 1.15rem;
+  text-wrap: balance;
+}
+.panel .expandedDescription {
+  font-size: .975rem;
+  line-height: 1.32;
+  color: #f2e6d4;
+  margin: 0;
+}
+.panel .expandedCard .modMeta {
+  font-size: .77rem;
+  flex-wrap: wrap;
+}
+@container cards (width > 280px) {
   .panel .expandedCard {
-    display: flex;
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    align-content: start;
+    grid-auto-rows: min-content;
   }
-  .panel .expandedCard .art {
-    display: none;
-  }
-  .panel .expandedTitleBlock .typeLine {
-    display: none;
-  }
+  .picture { height: 84px; }
+  .expandedCard > :not(.picture, .expandedTopBar) { grid-column: 1/-1; }
+  .expandedTopBar { min-width: 0; align-items: center; }
+}
+@container cards (width < 220px) {
   .panel .header {
-    padding: 6px;
+    padding: 8px 11px 8px 8px;
+    gap: 4px;
   }
+  .panel .headerSub {
+    font-family: var(--font-body);
+    font-size: .83rem;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+  .modCard .categoryBadgeWrap { display: none; }
+}
+@container cards (width < 180px) {
+  .panel .headerSub, .expandedTitleBlock .typeLine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .panel .headerTitle { font-size: .88rem; }
+  .body { padding: 3px; }
+  .modCard .modTopRow { display: grid; gap: 4px; }
+  .modCard .thumbnail {
+    width: 100%;
+    aspect-ratio: 1;
+    max-height: 78px;
+  }
+  .modCard .modName, .panel .sectionTitle {
+    letter-spacing: 0;
+    font-size: .9rem;
+  }
+  .panel .expandedCard {
+    padding: 4px;
+    gap: 5px;
+  }
+  .panel .expandedTitleBlock .modName {
+    font-size: 1rem;
+  }
+  .picture { height: min(16dvh,55cqw); }
+  .advice {
+    font-size: .9rem;
+    line-height: 1.2;
+    padding: 5px;
+    border-radius: 5px;
+  }
+  .backToList { font-size: .94rem; gap: 4px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel .header { padding: 6px 10px 6px 6px; }
+  .panel .expandedTitleBlock .typeLine { display:none; }
+  .picture { height: min(16dvh,55cqw); }
 }

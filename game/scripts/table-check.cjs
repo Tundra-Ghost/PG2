@@ -143,6 +143,31 @@ if (out) mkdirSync(out, { recursive: true });
     await p.getByRole('button', { name: 'Read the full move log' }).tap();
     assert.equal(await p.getByRole('tab', { name: /Moves and chat/ }).getAttribute('aria-expanded'), 'true');
     await shot('history');
+    // Rotate without first closing history. Both rails should reclaim their
+    // height and leave enough room for the match controls.
+    await p.setViewportSize({ width: 640, height: 320 });
+    await p.waitForFunction(() => {
+      const hud = document.querySelector('[data-drawer]');
+      return hud && getComputedStyle(hud).paddingBottom === '0px';
+    });
+    const newGame = p.getByRole('button', { name: 'New game', exact: true }).first();
+    await newGame.tap({ trial: true, timeout: 5000 });
+    await shot('history-rotated');
+    const chat = p.getByRole('button', { name: 'Write a message' });
+    const field = p.getByRole('textbox', { name: 'Match chat' });
+    await chat.tap();
+    await field.fill('The clock is running');
+    await field.press('Escape');
+    await chat.tap();
+    assert.equal(await field.inputValue(), 'The clock is running');
+    await field.press('Enter');
+    const ledger = p.getByRole('region', { name: 'Match history' });
+    await ledger.getByText('The clock is running', { exact: true }).waitFor();
+    assert.equal(await p.locator('[data-dialogue-stage]').filter({ hasText: 'The clock is running' }).count(), 0);
+    // The 3D canvas owns pointer input. Tap the projected cell center and
+    // check the actual board response after typing and rotating.
+    await tap('g1');
+    await p.locator('[data-square="f3"][data-legal]').waitFor({ timeout: 5000 });
     assert.deepEqual(errors, []);
     console.log('Two clocks and controls reachable, 3D and flat switch keeps the same match.');
   } catch (e) {

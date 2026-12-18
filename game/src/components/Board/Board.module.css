@@ -1083,6 +1083,13 @@
   :global([data-arena]) .frame:not(.wide):has(.board[data-steep]) {
     --board-size: min(var(--camera-width), calc(var(--camera-height) / var(--board3d-hf)));
   }
+  /* Give the camera the entire clear rectangle on a steep table. The
+     projection keeps the squares square and still includes the wooden rim. */
+  :global([data-arena]) .frame:not(.wide, .withLegend, .withAbilities) .board[data-steep] {
+    width: var(--camera-width);
+    height: var(--camera-height);
+    aspect-ratio: auto;
+  }
 }
 
 /* Keep the last rank reachable on short touch screens. The angle

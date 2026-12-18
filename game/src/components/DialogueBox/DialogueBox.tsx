@@ -144,7 +144,14 @@ export function DialogueStage({ entry, onDismiss, raised = false }: DialogueStag
   // Your own lines are not put on the opponent's banner: they keep the usual spot.
   const onBanner = useBannerSpot(entry && entry.source !== 'player' ? entry.id : null);
   const dockedTop = useDockOffBoard(stageRef, onBanner ? null : entry?.id ?? null, raised);
+  const dock = useChatDock(entry?.id);
   if (!entry) return null;
+  if (dock) return createPortal(
+    <div className={styles.rail} data-dialogue-stage="">
+      <DialogueBox key={entry.id} entry={entry} onDismiss={onDismiss} compact />
+    </div>,
+    dock,
+  );
   const style: CSSProperties | undefined = onBanner
     ? ({ top: `${onBanner.top}px`, bottom: 'auto', left: `${onBanner.left}px`, width: `${onBanner.width}px`, transform: 'none', '--bubble-max': `${onBanner.maxHeight}px` } as CSSProperties)
     : dockedTop !== null
@@ -162,6 +169,25 @@ export function DialogueStage({ entry, onDismiss, raised = false }: DialogueStag
     </div>,
     document.body,
   );
+}
+
+// Across a wide table, the score panel is the only place a reaction can
+// play without hiding a clock, a card, a button or a legal move. A portal
+// keeps this inside its rail even while a tablet scrolls or rotates.
+function useChatDock(entryId?: string) {
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!entryId || typeof window.matchMedia !== 'function') {
+      setDock(null);
+      return;
+    }
+    const query = window.matchMedia(PHONE_QUERY);
+    const fit = () => setDock(query.matches ? null : document.querySelector<HTMLElement>('[data-chat-dock]'));
+    fit();
+    query.addEventListener('change', fit);
+    return () => query.removeEventListener('change', fit);
+  }, [entryId]);
+  return dock;
 }
 
 /**
@@ -279,7 +305,7 @@ export function useDialogueQueue(entries: MatchChatEntry[]) {
     seen.current = new Set(entries.map(entry => entry.id));
     if (!before) return;
     const fresh = entries.filter(entry => !before.has(entry.id));
-    if (fresh.length === 1) setQueue(prev => [...prev, fresh[0]]);
+    if (fresh.length === 1 && fresh[0].source !== 'player') setQueue(prev => [...prev, fresh[0]]);
   }, [entries]);
 
   const dismiss = useCallback(() => setQueue(prev => prev.slice(1)), []);

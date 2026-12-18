@@ -204,10 +204,17 @@ export function MatchDrawerBar({ drawer, modifierCount, table, cardEvent }: Matc
   useEffect(() => {
     const bar = barRef.current;
     const hud = bar?.closest<HTMLElement>('[data-drawer]');
-    if (!open || !bar || !hud || getComputedStyle(bar).display === 'none') return;
+    if (!open || !bar || !hud) return;
     const board = hud.querySelector<HTMLElement>('[data-board-shape]') ?? hud.querySelector<HTMLElement>('[data-square]')?.parentElement;
     if (!board) return;
+    const reset = () => {
+      hud.style.removeProperty('--match-drawer-height');
+      hud.style.removeProperty('--match-drawer-room');
+    };
     const fit = () => {
+      // Rotating with the sheet open moves its contents into the side rails.
+      // Never reserve a portrait drawer's height while the bar is hidden.
+      if (getComputedStyle(bar).display === 'none') return reset();
       const { height, scroll } = drawerFit({
         viewport: window.innerHeight,
         boardBottom: board.getBoundingClientRect().bottom + window.scrollY,
@@ -222,8 +229,7 @@ export function MatchDrawerBar({ drawer, modifierCount, table, cardEvent }: Matc
     window.addEventListener('resize', fit);
     return () => {
       window.removeEventListener('resize', fit);
-      hud.style.removeProperty('--match-drawer-height');
-      hud.style.removeProperty('--match-drawer-room');
+      reset();
     };
   }, [open]);
 

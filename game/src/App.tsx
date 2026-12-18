@@ -2321,15 +2321,23 @@ export default function App() {
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    setDialogueQueue(prev => [
+    // A typed line already had its moment in the composer. Sending it through
+    // the character stage would obscure the clock and pause Speedrun.
+    const id = 'chat-player-' + Date.now();
+    setChatEntries(prev => [
       ...prev,
       {
-        id: `chat-player-${Date.now()}`,
-        order: gameRuntime().getDerivedFeedOrder(gameState, prev) + 1,
+        id,
+        order: gameRuntime().getDerivedFeedOrder(gameState, [
+          ...prev,
+          ...(pendingDialogue ? [pendingDialogue] : []),
+          ...dialogueQueue,
+        ]) + 1,
         ply: Math.max(0, gameState.moveHistory.length),
         author: playerName,
         text: trimmed,
         source: 'player',
+        shownInDialogue: true,
         avatarLabel: playerName.slice(0, 1).toUpperCase(),
         portraitSrc: storyPlayerPortrait ?? myPigeonSrc,
         portraitSlotLabel: `${playerName} Portrait`,

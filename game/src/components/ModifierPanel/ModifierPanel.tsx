@@ -1,5 +1,6 @@
+import { ArrowLeft } from 'lucide-react';
 import { illustration } from '../ModCard/illustration';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Color, GameState, ModifierInstance } from '@pigeon-chess/game-core';
 import {
   ALL_MODIFIERS,
@@ -171,12 +172,13 @@ function CompactCard({
       ref={ref}
       type="button"
       className={styles.modCard}
+      data-card-key={modKey(mod)}
       style={mod.color ? ({ '--accent-color': mod.color } as React.CSSProperties) : undefined}
       onClick={() => {
         playClick();
         onExpand();
       }}
-      title="Click to expand"
+      title="Read card"
     >
       <div className={styles.modTopRow}>
         <span className={styles.thumbnail} style={illustration(mod.id)} aria-hidden="true" />
@@ -206,7 +208,6 @@ function ExpandedCard({
   trinkets,
   quirks,
   playerColor,
-  onCollapse,
   state,
 }: {
   state: GameState;
@@ -214,32 +215,22 @@ function ExpandedCard({
   quirks: ReturnType<typeof quirksOnCard>;
   playerColor: Color;
   mod: ModifierDisplay;
-  onCollapse: () => void;
 }) {
   return (
     <div
       className={styles.expandedCard}
+      tabIndex={0}
+      role="region"
+      aria-label={modifierName(mod.id, mod.name)}
       style={mod.color ? ({ '--accent-color': mod.color } as React.CSSProperties) : undefined}
     >
-      <div className={styles.art} style={illustration(mod.id)} aria-hidden="true"/>
+      <div className={styles.picture} aria-hidden="true">
+        <div className={styles.art} style={illustration(mod.id)} />
+      </div>
       <div className={styles.expandedTopBar}>
         <div className={styles.expandedTitleBlock}>
           <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
-        </div>
-        <div className={styles.expandedBadgeClose}>
-          <CategoryBadge mod={mod} />
-          <button
-            type="button"
-            className={styles.collapseCardBtn}
-            onClick={() => {
-              playClick();
-              onCollapse();
-            }}
-            aria-label="Collapse modifier"
-          >
-            ✕
-          </button>
         </div>
       </div>
 
@@ -253,7 +244,7 @@ function ExpandedCard({
       {mod.description && (
         <p className={styles.expandedDescription}>{mod.description}</p>
       )}
-      <PrototypeRules text={mod.prototypeRules} tone="light" />
+      <PrototypeRules text={mod.prototypeRules} />
       {quirks.map(({ color, quirk }) => (
         // A Quirk changes the card's rules, so both players read it, labelled by side (modifier-upgrades.md 6.2).
         <p key={`${color}-${quirk.id}`} className={styles.expandedDescription}>
@@ -423,6 +414,44 @@ export default function ModifierPanel({
   const allMods = [...buckets.white, ...buckets.both, ...buckets.black];
   const expandedMod = expandedKey ? (allMods.find(m => modKey(m) === expandedKey) ?? null) : null;
 
+  // The accordion unmounts its list. Remember the specific tile, including
+  // whether it was the featured painting, without scrolling the board.
+  const list = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const origin = useRef<{ key: string; offset: number }>();
+  const reopening = useRef<string>();
+  const openCard = (key: string, featured = false) => {
+    origin.current = { key: featured ? 'feature:' + key : key, offset: list.current?.scrollTop ?? 0 };
+    setExpandedKey(key);
+  };
+  const closeCard = () => {
+    if (!expandedKey) return;
+    playClick();
+    reopening.current = expandedKey;
+    setExpandedKey(null);
+  };
+  useLayoutEffect(() => {
+    if (collapsed) {
+      origin.current = undefined;
+      return;
+    }
+    if (expandedKey && origin.current) back.current?.focus({ preventScroll: true });
+    if (!reopening.current || !list.current) return;
+    const body = list.current;
+    const tiles = Array.from(body.querySelectorAll<HTMLButtonElement>('[data-card-key]'));
+    const tile = tiles.find(t => t.dataset.cardKey === origin.current?.key)
+      ?? tiles.find(t => t.dataset.cardKey === reopening.current);
+    body.scrollTop = origin.current?.offset ?? 0;
+    if (tile) {
+      tile.focus({ preventScroll: true });
+      const box = tile.getBoundingClientRect();
+      const parent = body.getBoundingClientRect();
+      if (box.bottom <= parent.top || box.top >= parent.bottom) body.scrollTop += box.top - parent.top;
+    }
+    origin.current = undefined;
+    reopening.current = undefined;
+  }, [expandedKey, collapsed]);
+
   const latest = !isHistoryBlackout(state, playerColor) && fired.cards[fired.cards.length - 1];
   const featured = (latest && allMods.find(mod => cardFired([latest], mod))) ?? buckets.both[0] ?? allMods[0];
   const sections = [
@@ -434,18 +463,36 @@ export default function ModifierPanel({
   return (
     <aside
       className={`on-dark ${styles.panel} ${collapsed ? styles.panelCollapsed : ''}`}
+      onKeyDown={event => {
+        if (event.key !== 'Escape' || !expandedMod || collapsed) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeCard();
+      }}
     >
       <header className={styles.header}>
-        <div className={styles.headerCopy}>
-          <span className={styles.headerTitle}>Active modifiers</span>
-          {!collapsed && (
-            <span className={styles.headerSub}>
-              {total > 0
-                ? `${ownedCount} yours · ${sharedCount} shared · ${opponentCount} theirs`
-                : 'Standard rules'}
-            </span>
-          )}
-        </div>
+        {expandedMod && !collapsed ? (
+          <button
+            type="button"
+            className={styles.backToList}
+            ref={back}
+            onClick={closeCard}
+            aria-label="Collapse modifier"
+          >
+            <ArrowLeft size={16} aria-hidden /> Cards · {total}
+          </button>
+        ) : (
+          <div className={styles.headerCopy}>
+            <span className={styles.headerTitle}>Active modifiers</span>
+            {!collapsed && (
+              <span className={styles.headerSub}>
+                {total > 0
+                  ? `${ownedCount} yours · ${sharedCount} shared · ${opponentCount} theirs`
+                  : 'Standard rules'}
+              </span>
+            )}
+          </div>
+        )}
         <button
           type="button"
           className={styles.collapseBtn}
@@ -474,13 +521,14 @@ export default function ModifierPanel({
         </div>
       ) : expandedMod ? (
         <div key="card" className={`${styles.body} ${styles.bodyExpanded}`}>
-          <ExpandedCard state={state} mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} quirks={quirksOnCard(state, expandedMod.id)} playerColor={playerColor} onCollapse={() => setExpandedKey(null)} />
+          <ExpandedCard state={state} mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} quirks={quirksOnCard(state, expandedMod.id)} playerColor={playerColor} />
         </div>
       ) : (
         // Keyed, so collapse, expand and opening a card each mount fresh content, which fades in once.
-        <div key="list" className={styles.body}>
+        <div key="list" className={styles.body} ref={list}>
           {featured && <button key={fired.token} className={styles.feature}
-            onClick={()=> { playClick(); setExpandedKey(modKey(featured)); }}
+            data-card-key={'feature:' + modKey(featured)}
+            onClick={()=> { playClick(); openCard(modKey(featured), true); }}
             style={{'--accent-color':featured.color} as React.CSSProperties}>
             <span className={styles.art} style={illustration(featured.id)}>
               <span>{sections.find(section=>section.mods.includes(featured))?.title} · {featured.categoryName ?? 'Modifier'}</span>
@@ -498,7 +546,7 @@ export default function ModifierPanel({
               emptyLabel={section.emptyLabel}
               mastery={mastery}
               cardStyles={cardStyles}
-              onExpand={setExpandedKey}
+              onExpand={openCard}
               fired={fired}
             />
           ))}
