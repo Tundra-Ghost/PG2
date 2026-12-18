@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import AccountPanel from './AccountPanel';
+import * as connection from './useConnection';
 import type { AccountControls } from '../../online/useAccount';
 
 const noop = () => {};
@@ -76,4 +77,19 @@ describe('Settings > Account id (#1020)', () => {
     expect(html).not.toContain('Copy account ID');
     expect(html).toContain('acc-1');
   });
+});
+
+it('keeps guest forms available to fill but waits for a connection before submitting', () => {
+  const status = vi.spyOn(connection, 'useConnection').mockReturnValue(false);
+  try {
+    for (const mode of ['signin', 'register'] as const) {
+      const html = render(false, true, true, mode);
+      expect(html).toContain('Reconnect to sign in');
+      expect(html).toContain('Username');
+      expect(html).toMatch(/<button type="submit"[^>]*disabled/);
+      expect(html).toMatch(/<button[^>]*disabled[^>]*>Sign (in|up) with Discord/);
+    }
+  } finally {
+    status.mockRestore();
+  }
 });

@@ -8,6 +8,7 @@ import styles from './Settings.module.css';
 import { LoadError, Skeleton, WAKING_NOTE_TEXT } from '../LoadState/LoadState';
 import ExportSave from './ExportSave';
 import OfflinePlay from './OfflinePlay';
+import { useConnection } from './useConnection';
 import ResetProgress from './ResetProgress';
 import AchievementFeedRow from './AchievementFeedRow';
 
@@ -417,7 +418,7 @@ function EmailResetForm({ controls }: { controls: AccountControls }) {
  * Sign-up's quick option, above the username form. It makes the account from Discord (or signs in, if that
  * Discord is already linked). Shown only to a signed-out player, so it can never make a second account.
  */
-function DiscordSignUp({ controls }: { controls: AccountControls }) {
+function DiscordSignUp({ controls, online }: { controls: AccountControls; online: boolean }) {
   if (!controls.features.discord) return null;
   return (
     <>
@@ -425,6 +426,7 @@ function DiscordSignUp({ controls }: { controls: AccountControls }) {
       <button
         type="button"
         className={`${styles.accountPrimary} ${styles.accountWide}`}
+        disabled={!online}
         onClick={() => {
           playClick();
           controls.signInWithDiscord();
@@ -441,7 +443,7 @@ function DiscordSignUp({ controls }: { controls: AccountControls }) {
   );
 }
 
-function DiscordSignIn({ controls }: { controls: AccountControls }) {
+function DiscordSignIn({ controls, online }: { controls: AccountControls; online: boolean }) {
   // Shown only once Discord sign-in works (#1020 replaced the "not available yet" line from #568).
   if (!controls.features.discord) return null;
   return (
@@ -450,6 +452,7 @@ function DiscordSignIn({ controls }: { controls: AccountControls }) {
       <button
         type="button"
         className={`${styles.accountSecondary} ${styles.accountWide}`}
+        disabled={!online}
         onClick={() => {
           playClick();
           controls.signInWithDiscord();
@@ -468,6 +471,7 @@ export default function AccountPanel({
   controls: AccountControls;
   startMode?: 'signin' | 'register';
 }) {
+  const online = useConnection();
   const [mode, setMode] = useState<Mode>(startMode);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -519,7 +523,10 @@ export default function AccountPanel({
         {controls.session === 'checking' ? (
           <Skeleton label="Checking your account" shape="lines" count={3} />
         ) : (
-          <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={controls.retrySession} />
+          <>
+            <LoadError what="Your account" message="Can't reach the game server to check your account." onRetry={controls.retrySession} />
+            <OfflinePlay />
+          </>
         )}
       </>
     );
@@ -580,6 +587,7 @@ export default function AccountPanel({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!online || busy) return;
     playClick();
     setBusy(true);
     setError(null);
@@ -629,7 +637,12 @@ export default function AccountPanel({
     <>
     {notice}
     <form className={styles.accountForm} onSubmit={submit}>
-      {mode === 'register' && <DiscordSignUp controls={controls} />}
+      {!online && (
+        <p className={styles.accountNote} role="status">
+          You’re offline. Reconnect to sign in, create an account or reset a password.
+        </p>
+      )}
+      {mode === 'register' && <DiscordSignUp controls={controls} online={online} />}
       <label className={styles.accountField}>
         <span className={styles.rowSub}>Username</span>
         <input
@@ -675,15 +688,15 @@ export default function AccountPanel({
       )}
       {error && <p className={styles.accountError} role="alert">{error}</p>}
       {info && <p className={styles.accountNote} role="status">{info}</p>}
-      {controls.waking && (
+      {online && controls.waking && (
         <p className={styles.accountNote} role="status">
           {WAKING_NOTE_TEXT} You can fill in the form now.
         </p>
       )}
-      <button type="submit" className={styles.accountPrimary} disabled={busy}>
-        {busy ? (controls.waking ? 'Waking the server…' : 'One moment…') : SUBMIT[mode]}
+      <button type="submit" className={styles.accountPrimary} disabled={busy || !online}>
+        {busy ? (online && controls.waking ? 'Waking the server…' : 'One moment…') : SUBMIT[mode]}
       </button>
-      {mode === 'signin' && <DiscordSignIn controls={controls} />}
+      {mode === 'signin' && <DiscordSignIn controls={controls} online={online} />}
       <div className={styles.accountLinks}>
         {mode !== 'signin' && (
           <button type="button" className={styles.accountSwitch} onClick={() => switchTo('signin')}>

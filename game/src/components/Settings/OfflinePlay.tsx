@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CloudDownload, CircleCheck } from 'lucide-react';
 import { playClick } from '../../sound';
+import { useConnection } from './useConnection';
 import { GAME_BUILD } from '../../version';
 import styles from './Settings.module.css';
 
@@ -8,21 +9,41 @@ type Report =
   | { state: 'checking' | 'updating' | 'failed' | 'unavailable' }
   | { state: 'ready' | 'partial' | 'saving'; total: number; missing: number; bytes: number };
 
+export function offlineDescription(report: Report, online: boolean, download: boolean) {
+  switch (report.state) {
+    case 'checking':
+      return download ? 'Preparing the download…' : 'Checking this browser…';
+    case 'unavailable':
+      return 'Offline storage is unavailable here. Open the game in a regular browser tab.';
+    case 'failed':
+      return online
+        ? 'Couldn’t verify all files. Check your connection and free space, then try again.'
+        : 'Couldn’t finish checking offline. Reconnect and check again.';
+    case 'updating':
+      return 'Versions differ. Reopen the game online after your match, then check again.';
+    case 'ready':
+      return 'You can play campaigns and bot games here without a connection. Some music needs internet.';
+    case 'partial':
+      return online
+        ? report.bytes
+          ? 'About ' +
+            Math.max(0.1, Math.ceil(report.bytes / 100000) / 10) +
+            ' MB left. Download now using this connection or wait for Wi‑Fi.'
+          : report.missing
+            ? 'Download the remaining game files.'
+            : 'Download the opening page to finish setup.'
+        : 'Reconnect to finish downloading the game.';
+    case 'saving':
+      return report.missing ? 'Saving game files to this browser…' : 'Finishing setup…';
+  }
+}
+
 function WatchFiles() {
   const [report, setReport] = useState<Report>({ state: 'checking' });
   const [request, setRequest] = useState({ download: false });
-  const [online, setOnline] = useState(navigator.onLine);
+  const online = useConnection();
+  const row = useRef<HTMLDivElement>(null);
   const available = 'serviceWorker' in navigator && 'MessageChannel' in window;
-
-  useEffect(() => {
-    const connection = () => setOnline(navigator.onLine);
-    window.addEventListener('online', connection);
-    window.addEventListener('offline', connection);
-    return () => {
-      window.removeEventListener('online', connection);
-      window.removeEventListener('offline', connection);
-    };
-  }, []);
 
   useEffect(() => {
     if (!available) {
@@ -34,6 +55,7 @@ function WatchFiles() {
     const cancel = () => {
       clearTimeout(timer);
       port?.close();
+      port = undefined;
     };
     const timeout = () => {
       clearTimeout(timer);
@@ -80,33 +102,15 @@ function WatchFiles() {
   const download = report.state === 'partial' && online;
   const ready = report.state === 'ready';
   const busy = report.state === 'checking' || report.state === 'saving';
-  const description = () => {
-    switch (report.state) {
-      case 'checking':
-        return request.download ? 'Preparing the download…' : 'Checking this browser…';
-      case 'unavailable':
-        return 'Offline storage is unavailable here. Open the game in a regular browser tab.';
-      case 'failed':
-        return 'Couldn’t verify all files. Check your connection and free space, then try again.';
-      case 'updating':
-        return 'Versions differ. Reopen the game online after your match, then check again.';
-      case 'ready':
-        return 'You can play campaigns and bot games here without a connection. Some music needs internet.';
-      case 'partial':
-        return online
-          ? report.bytes
-            ? 'About ' +
-              Math.max(0.1, Math.ceil(report.bytes / 100000) / 10) +
-              ' MB left. Download now using this connection or wait for Wi‑Fi.'
-            : 'Download the opening page to finish setup.'
-          : 'Some game files are missing. Reconnect to finish the download.';
-      case 'saving':
-        return 'Saving game files to this browser…';
-    }
-  };
-
   return (
-    <div className={styles.offline} data-offline={report.state}>
+    <div
+      className={styles.offline}
+      data-offline={report.state}
+      ref={row}
+      role="group"
+      aria-label="Offline play"
+      tabIndex={-1}
+    >
       <div className={styles.rowBody}>
         <span className={styles.rowLabel}>
           {ready ? (
@@ -117,10 +121,19 @@ function WatchFiles() {
           {ready ? 'Ready offline' : 'Offline play'}
         </span>
         <span className={styles.rowSub} role="status">
-          {description()}
+          {offlineDescription(report, online, request.download)}
         </span>
-        {(report.state === 'partial' || report.state === 'saving') && (
-          <progress aria-label="Game files saved" value={report.total - report.missing} max={report.total} />
+        {(report.state === 'partial' || report.state === 'saving') && report.missing > 0 && (
+          <>
+            <progress
+              aria-label="Game files saved"
+              value={report.total - report.missing}
+              max={report.total}
+            />
+            <span className={styles.rowSub} aria-hidden="true">
+              {report.total - report.missing} of {report.total} files saved
+            </span>
+          </>
         )}
       </div>
       {!ready && !busy && report.state !== 'unavailable' && (
@@ -129,6 +142,9 @@ function WatchFiles() {
           className={styles.accountSecondary}
           onClick={() => {
             playClick();
+            // This button disappears while checking. Keep the next Tab
+            // near the progress report, including when a retry is needed.
+            row.current?.focus({ preventScroll: true });
             setRequest({ download });
           }}
         >
