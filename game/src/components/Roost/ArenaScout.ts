@@ -1,5 +1,6 @@
 import { flagScore, kingRequired } from './victory';
-import { act, moves, beforeRivals } from './battle';
+import { act, moves, beforeRivals, volley } from './battle';
+import { hazardSigils, titleOf } from './sigils';
 import { blastOrigin, clockNotice, label, square, threats, warnings } from './scouting';
 import type { Battle } from './types';
 
@@ -8,7 +9,7 @@ export interface Forecast {
   risk: string;
   loss: boolean;
   terminal?: boolean;
-  /** A surviving target pins the unshielded leader in visible striking range. */
+  /** A blocked strike or marked tile leaves the king exposed to a reply. */
   counter?: string;
   trigger?: number;
   /** These are source squares on the current board, never predicted AI destinations. */
@@ -18,7 +19,7 @@ export interface Forecast {
 
 // Only extend a preview through the currently telegraphed hazard. A new
 // Mayhem roll, a masked position and the rival's plans are not public.
-export function fallout(current: Battle, action: Battle) {
+function project(current: Battle, action: Battle) {
   if (current.phase !== 'player' || current === action || current.units.some((u) => u.hidden)) return;
   const marked =
     action.phase === 'enemy' &&
@@ -28,7 +29,11 @@ export function fallout(current: Battle, action: Battle) {
     action.hazard === current.hazard &&
     action.danger.length === current.danger.length &&
     action.danger.every((at) => current.danger.includes(at));
-  const end = marked ? beforeRivals(action) : action;
+  return marked ? beforeRivals(action) : action;
+}
+
+function casualties(current: Battle, action: Battle, end?: Battle) {
+  if (!end) return;
   const fallen = end.deaths?.filter((d) => !d.enemy && d.seq > current.seq);
   if (!fallen?.length) return;
   const kingGone = kingRequired(end) && !end.units.some((p) => p.id === end.leader);
@@ -42,6 +47,10 @@ export function fallout(current: Battle, action: Battle) {
     fallen,
     environmental: fallen.some((d) => d.seq > action.seq),
   };
+}
+
+export function fallout(current: Battle, action: Battle) {
+  return casualties(current, action, project(current, action));
 }
 
 // Use the same pure action as the real turn. The alternate state is never
@@ -63,7 +72,8 @@ export function scout(b: Battle, selected: number | null) {
     }
     const next = act(b, selected, to);
     const mover = next.units.find((u) => u.id === ally.id);
-    const outcome = fallout(b, next);
+    const resolved = project(b, next);
+    const outcome = casualties(b, next, resolved);
     const losses = outcome?.fallen ?? [];
     const rivals = mover && next.phase !== 'won' ? threats(next, mover.at) : [];
     const attackers = rivals.flatMap((r) => {
@@ -166,6 +176,31 @@ export function scout(b: Battle, selected: number | null) {
       const target = victim.boss ? 'Boss' : 'Rival';
       counter = square(b, to) + ' · ' + target + ' survives. King stays exposed on ' + square(b, selected) + '.';
       alert = 'King at 1 HP · ' + alert;
+    }
+    // A casualty elsewhere shouldn't hide the cost of walking the king
+    // into a hex. Compare with the *same* marked-tile projection used above.
+    if (
+      king && ally.id === king.id && mover && resolved && resolved !== next &&
+      resolved.phase === 'enemy' && next.danger.includes(mover.at)
+    ) {
+      const end = resolved.units.find((u) => u.id === king.id);
+      if (end && (end.hp < mover.hp || (mover.shield && !end.shield))) {
+        const cause = next.hazard ? titleOf(hazardSigils[next.hazard]) : 'Mayhem';
+        const hit = mover.shield && !end.shield ? 'shield lost' : end.hp + ' HP left';
+        const reachable = threats(resolved, end.at).flatMap((rival) => {
+          const start = b.units.find((u) => u.id === rival.id && !u.hidden);
+          return start ? [start.at] : [];
+        });
+        attackers.splice(0, attackers.length, ...reachable);
+        const line = [cause + ' · King ' + square(b, end.at) + ' · ' + hit];
+        if (reachable.length) {
+          const danger = reachable.length === 1 ? '1 threat' : reachable.length + ' threats';
+          line.push(danger + (volley(next) ? ' · Double reply' : ''));
+          counter = square(b, to) + ' · ' + cause + ' · ' + hit + ' · ' + danger;
+        }
+        if (losses.length || clockNotice(next, mover.at)) line.push(alert);
+        alert = line.filter(Boolean).join(' · ');
+      }
     }
     if (alert) risk[to] = alert;
     forecasts[to] = {

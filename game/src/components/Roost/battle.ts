@@ -1460,7 +1460,7 @@ function gain(b: Battle, amount: number) {
   }
 }
 // Elites telegraph double replies on even rounds in the second half of the route.
-function volley(b: Battle) {
+export function volley(b: Battle) {
   return b.spec.level >= 31 && (b.spec.elite || b.spec.goal === 'boss') && b.turn % 2 === 0;
 }
 // Commit next hazards before the player chooses. Extreme events override ordinary district hazards.

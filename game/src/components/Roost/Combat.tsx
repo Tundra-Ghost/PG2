@@ -130,7 +130,7 @@ export function Combat({
   const exposed = unit ? threats(b, unit.at) : [];
   const atStake = !!unit && !power && targets.some((at) => forecasts[at]?.terminal);
   const casualty = !!unit && !power && targets.some((at) => forecasts[at]?.loss);
-  const counter = !casualty && !power && !preview && (
+  const counter = !atStake && !power && !preview && (
     (bossUnit && forecasts[bossUnit.at]?.counter) || targets.map((at) => forecasts[at]?.counter).find(Boolean)
   );
   const explainLoss = justLost && !casualty && !counter;
@@ -482,7 +482,9 @@ export function Combat({
                 aria-live="polite"
               >
                 <span>
-                  {casualty ? (
+                  {counter ? (
+                    counter
+                  ) : casualty ? (
                     <>
                       {atStake && (
                         <>
@@ -491,8 +493,6 @@ export function Combat({
                       )}
                       × Casualty · ! Risk
                     </>
-                  ) : counter ? (
-                    counter
                   ) : explainLoss ? (
                     lossSummary(b) + (recent.length > 1 ? ' + ' + (recent.length - 1) + ' more' : '')
                   ) : unit && targets.length ? (
@@ -738,8 +738,9 @@ export function Combat({
               )}
               {counter && (
                 <p>
-                  A shield or spare HP can stop a capture. Your king stays put when the target survives.
-                  At 1 HP without a shield, a single reply could end the battle. Check the red outlines in Preview.
+                  Marked squares resolve before the rival moves. If the target survives your strike, your king
+                  stays put. Use Preview to check the landing square and see which rivals could hit you there.
+                  The rival chooses who moves.
                 </p>
               )}
               {targetsAtRisk.map((at) => (

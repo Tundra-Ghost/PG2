@@ -165,3 +165,30 @@ it('reserves the counter warning for visible reply windows that risk the fight',
     expect(scout(b, 35).forecasts[29].counter).toBeUndefined();
   }
 });
+
+it('shows the shield loss and visible firing lines even when Hex takes another piece', () => {
+  const b = setup();
+  b.units[0].shield = 1;
+  b.units[2].at = 5;
+  b.units.push({ ...b.units[2], at: 24, id: 'c' });
+  b.hazard = 'hex';
+  b.turn = 2;
+  b.spec.elite = true;
+  b.spec.level = 46;
+  b.danger = [31, 29];
+  b.warning = 'Double reply · Hex';
+  const before = JSON.stringify(b);
+  const hit = scout(b, 35).forecasts[29];
+  expect(hit.counter).toBe('f2 · Hex · shield lost · 2 threats');
+  expect(hit.attackers).toEqual([5, 24]);
+  expect(hit.risk).toContain('King f2 · shield lost · 2 threats · Double reply');
+  expect(hit.risk).toContain('Lose rook on b1');
+  expect(hit.loss).toBe(true);
+  expect(hit.terminal).toBe(false);
+  expect(JSON.stringify(b)).toEqual(before);
+  b.bonus = 1;
+  expect(scout(b, 35).forecasts[29].counter).toBeUndefined();
+  b.bonus = 0;
+  b.units[2].hidden = true;
+  expect(scout(b, 35).forecasts[29].counter).toBeUndefined();
+});
