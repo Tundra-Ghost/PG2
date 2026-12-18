@@ -1,4 +1,4 @@
-import { frameShot } from './CinemaStage';
+import { frameShot, moveProp } from './CinemaStage';
 import { invitations } from '../Belfry/invitations';
 import { screenplay } from './Screenplay';
 import { expect, it } from 'vitest';
@@ -187,4 +187,32 @@ it('hands over the named rook and widens a reverse on a deliberate prop cue only
     expect(handoff).toEqual(insert);
     expect(handoff).not.toEqual(face);
   }
+});
+
+it('keeps the exchanged rook below the beaks and restores its full insert size after a seek', () => {
+  const [handoff, insert] = blocking(
+    scene('Test', 4, [
+      [PIP, 'pair', 'take', 'Pass me the black rook.', 'chess', GARDENER],
+      [INSERT, 'prop', 'speak', 'The rook strikes the first note.'],
+    ]),
+    PIP,
+  );
+  const rook = stageProp('rook');
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    moveProp(rook, handoff, t * handoff.shot.seconds, false);
+    const bounds = new Box3().setFromObject(rook);
+    expect(bounds.min.y).toBeGreaterThan(-127);
+    expect(bounds.max.y).toBeLessThan(50);
+  }
+  moveProp(rook, insert, 0, true);
+  expect(rook.scale.toArray()).toEqual([1, 1, 1]);
+  moveProp(rook, handoff, 0, true);
+  expect(rook.position.x).toBeCloseTo(0);
+  expect(rook.scale.x).toBeLessThan(1);
+  rook.traverse((node) => {
+    if (node instanceof Mesh) {
+      node.material.dispose();
+      node.geometry.dispose();
+    }
+  });
 });

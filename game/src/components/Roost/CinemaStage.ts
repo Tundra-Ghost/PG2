@@ -262,15 +262,20 @@ export function frameShot(
   camera.lookAt(x + shake, y + shake * 0.41, z);
 }
 
-function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
+export function moveProp(object: T.Group, cut: Cut, t: number, still: boolean) {
   const { prop, shot, side } = cut;
   const p = still ? 0.5 : ease(t / shot.seconds);
   const clock = still ? 0 : cut.start + t;
   const wobble = still ? 0 : Math.sin(clock * 2.7);
   const passing = shot.action === 'offer' ? 1 : shot.action === 'take' ? -1 : 0;
   const handoff = shot.camera === 'prop' || shot.camera === 'close' || shot.camera === 'reverse';
-  let x = side * passing * (1 - p * 2) * (handoff ? 58 : 115);
-  let y = -17 + 7 * wobble;
+  // Leave room above the projector for the birds to lean and speak.
+  // A spoken exchange stays low at both ends of its arc. Restore the full
+  // size for the next silent insert, even on a rewind or a reduced-motion cut.
+  const shared = cut.speaker >= 0 && !handoff;
+  object.scale.setScalar(shared ? 0.82 : 1);
+  let x = side * passing * (1 - p * 2) * (handoff ? 58 : 86);
+  let y = (shared ? -41 : -17) + 7 * wobble;
   let rot = prop === 'feather' || prop === 'key' ? -0.42 : 0;
   if (prop === 'feather') {
     y += 38 * Math.sin(p * Math.PI);
