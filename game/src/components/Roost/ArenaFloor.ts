@@ -348,7 +348,7 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
       ring(c, '#ff5d51', 0.054, 0.415);
       if (b.bossPhase === 2) ring(c, '#ffcf54', 0.032, 0.459);
     }
-    if (unit.shield) ring(c, '#79e7ff', 0.047, 0.39);
+    if (unit.shield && !unit.hidden) ring(c, '#79e7ff', 0.047, 0.39);
     if (unit.temp) ring(c, '#e785ff', 0.043, 0.36);
   }
   if (selected === at) {

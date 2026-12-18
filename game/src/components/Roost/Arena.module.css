@@ -62,38 +62,82 @@
 .arena .cell:active {
   transform: none;
 }
-.hp,
-.cooldown,
-.shield {
+/* Keep clear of the projected back corners. At high tilt, rows can be
+   much shorter than they are wide. Reserve the top half for warnings. */
+.hp {
+  --size: min(46cqh, 46cqw, clamp(13.5px, 35cqw, 23px));
+  position: absolute;
+  right: 4%;
+  bottom: 3%;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  color: #fff8da;
+  font: 600 calc(var(--size) * 0.88)/1 'Barlow Condensed', sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #070812);
+}
+.hp[data-wide] {
+  width: min(51cqw, calc(var(--size) * 1.26));
+}
+.hp svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: #f4d493;
+  stroke-width: 1.8;
+  fill: #103537;
+  stroke-linejoin: round;
+}
+.hp span {
+  position: relative;
+  bottom: 3%;
+}
+.hp[data-enemy='true'] svg {
+  fill: #581229;
+}
+.hp[data-shield] svg {
+  fill: #052447;
+  stroke: #87f5ff;
+  stroke-width: 3;
+}
+.hp[data-wounded] {
+  color: #270d13;
+}
+.hp[data-wounded] svg {
+  fill: #ffc56b;
+  stroke: #ad2b16;
+  stroke-width: 2.6;
+}
+.hp[data-wounded][data-shield] svg {
+  stroke: #61e7ff;
+}
+.hp .drop {
+  fill: #d2102b;
+  stroke: #ffedbd;
+  stroke-width: 1.35;
+}
+.hp[data-wide] .drop {
+  transform: translateX(-1px);
+}
+
+.cooldown {
   position: absolute;
   pointer-events: none;
   font-size: clamp(9px, 20cqw, 18px);
   border: 1px solid #fcdf94;
-  background: #16342d;
-  color: #c5ffe7;
   border-radius: 5px;
   padding: 0.06em 0.18em 0.11em;
   box-shadow: 0 1px 3px #0009;
   white-space: nowrap;
-}
-.hp {
-  bottom: 4%;
-  right: 6%;
-}
-.hp[data-enemy='true'] {
-  background: #6d1132;
-  color: #fff1da;
-}
-.shield {
-  top: 4%;
-  left: 9%;
-  color: #80efff;
-  background: #092d47;
-  border-color: #66e4ff;
-}
-.cooldown {
   bottom: 5%;
-  left: 7%;
+  left: 6%;
+  max-width: 36cqw;
+  max-height: 44cqh;
   color: #ffe3aa;
   background: #36183e;
 }
@@ -303,13 +347,15 @@
 
 .pact {
   position: absolute;
-  right: -3%;
-  bottom: -1%;
+  right: 6%;
+  top: 1%;
   display: inline-flex;
   align-items: center;
   padding: 0.08em 0.19em 0.12em 0.1em;
   gap: 0.04em;
-  font-size: clamp(10px, 19cqw, 18px);
+  max-height: 46cqh;
+  max-width: 66cqw;
+  font-size: min(37cqh, clamp(10px, 19cqw, 18px));
   font-weight: 700;
   background: #5f194c;
   border: 1px solid #ffa9da;
@@ -323,9 +369,43 @@
   background: #ffb6da;
   border-color: #541531;
 }
-.pact[data-raised] {
+.pact[data-shift] {
+  right: auto;
+  left: 6%;
+}
+.pact[data-shift],
+.cell[data-impact] .pact {
+  max-width: 43cqw;
+}
+.pact svg {
+  min-width: 0;
+}
+.cell[data-impact] .pact[data-shift] {
+  top: auto;
+  bottom: 4%;
+}
+.marked[data-raised],
+.cooldown[data-raised] {
+  top: 3%;
   bottom: auto;
-  top: 0;
+}
+.alert,
+.cover {
+  max-width: min(42cqw, 45cqh);
+  max-height: 45cqh;
+}
+.swap,
+.marked {
+  max-width: min(38cqw, 46cqh);
+}
+@container (max-width: 40px) {
+  .pact {
+    gap: 0;
+    padding-inline: 0.08em;
+  }
+  .cooldown {
+    padding: 0 0.16em;
+  }
 }
 
 .arena .cell[data-lightning='line'] {
@@ -346,4 +426,47 @@
 .arena .cell[data-lightning='loss'] {
   box-shadow: inset 0 0 0 3px #ff6858, inset 0 0 0 5px #52182f;
   background: #ff362342;
+}
+
+/* A spent hit clears before another move or preview. Keep it on the
+   opposite side of the cell from the new HP and the threat indicator. */
+.cell[data-impact] {
+  z-index: 4;
+}
+.impact {
+  pointer-events: none;
+  position: absolute;
+  bottom: 52%;
+  left: 6%;
+  color: #fff7dc;
+  border-radius: 0.32em;
+  background: linear-gradient(#bd2b2c, #68041e);
+  box-shadow: inset 0 0 0 1px #ffba83, 0 1px 3px #16010c;
+  font: 600 min(37cqh, 34cqw, 24px)/1.06 'Barlow Condensed', sans-serif;
+  padding: 0.02em 0.14em 0.07em;
+  white-space: nowrap;
+  animation: damage ease-out both;
+}
+@keyframes damage {
+  0% {
+    opacity: 0;
+    transform: translateY(29%) scale(0.82);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(9%);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-4%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .impact {
+    display: none;
+  }
 }

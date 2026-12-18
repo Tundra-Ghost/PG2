@@ -2,7 +2,7 @@ import { favourDetails, favourLeft } from './royalFavour';
 import type { Aim } from './PowerScout';
 import { guardedLoaf, keepsSteps } from './battle';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import type { AppSettings } from '../../settings';
+import { motionScale, prefersCalm, type AppSettings } from '../../settings';
 import { Hourglass, Crosshair, ArrowLeftRight, Crown, Skull, Flame } from 'lucide-react';
 import { squareName } from './ArenaProjection';
 import { mountArena } from './ArenaScene';
@@ -47,7 +47,9 @@ function description(b: Battle, i: number, u: Fighter | undefined, legal: boolea
     if (b.charged && u.kind === 'pawn') tags.push('explosive band');
     if (u.movement) tags.push('moves as ' + u.movement + (keepsSteps(b, u) ? ' and king' : ''));
     if (u.kind === 'pawn' && b.turn <= (b.royalUntil ?? 0)) tags.push('royal');
-    if (u.maxHp > 1) tags.push(u.hp + ' health');
+    if (b.spec.material || u.maxHp > 1 || u.shield) {
+      tags.push(u.hp < u.maxHp ? u.hp + ' of ' + u.maxHp + ' health, wounded' : u.hp + ' health');
+    }
     if (u.shield) tags.push('shield');
     if (favourLeft(b, u)) tags.push('Royal favour.', favourDetails(b, u));
     if (u.cooldown) tags.push(u.cooldown + ' turn cooldown');
@@ -64,8 +66,70 @@ function description(b: Battle, i: number, u: Fighter | undefined, legal: boolea
   return tags.filter(Boolean).join(' ');
 }
 
+/** One slot per corner. Armour replaces the coin's rim instead of taking
+ * another corner. The drop and amber enamel both signal a wounded piece. */
+function Health({ unit: u }: { unit: Fighter }) {
+  if (u.maxHp === 1 && !u.shield) return null;
+  const hurt = u.hp < u.maxHp;
+  return (
+    <span
+      className={s.hp}
+      data-health={u.hp}
+      data-wide={u.hp >= 10 || undefined}
+      data-enemy={u.enemy}
+      data-wounded={hurt || undefined}
+      data-shield={Boolean(u.shield) || undefined}
+      aria-hidden
+    >
+      <svg viewBox="0 0 24 24" preserveAspectRatio="none">
+        {u.shield ? (
+          <path d="M1.6 2H22.4V12Q22.4 18.5 12 22.4Q1.6 18.5 1.6 12Z" />
+        ) : (
+          <circle cx="12" cy="12" r="10.3" />
+        )}
+        {hurt && (
+          <path className={s.drop} d="M2 10C1 14 -2 15 -2 19A4 4 0 0 0 6 19Q6 15 2 10Z" />
+        )}
+      </svg>
+      <span>{u.hp}</span>
+    </span>
+  );
+}
+
+/** FX remain in a saved battle until the next action. Only play new strikes,
+ * including lethal hits on now-empty tiles. Don't replay them on rewind. */
+function useImpact({ battle: b, paused, review, settings, preview }: ArenaProps) {
+  const previous = useRef(b);
+  const [hits, setHits] = useState<Map<number, number>>();
+  const quiet = paused || review || settings.reduceMotion || preview != null;
+  const duration = Math.round(730 * motionScale(settings.animationSpeed));
+  useLayoutEffect(() => {
+    const prior = previous.current;
+    previous.current = b;
+    if (!b.spec.material || b.seq <= prior.seq || b.spec.seed !== prior.spec.seed || quiet || prefersCalm()) {
+      setHits(undefined);
+      return;
+    }
+    const totals = new Map<number, number>();
+    for (const { type, at, impact } of b.fx) {
+      if (type !== 'strike' || !impact || impact <= 0) continue;
+      if (prior.units.some((u) => u.at === at && u.hidden) || b.units.some((u) => u.at === at && u.hidden)) continue;
+      totals.set(at, (totals.get(at) ?? 0) + impact);
+    }
+    if (!totals.size) {
+      setHits(undefined);
+      return;
+    }
+    setHits(totals);
+    const timer = window.setTimeout(() => setHits(undefined), duration);
+    return () => window.clearTimeout(timer);
+  }, [b, quiet, duration]);
+  return { hits, duration };
+}
+
 export default function Arena(props: ArenaProps) {
   const { battle: b, settings, selected, legal, onPick } = props;
+  const { hits, duration } = useImpact(props);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ReturnType<typeof mountArena> | null>(null);
   const [lost, setLost] = useState(false);
@@ -148,6 +212,7 @@ export default function Arena(props: ArenaProps) {
     >
       {Array.from({ length: b.w * b.h }, (_, i) => {
         const u = b.units.find((p) => p.at === i);
+        const impact = hits?.get(i);
         const left = favourLeft(b, u);
         const available = legal.includes(i);
         const alert = props.risk?.[i];
@@ -184,6 +249,7 @@ export default function Arena(props: ArenaProps) {
             className={s.cell}
             key={i}
             data-square={i}
+            data-impact={impact}
             data-lightning={casualty ? 'loss' : props.lightning && inspected ? 'hit' : inLine ? 'line' : undefined}
             data-inspect={inspected || undefined}
             data-friendly={(inspected && (!!props.powers || props.formation?.friendlyReach)) || undefined}
@@ -211,6 +277,11 @@ export default function Arena(props: ArenaProps) {
             }}
             onKeyDown={(e) => navigate(e, i)}
           >
+            {impact && (
+              <span key={b.seq} className={s.impact} style={{ animationDuration: duration + 'ms' }} aria-hidden>
+                −{impact}
+              </span>
+            )}
             {casualty && (
               <span className={s.alert} aria-hidden><Skull size="88%" /></span>
             )}
@@ -242,28 +313,24 @@ export default function Arena(props: ArenaProps) {
             {u && !u.hidden && (
               <>
                 {u.id === b.mark && !u.cooldown && (
-                  <span className={s.marked} aria-hidden>
+                  <span className={s.marked} data-raised={swap || undefined} aria-hidden>
                     <Crosshair size="82%" strokeWidth={2.6} />
                   </span>
                 )}
                 {!!left && (
-                  <span className={s.pact} data-raised={u.maxHp > 1 || undefined} data-favour={left} aria-hidden>
+                  <span
+                    className={s.pact}
+                    data-favour={left}
+                    data-shift={Boolean(alert || casualty || power?.cover || b.delayed?.includes(i)) || undefined}
+                    aria-hidden
+                  >
                     <Hourglass size="1em" strokeWidth={2.5} />
                     {left}
                   </span>
                 )}
-                {u.maxHp > 1 && (
-                  <span className={s.hp} data-enemy={u.enemy} aria-hidden>
-                    ♥ {u.hp}
-                  </span>
-                )}
-                {Boolean(u.shield) && (
-                  <span className={s.shield} aria-hidden>
-                    ◆
-                  </span>
-                )}
+                <Health unit={u} />
                 {u.cooldown !== undefined && u.cooldown > 0 && (
-                  <span className={s.cooldown} aria-hidden>
+                  <span className={s.cooldown} data-raised={swap || undefined} aria-hidden>
                     {u.cooldown}
                   </span>
                 )}
