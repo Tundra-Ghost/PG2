@@ -113,7 +113,10 @@ export function mission(b: Battle) {
       const status = hidden
         ? 'Target concealed'
         : mark
-          ? square(b, mark.at) +
+          // The attacker can now stand on the square where the player's
+          // king fell. Name the surviving target next to its hit points.
+          ? (b.phase === 'lost' ? (goal === 'boss' ? 'Boss on ' : 'Rival on ') : '') +
+            square(b, mark.at) +
             ' · ' +
             mark.hp +
             ' / ' +

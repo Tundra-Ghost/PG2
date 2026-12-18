@@ -219,7 +219,7 @@ export default function FlightReview({ run, settings, paused, commit, restart, b
       <div className={s.report}>
         <small>
           {boss && run.mode === 'campaign' ? stop(run).title : goals[b.spec.goal][0]} · Turn{' '}
-          {Math.min(b.turn, b.limit)}
+          {blow?.event.turn ?? Math.min(b.turn, b.limit)}
         </small>
         <h1 id="loss-heading">{retry ? 'Table lost' : 'Run over'}</h1>
         <p className={s.cause}>{blow?.cause ?? defeatReason(b)}</p>

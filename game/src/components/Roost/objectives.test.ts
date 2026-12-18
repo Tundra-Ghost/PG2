@@ -119,3 +119,18 @@ it('forecasts the pickup that changes the heist objective', () => {
   expect(scout(b, 31).forecasts[25].summary).toContain('Bread secured · return home');
   expect(getawayTip(b)).toBe('');
 });
+
+it('identifies the owner of the remaining HP after a king capture', () => {
+  for (const goal of ['boss', 'hunt'] as const) {
+    const b = testBoard(goal);
+    b.units.push({
+      ...b.units[1], id: b.mark!, at: 4, enemy: true, hp: 2, maxHp: 4, boss: goal === 'boss',
+    });
+    const target = mission(b).status;
+    expect(target).toContain('2 / 4 HP');
+    b.phase = 'lost';
+    expect(mission(b).status).toBe((goal === 'boss' ? 'Boss on ' : 'Rival on ') + target);
+    b.units.at(-1)!.hidden = true;
+    expect(mission(b).status).toBe('Target concealed');
+  }
+});
