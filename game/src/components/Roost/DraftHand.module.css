@@ -670,3 +670,19 @@
 .bounty b {
   color: #ffda95;
 }
+
+.art[data-engraved='true']::after {
+  content: '✧';
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: clamp(18px, 22%, 32px);
+  aspect-ratio: 1;
+  border: 1px solid #ebd9a4;
+  border-radius: 7px 0 8px 0;
+  color: #1c1828;
+  font: 800 clamp(14px, 1.3vw, 22px)/1 serif;
+  background: linear-gradient(130deg, #fdc5e2, #fff0bb 45%, #97f0ec);
+  box-shadow: 0 2px 5px #140d1b;
+}

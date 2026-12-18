@@ -15,9 +15,10 @@ export const stamps = {
   west: 8,
 } as const;
 export type Mark = keyof typeof stamps;
-export type Exhibit = Mark | 'ticket' | 'fare' | 'silver' | 'ember' | 'gilt' | 'bell' | 'mural' | 'matinee';
+export type Exhibit = Mark | 'ticket' | 'fare' | 'silver' | 'ember' | 'gilt' | 'bell' | 'mural' | 'matinee' | 'mask';
 
 export const labels: Record<Exhibit, [string, string]> = {
+  mask: ['The ninth weight', 'An enamel mask, a lead lining and one restored ration slip. The guild keeps its book in the Journal.'],
   mural: ['Wet enamel', 'Found beneath the viaduct. Three signatures, two brushes. Visit the wall in More.'],
   matinee: ['The usher’s reel', 'Painted glass from the winter kitchens. The park projector still turns after closing time.'],
   bell: ['Bronze bell', 'The city kept the last note. Look up at Nightfall in the park.'],

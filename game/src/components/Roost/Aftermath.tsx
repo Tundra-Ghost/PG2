@@ -1,3 +1,4 @@
+import { Corner, type Invite } from '../Arcana/Corner';
 import { showBriefing } from './showBriefing';
 import { Counter } from './laundry/Counter';
 import { Signal } from '../Radio/Signal';
@@ -30,6 +31,8 @@ import { battleGains, growth, reviewOffer, unitName, type Preview } from './afte
 import s from './Aftermath.module.css';
 
 type Props = {
+  onOpen: Invite;
+  calm: boolean;
   r: Run;
   meta: Meta;
   focus: string;
@@ -153,7 +156,7 @@ function Confirm({
   );
 }
 
-export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props) {
+export function Aftermath({ onOpen, calm, r, meta, focus, inspect, inventory, commit }: Props) {
   const [selected, select] = useState<string>();
   const node = stop(r);
   const loot = r.phase === 'loot';
@@ -219,6 +222,7 @@ export function Aftermath({ r, meta, focus, inspect, inventory, commit }: Props)
           </p>
         )}
         {story && <p>{story}</p>}
+        {loot && r.battle && <Corner key={r.battle.spec.seed} battle={r.battle} onOpen={onOpen} calm={calm} />}
       </header>
       {loot && r.battle && <Signal key={r.battle.spec.seed} battle={r.battle} />}
       {r.receipt && (

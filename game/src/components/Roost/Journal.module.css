@@ -176,3 +176,12 @@
   font-weight: 600;
 }
 .post[open] { padding-bottom: 12px; }
+
+.catalog article button.engraving {
+  float: none;
+  color: #b3ffea;
+  border-color: #569d96;
+  margin: 10px 0 0;
+  padding-inline: 14px;
+  min-height: 44px;
+}

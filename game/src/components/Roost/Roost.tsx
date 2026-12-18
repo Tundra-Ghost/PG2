@@ -1,3 +1,5 @@
+import type { Cover } from '../Arcana/Corner';
+import { Theatre } from '../Arcana/Theatre';
 import { Aftermath } from './Aftermath';
 import { Expedition } from './Expedition';
 import { DraftHand } from './DraftHand';
@@ -9,7 +11,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import { ArrowLeft, ArrowRight, Backpack, BookOpen, Feather, Heart, Settings, Wheat } from 'lucide-react';
 import { useClaimSettingsCorner } from '../SettingsGear/SettingsGear';
 import type { AppSettings } from '../../settings';
-import { setMusic, menuTrackFor } from '../../music';
+import { setMusic, menuTrackFor, stopMusic } from '../../music';
 import { playClick } from '../../sound';
 import { roostMusic, roostCue } from './audio';
 import { canUpgrade, district, ending, finale, journey, launch, stop, type Mode, type Run } from './campaign';
@@ -152,6 +154,7 @@ function Session(props: Props & { reload: () => void }) {
   const [changed, conflict] = useState(false);
   const [archive, save] = useState(initial);
   const [journal, read] = useState(false);
+  const [cover, display] = useState<Cover>();
   const [films, filmList] = useState(false);
   function openJournal() {
     filmList(false);
@@ -172,7 +175,7 @@ function Session(props: Props & { reload: () => void }) {
   const d = r ? district(r) : 0;
   const activeScene = r ? sequence(r)[r.cinema?.index ?? 0] : undefined;
   const cinematic = replay?.scene ?? activeScene;
-  const paused = changed || (journal && !replay) || open || props.paused || !visible;
+  const paused = !!cover || changed || (journal && !replay) || open || props.paused || !visible;
   const phase = r?.phase === 'fight' && r.draft ? 'draft' : r?.phase;
   const boss = r?.battle?.spec.goal === 'boss' || phase === 'duel';
   const chaos =
@@ -209,8 +212,9 @@ function Session(props: Props & { reload: () => void }) {
     return () => document.removeEventListener('visibilitychange', change);
   }, []);
   useEffect(() => {
-    if (!short && !cinematic) roostMusic(d, boss, chaos, r?.hero, paused);
-  }, [short, d, boss, chaos, r?.hero, paused, cinematic]);
+    if (cover) stopMusic();
+    else if (!short && !cinematic) roostMusic(d, boss, chaos, r?.hero, paused);
+  }, [cover, short, d, boss, chaos, r?.hero, paused, cinematic]);
   useEffect(() => () => setMusic(menuTrackFor(new Date().getHours())), []);
   useEffect(() => {
     root.current?.scrollTo(0, 0);
@@ -388,9 +392,13 @@ function Session(props: Props & { reload: () => void }) {
       {failed && (
         <aside className={s.alert}>Storage is full or unavailable. This run is only in memory.</aside>
       )}
+      {cover && (
+        <Theatre cover={cover} settings={props.settings} pause={pauseForPractice} close={() => display(undefined)} />
+      )}
       {journal && (
         <Suspense fallback={null}>
           <Journal
+            onOpen={display}
             archive={archive}
             settings={props.settings}
             pause={pauseForPractice}
@@ -457,6 +465,8 @@ function Session(props: Props & { reload: () => void }) {
         <Expedition r={r} commit={commit} inspect={inspect} inventory={inventory} />
       ) : phase === 'loot' || phase === 'shop' ? (
         <Aftermath
+          onOpen={display}
+          calm={props.settings.reduceMotion}
           key={node.id + phase}
           r={r}
           meta={archive.meta}

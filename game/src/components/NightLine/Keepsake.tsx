@@ -40,7 +40,25 @@ const matinee: Drawing = paint => (
   </g>
 );
 
+const mask: Drawing = paint => (
+  <g transform="rotate(8 120 120)" stroke="#150d25" strokeWidth="3">
+    <path d="M109 50Q92 2 59 18T8 15L15 52Q52 26 104 91M131 50Q148 2 181 18T232 15L225 52Q188 26 136 91" fill={paint('silk')}/>
+    <path d="M12 49L70 76L102 71L120 43L138 71L170 76L228 49L212 119L179 173L140 156L120 223L100 156L61 173L28 119Z" fill={paint('brass')}/>
+    <path d="M23 66L67 85L104 80L120 58L136 80L173 85L217 66L199 119L175 159L135 141L120 192L105 141L65 159L41 119Z" fill={paint('steel')}/>
+    {[false,true].map(mirror=><g key={String(mirror)} transform={mirror?'translate(240) scale(-1 1)':undefined}>
+      <path d="M44 92Q74 92 107 111Q64 148 44 92Z" fill={paint('opal')} stroke={paint('edge')}/>
+      <path d="M76 98L86 113L76 121L66 107Z" fill="#0f1026" stroke="none"/>
+      <path d="M39 119L66 148L87 136L66 156Z" fill={paint('brass')} stroke="none"/>
+    </g>)}
+    <path d="M120 64L137 97L120 124L103 97Z" fill={paint('brass')}/>
+    <path d="M120 74L130 97L120 115L110 97Z" fill={paint('opal')} strokeWidth="1"/>
+    <path d="M120 126L135 141L120 196L105 141Z" fill={paint('edge')}/>
+    <path d="M120 128V188" stroke="#fff5c4"/>
+  </g>
+);
+
 const miniatures = {
+  mask,
   matinee,
   mural,
   ticket,

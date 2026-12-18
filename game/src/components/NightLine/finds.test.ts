@@ -81,3 +81,13 @@ it('files the late edition without touching saves or clearing unrelated papers',
   expect(store.getItem('pigeon-chess:post:2:future')).toBe('1');
   expect(discover('extra')).toBe(true);
 });
+
+it('resets the guild book even before its first opening without touching later versions', () => {
+  discover('mask');
+  store.setItem('pigeon-chess:arcana:1:fireline', '1');
+  store.setItem('pigeon-chess:arcana:2:future', '1');
+  resetLocalProgress(store);
+  expect(store.getItem('pigeon-chess:arcana:1:fireline')).toBeNull();
+  expect(store.getItem('pigeon-chess:arcana:2:future')).toBe('1');
+  expect(discover('mask')).toBe(true);
+});

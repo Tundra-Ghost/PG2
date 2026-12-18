@@ -1,3 +1,6 @@
+import { GuildEntry, type Invite } from '../Arcana/Corner';
+import { useAlbum } from '../Arcana/album';
+import type { Combo } from './winterRules';
 import { LightArchive } from './LightTable';
 import { showBriefing } from './showBriefing';
 import { Tag } from './laundry/Tag';
@@ -74,6 +77,7 @@ const entries: Entry[] = [
 ];
 const sections = ['All', ...new Set(entries.map((e) => e.group))];
 export default function Journal({
+  onOpen,
   r,
   meta,
   close,
@@ -86,6 +90,7 @@ export default function Journal({
   volatile,
   apply,
 }: {
+  onOpen: Invite;
   archive: Archive;
   settings: AppSettings;
   pause: () => () => void;
@@ -99,6 +104,7 @@ export default function Journal({
   play: (id: string, hero: number) => void;
 }) {
   const index = usePracticeIndex();
+  const stamps = useAlbum();
   const panel = useRef<HTMLDialogElement>(null);
   const [tab, select] = useState<'Journey' | 'Scenes' | 'Guide' | 'Practice' | 'Saves'>(
     films ? 'Scenes' : 'Journey',
@@ -163,6 +169,7 @@ export default function Journal({
         {tab === 'Journey' && (
           <>
             <Signal />
+            <GuildEntry onOpen={onOpen} />
             <div className={s.banner}>
               <small>
                 {r ? heroes[r.hero][0] + ' · ' + r.wins + ' tables freed' : 'The covenant of the six tables'}
@@ -298,6 +305,9 @@ export default function Journal({
                 Clear filters
               </button>
             )}
+            {scope === 'Combinations' && !query && (
+              <p>Win a table with a pair in your draft to earn its engraving. A star on either card marks a pair you’ve collected.</p>
+            )}
             <div className={s.catalog}>
               {results.map((e) => (
                 <article key={e.group + e.id}>
@@ -310,6 +320,15 @@ export default function Journal({
                   <small>{e.tag}</small>
                   <strong>{e.title}</strong>
                   <p>{e.body}</p>
+                  {e.group === 'Combinations' && stamps.has(e.id as Combo) && (
+                    <button
+                      className={s.engraving}
+                      aria-haspopup="dialog"
+                      onClick={(event) => onOpen({ combo: e.id as Combo, trigger: event.currentTarget })}
+                    >
+                      ✧ View engraving
+                    </button>
+                  )}
                 </article>
               ))}
             </div>

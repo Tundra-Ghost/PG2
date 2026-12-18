@@ -1,0 +1,102 @@
+button.corner.corner,
+button.inscription.inscription {
+  margin: 5px auto 0;
+  min-height: 44px;
+  padding: 2px 16px;
+  color: #ffebbe;
+  background: linear-gradient(115deg, #13222e 16%, #213849, #261831, #122331 85%);
+  border: 1px solid #b29e76;
+  border-radius: 36px;
+  box-shadow:
+    0 2px 8px #070613,
+    inset 0 0 0 2px #0d121e,
+    inset 0 0 0 3px #bb98614b;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(13px, 1.9vh, 16px);
+  position: relative;
+  overflow: hidden;
+}
+button.inscription.inscription strong {
+  color: #a5efe0;
+}
+button.corner.corner {
+  padding-left: 6px;
+}
+.corner span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #101629;
+  border: 1px solid #a19370;
+}
+.corner svg {
+  width: 26px;
+  height: 26px;
+}
+.corner b {
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .corner[data-fresh]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 12%,
+      #88fce03b 42%,
+      #fcf5c2a3 50%,
+      #f68aff55 55%,
+      transparent 76%
+    );
+    animation: glint 1.5s ease-in-out 2 both;
+    pointer-events: none;
+  }
+}
+@keyframes glint {
+  0% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+.window {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0e1121;
+  color: #f7dfbc;
+}
+.window::backdrop {
+  background: #090918;
+}
+.loading {
+  min-height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 18px;
+}
+.loading button {
+  padding: 12px;
+  border: 1px solid #dabc88;
+  background: #181731;
+  color: inherit;
+  border-radius: 7px;
+}

@@ -1,3 +1,4 @@
+import { useAlbum } from '../Arcana/album';
 import { escortPace } from './escort';
 import { LaundryDraft } from './laundry/Counter';
 import { canChangeDeal, changeDeal } from './encore';
@@ -116,6 +117,7 @@ export function DraftHand({
   // when the fight ends, the number of survivors or the plays you make.
   const bounty = 12 * Number(picked.includes('contract')) + 10 * Number(picked.includes('rush'));
   const [focus, inspect] = useState<string>();
+  const engravings = useAlbum();
   const linked = combos(b.handVersion === 2 ? options : []);
   const activeCombo = combos(b.handVersion === 2 ? picked : [])[0];
   const preview =
@@ -207,12 +209,13 @@ export function DraftHand({
           const [name, role, , art, family] = modifiers[id];
           const active = picked.includes(id);
           const linkedCombo = linked.find((c) => c.pair.some((x) => x === id));
+          const engraved = linkedCombo && engravings.has(linkedCombo.id);
           const partner = linkedCombo?.pair.find((k) => k !== id);
           const match = partner && picked.includes(partner);
           const ready = match && !active && !full;
           const comboLabel =
             linkedCombo && partner
-              ? linkedCombo.name + ' with ' + modifiers[partner][0] + ' · ' + linkedCombo.desc
+              ? linkedCombo.name + ' with ' + modifiers[partner][0] + ' · ' + linkedCombo.desc + (engraved ? ' · Engraved in the Journal' : '')
               : undefined;
           return (
             <button
@@ -248,7 +251,7 @@ export function DraftHand({
                 commit(chooseRule(r, id));
               }}
             >
-              <span className={s.art} aria-hidden>
+              <span className={s.art} data-engraved={engraved} aria-hidden>
                 <SigilIcon id={id} />
                 <i style={illustration('MOD-' + art)} />
                 <span key={String(active)}>{active ? <Check aria-hidden /> : <SigilIcon id={id} />}</span>
