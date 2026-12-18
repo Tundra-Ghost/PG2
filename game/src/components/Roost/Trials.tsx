@@ -276,10 +276,15 @@ function Table({
   const reply = phase === 'reply';
   const turn = Math.min(b.turn, b.limit);
   const sweep = ready && b.hazard === 'sweep';
-  const metric = sweep ? 'Broom · c1' : 'Turn ' + turn + (lesson.goal ? ' / ' + b.limit : '');
+  const train = ready && b.hazard === 'train';
+  const metric = train
+    ? 'Train · 1 damage'
+    : sweep
+      ? 'Broom · c1'
+      : 'Turn ' + turn + (lesson.goal ? ' / ' + b.limit : '');
   const progress = feedback(id, b);
   const destination = typeof action !== 'string' && hint ? action[1] : null;
-  const canPass = ['hazard', 'shield', 'turf', 'survive'].includes(lesson.key) && action !== 'pass';
+  const canPass = ['hazard', 'shield', 'turf', 'survive', 'subway'].includes(lesson.key) && action !== 'pass';
   const headline = success
     ? 'Lesson complete'
     : retry
@@ -300,7 +305,7 @@ function Table({
       ref={modal}
       className={s.table}
       aria-label={'Practice · ' + lesson.title}
-      style={districtStyle(0)}
+      style={districtStyle(b.spec.district)}
       data-calm={calm}
       onCancel={(e) => {
         e.preventDefault();
@@ -362,7 +367,7 @@ function Table({
           </Suspense>
         </div>
         <div className={s.readout}>
-          <span data-alert={sweep}>{metric}</span>
+          <span data-alert={sweep || train}>{metric}</span>
           <strong key={progress}>{progress}</strong>
         </div>
         <div className={s.controls} ref={controls}>

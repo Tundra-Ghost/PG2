@@ -1,4 +1,5 @@
 import { act, applyDraft, enemyTurn, moves, startBattle, tickTimeout, useCard, usePower } from './battle';
+import { material } from './material';
 import { goals } from './lore';
 import { lossSummary, square } from './scouting';
 import type { Battle, Fighter, Goal } from './types';
@@ -37,7 +38,7 @@ const basics: Lesson[] = [
     steps: [
       step(
         [22, 21],
-        'The broom hits c1 before the rival moves. Slide the rook to b1, or pass to see what happens.',
+        'Your rook has 1 HP left. Dodge the broom on c1 by sliding to b1, or pass to see the hit.',
       ),
     ],
     takeaway: 'The broom swept the empty square. Red tiles show where the next hazard will land.',
@@ -68,9 +69,9 @@ const basics: Lesson[] = [
     key: 'chaos',
     title: 'Chaos',
     caption: 'See the blast radius',
-    steps: [step([22, 7], 'At 50% chaos, pawns become explosive. Take c4 and watch your bishop on d4.')],
+    steps: [step([22, 7], 'At 50% chaos, pawns explode. Take c4 and watch your wounded bishop on d4.')],
     takeaway:
-      'The captured pawn exploded and hit its neighbours. Leave a gap around a banded pawn before striking.',
+      'The blast took the bishop’s last 2 HP. Leave a gap around banded pawns, even diagonally.',
   },
   {
     key: 'build',
@@ -96,6 +97,38 @@ const basics: Lesson[] = [
     steps: [step([22, 7], 'Aim your Sniper rook at c4. Watch where it ends up after firing.')],
     takeaway:
       'The rook stayed on c1. Sniper unlocks at 6 XP. At 14 XP, Reload cuts the cooldown from three to two.',
+  },
+  {
+    key: 'material',
+    title: 'Nine hearts',
+    caption: 'Wound, then capture',
+    steps: [
+      step([22, 7], 'Two moves. Strike the 9 HP queen on c4 with your rook. Watch where the rook stops.'),
+      step([18, 7], 'The rook dealt 7 and stayed on c1. Use the knight on d2 to take the last 2 HP on c4.'),
+    ],
+    takeaway:
+      'A finishing hit takes the square. Average both values and round up to at least 3. Kings and marked targets take 1 before bonuses.',
+  },
+  {
+    key: 'chain',
+    title: 'Chain reaction',
+    caption: 'Finish a queen with a pawn',
+    steps: [
+      step([18, 7], 'Two moves. Strike the queen on c4 with the knight. Leave the two explosive pawns alone for now.'),
+      step([20, 5], 'The queen has 3 HP left. Take the pawn on a4 with the rook. Watch the second pawn on b4.'),
+    ],
+    takeaway:
+      'The first blast hit b4 for 2. That pawn exploded for 3 against the queen. Your nearby pieces still take 2, so strike from a distance.',
+  },
+  {
+    key: 'subway',
+    title: 'Last train',
+    caption: 'Choose who to save',
+    steps: [
+      step([22, 17], 'Red track hits for 1. Your knight has 3 HP. Your pawn has 1. Move the pawn to c2 or pass to see both hits.'),
+    ],
+    takeaway:
+      'The knight survived with 2 HP and the pawn escaped. Even a surprise express leaves four clear turns before another train.',
   },
 ];
 
@@ -139,7 +172,7 @@ const missions: Record<Goal, Pick<Lesson, 'caption' | 'steps' | 'takeaway'>> = {
     steps: [
       step(
         [22, 21],
-        'Your king is gone. Keep the last rook alive through the final wave by moving off red to b1.',
+        'Your last rook has 1 HP. Keep it alive through the final wave by moving off red to b1.',
       ),
     ],
     takeaway: 'In Stampede, even one surviving bird wins. The turn counter counts waves, so fewer is better.',
@@ -212,8 +245,8 @@ export function practice(id: number): Battle {
     kind,
     at,
     enemy,
-    hp: kind === 'king' ? 3 : 1,
-    maxHp: kind === 'king' ? 3 : 1,
+    hp: material[kind],
+    maxHp: material[kind],
     xp: 0,
   });
   const king = fighter('captain', 'king', 20);
@@ -233,6 +266,7 @@ export function practice(id: number): Battle {
     units: [king, rook],
     relics: [],
     bossVersion: 2,
+    material: true,
   });
   const b: Battle = {
     ...base,
@@ -259,14 +293,38 @@ export function practice(id: number): Battle {
   // the frame while we explain a different effect.
   if (['hazard', 'shield', 'power', 'supplies', 'heist'].includes(key)) b.turn = 2;
   switch (key) {
+    case 'material':
+    case 'chain': {
+      const knight = fighter('striker', 'knight', 18);
+      const queen = fighter('queen', 'queen', 7, true);
+      b.units = [king, rook, knight, queen];
+      b.bonus = 1;
+      if (key === 'chain') {
+        king.at = 24;
+        rook.at = 20;
+        b.meter = 50;
+        b.charged = true;
+        b.units.push(fighter('fuse', 'pawn', 5, true), fighter('chain', 'pawn', 6, true));
+      }
+      break;
+    }
+    case 'subway':
+      b.spec.district = 1;
+      b.turn = 3;
+      b.units = [king, fighter('shieldbearer', 'knight', 21), fighter('runner', 'pawn', 22), guard];
+      b.danger = [21, 22, 23, 24];
+      b.hazard = 'train';
+      b.warning = 'Subway express · 1 damage on red';
+      break;
     case 'hazard':
     case 'shield':
+      if (key === 'hazard') rook.hp = 1;
       b.units = [king, rook, guard];
       break;
     case 'chaos':
       b.meter = 50;
       b.charged = true;
-      b.units = [king, rook, pawn, fighter('friend', 'bishop', 8)];
+      b.units = [king, rook, pawn, { ...fighter('friend', 'bishop', 8), hp: 2 }];
       break;
     case 'supplies':
       b.bread = [12];
@@ -292,6 +350,7 @@ export function practice(id: number): Battle {
       b.targets = [12];
       break;
     case 'survive':
+      rook.hp = 1;
       b.limit = 1;
       b.units = [rook];
       break;
@@ -368,6 +427,15 @@ export function feedback(id: number, b: Battle) {
       return b.units.filter((u) => !u.enemy).length + ' surviving';
     case 'clear':
       return 'Rivals left · ' + b.units.filter((u) => u.enemy).length;
+    case 'material':
+    case 'chain': {
+      const queen = b.units.find((u) => u.id === 'queen');
+      return queen ? 'Queen · ' + queen.hp + ' HP' : 'Queen down';
+    }
+    case 'subway': {
+      const knight = b.units.find((u) => u.id === 'shieldbearer');
+      return 'Knight · ' + (knight?.hp ?? 0) + ' HP';
+    }
     case 'hazard':
       return b.units.some((u) => u.id === 'rook') ? 'Rook · 1 HP' : 'Rook down';
     case 'chaos':
@@ -410,6 +478,8 @@ function returnHome(b: Battle) {
 
 export function guide(id: number, index: number, b: Battle) {
   const planned = lessons[id].steps[index];
+  if (lessons[id].key === 'material' && index === 1 && b.units.some((u) => u.id === 'queen' && u.hp === 3))
+    return step([22, 7], 'The knight dealt 6 and stayed on d2. Use the rook on c1 to take the last 3 HP on c4.');
   return lessons[id].goal === 'heist' && index === 1 ? (returnHome(b) ?? planned) : planned;
 }
 
@@ -429,13 +499,14 @@ export function attempt(id: number, index: number, b: Battle, action: Action) {
     lesson.key === 'shield' &&
     index === 1 &&
     after.units.some((u) => u.id === 'rook' && u.at === 22 && !u.shield);
-  const success = lesson.goal
+  const success = lesson.goal || lesson.key === 'material'
     ? after.phase === 'won'
     : lesson.key === 'hazard'
       ? after.units.some((u) => u.id === 'rook' && u.at !== 22)
       : defended || (followed && index + 1 === lesson.steps.length);
   const advances =
     followed ||
+    (lesson.key === 'material' && index === 0 && after.units.some((u) => u.id === 'queen' && u.hp === 3)) ||
     (lesson.goal === 'heist' && index === 0 && returnHome(after)) ||
     (lesson.goal === 'hold' && after.held === b.held + 1);
   const missed = !success && (!advances || after.phase === 'lost' || index + 1 === lesson.steps.length);

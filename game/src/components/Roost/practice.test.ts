@@ -6,7 +6,7 @@ import { flagScore } from './victory';
 const idOf = (key: string) => lessons.findIndex((l) => l.key === key);
 
 it('has a rehearsal for every objective in addition to the fundamentals', () => {
-  expect(lessons.filter((l) => !l.goal)).toHaveLength(8);
+  expect(lessons.filter((l) => !l.goal)).toHaveLength(11);
   expect(lessons.flatMap((l) => (l.goal ? [l.goal] : [])).sort()).toEqual(Object.keys(goals).sort());
 });
 
@@ -115,4 +115,41 @@ it('lets the king finish on either flank after the pawn makes room', () => {
   expect(cleared.success).toBe(false);
   const advanced = attempt(id, 1, cleared.after, [12, 7])!;
   for (const edge of [1, 3]) expect(attempt(id, 2, advanced.after, [7, edge])?.success).toBe(true);
+});
+
+it('teaches material strikes in either order and lets the same attacker finish the queen', () => {
+  const i = idOf('material');
+  for (const [from, left] of [[18, 3], [22, 2]]) {
+    const strike = attempt(i, 0, practice(i), [from, 7])!;
+    expect(strike.missed).toBe(false);
+    expect(strike.after.units.find((u) => u.at === 7)?.hp).toBe(left);
+    const next = guide(i, 1, strike.after);
+    expect(next.prompt).toContain('last ' + left + ' HP');
+    expect(attempt(i, 1, strike.after, next.action)!.success).toBe(true);
+    expect(attempt(i, 1, strike.after, [from, 7])!.success).toBe(true);
+  }
+});
+
+it('finishes a 3 HP queen with the second pawn in a real chain', () => {
+  const i = idOf('chain');
+  const b = attempt(i, 0, practice(i), [18, 7])!.after;
+  expect(b.units.find((u) => u.at === 7)?.hp).toBe(3);
+  const finish = attempt(i, 1, b, [20, 5])!.after;
+  expect(finish.fx.filter((f) => f.type === 'boom').map((f) => f.at)).toEqual([5, 6]);
+  expect(finish.fx.find((f) => f.type === 'strike' && f.at === 7)?.impact).toBe(3);
+  expect(finish.casualties).toEqual([]);
+  expect(finish.phase).toBe('won');
+});
+
+it('saves the pawn on the marked track while the knight survives a point of damage', () => {
+  const i = idOf('subway');
+  const b = practice(i);
+  const wait = attempt(i, 0, b, 'pass')!.after;
+  expect(wait.casualties).toEqual(['runner']);
+  const dodge = attempt(i, 0, b, [22, 17])!.after;
+  expect(dodge.casualties).toEqual([]);
+  for (const end of [wait, dodge]) {
+    expect(end.units.find((u) => u.at === 21)?.hp).toBe(2);
+    expect(end.lastTrain).toBe(3);
+  }
 });

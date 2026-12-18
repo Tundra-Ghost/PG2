@@ -6,7 +6,7 @@ Choose **Rule the Roost** in the park or visit the campaign from the beta at `/b
 
 The campaign follows your chosen captain. Tap **Pause scene** to change speed, replay or exit. **Dialogue so far** lets you jump back to any line you have reached in this scene. **Manual** waits for a tap after each line. **Skip** moves past the scene. Skipping stops before a route or verdict. Choose **Journal** from the run menu for practice, searchable rules and unlocked scenes. Replays do not change your campaign.
 
-Open **Journal → Practice** for eight basic lessons and one playable lesson for every mission type. The **Practice** button beside the draft objective opens the relevant lesson directly. **Show move** demonstrates the next step. You can try a different move, reset, or return to your draft. Rehearsal leaves your cards, board and campaign timer alone.
+Open **Journal → Practice** for eleven basic lessons and one playable lesson for every mission type. The **Practice** button beside the draft objective opens the relevant lesson directly. **Show move** demonstrates the next step. You can try a different move, reset, or return to your draft. Rehearsal leaves your cards, board and campaign timer alone.
 
 **Try Practice → Basics → Chaos** if you are unsure why pieces disappear. Take the pawn at c4 and look at d4. The bishop is inside the blast. Reset the practice board and move somewhere else to keep it safe.
 
@@ -67,6 +67,24 @@ On victory, open **Flock XP** to see who earned experience. Inspect a reward or 
 - Use the captain button to see targets. Pip's Wingbeat lends one ally an extra action. The Aegis card shields the flock. Cards are spent when played.
 - Check the hazard forecast before ending the turn. Captures build chaos. At 50% pawns become explosive, 75% restores a power charge and 100% brings a Mayhem event.
 - For a knight build, look for Knightmare and Thunder hooves. For a disposable army, combine Breadcrumb trail with Emergency recruitment.
+
+## Hearts and captures
+
+New campaign tables use material health. If you resume a table that started under the old rules, finish that table first. Other modes keep their own rules.
+
+| Piece | Starting HP | Strike against a full queen |
+| --- | ---: | ---: |
+| Pawn | 1 | 5 |
+| Bishop or knight | 3 | 6 |
+| Rook | 5 | 7 |
+| Queen | 9 | 9 |
+| Your king | 3 | 6 |
+
+Average the starting values of the two pieces, round up and deal at least 3. Kings, bosses and marked targets take 1 before bonuses. A shield absorbs a hit. A wounded target usually blocks the advance. Take the last heart to claim its square. A promoted pawn gains 8 HP when it becomes a queen. Borrowed movement and bonus hearts leave a piece’s value unchanged.
+
+Open **Log → Try a strike** to test a matchup without spending a turn. Then try **Journal → Practice → Nine hearts** and **Chain reaction** on a board. Strike a queen with a knight, then use a second move to capture a pawn near another explosive pawn. The first blast deals 2. A pawn set off by the blast deals 3 to ordinary rivals. Your nearby flock still takes 2. A single piece can be caught in both blasts.
+
+**Last train** teaches the timing of a red track. The Underground schedules trains on turns 3, 8, 13 and so on. Mayhem can replace that forecast or send a surprise express, but every train leaves at least four train-free turns. The train deals 1 to each piece still on the marked squares after your last action. A healthy knight can take it. Move the pawn.
 
 ## The long game
 
