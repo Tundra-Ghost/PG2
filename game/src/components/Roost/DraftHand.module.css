@@ -60,9 +60,14 @@
     0 0 20px #ffad4659;
   translate: 0 -8px;
 }
-.deck .card:disabled {
-  opacity: 0.68;
+/* Keep the other effects readable while comparing a full hand. */
+.draft .deck .card:disabled {
+  opacity: 1;
   filter: saturate(0.5);
+  border-color: #736554;
+}
+.draft .deck .card:disabled .art {
+  opacity: 0.65;
 }
 .art {
   display: grid;
@@ -685,4 +690,433 @@
   font: 800 clamp(14px, 1.3vw, 22px)/1 serif;
   background: linear-gradient(130deg, #fdc5e2, #fff0bb 45%, #97f0ec);
   box-shadow: 0 2px 5px #140d1b;
+}
+
+.payout svg {
+  display: none;
+}
+
+/* Keep all five offers in view while a phone is on its side. The extra
+   contract rows stay in normal flow so they can grow at large text sizes. */
+@media (orientation: landscape) and (min-width: 530px) and (max-height: 650px),
+  (orientation: landscape) and (min-width: 700px) and (max-width: 910px) {
+  .draft {
+    width: min(97%, 1230px);
+    min-height: calc(100dvh - 49px);
+    gap: clamp(5px, 1.5dvh, 15px);
+    justify-content: center;
+    padding: 2px 0 max(5px, env(safe-area-inset-bottom));
+  }
+  .draft header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3px 2vw;
+    font-size: clamp(14px, 1.7vw, 18px);
+  }
+  .draft header::before {
+    inset: 0;
+    background: #05051382;
+    border-radius: 9px;
+  }
+  .draft header h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .draft .stats {
+    font-size: inherit;
+    gap: clamp(5px, 1.1vw, 16px);
+    padding-left: 4px;
+  }
+  .draft .stats button.scout,
+  .draft header [data-draft-mission] button {
+    padding: 3px 7px;
+    min-height: 40px;
+    font-size: 1em;
+    gap: 4px;
+  }
+  .draft header [data-draft-mission] {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .draft header [data-draft-mission] p {
+    font-size: 1.06em;
+    line-height: 1.08;
+  }
+  .draft header [data-draft-mission] {
+    gap: 6px;
+  }
+  .draft header > :not(.stats, h1, [data-draft-mission]) {
+    grid-column: 1/-1;
+    margin: 0 auto;
+  }
+  .draft .deck {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(4px, 0.75vw, 12px);
+  }
+  .draft .deck .card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(3px, 0.9vh, 8px);
+    padding: clamp(4px, 0.6vw, 8px);
+    scroll-margin: 3px;
+    translate: none;
+  }
+  .draft .art {
+    overflow: hidden;
+    aspect-ratio: auto;
+    height: clamp(43px, calc(50dvh - 111px), min(14.4vw, 178px));
+  }
+  .draft .art > i {
+    inset: 50% 0 auto;
+    aspect-ratio: 1.25;
+    transform: translateY(-50%);
+  }
+  .draft .art > span {
+    padding: 2px;
+    right: 3px;
+    bottom: 3px;
+  }
+  .draft .art > span svg {
+    width: clamp(15px, 4.5vh, 24px);
+    height: auto;
+  }
+  .draft .copy {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 3px;
+    padding: 1px 3px;
+    font-size: clamp(14px, 1.8vw, 17px);
+    line-height: 1.1;
+  }
+  .draft .copy strong {
+    font-size: 0.94em;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .draft .copy small {
+    font-size: clamp(10px, 1.3vw, 13px);
+    line-height: 1.15;
+    letter-spacing: 0.03em;
+  }
+  .draft .copy .effect {
+    font-size: 1em;
+  }
+  .draft .copy .link {
+    margin-top: auto;
+    padding-top: 3px;
+    gap: 3px;
+    font-size: 0.94em;
+    line-height: 1.08;
+  }
+  .draft .copy .link svg {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+  }
+  .draft footer {
+    position: static;
+    width: 100%;
+    grid-template-columns: auto 1fr auto;
+    gap: clamp(7px, 1.7vw, 24px);
+    align-items: center;
+    min-height: 54px;
+    padding: 4px 6px;
+    font-size: clamp(14px, 1.8vw, 18px);
+  }
+  .draft footer button {
+    grid-column: 3;
+    grid-row: 1;
+    padding: 5px clamp(8px, 1.8vw, 28px);
+    min-height: 43px;
+    white-space: nowrap;
+    font-size: 1em;
+  }
+  .draft footer .recipe {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 1em;
+    line-height: 1.12;
+  }
+  .draft footer .progress {
+    flex-wrap: wrap;
+    width: 8em;
+    gap: 2px 8px;
+    padding-left: 3px;
+    font-size: 1em;
+  }
+  .draft .progress .bounty {
+    margin: 0;
+    font-size: inherit;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 530px) and (max-width: 759px) {
+  .draft .leader,
+  .draft .pips,
+  .draft .stats button svg,
+  .draft [data-draft-mission] button svg {
+    display: none;
+  }
+  .draft .stats span {
+    gap: 2px;
+  }
+  .draft .stats {
+    gap: 5px;
+  }
+  .draft header {
+    column-gap: 1vw;
+  }
+  .draft .copy {
+    padding: 1px;
+    gap: 2px;
+  }
+  .draft .copy .link {
+    font-size: 13px;
+  }
+  .draft footer button {
+    gap: 2px;
+  }
+  .draft footer .progress {
+    width: 7.5em;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 530px) and (max-height: 370px) {
+  .draft {
+    gap: 3px;
+    padding-top: 0;
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+  }
+  .draft header {
+    line-height: 1.06;
+    row-gap: 0;
+  }
+  .draft header .bounty {
+    gap: 2px 5px;
+    font-size: 13px;
+  }
+  .payout {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .payout span {
+    display: none;
+  }
+  .payout svg {
+    display: block;
+  }
+  .draft header [data-draft-mission] p {
+    font-size: 14px;
+  }
+  .draft .deck .card {
+    gap: 0;
+    padding: 4px;
+  }
+  .draft .art {
+    height: clamp(42px, calc(65vh - 166px), 76px);
+  }
+  .draft .art > span {
+    top: 2px;
+    bottom: auto;
+  }
+  .draft .art > span svg {
+    width: 14px;
+  }
+  .draft .copy {
+    margin-top: -13px;
+    gap: 2px;
+    z-index: 1;
+  }
+  .draft .copy small {
+    align-self: stretch;
+    color: #ffe5b7;
+    padding: 2px 1px 1px;
+    font-size: 10px;
+    letter-spacing: 0.01em;
+    background: #090c18e8;
+    border-radius: 1px;
+    text-align: center;
+  }
+  .draft .copy strong {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+  .draft .copy .effect {
+    font-size: 13.5px;
+    line-height: 1.08;
+  }
+  .draft .copy .link {
+    padding-top: 1px;
+  }
+  .draft footer {
+    min-height: 48px;
+    padding: 2px 5px;
+    gap: 6px;
+  }
+  .draft footer .recipe {
+    font-size: 13.5px;
+  }
+}
+
+/* Short portrait screens keep the objective, all five offers and the confirmation visible. */
+@media (orientation: portrait) and (max-width: 530px) and (max-height: 750px) {
+  .draft {
+    gap: 5px;
+    min-height: calc(100dvh - 48px);
+    padding-top: 2px;
+  }
+  .draft header h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .draft header [data-draft-mission] p {
+    font-size: 15px;
+    line-height: 1.1;
+  }
+  .draft header [data-draft-mission] button,
+  .draft .stats button.scout {
+    min-height: 39px;
+    padding: 3px 6px;
+    font-size: 14px;
+    gap: 3px;
+  }
+  .draft header [data-draft-mission] button svg {
+    display: none;
+  }
+  .draft .stats {
+    gap: 6px;
+  }
+  .draft .deck {
+    gap: 5px;
+  }
+  .draft .deck .card {
+    gap: 7px;
+    grid-template-columns: clamp(45px, 8.5dvh, 66px) minmax(0, 1fr);
+    padding: 4px;
+  }
+  .draft .copy {
+    gap: 1px 5px;
+    line-height: 1.08;
+  }
+  .draft .copy strong {
+    font-size: 14px;
+  }
+  .draft .copy small {
+    font-size: 10.5px;
+  }
+  .draft .copy .effect {
+    font-size: 15px;
+  }
+  .draft .copy .link {
+    font-size: 14px;
+    padding-top: 2px;
+  }
+  .draft footer {
+    gap: 3px 5px;
+    padding: 4px 7px max(5px, env(safe-area-inset-bottom));
+  }
+  .draft footer .progress {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .draft footer .recipe {
+    font-size: 14px;
+    line-height: 1.12;
+  }
+  .draft footer button {
+    padding-inline: 8px;
+    min-height: 41px;
+  }
+  .draft .progress span:first-child {
+    display: none;
+  }
+  .draft header .bounty {
+    margin-top: 4px;
+    font-size: 13.5px;
+  }
+  .draft .bounty {
+    font-size: 14px;
+    margin-top: 0;
+  }
+  .draft .stats strong {
+    white-space: nowrap;
+  }
+}
+@media (orientation: portrait) and (max-width: 530px) and (max-height: 630px) {
+  .draft .art > span svg {
+    width: 15px;
+    height: 15px;
+  }
+  .draft .art > span {
+    padding: 1px;
+  }
+  .draft .art {
+    aspect-ratio: 1;
+  }
+  .draft .copy {
+    padding: 0 1px;
+  }
+  .draft .copy strong {
+    font-size: 13px;
+  }
+  .draft .copy .effect {
+    font-size: 14px;
+  }
+  .draft .copy .link {
+    font-size: 13px;
+    border: none;
+    padding: 0;
+  }
+  .draft .deck {
+    gap: 3px;
+  }
+  .draft .deck .card {
+    grid-template-columns: min(8.3dvh, 46px) 1fr;
+    padding: 3px 4px;
+  }
+  .draft header .bounty {
+    margin: 0;
+    gap: 0;
+    font-size: 13px;
+  }
+  .draft .copy .link svg {
+    width: 13px;
+    height: 13px;
+  }
+  .draft .art[data-engraved='true']::after {
+    width: 14px;
+    font-size: 12px;
+  }
+  .draft .recipe svg {
+    height: 14px;
+  }
+}
+@media (orientation: portrait) and (max-width: 530px) and (max-height: 750px) {
+  .draft header .bounty {
+    display: block;
+    text-wrap: balance;
+  }
+  .draft .payout {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    vertical-align: bottom;
+    margin-right: 5px;
+  }
+  .draft .payout span {
+    display: none;
+  }
+  .draft .payout svg {
+    display: block;
+  }
 }

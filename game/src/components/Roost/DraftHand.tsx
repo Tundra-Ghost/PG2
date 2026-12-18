@@ -3,7 +3,7 @@ import { escortPace } from './escort';
 import { LaundryDraft } from './laundry/Counter';
 import { canChangeDeal, changeDeal } from './encore';
 import { useState, type CSSProperties } from 'react';
-import { Check, ArrowRight, Clock3, Heart, Flame, Link2, Wheat } from 'lucide-react';
+import { Check, ArrowRight, Clock3, Heart, Flame, Link2, Wheat, Feather } from 'lucide-react';
 import { illustration } from '../ModCard/illustration';
 import { playCardFlip, playClick } from '../../sound';
 import { stop, type Run } from './campaign';
@@ -175,10 +175,13 @@ export function DraftHand({
         <PracticeMission objective={objective} goal={b.spec.goal} settings={settings} pause={pauseForPractice} />
         {bonus && (
           <div className={s.bounty}>
-            <b>Bonus · +{bonus.crumbs} crumbs &amp; 3 feathers</b>
+            <b className={s.payout}>
+              Bonus · +{bonus.crumbs} <span>crumbs &amp;</span><Wheat size={14} aria-label="crumbs and" />
+              {' '}3 <span>feathers</span><Feather size={14} aria-label="feathers" />
+            </b>
             <span>
               {bonus.task}
-              {bonus.noItems && ' Your draft and power are safe.'}
+              {bonus.noItems && ' Draft and powers allowed.'}
               {bonus.spare && ' Win by turn ' + (projected.limit - bonus.spare) + '.'}
             </span>
           </div>

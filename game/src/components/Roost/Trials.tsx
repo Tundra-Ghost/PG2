@@ -129,7 +129,7 @@ export function PracticeMission({
   const [visit, setVisit] = useState<{ resume: () => void }>();
   return (
     <>
-      <div className={s.objective}>
+      <div className={s.objective} data-draft-mission="">
         <p>{objective}</p>
         <button
           aria-haspopup="dialog"

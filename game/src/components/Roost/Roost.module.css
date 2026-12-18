@@ -1615,3 +1615,15 @@
     position: relative;
   }
 }
+
+@media (orientation: landscape) and (min-width: 530px) and (max-height: 650px),
+  (orientation: portrait) and (max-width: 530px) and (max-height: 750px) {
+  .root[data-phase='draft'] .header {
+    height: 48px;
+    padding-block: 2px;
+    font-size: 15px;
+  }
+  .root[data-phase='draft'] .header button {
+    padding-block: 4px;
+  }
+}
