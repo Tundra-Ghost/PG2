@@ -66,6 +66,7 @@ export default function Harbour({ book, mark, settings, leave, cue, back }: Prop
   const posts = shiftBook(mate);
   const chair = () => go({ page: 'book' });
   const reserved = book.clean.length === shifts;
+  const postmarked = useRef(false);
   const music: Scene =
     state.page === 'play'
       ? state.index >= 3
@@ -138,8 +139,14 @@ export default function Harbour({ book, mark, settings, leave, cue, back }: Prop
         else launchJob(chapter * 2);
       };
       const forward = () => {
-        if (last) finish();
-        else go({ ...state, line: line + 1 });
+        if (last) return finish();
+        // The hidden answering phrase belongs to the gold postmark. Paging
+        // back over the reveal should not restart it or cut off its tail.
+        if (chapter >= 4 && reserved && line + 2 === script.length && !postmarked.current) {
+          postmarked.current = true;
+          stitch('home');
+        }
+        go({ ...state, line: line + 1 });
       };
       return (
         <div className={s.reel} data-reel={chapter}>
