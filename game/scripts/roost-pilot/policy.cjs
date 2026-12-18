@@ -145,7 +145,7 @@ function pilfer(g, b, options) {
   const best = rank(labels, (u) => u.gain);
   return best.gain > 0 ? best.at : undefined;
 }
-function play(g, r) {
+function play(g, r, preview = false) {
   const b = r.battle;
   // Follow only the move offered by the same mission guide available in the UI.
   const tip = g.getawayMove(b);
@@ -193,6 +193,7 @@ function play(g, r) {
   for (const p of b.units.filter((p) => !p.enemy)) {
     const from = p.at;
     const leader = p.id === b.leader;
+    const forecasts = preview ? g.scout(b, from).forecasts : null;
     const cost = (n) => 9 * Number(b.danger.includes(n)) + (leader ? 10 : 5) * Number(risk.has(n));
     for (const to of g.moves(b, from)) {
       const victim = enemies.find((u) => u.at === to);
@@ -207,6 +208,16 @@ function play(g, r) {
         if (leader) points += (b.targets.includes(to) ? 60 : 0) + 10 * (row(from) - row(to));
       } else if (destinations.includes(to)) points += goal === 'heist' ? 24 : 29;
       if (destinations.length && goal !== 'escort') points += nearest(from) - nearest(to);
+      if (forecasts) {
+        // Same information as Preview. Never simulate the AI response here.
+        const f = forecasts[to];
+        if (f.terminal) points -= 2000;
+        else if (f.counter) points -= 70;
+        else if (f.loss) points -= 6;
+        if (leader && goal !== 'survive' && goal !== 'frenzy') {
+          points -= (p.hp <= 1 && !p.shield ? 48 : 5) * f.attackers.length;
+        }
+      }
       if (points > score || (best.pass && points === score)) {
         score = points;
         best = { from, to };

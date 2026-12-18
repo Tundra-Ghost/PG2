@@ -31,6 +31,7 @@ async function run() {
   const env = await local(output);
   const { origin, game: g } = env;
   const t = trace(output, seed, pace, webgl);
+  t.stats.preview = process.env.PILOT_PREVIEW === '1';
   t.stats.invest = process.env.PILOT_INVEST === '1';
   t.stats.viewport = { width, height, mobile: !!screen };
   t.stats.captain = g.heroes[hero][0];

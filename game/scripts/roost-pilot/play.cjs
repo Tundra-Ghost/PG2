@@ -225,7 +225,8 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
   }
   async function move(r) {
     const b = r.battle;
-    const x = policy.play(g, r);
+    const preview = t.stats.preview && b.spec.goal === 'boss' && !b.spec.blitz;
+    const x = policy.play(g, r, preview);
     const action = x.card ? 'card' : x.power !== undefined ? 'power' : x.pass ? 'pass' : 'move';
     t.action(action, { ...fields(r), ...x });
     await think(x.card || x.power !== undefined ? 4 : 11);
@@ -249,6 +250,13 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
     } else {
       expected = g.act(b, x.from, x.to);
       await tap(cell(x.from));
+      if (preview) {
+        await tap('Preview');
+        await tap(cell(x.to));
+        await p.getByText(/again to play/).waitFor();
+        assert.equal((await read()).r.battle.seq, b.seq);
+        assert.equal(await cell(x.to).getAttribute('data-preview'), 'true');
+      }
       await think(3);
       await tap(cell(x.to));
     }
@@ -334,6 +342,7 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
         retries++;
         t.action('loss', fields(r));
         await p.locator('[data-arena-grid] canvas[data-arena-renderer]').waitFor();
+        await p.locator('#loss-heading').waitFor();
         await snap('loss-' + r.chapter);
         await think(12);
         await tap(/^(Change route|Review approach)$/);

@@ -29,6 +29,7 @@ async function local(output) {
       'Chapter',
       'archive',
       'getaway',
+      'ArenaScout',
       'winterLights',
     ]) {
       const lib = await server.ssrLoadModule('/src/components/Roost/' + file + '.ts');
