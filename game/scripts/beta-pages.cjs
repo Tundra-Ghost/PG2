@@ -37,3 +37,6 @@ write(
   'site.webmanifest',
   JSON.stringify({ ...manifest, name: 'The Winter Crown · Playtest', short_name: 'Winter Crown', id: './' }),
 );
+
+// Archive the guest game only. This file is never part of the offline precache.
+require('./portable-beta.cjs')(root, html);
