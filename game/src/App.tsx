@@ -801,6 +801,7 @@ export default function App() {
   const [boardPopup, setBoardPopup] = useState(false);
   /** Set while a confirmed Back is stepping through history, so it is not asked twice. */
   const leaveConfirmed = useRef(false);
+  const profileBack = useRef<null | (() => void)>(null);
   const closeLeaveAsk = useCallback(() => setLeaveAsk(null), []);
   const askLeaveRef = useRef(askLeave);
   askLeaveRef.current = askLeave;
@@ -868,6 +869,13 @@ export default function App() {
       // Settings is an overlay: what matters is the screen under it.
       const current = shown === 'settings' ? prevScreenRef.current : shown;
       const named = screenFromPath(window.location.pathname, BASE);
+      // Pop has already changed the URL. Leave the destination one step
+      // behind the editor until the player chooses to discard the draft.
+      if (shown === 'profile' && named !== 'profile' && profileBack.current) {
+        window.history.pushState(null, '', pathFor('profile', BASE));
+        profileBack.current();
+        return;
+      }
       // Back out of a match that would count as a loss asks first. The match
       // address goes back on the stack so the board stays put while it asks.
       if (current === 'game' && named !== 'game' && !leaveConfirmed.current && askLeaveRef.current('back')) {
@@ -2910,6 +2918,7 @@ export default function App() {
           <ProfileSetup
             newHere={unlockNotices.newHere('profile')}
             profile={profile}
+            browserBack={profileBack}
             editable
             guest={account.session === 'signedOut'}
             onLinkAccount={goToLinkAccount}

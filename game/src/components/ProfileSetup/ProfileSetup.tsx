@@ -134,6 +134,7 @@ interface ProfileSetupProps {
   levelPulse?: boolean;
   onSave?: (profile: LocalProfile) => void;
   onBack: () => void;
+  browserBack?: { current: (() => void) | null };
   heading?: string;
   subtitle?: string;
   /** Not signed in: shows the prompt to link an account. */
@@ -233,6 +234,7 @@ export default function ProfileSetup({
   levelPulse: levelPulseHere = false,
   onSave,
   onBack,
+  browserBack,
   heading,
   subtitle,
   guest = false,
@@ -398,6 +400,19 @@ export default function ProfileSetup({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [pending]);
+
+  // App owns same-document navigation, including the Settings overlay.
+  // Only the active editor can intercept Back. Disarm before replaying it.
+  useLayoutEffect(() => {
+    if (!pending || !browserBack) return;
+    browserBack.current = () => setDeparture({
+      leave() {
+        browserBack.current = null;
+        window.history.back();
+      },
+    });
+    return () => { browserBack.current = null; };
+  }, [pending, browserBack]);
 
   function requestExit(leave: () => void) {
     if (pending) setDeparture({ leave });

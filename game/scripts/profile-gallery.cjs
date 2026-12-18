@@ -119,6 +119,26 @@ async function check(page) {
   assert.equal(await tab('edit').count(), 0);
   assert.equal(await archive(), run);
   await shot('city');
+  // Android's Back gesture arrives through the shared popstate handler.
+  await page.goto(base.href);
+  const menuProfile = button(/^Profile:/);
+  await menuProfile.tap();
+  await button('Edit profile').tap();
+  await field.fill('Still typing');
+  const editorUrl = page.url();
+  await page.goBack();
+  await button('Keep editing').tap();
+  assert.equal(page.url(), editorUrl);
+  assert.equal(await field.inputValue(), 'Still typing');
+  await page.goBack();
+  await button('Discard and leave').tap();
+  await menuProfile.waitFor();
+  assert.equal(page.url(), base.href);
+  assert.deepEqual(await stored(), saved);
+  await menuProfile.tap();
+  await tab('overview').waitFor();
+  await page.goBack();
+  await menuProfile.waitFor();
   assert.deepEqual(errors, []);
 }
 
