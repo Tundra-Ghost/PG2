@@ -24,7 +24,7 @@ import { combos, offer, lockHand, type Rule } from './hand';
 import { sequence } from './Chapter';
 import { screenplay } from './Screenplay';
 import { mutations, relics, cursed, evolutions } from './lore';
-import { simulate } from './balancePlayer';
+import { simulate, stormPick } from './balancePlayer';
 import type { Relic } from './types';
 
 export const players = ['direct', 'guard', 'planned', 'attack'] as const;
@@ -286,7 +286,7 @@ export function runCampaign(
       if (policy === 'reserve' && b.spec.goal !== 'boss' && r.hand.filter((c) => c === id).length <= 1) continue;
       const ix = r.hand.indexOf(id);
       if (ix < 0 || (id === 'heal' && r.relics.includes('armor'))) continue;
-      const after = useCard(b, id);
+      const after = useCard(b, id, stormPick(b));
       if (after !== b) {
         b = after;
         r = { ...r, hand: r.hand.filter((_, j) => j !== ix) };
@@ -313,7 +313,7 @@ export function runCampaign(
         aid[pick]++;
         aid.cost += price;
         r = { ...r, crumbs: r.crumbs - price };
-        b = pick === 'power' ? { ...b, power: b.power + 1 } : useCard(b, pick);
+        b = pick === 'power' ? { ...b, power: b.power + 1 } : useCard(b, pick, stormPick(b));
       }
     }
     const result = simulate(b, style, style === 'direct' ? 'first' : 'aim');
@@ -325,7 +325,7 @@ export function runCampaign(
         baseline: result.win,
         power: simulate({ ...b, power: b.power + 1 }, style, 'aim').win,
         heal: hasHeal ? undefined : simulate(useCard(b, 'heal'), style, 'aim').win,
-        blast: hasBlast ? undefined : simulate(useCard(b, 'blast'), style, 'aim').win,
+        blast: hasBlast ? undefined : simulate(useCard(b, 'blast', stormPick(b)), style, 'aim').win,
       });
     }
     metrics.attempts++;

@@ -2,7 +2,8 @@ import { favourDetails, favourLeft, favourPrompt } from './royalFavour';
 import { showBriefing } from './showBriefing';
 import { TableBriefing } from './TableBriefing';
 import briefStyle from './TableBriefing.module.css';
-import { powerScout } from './PowerScout';
+import { powerScout, thunderScout } from './PowerScout';
+import { thunderAimed, stormWide, stormDeal } from './thunder';
 import { guardedLoaf, keepsSteps } from './battle';
 import { rushWon } from './victory';
 import { MissionCard, MissionBrief } from './Mission';
@@ -75,7 +76,8 @@ export function Combat({
   }, [b.seq, paused]);
   const [selected, pick] = useState<number | null>(null);
   const [rival, inspect] = useState<number | null>(null);
-  const [power, aim] = useState(false);
+  const [power, aim] = useState<false | 'captain' | 'lightning'>(false);
+  const lightning = power === 'lightning';
   const [angle, tilt] = useState(50);
   const [sheet, open] = useState<
     'mission' | 'log' | 'hand' | 'quit' | 'phase' | 'piece' | 'powder' | 'loss' | 'fatal' | 'forfeit' | null
@@ -110,8 +112,11 @@ export function Combat({
     if (enabled) return sounds.forecast(b);
   }, [sounds, b, enabled]);
   const powerSquares = useMemo(() => powerTargets(b), [b]);
-  const powers = useMemo(() => (power ? powerScout(b, powerSquares) : undefined), [power, b, powerSquares]);
-  const targets = power ? powerSquares : selected !== null ? moves(b, selected) : [];
+  const powers = useMemo(
+    () => lightning ? thunderScout(b) : power ? powerScout(b, powerSquares) : undefined,
+    [lightning, power, b, powerSquares],
+  );
+  const targets = lightning && powers ? Object.keys(powers).map(Number) : power ? powerSquares : selected !== null ? moves(b, selected) : [];
   const unit = b.units.find((p) => p.at === selected);
   const [alsoArmed, setAlsoArmed] = useState(false);
   const teachingSheet = sheet === 'phase' || sheet === 'powder';
@@ -123,8 +128,9 @@ export function Combat({
   const [hover, setHover] = useState<number | null>(null);
   const look = preview ? (pinned ?? hover) : hover;
   const advice = look !== null ? powers?.[look] : undefined;
-  const teaching =
-    power && powers && Object.values(powers).some((x) => x.cover)
+  const teaching = lightning
+    ? stormWide(b) ? '50% chaos · hit every grunt' : 'Hit a row + column · all grunts at 50%'
+    : power && powers && Object.values(powers).some((x) => x.cover)
       ? '◆ Blocks a visible attack'
       : power && b.spec.hero === 5 && !b.used?.includes('pilferGuard')
         ? 'Once · Steal a shield or copy a pawn for cover'
@@ -282,7 +288,12 @@ export function Combat({
           setPinned(at);
           return;
         }
-        resolve(usePower(b, at));
+        if (lightning) {
+          if (risksBonus) {
+            offerItem('blast');
+            open('forfeit');
+          } else cast('blast');
+        } else resolve(usePower(b, at));
       } else if (selected !== null) {
         if (preview && pinned !== at) {
           setPinned(at);
@@ -319,7 +330,7 @@ export function Combat({
   }
   function cast(id: Card) {
     const index = r.hand.indexOf(id);
-    const next = useCard(b, id);
+    const next = useCard(b, id, id === 'blast' ? pinned ?? undefined : undefined);
     if (next === b) return;
     resolve(
       next,
@@ -355,7 +366,9 @@ export function Combat({
       </span>
       {power ? (
         <b className={readout.prompt}>
-          {preview
+          {lightning
+            ? pinned === null ? 'Tap a rival to aim' : 'Tap ' + square(b, pinned) + ' again to strike'
+            : preview
             ? pinned === null
               ? 'Tap a tile to preview'
               : 'Tap ' + square(b, pinned) + ' again to cast'
@@ -464,6 +477,7 @@ export function Combat({
                   : undefined
               }
               powers={powers}
+              lightning={lightning}
               inspect={advice?.sites ?? trail}
               inspectLabel={advice?.label}
               forecasts={forecasts}
@@ -494,6 +508,7 @@ export function Combat({
                 : ''}
               {(end && (b.combo > 1 ? 'Best combo ×' + b.combo : b.kills + ' taken')) ||
                 b.warning ||
+                (lightning && (risksBonus ? 'Costs the bonus' : 'Thunderclap · keeps your move')) ||
                 (power && (preview ? 'Choose a target · no charge spent' : 'One tap casts')) ||
                 (prediction
                   ? prediction.attackers.length
@@ -511,7 +526,7 @@ export function Combat({
           </div>
           <div className={readout.readout}>
             {power ? (
-              <div className={readout.result} role="status">
+              <div className={readout.result} data-loss={!!advice?.danger?.length} role="status">
                 {advice?.text ?? teaching}
               </div>
             ) : prediction ? (
@@ -615,14 +630,14 @@ export function Combat({
         <div className={s.commands}>
           <button
             className={s.power}
-            aria-pressed={power}
+            aria-pressed={power === 'captain'}
             disabled={!enabled || !powerSquares.length}
             aria-describedby="captain-power"
             onClick={() => {
               clearPreview();
               inspect(null);
-              aim(!power);
-              if (!power && !b.spec.blitz && [3, 5, 6].includes(b.spec.hero)) setPreview(true);
+              aim(power === 'captain' ? false : 'captain');
+              if (power !== 'captain' && !b.spec.blitz && [3, 5, 6].includes(b.spec.hero)) setPreview(true);
               pick(null);
               tell('');
             }}
@@ -634,16 +649,28 @@ export function Combat({
           <div className={s.tools}>
             {[...new Set(r.hand)].map((id) => {
               const blocked = cardBlock(b, id);
+              const bolt = id === 'blast' && thunderAimed(b);
+              const help = bolt ? stormDeal : cards[id][1];
               return (
                 <button
                   disabled={!enabled || !!blocked}
                   key={id}
-                  title={cards[id][1]}
-                  aria-haspopup={risksBonus ? 'dialog' : undefined}
-                  aria-label={[...cards[id], blocked || (risksBonus && 'Costs the bonus')]
+                  title={help}
+                  aria-pressed={bolt ? lightning : undefined}
+                  aria-haspopup={risksBonus && !bolt ? 'dialog' : undefined}
+                  aria-label={[cards[id][0], help, blocked || (risksBonus && 'Costs the bonus')]
                     .filter(Boolean)
                     .join(' · ')}
                   onClick={() => {
+                    if (bolt) {
+                      clearPreview();
+                      pick(null);
+                      inspect(null);
+                      tell('');
+                      aim(lightning ? false : 'lightning');
+                      setPreview(!lightning);
+                      return;
+                    }
                     if (!risksBonus) return cast(id);
                     offerItem(id);
                     open('forfeit');
@@ -663,7 +690,9 @@ export function Combat({
                             ? b.spec.goal === 'survive'
                               ? 'Skip 3 waves'
                               : '+3 turns'
-                            : 'Hit all grunts')}
+                            : bolt && !stormWide(b)
+                              ? 'Row + column'
+                              : 'Hit all grunts')}
                     </span>
                   </span>
                 </button>
@@ -876,7 +905,7 @@ export function Combat({
               {boss && <p>{districts[d][2]}</p>}
               {Object.values(cards).map(([label, text]) => (
                 <div key={label}>
-                  {label} · {text}
+                  {label} · {label === cards.blast[0] && thunderAimed(b) ? stormDeal : text}
                 </div>
               ))}
               {b.spec.relics.length > 0 && <p>Relics · {b.spec.relics.map(titleOf).join(' · ')}</p>}

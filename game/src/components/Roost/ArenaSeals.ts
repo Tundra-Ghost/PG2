@@ -45,7 +45,7 @@ function link(c: Ctx, a: Spot, b: Spot, t: number, key: Sigil) {
   const first = clamp((t - 0.23) * 2),
     last = ease(t * 2.16);
   const amplitude = Math.min(length * 0.27, b.s * 0.93);
-  const bolt = gesture === 'fracture' || key === 'arc' || key === 'shock';
+  const bolt = gesture === 'fracture' || key === 'arc' || key === 'shock' || key === 'blast';
   const bend = gesture === 'arc' || gesture === 'twins' || gesture === 'lift' || gesture === 'echo';
   c.save();
   c.strokeStyle = color;
@@ -56,7 +56,10 @@ function link(c: Ctx, a: Spot, b: Spot, t: number, key: Sigil) {
   for (let j = 0; j <= 22; j++) {
     const f = first + ((last - first) * j) / 22;
     const offset = amplitude * Math.sin(Math.PI * f) * (bolt ? 0.18 * Math.sin(75 * f + t * 11) : bend ? 1 : 0);
-    line.push(a.x + vx * f, a.y + vy * f - offset);
+    if (key === 'blast') {
+      // Perpendicular displacement makes the file crackle as well as the rank.
+      line.push(a.x + vx * f + offset * vy / length, a.y + vy * f - offset * vx / length);
+    } else line.push(a.x + vx * f, a.y + vy * f - offset);
   }
   stroke(c, line);
   c.strokeStyle = '#fff7da';
@@ -283,8 +286,15 @@ export function makeSeals(host: HTMLElement) {
       if (t < 0) continue;
       const pos = spot(f.at);
       if (!calm && f.from !== undefined) link(c, spot(f.from), pos, t, f.cue);
+      // Moving arcs have one large stamp at the origin. With motion off,
+      // there are no arcs, so leave a smaller, static imprint at each hit.
+      const branch = f.cue === 'blast' && f.from !== undefined;
+      if (branch && !calm) {
+        wasVisible = true;
+        continue;
+      }
       if (!paths.has(f.cue)) paths.set(f.cue, new Path2D(marks[sigils[f.cue].mark]));
-      draw(c, f.cue, pos.x, pos.y, pos.s, t, paths.get(f.cue)!, calm, offset);
+      draw(c, f.cue, pos.x, pos.y, branch ? pos.s * 0.72 : pos.s, t, paths.get(f.cue)!, calm, offset);
       wasVisible = true;
     }
     if (!busy) queue = [];

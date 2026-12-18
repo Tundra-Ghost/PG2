@@ -1,5 +1,6 @@
 // Test harness only. Decisions use board information and fixed priorities, never future RNG.
 import { act, enemyTurn, legal, moves, powerTargets, tickTimeout, usePower } from './battle';
+import { thunderAimed, stormTargets, strikeZone } from './thunder';
 import { score } from './balanceFixtures';
 import type { Battle, Fighter } from './types';
 
@@ -191,4 +192,21 @@ export function simulate(start: Battle, style: Style, power: Power) {
     }
   }
   throw Error('Nonterminal encounter ' + b.spec.seed);
+}
+
+// Pick the largest visible cross. Prefer the marked rival on equal-size
+// strikes. This decision uses no hidden state, simulation or future rolls.
+export function stormPick(b: Battle) {
+  if (!thunderAimed(b)) return;
+  const mark = b.units.find(u => u.id === b.mark && !u.hidden);
+  let top = 0, target: number | undefined;
+  for (const at of stormTargets(b)) {
+    const sites = strikeZone(b, at);
+    const value = sites.length + (mark && sites.includes(mark.at) ? 0.5 : 0);
+    if (value > top) {
+      top = value;
+      target = at;
+    }
+  }
+  return target;
 }

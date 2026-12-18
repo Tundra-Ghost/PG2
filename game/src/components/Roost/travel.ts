@@ -84,6 +84,7 @@ const spec = z.strictObject({
   relics: items,
   courierCharge: z.boolean().optional(),
   flagRush: z.literal(true).optional(),
+  crossfire: z.literal(true).optional(),
   blitz: z.boolean().optional(),
   size: extent.optional(),
   finish: count.optional(),

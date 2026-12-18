@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { act, guardedLoaf, moves, partner, powerHint, powerTargets, usePower } from './battle';
+import { act, guardedLoaf, moves, partner, powerHint, powerTargets, usePower, useCard } from './battle';
 import { fresh, launch } from './campaign';
-import { powerScout } from './PowerScout';
+import { powerScout, thunderScout } from './PowerScout';
 import type { Battle, Fighter, Kind } from './types';
 
 const unit = (at: number, kind: Kind, enemy = false): Fighter => ({
@@ -158,4 +158,58 @@ it('offers a read-only explanation for every highlighted target', () => {
     for (const at of powerTargets(b)) expect(descriptions[at].text).toBeTruthy();
     expect(JSON.stringify(b)).toEqual(bytes);
   }
+});
+
+describe('Thunderclap', () => {
+  it('commits only a legal target, previews shields and hits both axes with one free action', () => {
+    const b = table(0);
+    b.units.push(unit(7, 'knight', true), unit(6, 'rook', true));
+    b.units[1].shield = 1;
+    b.meter = 49;
+    b.bonus = 1;
+    const raw = JSON.stringify(b);
+    expect(b.spec.crossfire).toBe(true);
+    expect(useCard(b, 'blast')).toBe(b);
+    expect(useCard(b, 'blast', 1)).toBe(b);
+    expect(useCard(b, 'blast', 17)).toBe(b);
+    const shot = thunderScout(b);
+    expect(shot[2].sites).toEqual([2, 0, 7]);
+    expect(shot[2].text).toContain('3 hit · 2 taken');
+    expect(shot[17]).toBeUndefined();
+    expect(JSON.stringify(b)).toBe(raw);
+    const next = useCard(b, 'blast', 2);
+    expect(next).toMatchObject({ phase: 'player', kills: 2, bonus: 1, turn: b.turn, usedCards: ['blast'] });
+    expect(next.units.map(u => u.at)).toEqual([17, 2, 6]);
+    expect(next.fx.filter(f => f.cue === 'blast').map(f => [f.at, f.from])).toEqual([
+      [2, undefined], [0, 2], [7, 2],
+    ]);
+    expect(useCard(next, 'blast', 6)).toBe(next);
+    expect(useCard(JSON.parse(raw), 'blast', 2)).toEqual(next);
+  });
+  it('jumps from a cross to the entire board at 50%, with friendly pawn blast warnings before use', () => {
+    const b = table(0);
+    b.units.push(unit(16, 'pawn', true));
+    b.meter = 49;
+    expect(thunderScout(b)[2].sites).toEqual([2, 0]);
+    b.meter = 50;
+    b.charged = true;
+    const shot = thunderScout(b)[2];
+    expect(shot.sites).toEqual([2, 0, 16]);
+    expect(shot.danger).toContain(17);
+    expect(shot.text).toContain('Defeat');
+    expect(useCard(b, 'blast', 2).phase).toBe('lost');
+  });
+  it('leaves existing tables and boss fights on their original one-tap strike', () => {
+    const b = table(0);
+    b.units.push(unit(6, 'rook', true));
+    delete b.spec.crossfire;
+    expect(useCard(b, 'blast').phase).toBe('won');
+    b.spec.goal = 'boss';
+    b.spec.crossfire = true;
+    b.units[1].boss = true;
+    b.mark = b.units[1].id;
+    const after = useCard(b, 'blast');
+    expect(after.units.map(u => u.at)).toEqual([17, 2]);
+    expect(after.phase).toBe('player');
+  });
 });

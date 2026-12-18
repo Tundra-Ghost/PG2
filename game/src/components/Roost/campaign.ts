@@ -1,3 +1,4 @@
+import { stormDeal } from './thunder';
 import { rushWon } from './victory';
 import { bonusProgress } from './bonus';
 import type { Satchel } from './laundry/ledger';
@@ -339,6 +340,7 @@ export function spec(r: Run): Spec {
       Number(!!revenge) +
       Math.min(3, r.difficulty + Math.floor(r.wins / 20) * (r.mode === 'endless' ? 1 : 0)),
     goal: node.kind as Goal,
+    ...(r.mode === 'campaign' && node.kind !== 'boss' ? { crossfire: true as const } : {}),
     ...(r.mode === 'campaign' && node.kind === 'turf' ? { flagRush: true as const } : {}),
     ...(r.mode === 'campaign' && node.kind === 'boss' && r.winter?.bossVersion === 2
       ? { bossVersion: 2 as const }
@@ -758,6 +760,9 @@ export function gainsXP(unit: Unit) {
 
 // Free exchanges are sidegrades. Trade just one duplicate and always show
 // the exact outgoing and incoming cards before the player commits.
+function cardDetails(r: Run, id: Card) {
+  return id === 'blast' && r.mode === 'campaign' ? stormDeal : cards[id][1];
+}
 function exchange(r: Run, incoming?: Card) {
   const count = (k: Card) => r.hand.filter((x) => x === k).length;
   const outgoing = (['heal', 'time', 'blast'] as Card[]).sort((a, b) => count(b) - count(a))[0];
@@ -782,7 +787,7 @@ function exchange(r: Run, incoming?: Card) {
   return {
     art: target,
     title: 'Swap for ' + cards[target][0],
-    desc: 'Trade one of your ' + count(outgoing) + ' ' + cards[outgoing][0] + ' cards. ' + cards[target][1],
+    desc: 'Trade one of your ' + count(outgoing) + ' ' + cards[outgoing][0] + ' cards. ' + cardDetails(r, target),
     apply: (x: Run) => {
       const hand = x.hand.slice();
       hand[hand.indexOf(outgoing)] = target;
@@ -839,7 +844,7 @@ function eventReward(r: Run, value: Payment, tag: string): Pick<Deal, 'cost' | '
       const k = sample<Card>(['time', 'blast', 'heal'], tag, 1)[0];
       return {
         cost: 0,
-        desc: 'Take ' + cards[k][0] + '. ' + cards[k][1],
+        desc: 'Take ' + cards[k][0] + '. ' + cardDetails(r, k),
         apply: (x) => ({ ...x, hand: [...x.hand, k] }),
       };
     }
@@ -947,7 +952,7 @@ export function deals(r: Run, focus: string): Deal[] {
     add(
       id,
       cards[id][0],
-      cards[id][1],
+      cardDetails(r, id),
       cost,
       (x) => ({ ...x, hand: [...x.hand, id] }),
       r.hand.length >= 5 ? 'Hand full' : undefined,

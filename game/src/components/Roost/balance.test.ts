@@ -19,6 +19,7 @@ import {
 } from './campaign';
 import type { Battle, Goal, Kind } from './types';
 
+import { stormPick } from './balancePlayer';
 import { objectives, encounter, score } from './balanceFixtures';
 
 function play(b: Battle): Battle {
@@ -179,7 +180,7 @@ function campaign(seed: number, captain = seed % 2, alternate = false) {
     for (const card of ['heal', 'blast'] as const) {
       const index = r.hand.indexOf(card);
       if (index === -1 || (card === 'heal' && r.relics.includes('armor'))) continue;
-      const played = useCard(encounter, card);
+      const played = useCard(encounter, card, stormPick(encounter));
       if (played !== encounter) {
         encounter = played;
         r = { ...r, hand: r.hand.filter((_, i) => i !== index) };

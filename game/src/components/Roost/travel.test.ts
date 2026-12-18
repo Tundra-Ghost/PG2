@@ -13,6 +13,15 @@ function archive(seed = 9): Archive {
   return { version: 2, checkpoint, slots: { campaign }, meta: blank() };
 }
 
+it('keeps the Thunderclap deal in force when a table opened', () => {
+  const a = archive();
+  const spec = a.slots.campaign!.battle!.spec;
+  expect(spec.crossfire).toBe(true);
+  expect(readBackup(backup(a)).campaign!.battle!.spec.crossfire).toBe(true);
+  delete spec.crossfire;
+  expect(readBackup(backup(a)).campaign!.battle!.spec.crossfire).toBeUndefined();
+});
+
 it('travels with the exact opening, partial hand, charge state and checkpoint', () => {
   const a = archive(),
     r = a.slots.campaign!;

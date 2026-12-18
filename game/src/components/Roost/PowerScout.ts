@@ -1,4 +1,6 @@
-import { keepsSteps, legal, mobility, partner } from './battle';
+import { fallout } from './ArenaScout';
+import { stormTargets, strikeZone } from './thunder';
+import { keepsSteps, legal, mobility, partner, useCard } from './battle';
 import { square } from './scouting';
 import type { Battle, Fighter } from './types';
 
@@ -7,6 +9,7 @@ export interface Aim {
   sites?: number[];
   label?: string;
   cover?: boolean;
+  danger?: number[];
 }
 
 type Line = { attacker: Fighter; target: Fighter };
@@ -163,6 +166,31 @@ export function powerScout(b: Battle, targets: number[]): Record<number, Aim> {
         };
         break;
     }
+  }
+  return result;
+}
+
+// Only project the free card action. The player still has a move before
+// hazards or a reply, and a shield, teleport or chain can change the result.
+export function thunderScout(b: Battle): Record<number, Aim> {
+  const result: Record<number, Aim> = {};
+  for (const at of stormTargets(b)) {
+    const sites = strikeZone(b, at);
+    const next = useCard(b, 'blast', at);
+    const loss = fallout(b, next);
+    const first = loss?.decisive;
+    const risk = first
+      ? (loss.terminal ? 'Defeat · ' : 'Lose ') + first.target + ' ' + square(b, first.at)
+      : undefined;
+    const count = next.kills - b.kills;
+    const total = sites.length + ' hit · ' + count + ' taken';
+    const text = risk ?? (next.phase === 'won' ? 'Wins now · ' + total : total);
+    result[at] = {
+      text,
+      sites,
+      label: 'Lightning target',
+      danger: loss?.fallen.map((d) => d.at),
+    };
   }
   return result;
 }

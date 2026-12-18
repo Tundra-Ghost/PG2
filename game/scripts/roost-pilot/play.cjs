@@ -232,16 +232,25 @@ module.exports = async function pilot({ page: p, g, t, origin, output, pace, raw
     await think(x.card || x.power !== undefined ? 4 : 11);
     let expected;
     if (x.card) {
-      expected = g.useCard(b, x.card);
-      const label = g.cards[x.card].join(' · ');
-      const wager = button(label + ' · Costs the bonus');
-      if (await wager.isVisible()) {
-        await tap(wager);
+      const target = x.card === 'blast' ? g.stormPick(b) : undefined;
+      expected = g.useCard(b, x.card, target);
+      if (target !== undefined) {
+        await tap(/^Thunderclap · /);
+        await tap(cell(target));
+        await p.getByText(/again to strike/).waitFor();
+        assert.deepEqual((await read()).r.hand, r.hand);
+        await tap(cell(target));
+      } else {
+        const label = g.cards[x.card].join(' · ');
+        const wager = button(label + ' · Costs the bonus');
+        await tap((await wager.isVisible()) ? wager : label);
+      }
+      if (await button('Use ' + g.cards[x.card][0]).isVisible()) {
         const held = (await read()).r;
         assert.equal(held.battle.seq, b.seq);
         assert.deepEqual(held.hand, r.hand);
         await tap('Use ' + g.cards[x.card][0]);
-      } else await tap(label);
+      }
     } else if (x.power !== undefined) {
       expected = g.usePower(b, x.power);
       await tap(g.heroes[b.spec.hero][1] + ' · ' + b.power);

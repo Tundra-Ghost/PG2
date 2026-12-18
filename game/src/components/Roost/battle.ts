@@ -1,3 +1,4 @@
+import { stormWide, strikeZone, thunderAimed } from './thunder';
 import { flagRush, flagScore, kingRequired } from './victory';
 import { combinations, combos, type Rule, type Combo } from './winterRules';
 import type { Sigil } from './sigils';
@@ -2142,11 +2143,15 @@ export function cardBlock(b: Battle, id: 'heal' | 'time' | 'blast'): string {
   if (id === 'heal' && !b.units.some((p) => !p.enemy && !p.shield)) return 'All shielded';
   return '';
 }
-export function useCard(current: Battle, id: 'heal' | 'time' | 'blast'): Battle {
+export function useCard(current: Battle, id: 'heal' | 'time' | 'blast', at?: number): Battle {
   if (current.phase !== 'player' || cardBlock(current, id)) return current;
+  const aimed = id === 'blast' && thunderAimed(current);
+  const sites = aimed ? strikeZone(current, at ?? -1) : undefined;
+  if (sites && !sites.length) return current;
   const b = begin(current);
   b.usedCards = [...(current.usedCards ?? []), id];
-  mark(b, id, id === 'blast' ? (b.units.find((p) => p.enemy && !p.boss)?.at ?? 0) : (leader(b)?.at ?? 0));
+  const target = aimed ? at : b.units.find((p) => p.enemy && !p.boss)?.at;
+  mark(b, id, (id === 'blast' ? target : leader(b)?.at) ?? 0);
   if (id === 'time') {
     if (b.spec.goal === 'survive') {
       b.limit = Math.max(b.turn - 1, b.limit - 3);
@@ -2161,10 +2166,14 @@ export function useCard(current: Battle, id: 'heal' | 'time' | 'blast'): Battle 
     note(b, 'Flock shield');
   }
   if (id === 'blast') {
-    for (const p of [...b.units])
-      if (p.enemy && !p.boss)
-        hit(b, p, { source: titleOf('blast'), reason: 'Card hits every non-boss rival' });
-    note(b, 'Shockwave');
+    // Lock the original targets before wearers teleport, explode or summon.
+    const victims = b.units.filter((p) => p.enemy && !p.boss && (!sites || sites.includes(p.at)));
+    if (aimed) {
+      for (const p of victims) if (p.at !== at) mark(b, 'blast', p.at, at);
+    }
+    const reason = stormWide(b) ? 'Card hits every non-boss rival' : 'Lightning strikes the chosen row and column';
+    for (const p of victims) hit(b, p, { source: titleOf('blast'), reason });
+    note(b, aimed ? 'Thunderclap · ' + name(b, at!) + ' · ' + victims.length + ' targeted' : 'Shockwave');
   }
   assess(b);
   return b;

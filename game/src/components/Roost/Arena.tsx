@@ -23,6 +23,7 @@ export interface ArenaProps {
   inspectLabel?: string;
   formation?: { allies: number[]; planned: boolean; friendlyReach: boolean };
   powers?: Record<number, Aim>;
+  lightning?: boolean;
   onCancelPower?: () => void;
   forecasts?: Record<number, Forecast>;
   preview?: number | null;
@@ -151,6 +152,10 @@ export default function Arena(props: ArenaProps) {
         const available = legal.includes(i);
         const alert = props.risk?.[i];
         const inspected = props.inspect?.includes(i);
+        const strike = props.lightning && props.preview != null ? props.preview : undefined;
+        const inLine = !u && strike !== undefined && b.meter < 50 &&
+          (i % b.w === strike % b.w || Math.floor(i / b.w) === Math.floor(strike / b.w));
+        const casualty = strike !== undefined && props.powers?.[strike]?.danger?.includes(i);
         const swap = props.formation?.allies.includes(i) && (props.formation.planned || i !== selected);
         const forecast = props.forecasts?.[i];
         const power = props.powers?.[i];
@@ -164,6 +169,7 @@ export default function Arena(props: ArenaProps) {
           swap ? (props.formation?.planned ? 'Swapped here' : 'Swap available') : '',
           forecast?.summary,
           power?.text,
+          casualty ? 'Friendly loss' : '',
           alert,
           source ? 'Threatens preview square' : '',
           trigger ? (props.review ? 'Blast started here' : 'Blast starts here') : '',
@@ -178,6 +184,7 @@ export default function Arena(props: ArenaProps) {
             className={s.cell}
             key={i}
             data-square={i}
+            data-lightning={casualty ? 'loss' : props.lightning && inspected ? 'hit' : inLine ? 'line' : undefined}
             data-inspect={inspected || undefined}
             data-friendly={(inspected && (!!props.powers || props.formation?.friendlyReach)) || undefined}
             data-preview={props.preview === i || undefined}
@@ -204,6 +211,9 @@ export default function Arena(props: ArenaProps) {
             }}
             onKeyDown={(e) => navigate(e, i)}
           >
+            {casualty && (
+              <span className={s.alert} aria-hidden><Skull size="88%" /></span>
+            )}
             {trigger && (
               <span className={s.origin} data-blast-start="" aria-hidden>
                 <Flame size="88%" strokeWidth={2.5} />
