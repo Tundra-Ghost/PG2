@@ -49,10 +49,19 @@ const shots = process.env.SHOTS;
     await snap('Pause-landscape');
     await tap('Replay scene');
     await shot(1);
+    // Stop at the DOM update. On a busy software renderer, a second
+    // Playwright round trip can be longer than the whole second line.
+    await stage.getByText('1 / 17', { exact: true }).evaluate((count) => {
+      const observer = new MutationObserver(() => {
+        if (count.textContent !== '2 / 17') return;
+        observer.disconnect();
+        document.querySelector('[data-cinema] [aria-label="Automatic advance"]').click();
+      });
+      observer.observe(count, { subtree: true, characterData: true, childList: true });
+    });
     await tap('Automatic advance');
     await shot(2);
-    await button('Automatic advance').evaluate(element => element.click());
-    await shot(2);
+    assert.equal(await button('Automatic advance').getAttribute('aria-pressed'), 'false');
     await p.setViewportSize({ width: 1280, height: 800 });
     await snap('Two-shot');
     const disabled = await stage.locator('canvas').evaluate((el) => {
