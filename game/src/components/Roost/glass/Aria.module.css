@@ -159,9 +159,15 @@ dialog.gallery {
   filter: drop-shadow(1px 1px 3px black) drop-shadow(-1px -1px 3px black);
 }
 .window button.note[data-active='true'],
-.window button.note:hover {
+.window button.note:focus-visible {
   background: #ffc3643d;
   box-shadow: 0 0 25px #ffc45c73;
+}
+@media (hover: hover) {
+  .window button.note:hover:not(:disabled) {
+    background: #ffc3643d;
+    box-shadow: 0 0 25px #ffc45c73;
+  }
 }
 .board {
   grid-area: board;
