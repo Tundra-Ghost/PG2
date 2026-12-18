@@ -124,8 +124,12 @@
   box-shadow: inset 0 0 1px #edcd9b63;
   text-shadow: 1px 2px 4px #050714;
 }
-.shelf .poster:focus-visible,
-.shelf .poster:hover {
+@media (hover: hover) {
+  .shelf .poster:hover {
+    border-color: #ffde93;
+  }
+}
+.shelf .poster:focus-visible {
   border-color: #ffde93;
 }
 .view,
