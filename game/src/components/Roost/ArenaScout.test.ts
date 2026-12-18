@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { act, startBattle } from './battle';
+import { act, beforeRivals, startBattle } from './battle';
 import { scout, lesson } from './ArenaScout';
 
 function setup() {
@@ -26,6 +26,128 @@ function setup() {
   b.danger = [];
   return b;
 }
+
+function materialTable() {
+  const b = setup();
+  b.spec.material = true;
+  b.units[1] = { ...b.units[1], hp: 5, maxHp: 5 };
+  b.units[2] = { ...b.units[2], kind: 'queen', hp: 9, maxHp: 9 };
+  return b;
+}
+
+it('shows actual wounds, possible retaliation and whether the rook advances', () => {
+  const b = materialTable();
+  const saved = JSON.stringify(b);
+  const hit = scout(b, 31).forecasts[1];
+  expect(hit.summary).toContain('queen 9 → 2 HP · Stay b1');
+  expect(hit.risk).toContain('queen b6 could take your rook in one hit');
+  expect(hit.loss).toBe(false);
+  expect(hit.terminal).toBeFalsy();
+  expect(JSON.stringify(b)).toBe(saved);
+  b.units[2].hp = 7;
+  const finish = scout(b, 31).forecasts[1];
+  expect(finish.summary).toContain('Take queen (7 HP) · Land b6');
+  expect(finish.risk).toBe('');
+  b.units[1].evo = 'sniper';
+  expect(scout(b, 31).forecasts[1].summary).toContain('Take queen (7 HP) · Stay b1');
+});
+
+it('uses shield state and resolved bonuses rather than assuming full strike damage', () => {
+  const b = materialTable();
+  b.units[1].shield = 1;
+  b.units[2].shield = 1;
+  const blocked = scout(b, 31).forecasts[1];
+  expect(blocked.summary).toContain('Break shield · Stay b1');
+  expect(blocked.risk).toContain('could break shield');
+  expect(blocked.risk).not.toContain('take');
+  b.spec.relics = ['quiver'];
+  expect(scout(b, 31).forecasts[1].summary).toContain('queen 9 → 2 HP');
+  b.spec.goal = 'hunt';
+  b.mark = b.units[2].id;
+  b.units[2].hp = b.units[2].maxHp = 3;
+  expect(scout(b, 31).forecasts[1].summary).toContain('queen 3 → 2 HP');
+});
+
+it('ranks visible lethal replies first, respecting a hidden queen and the hazard timing', () => {
+  const b = materialTable();
+  const [king, rook, queen] = b.units;
+  const pawn = { ...queen, id: 'pawn', kind: 'pawn' as const, at: 18, hp: 1, maxHp: 1 };
+  b.units = [king, rook, pawn, queen];
+  const move = scout(b, 31).forecasts[25];
+  expect(move.risk).toContain('queen b6 could take your rook');
+  expect(move.attackers).toEqual([18, 1]);
+  queen.hidden = true;
+  expect(scout(b, 31).forecasts[1].summary).toBe('Masked rival');
+  const hidden = scout(b, 31).forecasts[25];
+  expect(hidden.attackers).toEqual([18]);
+  expect(hidden.risk).toBe('pawn a3 could deal 3 damage');
+  b.units = [king, rook, pawn];
+  rook.hp = 4;
+  b.danger = [25];
+  b.hazard = 'sweep';
+  b.warning = 'Broom sweep';
+  const after = beforeRivals(act(b, 31, 25));
+  expect(after.units.find((p) => p.at === 25)?.hp).toBe(3);
+  const wound = scout(b, 31).forecasts[25];
+  expect(wound.summary).toContain('Before reply · rook b2 · 3 HP left');
+  expect(wound.risk).toContain('pawn a3 could take your rook');
+  expect(wound.loss).toBe(false);
+  b.danger.push(18);
+  const safe = scout(b, 31).forecasts[25];
+  expect(safe.attackers).toEqual([]);
+  expect(safe.risk).not.toContain('could take');
+  b.bonus = 1;
+  const extra = scout(b, 31).forecasts[25];
+  expect(extra.summary).not.toContain('Before reply');
+  expect(extra.risk).toContain('pawn a3 could deal 3 damage');
+});
+
+it('uses actual Trample wounds and conceals secondary damage on a masked board', () => {
+  const b = materialTable();
+  b.units[1] = { ...b.units[1], kind: 'knight', hp: 3, maxHp: 3, evo: 'stampede', mutation: 'trample' };
+  b.units[2].at = 14;
+  const hit = scout(b, 31).forecasts[20];
+  expect(hit.summary).toContain('Spend Trample · Blast near c3');
+  expect(hit.summary).toContain('Rival queen c4 → 6 HP');
+  expect(hit.risk).toContain('queen c4 could take your knight');
+  b.units[2].hidden = true;
+  const hidden = scout(b, 31).forecasts[20];
+  expect(hidden.summary).toBe('Masked rival');
+  expect(hidden.risk).toBe('Outcome concealed');
+  expect(hidden.attackers).toEqual([]);
+  b.units[2].hp = 1;
+  expect(scout(b, 31).forecasts[20]).toEqual(hidden);
+});
+
+it('separates a guaranteed pawn blast from a possible lethal reply to the wounded rook', () => {
+  const b = materialTable();
+  b.charged = true;
+  b.units[2] = { ...b.units[2], kind: 'pawn', at: 25, hp: 1, maxHp: 1 };
+  b.units.push(
+    { id: 'guard', kind: 'knight', at: 21, hp: 3, maxHp: 3, enemy: true, xp: 0 },
+    { id: 'friend', kind: 'bishop', at: 32, hp: 3, maxHp: 3, enemy: false, xp: 0 },
+  );
+  const preview = scout(b, 31).forecasts[25];
+  expect(preview.summary).toContain('Land b2 · Your rook → 3 HP');
+  expect(preview.summary).toContain('Your bishop c1 → 1 HP');
+  expect(preview.risk).toContain('knight d3 could take your rook');
+  expect(preview.loss).toBe(false);
+});
+
+it('keeps king hits at one and respects an unused Shunt on a potential counter', () => {
+  const b = materialTable();
+  b.units[2].at = 29;
+  const move = scout(b, 35).forecasts[29];
+  expect(move.summary).toContain('queen 9 → 3 HP · Stay f1');
+  expect(move.risk).toContain('queen f2 could deal 1 damage');
+  expect(move.counter).toBeUndefined();
+  b.units[0].hp = 1;
+  expect(scout(b, 35).forecasts[29].counter).toContain('King stays exposed');
+  b.rules = ['shunt'];
+  const shielded = scout(b, 35).forecasts[29];
+  expect(shielded.risk).toContain('could trigger Shunt');
+  expect(shielded.counter).toBeUndefined();
+});
 
 it('maps visible threats and preserves hidden identities without changing the board', () => {
   const b = setup(),
