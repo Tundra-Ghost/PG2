@@ -249,8 +249,9 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
     const capture = unit?.enemy && !unit.hidden;
     const halo = c.createRadialGradient(0, 0, 0.05, 0, 0, 0.68);
     halo.addColorStop(0, '#632304b5');
-    halo.addColorStop(0.68, '#ffac14b8');
-    halo.addColorStop(1, '#ffad0fac');
+    const occupied = b.spec.goal === 'turf' && unit;
+    halo.addColorStop(0.68, !occupied ? '#ffac14b8' : occupied.enemy ? '#be134dcb' : '#088684da');
+    halo.addColorStop(1, !occupied ? '#ffad0fac' : occupied.enemy ? '#ff4568df' : '#1cd2bbcc');
     c.fillStyle = halo;
     c.fillRect(-0.49, -0.49, 0.98, 0.98);
     line(c, -0.471, -0.471, 0.942, 0.942, '#6b3405', 0.052);
@@ -258,7 +259,7 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
     ring(c, '#562404', 0.077, 0.369);
     ring(c, '#ffe480', 0.035, 0.37);
     c.save();
-    if (!unit && !b.danger.includes(at) && !b.bread.includes(at) && !b.terrain[at]) {
+    if (b.spec.goal !== 'turf' && !unit && !b.danger.includes(at) && !b.bread.includes(at) && !b.terrain[at]) {
       disc(c, 0, 0, 0.231, '#4e2609');
       const rank = b.spec.goal === 'escort' || b.spec.goal === 'heist';
       if (rank) c.rotate(b.spec.goal === 'heist' ? Math.PI : 0);
@@ -392,6 +393,33 @@ function mark(c: Paint, at: number, unit: Fighter | undefined, options: FloorOpt
       g.addColorStop(1, '#11050800');
       disc(c, 0, 0.018, 0.43, g);
     }
+    c.restore();
+  }
+  if (flat && b.spec.goal === 'turf' && b.targets.includes(at)) {
+    // Match the raised pennants even with hardware acceleration off.
+    c.save();
+    c.translate(-0.398, 0.338);
+    if (!unit && !b.bread.includes(at)) {
+      c.translate(0.17, 0);
+      c.scale(1.52, 1.52);
+    }
+    c.fillStyle = '#361b0b';
+    c.fillRect(-0.038, -0.45, 0.076, 0.475);
+    c.fillStyle = '#ffe8ae';
+    c.fillRect(-0.013, -0.45, 0.026, 0.475);
+    c.fillStyle = !unit ? '#ffbe38' : unit.enemy ? '#ff4865' : '#2be9db';
+    c.strokeStyle = '#321c16';
+    c.lineWidth = 0.032;
+    c.beginPath();
+    c.moveTo(0, -0.43);
+    c.lineTo(0.32, -0.43);
+    c.lineTo(0.23, -0.32);
+    c.lineTo(0.32, -0.21);
+    c.lineTo(0, -0.21);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    disc(c, 0.112, -0.32, 0.041, '#fffce2');
     c.restore();
   }
   // Keep the pending clock on top of the red warning, even when the

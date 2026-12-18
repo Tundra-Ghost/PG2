@@ -53,7 +53,10 @@ function description(b: Battle, i: number, u: Fighter | undefined, legal: boolea
   }
   if (b.terrain[i]) tags.push(b.terrain[i]);
   if (b.bread.includes(i)) tags.push(guardedLoaf(b, i) ? 'bread, first pickup grants shield' : 'bread');
-  if (b.targets.includes(i)) tags.push('objective');
+  if (b.targets.includes(i)) {
+    if (b.spec.goal === 'turf') tags.push(!u ? 'Open flag' : u.enemy ? 'Rival flag' : 'Your flag');
+    else tags.push('objective');
+  }
   if (b.danger.includes(i)) tags.push('danger', b.hazard ?? '');
   if (b.delayed?.includes(i)) tags.push(clockNotice(b, i));
   if (legal) tags.push('available');

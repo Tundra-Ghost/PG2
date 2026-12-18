@@ -1,3 +1,4 @@
+import { rushWon } from './victory';
 import { bonusProgress } from './bonus';
 import type { Satchel } from './laundry/ledger';
 import { projectOffer } from './winterLights';
@@ -338,6 +339,7 @@ export function spec(r: Run): Spec {
       Number(!!revenge) +
       Math.min(3, r.difficulty + Math.floor(r.wins / 20) * (r.mode === 'endless' ? 1 : 0)),
     goal: node.kind as Goal,
+    ...(r.mode === 'campaign' && node.kind === 'turf' ? { flagRush: true as const } : {}),
     ...(r.mode === 'campaign' && node.kind === 'boss' && r.winter?.bossVersion === 2
       ? { bossVersion: 2 as const }
       : {}),
@@ -632,6 +634,7 @@ export function settle(r: Run, meta: Meta): [Run, Meta] {
     contracts: r.contracts + Number(won && r.wager && !failed),
     phase: free ? (won ? 'victory' : 'defeated') : won ? 'loot' : life > 0 ? 'lost' : 'defeated',
     receipt: [
+      rushWon(b) && 'All three flags · won ' + (b.limit - b.turn + 1) + (b.turn === b.limit ? ' turn early' : ' turns early'),
       pay && '+' + pay + ' crumbs',
       failed ? 'Wager lost · −' + penalty + ' crumbs' : r.wager ? 'Wager won' : '',
       injured.length && injured.length + ' resting',

@@ -22,20 +22,22 @@ import s from './Mission.module.css';
 
 type Props = { b: Battle; briefing: ReturnType<typeof mission>; bonus?: Challenge };
 function Badge({ c, b }: { c: Challenge; b: Battle }) {
-  const { state, label } = bonusProgress(c, b);
+  const { state, label, ok } = bonusProgress(c, b);
+  const result = b.phase === 'won' ? (ok ? 'Bonus earned' : 'Bonus missed') : undefined;
   const Icon =
     state === 'ready' ? BadgeCheck : state === 'spent' ? CircleMinus : state === 'risk' ? CircleAlert : Award;
   return (
     <span className={s.badge} data-bonus={state} aria-live="polite" aria-atomic="true">
       <Icon key={state} size={15} aria-hidden />
       <span>
-        {state === 'spent'
-          ? 'Bonus off'
-          : state === 'ready'
-            ? 'Win to claim'
-            : state === 'risk'
-              ? 'Bonus at risk'
-              : 'Bonus'}{' '}
+        {result ??
+          (state === 'spent'
+            ? 'Bonus off'
+            : state === 'ready'
+              ? 'Win to claim'
+              : state === 'risk'
+                ? 'Bonus at risk'
+                : 'Bonus')}{' '}
         · {label}
       </span>
     </span>

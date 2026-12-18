@@ -5,6 +5,7 @@ import { prefersCalm, motionScale } from '../../settings';
 import { makeSeals } from './ArenaSeals';
 import { weather } from './ArenaWeather';
 import { hazards } from './ArenaHazard';
+import { pennants } from './Pennants';
 import { fracture } from './ArenaBreak';
 import { fittings, districts } from './ArenaDistrict';
 import { hardwareDetail, profiles, monitor, preference, qualityListener, type Detail } from './ArenaQuality';
@@ -115,6 +116,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
   const atmosphere = weather(scene, district, b.w, b.h);
   const warnings = hazards(scene);
   const shards = fracture(scene);
+  const flags = b.spec.goal === 'turf' ? pennants(scene) : undefined;
   const bossLight = new T.PointLight(0xff2845, 0, 3.9);
   scene.add(bossLight);
   let kick = 0;
@@ -321,6 +323,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
     prior = battle;
     const ms = calm ? 1000 : Math.max(0, (performance.now() - animation) / speed);
     const moving = animate(ms);
+    const raising = flags?.tick(battle, time, ms, angle === 0);
     const attacking = warnings.tick(time, ms);
     if (gl.shadowMap.enabled && (refresh || shadowChange || moving || ms < 650)) gl.shadowMap.needsUpdate = true;
     // A brief dolly on impact. Return the camera to the exact tactical projection
@@ -335,7 +338,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
       camera.position.copy(pos);
       camera.updateMatrixWorld();
     } else gl.render(scene, camera);
-    return moving || attacking || recoil > 0;
+    return moving || !!raising || attacking || recoil > 0;
   }
   function pick(x: number, y: number) {
     const raycaster = new T.Raycaster();
@@ -358,6 +361,7 @@ function theatre(gl: T.WebGLRenderer, camera: T.PerspectiveCamera, canvas: HTMLC
       atmosphere.dispose();
       warnings.dispose();
       shards.dispose();
+      flags?.dispose();
       board.dispose();
       decor.dispose();
       fx.dispose();

@@ -149,7 +149,9 @@ export function scout(b: Battle, selected: number | null) {
       }
       if (b.spec.goal === 'turf') {
         const { ours, rivals } = flagScore(next);
-        summary.push('Flags ' + ours + ' to ' + rivals + ' before reply');
+        summary.push(b.spec.flagRush && ours === 3 && b.turn < b.limit
+          ? 'Hold all 3 through the reply to win'
+          : 'Flags ' + ours + ' to ' + rivals + ' before reply');
       }
       if (b.spec.goal === 'hold' && b.held && !flagScore(next).ours) {
         const warning =

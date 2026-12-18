@@ -124,3 +124,17 @@ it('rejects malformed and incompatible files and invalid board references before
     expect(() => readBackup(JSON.stringify({ ...JSON.parse(raw), ...extra }))).toThrow();
   }
 });
+
+it('preserves the flag victory rule at the table where the player learned it', () => {
+  const a = archive();
+  const run = a.slots.campaign!;
+  const path = route(run);
+  const step = path.findIndex(row => row.some(n => n.kind === 'turf'));
+  const choice = path[step].findIndex(n => n.kind === 'turf');
+  const table = enter({ ...a.checkpoint!, phase: 'map', step, choice, path: Array(step).fill(0) });
+  a.slots.campaign = table;
+  expect(table.battle!.spec.flagRush).toBe(true);
+  expect(readBackup(backup(a)).campaign.battle?.spec.flagRush).toBe(true);
+  delete table.battle!.spec.flagRush;
+  expect(readBackup(backup(a)).campaign.battle?.spec.flagRush).toBeUndefined();
+});

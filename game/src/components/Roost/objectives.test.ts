@@ -1,6 +1,6 @@
 import { getawayTip } from './getaway';
 import { it, expect } from 'vitest';
-import { mission, objectiveHint } from './objectives';
+import { finishLine, mission, objectiveHint } from './objectives';
 import { flagScore, kingRequired } from './victory';
 import { startBattle, tickTimeout, enemyTurn, useCard } from './battle';
 import { scout } from './ArenaScout';
@@ -133,4 +133,22 @@ it('identifies the owner of the remaining HP after a king capture', () => {
     b.units.at(-1)!.hidden = true;
     expect(mission(b).status).toBe('Target concealed');
   }
+});
+
+it('previews the rush without banking an early win before the rival answers', () => {
+  const b = testBoard('turf');
+  b.spec.flagRush = true;
+  b.targets = [1, 35, 22];
+  b.units.push({ ...b.units[1], at: 22, id: 'c' });
+  expect(finishLine(b)).toBeUndefined();
+  expect(scout(b, 31).forecasts[1].summary).toContain('through the reply');
+  expect(mission(b).lesson).toContain('win early');
+  b.units[1].at = 1;
+  const reply = tickTimeout(b);
+  expect(finishLine(reply)).toBeUndefined();
+  expect(finishLine(enemyTurn(reply))).toBe('Flag rush · won on reply 1');
+  b.turn = b.limit;
+  expect(finishLine(enemyTurn(tickTimeout(b)))).toBe('Led after the final reply');
+  b.targets = [7, 8, 9];
+  expect(finishLine(enemyTurn(tickTimeout(b)))).toContain('Tied flags');
 });

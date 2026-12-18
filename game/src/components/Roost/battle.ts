@@ -1,4 +1,4 @@
-import { flagScore, kingRequired } from './victory';
+import { flagRush, flagScore, kingRequired } from './victory';
 import { combinations, combos, type Rule, type Combo } from './winterRules';
 import type { Sigil } from './sigils';
 import { districts, bossPhases } from './lore';
@@ -427,7 +427,9 @@ export function startBattle(spec: Spec): Battle {
     mayhem: 0,
     power: hero === 6 ? 3 : hero === 7 ? 2 : 1,
     phase: 'player',
-    objective: goals[goal][0],
+    objective: goal === 'turf' && spec.flagRush
+      ? 'Lead at the end or hold all 3 flags through a reply'
+      : goals[goal][0],
     progress: '',
     warning: '',
     log: [],
@@ -579,7 +581,7 @@ export function startBattle(spec: Spec): Battle {
 function quota(b: Battle) {
   return b.spec.level >= 41 ? 4 : b.spec.level >= 21 ? 3 : 2;
 }
-function assess(b: Battle) {
+function assess(b: Battle, afterReply = false) {
   const enemies = b.units.filter((p) => p.enemy || p.charmedUntil);
   const hero = leader(b);
   const captain = b.units.find((p) => p.id === b.mark);
@@ -621,7 +623,7 @@ function assess(b: Battle) {
       break;
     case 'turf': {
       const { ours, rivals } = flagScore(b);
-      won = done && ours > rivals;
+      won = done ? ours > rivals : afterReply && flagRush(b);
       b.progress = ours + ' yours · ' + rivals + ' rival';
       break;
     }
@@ -1934,7 +1936,7 @@ export function enemyTurn(current: Battle): Battle {
     }
   }
   b.phase = 'player';
-  assess(b);
+  assess(b, true);
   if (b.phase === 'player') {
     // A trapped pawn fleet must still get a turn, even on a packed 4x4.
     if (!b.units.some((u) => !u.enemy && legal(b, u).length)) {

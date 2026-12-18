@@ -172,7 +172,7 @@ const missions: Record<Goal, Pick<Lesson, 'caption' | 'steps' | 'takeaway'>> = {
       ),
     ],
     takeaway:
-      'That capture took a flag away from your rival and added one to your total. Only the final score counts.',
+      'A capture on a flag swings the score by two. In a new campaign fight, hold all three through a reply to win early.',
   },
   clear: {
     caption: 'Finish every rival',

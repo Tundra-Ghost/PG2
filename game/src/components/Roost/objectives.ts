@@ -1,7 +1,7 @@
 import { packed } from './getaway';
 import type { Battle } from './types';
-import { square, danger } from './scouting';
-import { flagScore, kingRequired, territory } from './victory';
+import { square, danger, defeatReason } from './scouting';
+import { flagScore, kingRequired, territory, rushWon } from './victory';
 
 export function mission(b: Battle) {
   const goal = b.spec.goal;
@@ -25,7 +25,8 @@ export function mission(b: Battle) {
       const { ours, rivals } = flagScore(b);
       return {
         ...common,
-        task: 'Lead after the final reply',
+        task:
+          b.spec.flagRush && remaining > 1 ? 'Lead at the end or take all 3' : 'Lead after the final reply',
         status: 'Flags · ' + ours + ' to ' + rivals,
         caption:
           remaining <= 2
@@ -34,8 +35,15 @@ export function mission(b: Battle) {
               : ours === rivals
                 ? 'A tie loses'
                 : 'Take a rival flag'
-            : 'Only the final score counts',
+            : b.spec.flagRush
+              ? ours === 3
+                ? 'Keep all 3 through the reply'
+                : 'All 3 after a reply wins early'
+              : 'Only the final score counts',
         lesson:
+          (b.spec.flagRush
+            ? 'Hold all 3 flags through a full rival reply to win early. Otherwise, play to the deadline. '
+            : '') +
           'Occupy more flags than the rival at the end of turn ' +
           b.limit +
           '. A tie loses. Moving off a flag gives it up. Capturing on a rival flag can swing the score by two.',
@@ -113,9 +121,9 @@ export function mission(b: Battle) {
       const status = hidden
         ? 'Target concealed'
         : mark
-          // The attacker can now stand on the square where the player's
-          // king fell. Name the surviving target next to its hit points.
-          ? (b.phase === 'lost' ? (goal === 'boss' ? 'Boss on ' : 'Rival on ') : '') +
+          ? // The attacker can now stand on the square where the player's
+            // king fell. Name the surviving target next to its hit points.
+            (b.phase === 'lost' ? (goal === 'boss' ? 'Boss on ' : 'Rival on ') : '') +
             square(b, mark.at) +
             ' · ' +
             mark.hp +
@@ -149,7 +157,11 @@ export function objectiveHint(b: Battle, at: number) {
   if (!b.targets.includes(at)) return '';
   switch (b.spec.goal) {
     case 'turf':
-      return 'Flag ' + square(b, at) + ' · score after the final reply';
+      return (
+        'Flag ' +
+        square(b, at) +
+        (b.spec.flagRush ? ' · all 3 after a reply wins early' : ' · score after the final reply')
+      );
     case 'hold':
       return 'Perch · hold for 3 replies in a row';
     case 'heist':
@@ -162,5 +174,38 @@ export function objectiveHint(b: Battle, at: number) {
       return 'Bring your king here to escape';
     default:
       return '';
+  }
+}
+
+// The table remains visible for the last hit and sometimes a rewind offer.
+// No instruction to keep playing or hazard forecast should outlive the fight.
+export function finishLine(b: Battle) {
+  if (b.phase === 'lost') {
+    if (b.spec.goal === 'turf' && b.turn > b.limit && b.units.some((u) => u.id === b.leader)) {
+      const { ours, rivals } = flagScore(b);
+      return ours === rivals ? 'Tied flags · the rival holds the turf' : 'Rival held more flags';
+    }
+    return defeatReason(b).split('.')[0];
+  }
+  if (b.phase !== 'won') return;
+  switch (b.spec.goal) {
+    case 'turf':
+      return rushWon(b) ? 'Flag rush · won on reply ' + (b.turn - 1) : 'Led after the final reply';
+    case 'hold':
+      return 'Perch held through 3 replies';
+    case 'heist':
+      return 'Bread brought home';
+    case 'escort':
+      return 'King reached rank ' + b.h;
+    case 'survive':
+      return 'Last wave survived';
+    case 'clear':
+      return 'Every rival cleared';
+    case 'frenzy':
+      return 'Quota reached · ' + b.kills + ' taken';
+    case 'hunt':
+      return b.spec.fugitive ? 'Silver thief caught' : 'Marked rival taken';
+    case 'boss':
+      return 'District boss defeated';
   }
 }

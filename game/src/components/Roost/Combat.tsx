@@ -4,8 +4,9 @@ import { TableBriefing } from './TableBriefing';
 import briefStyle from './TableBriefing.module.css';
 import { powerScout } from './PowerScout';
 import { guardedLoaf, keepsSteps } from './battle';
+import { rushWon } from './victory';
 import { MissionCard, MissionBrief } from './Mission';
-import { mission, objectiveHint } from './objectives';
+import { mission, objectiveHint, finishLine } from './objectives';
 import { StolenMinute } from './StolenMinute';
 import { canRewind, minuteAvailable, rememberTurn, rewind } from './reprise';
 import { HandList } from './DraftHand';
@@ -56,6 +57,7 @@ export function Combat({
     boss = b.spec.goal === 'boss',
     d = b.spec.district;
   const briefing = useMemo(() => mission(b), [b]);
+  const end = finishLine(b);
   const node = stop(r);
   const challenge = node.challenge === undefined ? undefined : challenges[node.challenge];
   const activeCombo = combos(b.rules)[0];
@@ -187,6 +189,7 @@ export function Combat({
     if (triggered.length && next.seq !== b.seq) {
       next = { ...next, log: [...next.log.slice(-17), triggered.map(titleOf).join(' · ')] };
     }
+    if (!paused && rushWon(next)) roostCue('colours');
     if (challenge && reason !== 'concede') {
       const before = bonusProgress(challenge, b);
       const after = bonusProgress(challenge, next);
@@ -337,7 +340,7 @@ export function Combat({
             ? 'Time up · Rival turn'
             : 'Rival turn'
           : b.phase === 'won'
-            ? 'Table secured'
+            ? rushWon(b) ? 'All three flags!' : 'Table secured'
             : b.phase === 'lost'
               ? 'Table lost'
               : b.bonus
@@ -373,7 +376,9 @@ export function Combat({
         className={readout.count}
         data-final={own && (briefing.remaining === 1 || (b.spec.blitz && remaining <= 3))}
       >
-        {briefing.remaining === 1 && own ? 'Last turn' : Math.min(b.turn, b.limit) + ' / ' + b.limit}
+        {briefing.remaining === 1 && own
+          ? 'Last turn'
+          : (rushWon(b) ? b.turn - 1 : Math.min(b.turn, b.limit)) + ' / ' + b.limit}
         {b.spec.blitz && own ? ' · ' + remaining + 's' : ''}
       </span>
     </div>
@@ -480,14 +485,15 @@ export function Combat({
             </strong>
           )}
         </div>
-        <div className={s.meter} data-warning={!!b.warning} data-inspecting={!!(prediction || advice)}>
+        <div className={s.meter} data-warning={!!b.warning && !end} data-inspecting={!!(prediction || advice)}>
           <div>
             <b>Chaos · {b.meter}%</b>
             <span>
-              {!b.warning && !prediction && !power && b.roundKills > 1
+              {!end && !b.warning && !prediction && !power && b.roundKills > 1
                 ? '×' + b.roundKills + ' combo · '
                 : ''}
-              {b.warning ||
+              {(end && (b.combo > 1 ? 'Best combo ×' + b.combo : b.kills + ' taken')) ||
+                b.warning ||
                 (power && (preview ? 'Choose a target · no charge spent' : 'One tap casts')) ||
                 (prediction
                   ? prediction.attackers.length
@@ -521,7 +527,9 @@ export function Combat({
                 aria-live="polite"
               >
                 <span>
-                  {counter ? (
+                  {end ? (
+                    end
+                  ) : counter ? (
                     counter
                   ) : casualty ? (
                     <>

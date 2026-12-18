@@ -512,3 +512,41 @@ it('binds boss triggers and Crown phase damage to their signatures', () => {
     } else expect(cues(enemyTurn({ ...b, phase: 'enemy' })), key).toContain(key);
   }
 });
+
+describe('three-flag campaign finish', () => {
+  function flags() {
+    const b = fixture('turf');
+    b.spec = { ...b.spec, flagRush: true };
+    b.targets = [30, 31, 35];
+    add(b, 30, 'pawn');
+    add(b, 31, 'rook');
+    b.danger = [];
+    b.hazard = undefined;
+    return b;
+  }
+  it('requires a full reply, including charm expiry and recapture', () => {
+    const b = flags();
+    at(b, 31)!.at = 25;
+    const claimed = act(b, 25, 31);
+    expect(claimed.phase).toBe('enemy');
+    expect(enemyTurn(claimed).phase).toBe('won');
+    const loan = flags();
+    at(loan, 31)!.charmedUntil = loan.turn + 1;
+    expect(pass(loan).phase).toBe('player');
+    const rival = flags();
+    add(rival, 25, 'rook', { enemy: true });
+    const after = pass(rival);
+    expect(at(after, 31)?.enemy).toBe(true);
+    expect(after.phase).toBe('player');
+  });
+  it('keeps a normal lead live, honours the final score and preserves old tables', () => {
+    const b = flags();
+    delete b.spec.flagRush;
+    expect(pass(b).phase).toBe('player');
+    b.spec.flagRush = true;
+    at(b, 31)!.at = 25;
+    expect(pass(b).phase).toBe('player');
+    b.turn = b.limit;
+    expect(pass(b).phase).toBe('won');
+  });
+});

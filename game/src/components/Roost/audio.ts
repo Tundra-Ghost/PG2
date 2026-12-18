@@ -76,6 +76,7 @@ export function stopCinema() {
 }
 
 type Cue =
+  | 'colours'
   | 'stamp'
   | 'lantern'
   | 'rewind'
@@ -121,6 +122,14 @@ export function roostCue(id: Cue) {
     });
 
   switch (id) {
+    case 'colours':
+      [293.66, 440, 587.33].forEach((hz, i) => {
+        const beat = 0.058 + i * 0.092;
+        note(beat, hz * 0.965, 0.32, 0.092, hz, 'triangle', 0.022);
+        note(beat, hz * 2, 0.23, 0.035);
+      });
+      note(0.42, 739.98, 0.41, 0.075);
+      break;
     case 'stamp':
       // The seal lands, then a soft rising sixth clears the capture sounds.
       accent(0.06, 0.068, 1050, 190);

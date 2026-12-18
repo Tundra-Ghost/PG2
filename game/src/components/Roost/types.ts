@@ -72,6 +72,8 @@ export type Spec = {
   relics: Relic[];
   courierCharge?: boolean;
   bossVersion?: 2;
+  // Absent on tables already in progress before the three-flag rule.
+  flagRush?: true;
   blitz?: boolean;
   size?: number;
   finish?: number;
