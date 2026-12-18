@@ -1,3 +1,4 @@
+import { showBriefing } from './showBriefing';
 import { TableBriefing } from './TableBriefing';
 import briefStyle from './TableBriefing.module.css';
 import { powerScout } from './PowerScout';
@@ -86,7 +87,7 @@ export function Combat({
   useLayoutEffect(() => {
     const modal = sheetRef.current;
     if (!modal) return;
-    modal.showModal();
+    showBriefing(modal);
     return () => modal.close();
   }, [sheet]);
   const [offerMinute, showMinute] = useState(false);
@@ -247,6 +248,16 @@ export function Combat({
     }, 1000);
     return () => clearTimeout(timer);
   }, [enabled, b, remaining]);
+  function previewRoute(from: number, to: number) {
+    aim(false);
+    inspect(null);
+    tell('');
+    pick(from);
+    setHover(null);
+    setPreview(true);
+    setPinned(to);
+    open(null);
+  }
   function tap(at: number) {
     if (!enabled) return;
     inspect(null);
@@ -457,7 +468,7 @@ export function Combat({
             </strong>
           )}
         </div>
-        <div className={s.meter} data-warning={!!b.warning}>
+        <div className={s.meter} data-warning={!!b.warning} data-inspecting={!!(prediction || advice)}>
           <div>
             <b>Chaos · {b.meter}%</b>
             <span>
@@ -687,7 +698,7 @@ export function Combat({
               </button>
             </>
           ) : sheet === 'mission' ? (
-            <MissionBrief b={b} briefing={briefing} bonus={challenge?.task} />
+            <MissionBrief show={previewRoute} b={b} briefing={briefing} bonus={challenge?.task} />
           ) : sheet === 'loss' && loss ? (
             <>
               <small>Turn {loss.turn} · Your flock</small>

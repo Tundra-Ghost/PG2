@@ -146,7 +146,11 @@ const missions: Record<Goal, Pick<Lesson, 'caption' | 'steps' | 'takeaway'>> = {
   },
   escort: {
     caption: 'Get the king across',
-    steps: [step([7, 2], 'Only your king can escape. Move it from c4 onto the far edge at c5.')],
+    steps: [
+      step([7, 2], 'Your king is boxed in. Use the first of three actions to push your pawn from c4 to c5.'),
+      step([12, 7], 'The pawn made a lane. Move your king from c3 into the gap on c4.'),
+      step([7, 1], 'Only the king can finish. Step diagonally onto b5 or d5 to escape.'),
+    ],
     takeaway: 'Your king must reach the opposite edge alive. Use another bird to clear its path.',
   },
   frenzy: {
@@ -293,9 +297,11 @@ export function practice(id: number): Battle {
       break;
     case 'escort':
       b.limit = 1;
-      king.at = 7;
+      b.bonus = 2;
+      king.at = 12;
+      b.holes = [6, 8, 11, 13, 16, 17, 18];
       b.targets = [0, 1, 2, 3, 4];
-      b.units = [king, rook, guard];
+      b.units = [king, fighter('scout', 'pawn', 7), fighter('sentry', 'pawn', 14, true)];
       break;
     case 'frenzy':
       b.limit = 1;
@@ -346,6 +352,8 @@ export function feedback(id: number, b: Battle) {
   const { key } = lessons[id];
   const leader = b.units.find((u) => u.id === b.leader);
   switch (key) {
+    case 'escort':
+      return b.phase === 'won' ? 'King escaped' : b.bonus ? 1 + b.bonus + ' actions' : 'Last action';
     case 'heist':
       return b.collected + ' / 3 loaves';
     case 'hold':
@@ -465,6 +473,8 @@ export function explainMiss(id: number, b: Battle) {
       return 'The bird needs to land on the loaf. Flying over it leaves the bread behind.';
     case 'mutation':
       return 'An empty square makes the Sniper walk. Fire by aiming straight at a rival.';
+    case 'escort':
+      return 'The pawn leads the way, but only the king can escape. Save two actions for the king.';
     case 'heist':
       return 'No bird can land in that gap in one move. Try a square you can get back to.';
     case 'hold':

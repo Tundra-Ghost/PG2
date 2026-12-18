@@ -83,6 +83,17 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('L
     await tap('Lessons', table);
     await tap('Missions');
     await snap('Missions');
+    await tap(/The getaway/i);
+    await ready();
+    await cell(2).tap();
+    await table.getByText(/pawn made a lane/).waitFor();
+    await cell(7).tap();
+    await table.getByText(/diagonally onto/).waitFor();
+    await snap('King-run');
+    await cell(process.env.FLAT ? 1 : 3).tap();
+    await pass();
+    await tap('Lessons', table);
+    assert.equal(await read(), start);
     if (process.env.FLAT) {
       for (const [width, height] of [
         [320, 640],

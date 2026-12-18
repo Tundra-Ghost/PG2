@@ -1,3 +1,5 @@
+import { escortReview } from './escort';
+import { showBriefing } from './showBriefing';
 import { lazy, Suspense, useState, useRef, useLayoutEffect } from 'react';
 import { ArrowLeft, ArrowRight, Heart, Layers, RotateCcw, Wheat, X } from 'lucide-react';
 import type { AppSettings } from '../../settings';
@@ -37,7 +39,7 @@ function Deal({
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;
-    el.showModal();
+    showBriefing(el);
     return () => el.close();
   }, []);
   return (
@@ -233,7 +235,7 @@ export default function FlightReview({ run, settings, paused, commit, restart, b
         </div>
         <div className={s.tip}>
           <small>{blow ? 'Last hit · ' + blow.event.reason.split(' · ').at(-1) : guide.caption}</small>
-          <p>{blow ? lesson(blow.event.reason) : guide.lesson}</p>
+          <p>{blow ? lesson(blow.event.reason) : (escortReview(b) ?? guide.lesson)}</p>
         </div>
         <div className={s.actions}>
           {retry ? (

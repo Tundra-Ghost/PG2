@@ -225,3 +225,21 @@ button.card.card {
     font-size: 15px;
   }
 }
+.card .score[data-boxed='true'] {
+  color: #ffcc81;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.brief .route {
+  display: grid;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid #5fbeb9;
+  border-radius: 9px;
+  background: linear-gradient(130deg, #1c373f, #0b101d);
+}
+.brief .route button {
+  color: #fff5e3;
+  border-color: #9ed9cf;
+  min-height: 44px;
+}

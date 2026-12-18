@@ -107,3 +107,12 @@ it('recognises a valid hold or shield even when the player moves a second bird i
   const charged = attempt(shield, 0, practice(shield), 'aegis')!.after;
   expect(attempt(shield, 1, charged, [20, 21])!.success).toBe(true);
 });
+
+it('lets the king finish on either flank after the pawn makes room', () => {
+  const id = idOf('escort');
+  const start = practice(id);
+  const cleared = attempt(id, 0, start, [7, 2])!;
+  expect(cleared.success).toBe(false);
+  const advanced = attempt(id, 1, cleared.after, [12, 7])!;
+  for (const edge of [1, 3]) expect(attempt(id, 2, advanced.after, [7, edge])?.success).toBe(true);
+});

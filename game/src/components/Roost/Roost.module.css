@@ -1220,6 +1220,16 @@
     display: grid;
     gap: 5px;
   }
+  .combat .meter[data-inspecting='true'] {
+    padding: 5px 8px;
+    line-height: 1.13;
+  }
+  .combat .meter[data-inspecting='true'] .bar {
+    margin-top: 3px;
+  }
+  .combat .meter[data-inspecting='true'][data-warning='false'] > div:first-child span {
+    display: none;
+  }
   .combat .meter .recapLink {
     display: grid;
     gap: 5px;

@@ -19,7 +19,7 @@ export interface Forecast {
 
 // Only extend a preview through the currently telegraphed hazard. A new
 // Mayhem roll, a masked position and the rival's plans are not public.
-function project(current: Battle, action: Battle) {
+export function project(current: Battle, action: Battle) {
   if (current.phase !== 'player' || current === action || current.units.some((u) => u.hidden)) return;
   const marked =
     action.phase === 'enemy' &&

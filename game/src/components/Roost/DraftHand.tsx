@@ -1,3 +1,4 @@
+import { escortPace } from './escort';
 import { LaundryDraft } from './laundry/Counter';
 import { canChangeDeal, changeDeal } from './encore';
 import { useState, type CSSProperties } from 'react';
@@ -102,6 +103,9 @@ export function DraftHand({
     full = picked.length === 3;
   // Evaluate the real opening, including relics and survival wave limits.
   const projected = opening(r, picked);
+  const objective = escortPace(projected)?.boxed
+    ? 'King boxed in. Clear a lane to rank ' + b.h + '.'
+    : b.objective;
   const [scouting, scout] = useState(false);
   const hp = (state: Battle) => state.units.find((u) => u.id === state.leader)!.hp;
   const survival = b.spec.goal === 'survive';
@@ -163,7 +167,7 @@ export function DraftHand({
           </span>
         </div>
         <h1>Draft your hand</h1>
-        <PracticeMission objective={b.objective} goal={b.spec.goal} settings={settings} pause={pauseForPractice} />
+        <PracticeMission objective={objective} goal={b.spec.goal} settings={settings} pause={pauseForPractice} />
         <LaundryDraft r={r} commit={commit} />
         {canChangeDeal(r) && (
           <div className={s.encore}>

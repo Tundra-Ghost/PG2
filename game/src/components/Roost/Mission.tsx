@@ -2,6 +2,7 @@ import { ChevronRight, Crown, Flag, Heart, Hourglass, ShieldAlert } from 'lucide
 import type { Battle } from './types';
 import { bossStepHint } from './battle';
 import { goals } from './lore';
+import { escortMove, escortPace } from './escort';
 import { getawayTip } from './getaway';
 import { mission } from './objectives';
 import { square } from './scouting';
@@ -24,7 +25,8 @@ function Flags({ b, briefing, showOwner }: Props & { showOwner?: boolean }) {
   );
 }
 export function MissionCard({ b, briefing: m, bonus, open }: Props & { open: () => void }) {
-  const urgent = m.remaining <= 2 && b.phase === 'player';
+  const pace = escortPace(b);
+  const urgent = (pace?.tight || m.remaining <= 2) && b.phase === 'player';
   return (
     <button className={s.card} data-urgent={urgent} onClick={open} aria-haspopup="dialog">
       <span className={s.art} aria-hidden />
@@ -32,7 +34,9 @@ export function MissionCard({ b, briefing: m, bonus, open }: Props & { open: () 
         {goals[b.spec.goal][0]} <ChevronRight size={15} aria-hidden />
       </span>
       <strong>{m.task}</strong>
-      <span className={s.score}>{m.status}</span>
+      <span className={s.score} data-boxed={pace?.boxed}>
+        {pace?.score ?? m.status}
+      </span>
       <Flags b={b} briefing={m} />
       {b.bossPreview && <span className={s.phase}>{b.bossPreview}</span>}
       {bonus && <span className={s.phase}>Bonus · {bonus}</span>}
@@ -43,7 +47,14 @@ export function MissionCard({ b, briefing: m, bonus, open }: Props & { open: () 
     </button>
   );
 }
-export function MissionBrief({ b, briefing: m, bonus }: Props) {
+export function MissionBrief({
+  b,
+  briefing: m,
+  bonus,
+  show,
+}: Props & { show: (from: number, to: number) => void }) {
+  const pace = escortPace(b);
+  const route = escortMove(b);
   const tip = getawayTip(b);
   return (
     <div className={s.brief}>
@@ -53,6 +64,23 @@ export function MissionBrief({ b, briefing: m, bonus }: Props) {
         {m.status} · {m.clock}
       </strong>
       <Flags b={b} briefing={m} showOwner />
+      {pace?.note && <strong className={s.alert}>{pace.note}</strong>}
+      {pace && !route && (
+        <p>
+          {b.units.some((u) => u.hidden)
+            ? 'Masked rivals hide the route. Check your landing with Preview.'
+            : 'No clear advance to suggest. Check the red squares and use Preview before moving.'}
+        </p>
+      )}
+      {route && (
+        <div className={s.route}>
+          <strong>{route.label}</strong>
+          <p>{route.reason}</p>
+          <button type="button" onClick={() => show(route.from, route.to)}>
+            Preview on board
+          </button>
+        </div>
+      )}
       <p>{m.lesson}</p>
       {tip && <strong>{tip}</strong>}
       {b.bossPreview && <p>{b.bossPreview}</p>}

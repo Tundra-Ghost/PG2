@@ -1,3 +1,4 @@
+import { showBriefing } from './showBriefing';
 import { Tag } from './laundry/Tag';
 import type { AppSettings } from '../../settings';
 import type { Satchel } from './laundry/ledger';
@@ -106,7 +107,7 @@ export default function Journal({
   const w = r?.winter;
   useEffect(() => {
     const dialog = panel.current!;
-    dialog.showModal();
+    showBriefing(dialog);
     return () => dialog.close();
   }, []);
   const seen = meta.seen?.filter((id) => screenplay[id]) ?? [];

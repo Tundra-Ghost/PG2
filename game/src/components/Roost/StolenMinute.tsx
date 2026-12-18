@@ -1,3 +1,4 @@
+import { showBriefing } from './showBriefing';
 import { useLayoutEffect, useRef } from 'react';
 import { Clock3, RotateCcw } from 'lucide-react';
 import { decisiveLoss, defeatReason, square } from './scouting';
@@ -21,7 +22,7 @@ export function StolenMinute({
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const modal = ref.current!;
-    modal.showModal();
+    showBriefing(modal);
     return () => modal.close();
   }, []);
   const b = run.battle!,

@@ -1,3 +1,4 @@
+import { showBriefing } from './showBriefing';
 import { Counter } from './laundry/Counter';
 import { Signal } from '../Radio/Signal';
 import { LightTable, reliefReview } from './LightTable';
@@ -111,7 +112,7 @@ function Confirm({
   const [armed, arm] = useState(false);
   useEffect(() => {
     const dialog = ref.current!;
-    dialog.showModal();
+    showBriefing(dialog);
     const timer = window.setTimeout(() => arm(true), 360);
     return () => {
       window.clearTimeout(timer);

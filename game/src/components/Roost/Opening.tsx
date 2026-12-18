@@ -1,3 +1,5 @@
+import { escortPace } from './escort';
+import { showBriefing } from './showBriefing';
 import { lazy, Suspense, useMemo, useRef, useLayoutEffect, useState } from 'react';
 import { ArrowLeft, ArrowLeftRight, RotateCcw, Crosshair } from 'lucide-react';
 import { playClick, playCastle } from '../../sound';
@@ -29,13 +31,14 @@ export function Opening({
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const modal = ref.current!;
-    modal.showModal();
+    showBriefing(modal);
     return () => modal.close();
   }, []);
   const [at, select] = useState<number | null>(null);
   const pair = run.battle!.openingSwap;
   // Preview on the same board renderer, without replaying opening effects.
   const b = useMemo(() => ({ ...opening(run, picks), fx: [], seq: pair ? 1 : 0 }), [run, picks]);
+  const boxed = escortPace(b)?.boxed;
   const risk = useMemo(() => warnings(b, null), [b]);
   const selected = b.units.find((u) => u.at === at);
   const reach = selected && !selected.hidden ? legal(b, selected) : [];
@@ -86,7 +89,7 @@ export function Opening({
             {districts[b.spec.district][0]} · {b.w} × {b.h} · {picks.length}/3 modifiers
           </small>
           <h2 id="scout-title">Scout the board</h2>
-          <p>{b.objective}</p>
+          <p>{boxed ? 'King boxed in. Find an ally you can move on turn one.' : b.objective}</p>
         </header>
         <div className={common.arena + ' ' + s.field}>
           <Suspense fallback={<div className={common.wait}>Unfolding the board…</div>}>
