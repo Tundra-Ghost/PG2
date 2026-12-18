@@ -1,3 +1,4 @@
+import { InkRun } from '../Mural/Trace';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Play } from 'lucide-react';
 import { soundQueue } from '../../sound';
@@ -174,27 +175,32 @@ export function BoardEffects({
 
 /** Inline, so the rules dialog keeps its focus trap and scrolling position. */
 export function ModifierPreview({ id }: { id: string }) {
+  const [seen, inspect] = useState<string>();
   const [batch, set] = useState<Batch | null>(null);
   const spell = signature(id);
   if (!spell) return null;
   function preview() {
     if (!spell) return;
     const sample = getEventSound(id);
+    inspect(id);
     set({ strikes: [{ spell, sound: true, beat: 'ability', squares: [] }], samples: sample ? [sample] : [] });
   }
   return (
-    <div className={styles.stage} style={{ '--glow': spell.color } as CSSProperties}>
-      <button type="button" onClick={preview}>
-        <Play size={16} fill="currentColor" />
-        Preview effect
-      </button>
-      <div className={styles.show}>
-        {batch && batch.strikes[0]?.spell.id === id ? (
-          <EffectLayer batch={batch} surface="preview" clear={() => set(null)} />
-        ) : (
-          <ModifierIcon id={id} size={36} />
-        )}
+    <>
+      <div className={styles.stage} style={{ '--glow': spell.color } as CSSProperties}>
+        <button type="button" onClick={preview}>
+          <Play size={16} fill="currentColor" />
+          Preview effect
+        </button>
+        <div className={styles.show}>
+          {batch && batch.strikes[0]?.spell.id === id ? (
+            <EffectLayer batch={batch} surface="preview" clear={() => set(null)} />
+          ) : (
+            <ModifierIcon id={id} size={36} />
+          )}
+        </div>
       </div>
-    </div>
+      {seen === id && <InkRun card={id} />}
+    </>
   );
 }

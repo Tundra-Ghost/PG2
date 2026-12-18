@@ -1,3 +1,4 @@
+import { Trace } from '../Mural/Trace';
 import { Hallmark } from '../PawnShop/Hallmark';
 import { Bird, Crown, Grid2X2 } from 'lucide-react';
 import { useState } from 'react';
@@ -93,6 +94,7 @@ export default function SkinsScreen({
         <div hidden={tab !== 1}>
           {' '}
           <SetBuilder owned={owned} newIds={newIds} />
+          <Trace id="likeness" label="Test print" />
         </div>
         <section
           hidden={tab !== 2}

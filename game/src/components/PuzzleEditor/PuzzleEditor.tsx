@@ -1,3 +1,4 @@
+import { Trace } from '../Mural/Trace';
 import { drafts } from '../../puzzles/workingCopies';
 import { Check, Copy, Play, Save, Undo2, Redo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useReducer, type MouseEvent } from 'react';
@@ -434,6 +435,7 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
               {64 - puzzle.closed.length} of 64 squares open. Closing a square removes its piece. Undo brings
               it back.
             </p>
+            <Trace id="mask" label="Spare stencil" />
           </div>
         </section>
 
@@ -618,6 +620,7 @@ export default function PuzzleEditor({ initial, recovered, onSave, onTest, onBac
           </div>
           <div className={styles.goal}>
             <h2 className={styles.sectionTitle}>Goal</h2>
+            <Trace id="rivet" flip="knight" label="Proof copy" />
             <div className={styles.field}>
               <span>Solver (moves first)</span>
               <div className={styles.segmented}>

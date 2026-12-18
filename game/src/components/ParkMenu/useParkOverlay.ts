@@ -20,6 +20,9 @@ export function useParkOverlay() {
   useEffect(() => {
     if (!overlay) return;
     const popped = (event: PopStateEvent) => {
+      // Closing the viaduct returns to the open More sheet. Window
+      // popstate listeners may run before the native dialog's listener.
+      if (overlay === 'more' && event.state?.clubhouse === 'more' && !closing.current) return;
       if (
         (overlay === 'ride' || overlay === 'belfry') &&
         depth.current > 1 &&

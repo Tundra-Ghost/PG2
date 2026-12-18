@@ -1,4 +1,5 @@
 import './beta';
+import './components/Mural/wallStore';
 import { listenForFinds } from './components/NightLine/finds';
 import '@fontsource/cinzel/latin-900.css';
 import '@fontsource/barlow/latin-400.css';

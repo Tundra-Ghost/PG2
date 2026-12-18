@@ -1,3 +1,4 @@
+import { Trace } from '../Mural/Trace';
 import { ArrowRight, Lightbulb, RotateCcw, Target, Trophy, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -224,6 +225,7 @@ export default function PuzzlePlay({
               </p>
               {lesson && <p className={styles.lesson}>{lesson}</p>}
               {solvedExtra}
+              {starter === 'starter-small-world' && <Trace id="border" label="Inspect the edge" />}
               <div className={styles.solvedActions}>
                 {onNext && (
                   <button

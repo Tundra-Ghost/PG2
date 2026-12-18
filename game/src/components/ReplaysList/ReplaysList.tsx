@@ -1,3 +1,4 @@
+import { Trace } from '../Mural/Trace';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
@@ -102,6 +103,7 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack, onPlay 
             )}
           </ul>
         )}
+        <Trace id="splice" flip="reverse" label="One extra frame" />
       </div>
     </div>
   );

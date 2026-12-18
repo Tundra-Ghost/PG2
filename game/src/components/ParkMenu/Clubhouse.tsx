@@ -1,3 +1,4 @@
+import { Trace } from '../Mural/Trace';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -351,6 +352,7 @@ export default function Clubhouse(p: Props) {
                 <span>{lights ? 'On' : 'Off'}</span>
               </button>
             )}
+            <Trace id="wall" label="The viaduct" />
             {finds.size > 0 && (
               <button
                 onClick={() => {

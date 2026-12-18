@@ -1,3 +1,4 @@
+import { Trace } from '../Mural/Trace';
 import { Hallmark } from '../PawnShop/Hallmark';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import NewHere, { NewShine, NewTag } from '../NewHere/NewHere';
@@ -463,6 +464,7 @@ export default function Scrapbook({ save, owned, session, onChange, onBack, onSk
               ))}
             </ul>
           )}
+          {index > 0 && <Trace id="register" label="Wet ink" />}
           {index < last && (
             <button
               type="button"

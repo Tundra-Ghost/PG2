@@ -25,6 +25,7 @@ const editions = [
   'window',
   'belfry',
   'bell',
+  'mural',
 ] as const;
 export type Find = (typeof editions)[number];
 const prefix = 'pigeon-chess:found:1:';
