@@ -1393,9 +1393,19 @@ function value(p: Fighter) {
     ] + Number(!!p.evo)
   );
 }
-function score(b: Battle, p: Fighter, to: number) {
+function score(b: Battle, p: Fighter, to: number, threats?: Set<number>, noise = 0) {
   const t = piece(b, to);
   let score = t ? (t.shield ? 1 : value(t)) : 0;
+  // A wound is worth pressure, but it cannot claim a flag, open a
+  // promotion or move a threatened attacker out of reach. Estimate
+  // only the direct hit, without resolving effects or rolling ahead.
+  if (b.spec.material && t && p.enemy) {
+    const shunt = t.id === b.leader && b.rules?.includes('shunt') && !b.used?.includes('shunt');
+    if (t.shield || shunt || strikeDamage(b, p, t) < t.hp) {
+      if (t.kind !== 'king' && !t.shield) score *= 0.7;
+      to = p.at;
+    }
+  }
   // Share the usual reply budget. A phase-II boss can still defer to a better guard move.
   if (p.boss && activeBoss(b) && b.bossPhase === 2) score += 2;
   else if (p.boss || p.id === b.mark) score -= 2;
@@ -1408,7 +1418,8 @@ function score(b: Battle, p: Fighter, to: number) {
   if (b.danger.includes(p.at)) score += 1;
   const target = leader(b)?.at ?? b.w * (b.h - 1);
   score += 0.37 * (dist(b, p.at, target) - dist(b, to, target));
-  return score;
+  const risk = threats?.has(to) ? Math.min(value(p), 5) : 0;
+  return score + noise - risk * (0.12 + b.spec.difficulty * 0.15);
 }
 function ai(b: Battle, second = false) {
   let best = -Infinity,
@@ -1417,11 +1428,8 @@ function ai(b: Battle, second = false) {
   for (const p of b.units) {
     if (!p.enemy || p.wokeOn === b.turn) continue;
     for (const to of legal(b, p)) {
-      const risk = threats.has(to) ? Math.min(value(p), 5) : 0;
-      const rating =
-        score(b, p, to) +
-        roll(b) * Math.max(0.8, 4 - b.spec.level * 0.04 - b.spec.difficulty * 0.46) -
-        risk * (0.12 + b.spec.difficulty * 0.15);
+      const noise = roll(b) * Math.max(0.8, 4 - b.spec.level * 0.04 - b.spec.difficulty * 0.46);
+      const rating = score(b, p, to, threats, noise);
       if (rating > best) {
         best = rating;
         move = { actor: p, to };

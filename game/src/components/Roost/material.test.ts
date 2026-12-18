@@ -126,3 +126,21 @@ describe('Underground dispatch', () => {
     }
   });
 });
+
+describe('Rival positioning', () => {
+  it('prefers an open flag to a strike that leaves a rival on its original square', () => {
+    // From d3, the knight can wound b4 or claim c5. Only c5 scores.
+    const b = setup(piece('rook', 13), piece('knight', 21, true));
+    b.units = b.units.filter((u) => u.at !== 0);
+    b.spec.goal = 'turf';
+    b.spec.difficulty = 2;
+    b.spec.level = 59;
+    b.targets = [13, 8, 35];
+    const reply = enemyTurn(tickTimeout(b));
+    expect(reply.units.find((u) => u.enemy)?.at).toBe(8);
+    expect(reply.units.find((u) => u.id === 'u13')?.hp).toBe(5);
+    // If the hit can finish the rook, taking its flag is worth more.
+    b.units.find((u) => u.at === 13)!.hp = 4;
+    expect(enemyTurn(tickTimeout(b)).units.find((u) => u.enemy)?.at).toBe(13);
+  });
+});
