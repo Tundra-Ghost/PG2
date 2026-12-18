@@ -91,9 +91,11 @@
   opacity: 0.55;
   cursor: default;
 }
-:is(.bar, .staffButtons, .invitation, .help) button:not(:disabled):hover {
-  border-color: #fff1a5;
-  filter: brightness(1.17);
+@media (hover: hover) {
+  :is(.bar, .staffButtons, .invitation, .help) button:not(:disabled):hover {
+    border-color: #fff1a5;
+    filter: brightness(1.17);
+  }
 }
 .bar button svg,
 .staffButtons button svg,

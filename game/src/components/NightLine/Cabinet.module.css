@@ -51,9 +51,11 @@
     inset 0 0 18px #020409,
     0 4px 8px #0006;
 }
-.shelves .tile.tile:hover {
-  border-color: var(--gilt);
-  color: #fff;
+@media (hover: hover) {
+  .shelves .tile.tile:hover {
+    border-color: var(--gilt);
+    color: #fff;
+  }
 }
 .shelves .tile.tile[data-ink] {
   border-color: #65c5b9;
@@ -84,8 +86,10 @@
   place-self: center;
   transition: transform 250ms ease;
 }
-.tile:hover .preview {
-  transform: translateY(-2px) rotate(-3deg) scale(1.04);
+@media (hover: hover) {
+  .tile:hover .preview {
+    transform: translateY(-2px) rotate(-3deg) scale(1.04);
+  }
 }
 .cabinet .drawer.drawer {
   display: flex;
@@ -371,8 +375,10 @@
   background: #171d31;
   border-color: #937044;
 }
-.dial.dial button:hover {
-  background: #33415f;
+@media (hover: hover) {
+  .dial.dial button:hover {
+    background: #33415f;
+  }
 }
 .dial.dial button[aria-current] {
   background: linear-gradient(130deg, #fff6b2, #b88043);
