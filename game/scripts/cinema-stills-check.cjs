@@ -3,7 +3,6 @@ const { chromium } = require('playwright'),
 // Test the no-WebGL edition as a first-time viewer and a returning player.
 const fs = require('node:fs');
 const url = process.env.BASE_URL || 'http://127.0.0.1:5173/';
-const beta = url.includes('beta/');
 (async () => {
   const web = await chromium.launch({ args: ['--disable-webgl'] });
   const p = await web.newPage({
@@ -42,7 +41,8 @@ const beta = url.includes('beta/');
       await p.screenshot({ path: process.env.SHOTS + '/repeat-' + name + '.jpg', quality: 90 });
     }
   };
-  const saveKey = (beta ? 'winter-preview/' : '') + 'pigeon-chess:roost:1';
+  // The beta already scopes in-page storage to the playtest.
+  const saveKey = 'pigeon-chess:roost:1';
   const save = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), saveKey);
   try {
     await p.goto(url + 'story/');
