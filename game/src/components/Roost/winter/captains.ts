@@ -147,7 +147,7 @@ export const openings = {
     [PIP, 'reverse', 'whisper', 'Does she make it?'],
     [LUNATIC, 'prop', 'take', 'There’s a list on the back. Every way I’ve tried to save her.', 'feather'],
     [PIP, 'close', 'recoil', 'You crossed them all out.'],
-    [LUNATIC, 'pair', 'bow', 'Every time that clock strikes winter, the city starts October again. I keep the bruises.'],
+    [LUNATIC, 'pair', 'bow', 'Every time that clock strikes winter, the city starts Tuesday again. I keep the bruises.'],
     [PIP, 'reverse', 'rise', 'Have you tried getting some help?'],
     [LUNATIC, 'close', 'whisper', 'You’ve never asked me that before.'],
     [LUNATIC, 'orbit', 'rise', 'Right. You catch the bird. I’ll catch the time.'],
@@ -230,7 +230,7 @@ export const interludes = {
     [INSERT, 'pair', 'speak', 'They play the last three seconds again. And again.'],
   ]),
   'interlude-12': scene('A minor revision', 2, [
-    [ARCHITECT, 'prop', 'point', 'My bypass. Eleven seconds. They painted over the decimal point.', 'letter'],
+    [ARCHITECT, 'prop', 'point', 'They painted over the decimal point. My eleven seconds became a hundred and ten.', 'letter'],
     [RAT, 'reverse', 'take', 'Could you build a switch that cuts it off?'],
     [ARCHITECT, 'close', 'nod', 'I built one. It’s inside the palace.'],
     [RAT, 'pair', 'recoil', 'I think I see the flaw in your design.'],

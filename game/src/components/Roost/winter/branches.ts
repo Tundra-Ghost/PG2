@@ -1,4 +1,4 @@
-import { scene, insert, INSERT, HERO, REGENT, MAGICIAN, WIDOW, ADMIRAL, MOSS, HAND } from './direction';
+import { scene, insert, INSERT, HERO, RAT, ARCHITECT, REGENT, MAGICIAN, WIDOW, ADMIRAL, MOSS, HAND } from './direction';
 
 export const branches = {
   'arrival-1': scene('Mind the gap', 1, [
@@ -22,7 +22,10 @@ export const branches = {
     [REGENT, 'wide', 'rise', 'By order of His Majesty, I declare this entire platform unfit for habitation.'],
     [HERO, 'pair', 'land', 'Your Majesty left a paw print in the wax. Five toes. Very unusual for a pigeon.'],
     [REGENT, 'prop', 'take', 'It’s a decorative flourish. Give it here.', 'letter'],
-    [HERO, 'close', 'point', 'You borrowed a seal and you sold a neighbourhood. How much did he pay?'],
+    [HERO, 'close', 'point', {
+      line: 'You borrowed a seal and you sold a neighbourhood. How much did he pay?',
+      replies: { [RAT]: 'I lent you my seal to order a cake. You sold a neighbourhood. What was the price?' },
+    }],
     [REGENT, 'reverse', 'whisper', 'One ticket north. First carriage. Heated seats.'],
     [HERO, 'wide', 'pace', 'There are a thousand rats down here. How do you fit them all on one seat?'],
     [REGENT, 'close', 'laugh', 'Have you seen us sleep?'],
@@ -56,7 +59,10 @@ export const branches = {
   'arrival-6': scene('Under glass', 6, [
     insert('garden', 'Past the last traffic light, a summer garden presses against a roof of frosted glass.', 'glass', true),
     [WIDOW, 'pair', 'bow', 'Welcome to the municipal glasshouse. No picking, no pecking, no startling the pears.'],
-    [HERO, 'reverse', 'land', 'I was told there’s a chess table in here.'],
+    [HERO, 'reverse', 'land', {
+      line: 'I was told there’s a chess table in here.',
+      replies: { [ARCHITECT]: 'I left your roots intact. Now where’s your chess table?' },
+    }],
     [WIDOW, 'prop', 'point', 'Under the fig tree. We’ve been trying to persuade it to give back the black bishop.', 'chess'],
     [HERO, 'close', 'recoil', 'That root just moved.'],
     [WIDOW, 'pair', 'laugh', 'It likes a shiny ankle. Take care where you put yours.'],
@@ -151,7 +157,7 @@ export const branches = {
     [HERO, 'pair', 'offer', 'Ask her what she saw on the other side.'],
     [MAGICIAN, 'reverse', 'nod', 'Slowly, please. Yes. A clock above the city. The first snow falling over and over.'],
     [MAGICIAN, 'close', 'recoil', 'And a bird in a black crown, winding the minute hand back with his beak.'],
-    [HERO, 'prop', 'take', 'What was he hiding under the cup?', 'bell'],
+    [HERO, 'prop', 'take', 'And under the cup? What did she find?', 'bell'],
     [MAGICIAN, 'reverse', 'point', 'The clapper of the Cathedral bell. There’s the fourth seal, stamped right into it.'],
     [HERO, 'pair', 'speak', 'I can get a hearing with this?'],
     [MAGICIAN, 'close', 'whisper', 'Ask for Rose Bell’s testimony. They’ll tell you the record doesn’t exist. Insist.'],
@@ -248,13 +254,13 @@ export const branches = {
     [MOSS, 'close', 'whisper', 'A candle. Well. It’s still my birthday somewhere.'],
   ]),
   'secret-9': scene('The hand that waits', 9, [
-    [INSERT, 'wide', 'speak', 'Three elite victories. Three knocks from inside the clock. A door opens in the minute hand.', 'clock'],
+    [INSERT, 'wide', 'speak', 'Three challenge bonuses. Three knocks from inside the clock. A door opens in the minute hand.', 'clock'],
     [HAND, 'pair', 'bow', 'You’re early. You knocked before I’d installed the door.'],
     [HERO, 'reverse', 'land', 'I heard the knocking from outside.'],
     [HAND, 'close', 'laugh', 'Even better. We’ve met in the middle.'],
     [INSERT, 'prop', 'speak', 'A tiny hammer strikes a square of brass. The sound arrives a moment before the blow.', 'bell'],
-    [HERO, 'pair', 'point', 'You’re the one who turns back the city.'],
-    [HAND, 'reverse', 'recoil', 'I mind the seconds. His Majesty helps himself to entire months. We’re barely on speaking terms.'],
+    [HERO, 'pair', 'point', 'You can wind back a hammer blow. Can you wind back a city?'],
+    [HAND, 'reverse', 'recoil', 'I mind the seconds. His Majesty keeps winding back Tuesday. We’re barely on speaking terms.'],
     [HERO, 'wide', 'pace', 'I need to get back to the first time he stole a minute from another bird.'],
     [HAND, 'prop', 'take', 'You can have any second you like, provided you bring me the one after it.', 'clock'],
     [HERO, 'close', 'whisper', 'There isn’t one after it. He keeps returning to the same day.'],
@@ -275,8 +281,8 @@ export const branches = {
     [HAND, 'pair', 'nod', 'A whole second nobody’s lived through. You could slip it into the first winter.'],
     [HERO, 'close', 'whisper', 'Just before the first theft.'],
     [HAND, 'reverse', 'point', 'Put it between the question and the vote. Enough time for a roomful of birds to raise their wings.'],
-    [HERO, 'wide', 'pace', 'And if the room is empty?'],
-    [HAND, 'pair', 'bow', 'Then history goes on as before. A clock can make time for a witness. You must find the witness.'],
+    [HERO, 'wide', 'pace', 'How do I make sure the right birds get a vote?'],
+    [HAND, 'pair', 'bow', 'A clock can make time for a witness. You have to get them into the room.'],
     [INSERT, 'prop', 'speak', 'The tooth settles into a crack in the sixth hour. The hands twitch forward.', 'clock'],
     [HERO, 'close', 'speak', 'What will you do when the clock runs straight again?'],
     [HAND, 'reverse', 'laugh', 'I’ve always wanted to be five minutes late.'],

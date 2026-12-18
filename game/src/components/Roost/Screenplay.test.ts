@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { captainAftermath } from './CaptainAftermath';
 import { screenplay } from './Screenplay';
-import { HERO, INSERT } from './winter/direction';
+import { captainLine, HERO, INSERT, MAGPIE, PIP } from './winter/direction';
+import { modifiers } from './winterRules';
 
 const range = (length: number) => Array.from({ length }, (_, index) => index);
 const captains = range(8);
@@ -29,15 +30,55 @@ describe('The Winter Crown screenplay', () => {
 
   it('times each scene for autoplay and keeps subtitles readable', () => {
     for (const [id, { beats }] of Object.entries(screenplay)) {
-      const duration = beats.reduce((sum, s) => sum + s.seconds, 0);
       const short = id.startsWith('interlude-');
-      expect(duration, id).toBeGreaterThanOrEqual(short ? 10 : 60);
-      expect(duration, id).toBeLessThanOrEqual(short ? 25 : 120);
-      expect(
-        beats.every((b) => b.line.trim() && b.line.length <= 128 && b.seconds >= 2),
-        id,
-      ).toBe(true);
+      for (const hero of captains) {
+        const lines = beats.map((shot) => captainLine(shot, hero));
+        const duration = lines.reduce((sum, s) => sum + s.seconds, 0);
+        expect(duration, id).toBeGreaterThanOrEqual(short ? 10 : 60);
+        expect(duration, id).toBeLessThanOrEqual(short ? 25 : 120);
+        expect(
+          lines.every((b) => b.line.trim() && b.line.length <= 128 && b.seconds >= 2),
+          id,
+        ).toBe(true);
+      }
     }
+  });
+
+  it('gives every captain a personal reply on both routes without moving saved beats', () => {
+    const shared = new Set<number>();
+    for (const [id, sequence] of Object.entries(screenplay)) {
+      for (const shot of sequence.beats) {
+        if (!shot.replies) continue;
+        expect(shot.speaker, id).toBe(HERO);
+        for (const key of Object.keys(shot.replies)) {
+          const hero = Number(key);
+          expect(captains, id).toContain(hero);
+          if ([0, 2, 4, 5].includes(sequence.location)) shared.add(hero);
+          const reply = captainLine(shot, hero);
+          expect(reply.line).not.toEqual(shot.line);
+          expect(reply.seconds).toBeGreaterThanOrEqual(shot.seconds);
+          expect(reply).toEqual({ ...shot, line: shot.replies[hero], seconds: reply.seconds });
+        }
+      }
+    }
+    expect(shared).toEqual(new Set(captains));
+  });
+
+  it('lets the Magpie recognise her mother without changing a later replay by Pip', () => {
+    const rose = screenplay['arrival-4'].beats.find((shot) => shot.replies?.[MAGPIE])!;
+    const daughter = captainLine(rose, MAGPIE);
+    expect(daughter.line).toContain('Mum');
+    expect(daughter.seconds).toBeGreaterThan(rose.seconds);
+    expect(captainLine(rose, PIP)).toBe(rose);
+    expect(rose.line).not.toContain('Mum');
+  });
+
+  it('names the draft example and gives the player a counter to the grave bell', () => {
+    const text = (id: string) => screenplay[id].beats.map((shot) => shot.line).join(' ');
+    expect(text('arrival-0')).toContain(modifiers.courier[0]);
+    expect(text('duel-4')).toMatch(/open graves.*stand on them/i);
+    expect(text('duel-5')).toContain('moves like a queen');
+    expect(text('defeat-5')).toContain('black king');
   });
 
   it('resolves every camera, prop and speaking partner for all eight choices of captain', () => {

@@ -58,6 +58,7 @@ export interface Shot {
   moment?: Moment;
   speaker: number;
   line: string;
+  replies?: Partial<Record<number, string>>;
   seconds: number;
   camera: 'wide' | 'close' | 'pair' | 'reverse' | 'prop' | 'orbit';
   action:
@@ -111,7 +112,7 @@ type Cue = [
   speaker: number,
   camera: Shot['camera'],
   action: Shot['action'],
-  line: string,
+  line: string | { line: string; replies: NonNullable<Shot['replies']> },
   prop?: Shot['prop'],
   listener?: number,
   hold?: number,
@@ -123,6 +124,14 @@ function duration(line: string, wide: boolean) {
   return Math.max(2.4, Math.ceil((read + (wide ? 1.2 : 0.65)) * 10) / 10);
 }
 
+// An alternate reading occupies the same beat, including in an old save.
+// Keep the shared shot intact for the next captain or a Journal replay.
+export function captainLine(shot: Shot, hero: number): Shot {
+  const line = shot.replies?.[hero];
+  if (!line) return shot;
+  return { ...shot, line, seconds: Math.max(shot.seconds, duration(line, shot.camera === 'wide')) };
+}
+
 // A miniature inherits its original time slot, prop cue and saved line
 // number, including the extra hold when replacing a wide establishing shot.
 export function insert(moment: Moment, line: string, prop: NonNullable<Shot['prop']>, wide = false): Cue {
@@ -132,9 +141,11 @@ export function insert(moment: Moment, line: string, prop: NonNullable<Shot['pro
 // The editor can hold a reaction longer. The default allows time for a camera
 // move and for both long words and tiny, pointed lines to be read on a phone.
 export function scene(title: string, location: number, cues: Cue[]): Sequence {
-  const beats = cues.map(([speaker, camera, action, line, prop, listener, hold, moment], index): Shot => {
+  const beats = cues.map(([speaker, camera, action, reading, prop, listener, hold, moment], index): Shot => {
+    const line = typeof reading === 'string' ? reading : reading.line;
     const seconds = hold ?? duration(line, camera === 'wide');
     const shot: Shot = { speaker, line, seconds, camera, action };
+    if (typeof reading !== 'string') shot.replies = reading.replies;
     if (moment) shot.moment = moment;
     if (prop) shot.prop = prop;
     if (speaker !== INSERT) {
