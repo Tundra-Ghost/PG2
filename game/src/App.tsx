@@ -153,7 +153,7 @@ import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/Replay
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
 import { devToastId, friendListUpdate } from './friendAchievements';
-import { usePopupWhenFree, useResultMomentHeld } from './components/GameStatus/resultHold';
+import { useModalOpen, usePopupWhenFree, useResultMomentHeld } from './components/GameStatus/resultHold';
 
 
 /** The h1 of the screen on show: one in a main landmark first, never a loading placeholder's or `skip`. */
@@ -2489,8 +2489,10 @@ export default function App() {
   // Puzzle screens keep Back and Restart in the header, so popups go to the bottom (#970).
   const toastsAtBottom = baseScreenNow === 'puzzles';
   const resultHeld = useResultMomentHeld();
-  const achievementNow = usePopupWhenFree(achievements.announce[0], resultHeld);
-  const unlockNow = usePopupWhenFree(unlockNotices.toast, resultHeld);
+  // No popup over an open dialog: it would cover the dialog's title (#1294).
+  const dialogOpen = useModalOpen();
+  const achievementNow = usePopupWhenFree(achievements.announce[0], resultHeld, dialogOpen);
+  const unlockNow = usePopupWhenFree(unlockNotices.toast, resultHeld, dialogOpen);
   const achievementToast = (
     <AchievementToast
       bottom={toastsAtBottom}

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /**
  * The end-of-match moment: the win/lose splash and the result card's entrance. While either is on
@@ -51,16 +51,37 @@ export function useResultMomentHeld(): boolean {
 /**
  * The popup to show now: none while the result moment is held, so it waits its turn. A popup that
  * was already on screen when the hold began (`shown`) stays, so it doesn't vanish and replay.
+ * While a modal dialog is open (`blocked`), no popup shows at all, not even one already up: it
+ * would cover the dialog's title (#1294). It comes back, with its full time, once the dialog closes.
  */
-export function popupWhenFree<T>(next: T | null | undefined, held: boolean, shown: T | null = null): T | null {
-  if (next == null) return null;
+export function popupWhenFree<T>(next: T | null | undefined, held: boolean, shown: T | null = null, blocked = false): T | null {
+  if (next == null || blocked) return null;
   return held && next !== shown ? null : next;
 }
 
 /** `popupWhenFree` that remembers what it showed last render. */
-export function usePopupWhenFree<T>(next: T | null | undefined, held: boolean): T | null {
+export function usePopupWhenFree<T>(next: T | null | undefined, held: boolean, blocked = false): T | null {
   const shown = useRef<T | null>(null);
-  const out = popupWhenFree(next, held, shown.current);
+  const out = popupWhenFree(next, held, shown.current, blocked);
   shown.current = out;
   return out;
+}
+
+/** True when a modal dialog or sheet is open (`aria-modal="true"`), such as Leave match or Settings. */
+export function modalOpen(doc: Pick<Document, 'querySelector'> = document): boolean {
+  return doc.querySelector('[aria-modal="true"]') !== null;
+}
+
+/** `modalOpen`, kept current as dialogs open and close. */
+export function useModalOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return;
+    const check = () => setOpen(modalOpen());
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-modal'] });
+    return () => observer.disconnect();
+  }, []);
+  return open;
 }
