@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdResultMoment, modalOpen, popupWhenFree, resultMomentHeld, subscribeResultMoment } from './resultHold';
+import { holdResultMoment, MODAL_ATTRIBUTES, modalOpen, OPEN_MODAL_SELECTOR, popupWhenFree, resultMomentHeld, subscribeResultMoment } from './resultHold';
 
 describe('the end-of-match hold on popups', () => {
   it('is held while the splash or the card entrance holds it, and free after both let go', () => {
@@ -75,8 +75,14 @@ describe('popups and open dialogs (#1294)', () => {
     expect(popupWhenFree('first-crumb', false, null, false)).toBe('first-crumb');
   });
 
-  it('sees a dialog only when something is aria-modal', () => {
-    expect(modalOpen({ querySelector: (s: string) => (s === '[aria-modal="true"]' ? ({} as Element) : null) })).toBe(true);
+  it('sees a dialog only when something open is aria-modal', () => {
+    expect(modalOpen({ querySelector: (s: string) => (s === OPEN_MODAL_SELECTOR ? ({} as Element) : null) })).toBe(true);
     expect(modalOpen({ querySelector: () => null })).toBe(false);
+  });
+
+  it("does not count the park's closed More sheet, which stays mounted but hidden", () => {
+    // ParkMenu.test.tsx pins that the closed sheet is aria-modal and hidden.
+    expect(OPEN_MODAL_SELECTOR).toContain(':not([hidden])');
+    expect(MODAL_ATTRIBUTES).toContain('hidden');
   });
 });

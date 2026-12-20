@@ -67,9 +67,18 @@ export function usePopupWhenFree<T>(next: T | null | undefined, held: boolean, b
   return out;
 }
 
-/** True when a modal dialog or sheet is open (`aria-modal="true"`), such as Leave match or Settings. */
+/**
+ * An open modal dialog or sheet, such as Leave match or Settings. The park's More sheet stays
+ * mounted with `aria-modal` and is only `hidden` while closed, so a hidden one does not count.
+ */
+export const OPEN_MODAL_SELECTOR = '[aria-modal="true"]:not([hidden])';
+
+/** The attributes that open or close a dialog without mounting it. */
+export const MODAL_ATTRIBUTES = ['aria-modal', 'hidden'];
+
+/** True when a modal dialog or sheet is open. */
 export function modalOpen(doc: Pick<Document, 'querySelector'> = document): boolean {
-  return doc.querySelector('[aria-modal="true"]') !== null;
+  return doc.querySelector(OPEN_MODAL_SELECTOR) !== null;
 }
 
 /** `modalOpen`, kept current as dialogs open and close. */
@@ -80,7 +89,7 @@ export function useModalOpen(): boolean {
     const check = () => setOpen(modalOpen());
     check();
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-modal'] });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: MODAL_ATTRIBUTES });
     return () => observer.disconnect();
   }, []);
   return open;
