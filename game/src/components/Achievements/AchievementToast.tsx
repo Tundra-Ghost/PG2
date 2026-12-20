@@ -24,6 +24,9 @@ interface AchievementToastProps {
 /** Feathers that burst out behind the badge. Rare unlocks get more. */
 const FEATHERS = [0, 1, 2, 3, 4, 5];
 
+/** Achievements whose sound has played in this page: a popup put away for a dialog comes back quietly (#1294). */
+const PLAYED = new Set<string>();
+
 /**
  * The "Achievement unlocked" popup (#275): a pigeon badge with the card's icon,
  * its name and a quick burst of feathers. It sits at the top of the screen
@@ -51,7 +54,9 @@ export default function AchievementToast({ id, onDone, onOpen, bottom = false }:
 
   // Once per popup, as it shows: the music-box twinkle for rare cards, an arpeggio for the rest.
   useEffect(() => {
-    if (id && shown) playAchievement(rare);
+    if (!id || !shown || PLAYED.has(id)) return;
+    PLAYED.add(id);
+    playAchievement(rare);
   }, [id, shown, rare]);
 
   // Its time on screen starts when it shows.

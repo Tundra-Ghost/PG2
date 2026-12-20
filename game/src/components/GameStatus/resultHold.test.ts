@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdResultMoment, popupWhenFree, resultMomentHeld, subscribeResultMoment } from './resultHold';
+import { holdResultMoment, MODAL_ATTRIBUTES, modalOpen, OPEN_MODAL_SELECTOR, popupWhenFree, resultMomentHeld, subscribeResultMoment } from './resultHold';
 
 describe('the end-of-match hold on popups', () => {
   it('is held while the splash or the card entrance holds it, and free after both let go', () => {
@@ -62,5 +62,27 @@ describe('the line under "Level N!"', () => {
     expect(LEVEL_NOTE_MS).toBe(200);
     expect(LEVEL_NOTE_AT_MS).toBeGreaterThanOrEqual(LEVEL_BADGE_AT_MS + LEVEL_BADGE_MS - 20);
     expect(LEVEL_NOTE_AT_MS + LEVEL_NOTE_MS).toBeLessThanOrEqual(LEVEL_BADGE_END_MS);
+  });
+});
+
+describe('popups and open dialogs (#1294)', () => {
+  it('shows no popup while a modal dialog is open, not even one already up', () => {
+    expect(popupWhenFree('first-crumb', false, null, true)).toBeNull();
+    expect(popupWhenFree('first-crumb', true, 'first-crumb', true)).toBeNull();
+  });
+
+  it('brings the popup back once the dialog closes', () => {
+    expect(popupWhenFree('first-crumb', false, null, false)).toBe('first-crumb');
+  });
+
+  it('sees a dialog only when something open is aria-modal', () => {
+    expect(modalOpen({ querySelector: (s: string) => (s === OPEN_MODAL_SELECTOR ? ({} as Element) : null) })).toBe(true);
+    expect(modalOpen({ querySelector: () => null })).toBe(false);
+  });
+
+  it("does not count the park's closed More sheet, which stays mounted but hidden", () => {
+    // ParkMenu.test.tsx pins that the closed sheet is aria-modal and hidden.
+    expect(OPEN_MODAL_SELECTOR).toContain(':not([hidden])');
+    expect(MODAL_ATTRIBUTES).toContain('hidden');
   });
 });
