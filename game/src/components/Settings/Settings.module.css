@@ -310,7 +310,8 @@
     box-shadow: 0 -4px 0 var(--park-wood), 0 -6px 0 var(--park-wood-dark), 0 -12px 30px rgb(10 6 2 / 0.35);
     animation-name: sheetUp;
   }
-  .slider { width: 80px; }
+  /* Wide enough for a thumb to pick a value: 80px made each 5% step 4px (playtest round 25). */
+  .slider { width: min(45%, 160px); }
 }
 
 /* ── Account tab ──────────────────────────────────────── */
