@@ -28,6 +28,8 @@
   width: 100%;
   max-width: 480px;
   max-height: calc(100dvh - 3rem);
+  /* The tab row asks how wide the box is in rem (#1300). The box's width never depends on its content. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   background: var(--ui-bg-dark);
@@ -88,6 +90,14 @@
 /* Large browser text on a phone (19.9em is 318px at the default size, so phones 320px and wider keep three
    columns at 100%): three rows of two, so "Accessibility" and "Feedback" each have room. */
 @media (max-width: 19.9em) {
+  .tabBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The same in rem, against the box (#1300): large text that raises the page's root font size
+   (a site setting or text scaling) does not change the em media query above. Measured on the box,
+   so 18.5rem: a 480px box at 150% text (a sideways phone) is 19.8rem and keeps three columns,
+   which fit there; a second tab row would push the panel out of that short box. */
+@container (max-width: 18.5rem) {
   .tabBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
