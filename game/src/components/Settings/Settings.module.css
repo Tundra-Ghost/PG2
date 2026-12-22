@@ -94,8 +94,10 @@
 }
 
 /* The same in rem, against the box (#1300): large text that raises the page's root font size
-   (a site setting or text scaling) does not change the em media query above. */
-@container (max-width: 19.9rem) {
+   (a site setting or text scaling) does not change the em media query above. Measured on the box,
+   so 18.5rem: a 480px box at 150% text (a sideways phone) is 19.8rem and keeps three columns,
+   which fit there; a second tab row would push the panel out of that short box. */
+@container (max-width: 18.5rem) {
   .tabBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
