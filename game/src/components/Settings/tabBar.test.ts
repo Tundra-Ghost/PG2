@@ -22,12 +22,18 @@ describe('Settings tab row with large text (#1300)', () => {
 });
 
 describe('Settings with large text on small and short screens (#1302)', () => {
-  it('keeps the Animation speed steps inside the row', () => {
+  it('keeps the Animation speed steps inside the row, with less padding only in a narrow box', () => {
     expect(css).toMatch(/\.segments\s*\{[^}]*max-width:\s*100%/);
-    expect(css).toMatch(/\.segment\s*\{[^}]*flex:\s*1 1 auto/);
+    expect(css).toMatch(/\.segment\s*\{[^}]*min-width:\s*64px/);
+    expect(css).toMatch(/@container\s*\(max-width:\s*14rem\)\s*\{\s*\.segment\s*\{[^}]*min-width:\s*0/);
+    // The narrow rule must come after the base rule, or the base padding wins.
+    expect(css.indexOf('@container (max-width: 14rem)')).toBeGreaterThan(css.indexOf('.segment {'));
   });
 
-  it('lets the panel shrink on a sideways phone, so it stays inside the box', () => {
-    expect(css).toMatch(/@media\s*\(max-height:\s*520px\)\s*\{\s*\.panel\s*\{\s*min-height:\s*0/);
+  it('scrolls the whole box on a sideways phone, under a pinned title', () => {
+    const block = css.match(/@media\s*\(max-height:\s*520px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(block).toMatch(/\.box\s*\{[^}]*overflow-y:\s*auto/);
+    expect(block).toMatch(/\.panel\s*\{[^}]*min-height:\s*0[^}]*overflow:\s*visible/);
+    expect(block).toMatch(/\.boxHeader\s*\{[^}]*position:\s*sticky/);
   });
 });

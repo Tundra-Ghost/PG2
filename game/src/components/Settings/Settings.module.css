@@ -145,10 +145,12 @@
 }
 
 /* A sideways phone with large text: the title and tab rows can take most of the short box, so the
-   panel's floor would push it out of the frame (#1302). There it may shrink to what is left, and
-   scrolls. */
+   panel would be a thin strip (#1302). There the whole box scrolls as one, under a pinned title. */
 @media (max-height: 520px) {
-  .panel { min-height: 0; }
+  .box { overflow-y: auto; overscroll-behavior: contain; }
+  .panel { min-height: 0; flex: none; overflow: visible; }
+  /* The title and close button stay in reach while the rest scrolls. */
+  .boxHeader { position: sticky; top: 0; z-index: 2; background: var(--ui-bg-dark); }
 }
 
 /* ── Rows ─────────────────────────────────────────── */
@@ -612,9 +614,8 @@
 }
 
 .segment {
-  flex: 1 1 auto;
   min-height: 44px;
-  min-width: min(64px, 30%);
+  min-width: 64px;
   padding: 0 0.7rem;
   border-radius: 7px;
   border: 1px solid transparent;
@@ -624,6 +625,12 @@
   font-size: 0.85rem;
   cursor: pointer;
   transition: background 0.18s, border-color 0.18s;
+}
+
+/* A narrow box (a 320 phone with large text): the three steps lose some padding so they fit the
+   row and their labels stay centred (#1302). */
+@container (max-width: 14rem) {
+  .segment { padding-inline: 0.35rem; min-width: 0; }
 }
 
 .segment:disabled {
