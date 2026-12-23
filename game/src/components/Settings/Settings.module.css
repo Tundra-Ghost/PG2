@@ -144,6 +144,13 @@
   overscroll-behavior: contain;
 }
 
+/* A sideways phone with large text: the title and tab rows can take most of the short box, so the
+   panel's floor would push it out of the frame (#1302). There it may shrink to what is left, and
+   scrolls. */
+@media (max-height: 520px) {
+  .panel { min-height: 0; }
+}
+
 /* ── Rows ─────────────────────────────────────────── */
 .row {
   display: flex;
@@ -595,6 +602,9 @@
   display: flex;
   gap: 4px;
   flex-shrink: 0;
+  /* Never wider than the row: with large text on a small phone the three steps share it (#1302). */
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 3px;
   border-radius: 10px;
   border: 1px solid rgb(var(--gold-rgb) / 0.20);
@@ -602,8 +612,9 @@
 }
 
 .segment {
+  flex: 1 1 auto;
   min-height: 44px;
-  min-width: 64px;
+  min-width: min(64px, 30%);
   padding: 0 0.7rem;
   border-radius: 7px;
   border: 1px solid transparent;

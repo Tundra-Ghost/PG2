@@ -20,3 +20,14 @@ describe('Settings tab row with large text (#1300)', () => {
     expect(css).toMatch(/@container\s*\(max-width:\s*18\.5rem\)\s*\{\s*\.tabBar\s*\{\s*grid-template-columns:\s*repeat\(2,/);
   });
 });
+
+describe('Settings with large text on small and short screens (#1302)', () => {
+  it('keeps the Animation speed steps inside the row', () => {
+    expect(css).toMatch(/\.segments\s*\{[^}]*max-width:\s*100%/);
+    expect(css).toMatch(/\.segment\s*\{[^}]*flex:\s*1 1 auto/);
+  });
+
+  it('lets the panel shrink on a sideways phone, so it stays inside the box', () => {
+    expect(css).toMatch(/@media\s*\(max-height:\s*520px\)\s*\{\s*\.panel\s*\{\s*min-height:\s*0/);
+  });
+});
