@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Sprite sheet</title><body style="margin:0;background:#3a3b5e"><canvas id="c" style="image-rendering:pixelated"></canvas><script src="../art.js"></script><script>
+const A=Art,c=document.getElementById('c'),x=c.getContext('2d');c.width=400;c.height=300;c.style.width='1200px';x.fillStyle='#3a3b5e';x.fillRect(0,0,400,300);
+[0,1,2].forEach(a=>[...'pnbrqkm'].forEach((t,i)=>{const s=A.piece(t,a);x.drawImage(s,4+i*17,24+a*22-s.height)}));
+A.falls(A.piece('q',0)).forEach((s,i)=>x.drawImage(s,110+i*26,-10));
+['gary','duchess','tank','speckles'].forEach((b,j)=>{const p=A.pigeon(b);Object.values(p).forEach((s,i)=>x.drawImage(s[i%2],130+i*28,22+j*26))});
+Object.keys({timmy:1,nana:1,jo:1,dave:1,quill:1,vinnie:1,morris:1,rita:1,bronze:1}).forEach((p,i)=>x.drawImage(A.person(p,i%3,0),2+i*44,130));
+Object.values(A.icons).forEach((s,i)=>x.drawImage(A.sprite(s),4+i*12,175));Object.values(A.nodes).forEach((s,i)=>x.drawImage(A.outline(A.sprite(s)),4+i*16,186));
+Object.values(A.trinkets).forEach((s,i)=>x.drawImage(A.outline(A.sprite(s)),4+(i%14)*14,202+(i/14|0)*13));x.drawImage(A.sprite(A.BREAD),120,186);x.drawImage(A.sprite(A.GOO),140,186);
+A.text(x,'The quick brown fox jumps, over 13 lazy dogs! +8 (0245679)?',4,232);A.text(x,'PIGEON CHESS "Shoo" it\'s % @ & [x] / A-Z',4,242,A.C.amber);
+[0,1,2].forEach(a=>{x.drawImage(A.skyline(a,65,45,7),200+a*66,232)});x.drawImage(A.boardArt(0,8,8),318,20)
+</script>

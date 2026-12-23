@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pigeon Chess</title>
+<meta name="claude:search" content="Pigeon Chess is a pixel art roguelike chess game. You play one pigeon against a full chess set: knock pieces over like dominoes, steal their moves, poop on the board and strut. Travel through a park, an old town and a plaza at midnight, collect trinkets and beat three bosses. Turn-based tactics, similar in genre to Shotgun King. Works with touch, mouse or keyboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #17162b; overflow: hidden; overscroll-behavior: none; }
+  canvas { display: block; image-rendering: pixelated; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  #say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" role="application" aria-label="Pigeon Chess. Use the arrow keys to move the marker and Enter to choose."></canvas>
+<div id="say" aria-live="polite"></div>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
