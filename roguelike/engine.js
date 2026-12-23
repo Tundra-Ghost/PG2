@@ -72,7 +72,7 @@
     news: { name: 'Newspaper', r: 2, max: 1, text: 'Heal 1 feather for every 12 pieces you topple.' },
     ticket: { name: 'Pawn Ticket', r: 2, max: 1, text: 'Every 3rd pawn you topple gives you a random stolen move.' },
     magnet: { name: 'Fridge Magnet', r: 2, max: 1, text: 'Topple 3 or more pieces at once to steal a Queen move.' },
-    bell: { name: 'Bike Bell', r: 2, max: 1, text: 'The king cannot move for the first 8 turns.' },
+    bell: { name: 'Bike Bell', r: 2, max: 1, text: 'The king cannot move or hit you for the first 8 turns.' },
     brolly: { name: 'Tiny Umbrella', r: 3, max: 1, text: 'The first hit on each board does nothing.' },
     skate: { name: 'Roller Skate', r: 3, max: 1, text: 'Walk up to 2 squares in a straight line.' },
     bone: { name: 'Wishbone', r: 3, max: 1, text: 'Once: when you would lose, stay in with 1 feather. Then it snaps.' },
@@ -138,7 +138,7 @@
   // Squares a piece could hit. Slides stop on (and include) the first piece,
   // so the map also shows which pieces are guarded. The pigeon never blocks.
   function reach(b, p, g) {
-    if (p.stuck > 0 || p.t === 'm') return [];
+    if (p.stuck > 0 || p.t === 'm' || (p.t === 'k' && has(b, 'bell') && b.turn <= 8)) return [];
     const out = [];
     if (p.t === 'p') { for (const dx of [-1, 1]) if (inside(p.x + dx, p.y + 1)) out.push([p.x + dx, p.y + 1]); return out; }
     if (p.t === 'n') { for (const [dx, dy] of JUMPS) if (inside(p.x + dx, p.y + dy)) out.push([p.x + dx, p.y + dy]); return out; }
@@ -334,9 +334,10 @@
     if (hit.length) {
       b.strut = 0;
       hit.forEach((p, i) => topple(b, p, a.dx, a.dy, i, ev));
-      if (hit.length >= 3) {
-        b.crumbs += hit.length - 2;
-        ev.push({ e: 'combo', n: hit.length });
+      const n = hit.filter(p => p.t !== 'm').length;
+      if (n >= 3) {
+        b.crumbs += n - 2;
+        ev.push({ e: 'combo', n });
         if (has(b, 'magnet')) gainMove(b, 'q', ev);
       }
     }
@@ -382,7 +383,6 @@
 
   function foeMoves(b, p, g) {
     if (p.stuck > 0 || p.t === 'm') return [];
-    if (p.t === 'k' && has(b, 'bell') && b.turn <= 8) return [];
     const free = (x, y) => inside(x, y) && !g[y * W + x] && !(b.pig.x === x && b.pig.y === y);
     if (p.t === 'p') {
       const out = [];
@@ -568,15 +568,15 @@
       seed: s.seed, pieces, nextId: id, pig: { x: 3 + rint(s, 2), y: 7 }, goo: [], bread: [],
       hp: run.hp, maxHp: run.maxHp, power: bird.power, strut: 0, slots: bird.slots, moves: [],
       poop: bird.poop + 2 * run.trinkets.filter(t => t === 'bran').length,
-      trinkets: run.trinkets.slice(), crumbs: run.crumbs, toppled: run.toppled, pawns: run.pawns, hits: 0,
+      trinkets: run.trinkets.slice(), crumbs: run.crumbs, toppled: run.toppled, start: run.toppled, pawns: run.pawns, hits: 0,
       turn: 1, skip: run.trinkets.includes('clock') ? 2 : 0, over: null, crowns: TUNE.crowns(act, elite, boss),
       boss: boss ? node.foe : null, sweep: null, twist: node.twist || null,
       iq: TUNE.iq(step), noise: Math.max(0.3, TUNE.noise - step * 0.3 - run.level * 0.3), tempo: TUNE.tempo(act) + (node.foe === 'rita' && boss ? 1 : 0),
       coffee: false, brolly: false, calm: false,
     };
-    for (const t of bird.start) if (b.moves.length < slots(b)) b.moves.push(t);
-    for (const [tr, t] of [['shoe', 'n'], ['straw', 'b'], ['key', 'r']])
-      if (run.trinkets.includes(tr) && b.moves.length < slots(b)) b.moves.push(t);
+    // if they do not all fit, keep the strongest
+    b.moves = bird.start.concat([['shoe', 'n'], ['straw', 'b'], ['key', 'r']].filter(a => run.trinkets.includes(a[0])).map(a => a[1]))
+      .sort((a, c) => RANK[c] - RANK[a]).slice(0, slots(b));
     dropBread(b);
     if (node.twist === 'picnic') { dropBread(b); dropBread(b); dropBread(b); }
     if (node.twist === 'mugs') for (let i = 0; i < 4; i++) {

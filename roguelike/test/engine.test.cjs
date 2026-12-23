@@ -144,3 +144,23 @@ test('whole runs finish and repeat exactly from the same seed', () => {
   assert.ok(a.over);
   assert.deepEqual(a, b);
 });
+
+test('the Bike Bell keeps the king from moving or hitting', () => {
+  const b = board([['k', 3, 4]], { trinkets: ['bell'] });
+  assert.ok(!E.inDanger(b));
+  E.act(b, { k: 'strut' });
+  assert.equal(b.hits, 0);
+  assert.deepEqual([b.pieces[0].x, b.pieces[0].y], [3, 4]);
+});
+
+test('starting moves keep the strongest when they do not all fit', () => {
+  const run = E.newRun('tank', 1, 0); run.trinkets = ['shoe', 'key'];
+  assert.deepEqual(E.makeBattle(run, run.map[0][0]).moves, ['r']);
+});
+
+test('coffee mugs do not count as a combo', () => {
+  const b = board([['k', 0, 0], ['m', 3, 4], ['m', 3, 3], ['m', 3, 2]], { power: 3, trinkets: ['magnet'], skip: 9 });
+  E.act(b, { k: 'walk', x: 3, y: 4 });
+  assert.deepEqual(b.moves, []);
+  assert.equal(b.crumbs, 0);
+});

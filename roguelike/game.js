@@ -15,21 +15,24 @@
 
   // ---------------------------------------------------------------- saving
 
+  let kept = null; // the saved run, until it is continued or replaced
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ meta, run, b: b && !b.over ? b : null, node: V && V.node, scr, D })); } catch (e) { /* play on without saving */ }
+    try {
+      if (!run && kept) { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, kept, { meta }))); return; }
+      localStorage.setItem(KEY, JSON.stringify({ meta, run, b, node: V && V.node, scr, D })); } catch (e) { /* play on without saving */ }
   }
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY)); if (!s) return;
       Object.assign(meta, s.meta);
-      if (s.run && !s.run.over && s.run.v === 1) D.saved = s;
+      if (s.run && !s.run.over && s.run.v === 1) kept = s;
     } catch (e) { /* start fresh */ }
     S.opt.sound = meta.sound; S.opt.music = meta.music;
   }
   function resume() {
-    const s = D.saved; run = s.run; D = s.D || {}; delete D.saved;
+    const s = kept; run = s.run; D = s.D || {}; kept = null;
     S.music(run.act);
-    if (s.scr === 'battle' && s.b && s.node) { b = s.b; openBattle(s.node); }
+    if (s.scr === 'battle' && s.b && s.node) { b = s.b; openBattle(s.node); if (b.over) modal = 'over'; }
     else go(['reward', 'shop', 'nest', 'event'].includes(s.scr) ? s.scr : 'map', D);
   }
 
@@ -55,7 +58,7 @@
     for (const a of anims.slice()) { a.t += dt; const p = Math.min(1, a.t / a.ms); if (a.f) a.f(p); if (p >= 1) { anims.splice(anims.indexOf(a), 1); a.done(); } }
     draw(dt);
   }
-  function loop() { frame(); requestAnimationFrame(loop); }
+  function loop() { requestAnimationFrame(loop); frame(); }
 
   // ---------------------------------------------------------------- drawing helpers
 
@@ -126,6 +129,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key, dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k];
     S.start();
+    if (modal === 'over' && (k === 'Escape' || k === 'h')) return;
     if (dir) {
       e.preventDefault(); keys = true;
       const f = zones.find(z => z.id === focus);
@@ -160,7 +164,7 @@
   function openBattle(node) {
     scr = 'battle'; wipe = 1; pin = null; modal = 'intro'; focus = null;
     V = { node, foe: E.FOES[node.foe], pcs: new Map(), pig: { x: b.pig.x, y: b.pig.y, z: 0, face: 0, pose: 'idle' }, goo: [], bread: [], falls: [], bits: [], pops: [],
-      sel: -1, opts: [], armed: null, busy: false, shake: 0, mood: 0, moodT: 0, talk: null, look: null, flash: 0, start: b.toppled };
+      sel: -1, opts: [], armed: null, busy: false, shake: 0, mood: 0, moodT: 0, talk: null, look: null, flash: 0, start: b.start };
     S.music(run.act); sync(); refresh(); save();
   }
   function sync() {
@@ -536,7 +540,7 @@
     dim(); const [X, Y, w] = win(140, 158, 'Paused'), bw = w - 20;
     const rows = [['Keep playing', () => { modal = null; }, 1], ['How to play', () => { modal = 'help'; D.page = 0; }], ['Sound: ' + (meta.sound ? 'on' : 'off'), () => toggle('sound')], ['Music: ' + (meta.music ? 'on' : 'off'), () => toggle('music')],
       scr === 'title' || scr === 'birds' || scr === 'end' ? null : [D.sure ? 'Tap again to end run' : 'Give up this run', () => { if (!D.sure) { D.sure = true; return; } D.sure = false; run.over = 'lose'; if (b) { run.toppled = b.toppled; run.crumbs = b.crumbs; } finish(); }]].filter(Boolean);
-    rows.forEach((r, i) => button('pm' + i, X + 10, Y + 24 + i * 26, bw, 22, r[0], () => { S.play('click'); r[1](); }, { main: r[2] }));
+    rows.forEach((r, i) => button('pm' + i, X + 10, Y + 24 + i * 26, bw, 22, r[0], () => { S.play('click'); r[1](); }, { main: r[2], off: i === 4 && V && (V.busy || b.over) }));
   }
 
   // Help pages are small scenes on a strip of board.
@@ -601,7 +605,7 @@
     if (t < 2600 || t > 7600) { const s = pieceArt('k', 0); big(s, kx - 14, ground - s.height * z + 6); }
     else { const f = Math.min(4, (t - 2600) / 70 | 0), s = fallArt('k', 0)[0][f]; big(s, kx - 52 + Math.min(22, (t - 2600) / 14), ground - 52 + 1); }
     const walk = t < 2600 || t > 5600, B = bird('gary'), s = walk ? B[(now / 130 | 0) % 2 ? 'step' : 'idle'][0] : t < 3000 ? B.idle[0] : B.puff[(now / 420 | 0) % 2]; big(s, px, ground - s.height * z + 8);
-    const by = VH - Math.min(50, (VH - g - 17)) + 4, saved = D.saved, n = saved ? 3 : 2, bw = Math.min(88, (VW - 12) / n - 3), x0 = (VW - n * (bw + 3) + 3) / 2, yy = Math.max(g + 21, by);
+    const by = VH - Math.min(50, (VH - g - 17)) + 4, saved = kept, n = saved ? 3 : 2, bw = Math.min(88, (VW - 12) / n - 3), x0 = (VW - n * (bw + 3) + 3) / 2, yy = Math.max(g + 21, by);
     let i = 0;
     if (saved) button('cont', x0 + (bw + 3) * i++, yy, bw, 24, 'Continue', () => { S.play('coo'); resume(); }, { main: 1 });
     button('new', x0 + (bw + 3) * i++, yy, bw, 24, 'New run', () => { S.play('coo'); go('birds', { pick: 'gary', level: meta.level }); }, { main: !saved });
@@ -631,9 +635,9 @@
       button('l+', X + w - 24, y, 24, 22, '+', () => { S.play('click'); D.level = Math.min(meta.level, D.level + 1); }, { off: D.level >= meta.level });
       box(X + 26, y, w - 52, 22, C.night); T('Pecking order ' + D.level, VW / 2, y + 7, D.level ? C.pink : C.white, 0.5); y += 26;
     }
-    button('bk', X, y, 50, 24, 'Back', () => { S.play('click'); const s = D.saved; go('title', {}); load(); });
+    button('bk', X, y, 50, 24, 'Back', () => { S.play('click'); go('title'); });
     button('go', X + 54, y, w - 54, 24, 'Fly to the park', () => {
-      S.play('flap'); const bird = D.pick, level = D.level; run = E.newRun(bird, (Math.random() * 2 ** 31) | 0, level); S.music(0); go('map');
+      S.play('flap'); const bird = D.pick, level = D.level; kept = null; run = E.newRun(bird, (Math.random() * 2 ** 31) | 0, level); S.music(0); go('map');
     }, { main: 1 });
   }
 

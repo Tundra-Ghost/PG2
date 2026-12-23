@@ -51,7 +51,7 @@ There are 4 pigeons to play, 28 trinkets to find, and 5 harder levels (the pecki
 
 ## Difficulty
 
-The bot looks one move ahead. Over 24 runs per pigeon it clears the Park 62% to 87% of the time and wins 12% to 33% of full runs. All tuning numbers are in `TUNE` in `engine.js`.
+The bot looks one move ahead. Over 24 runs per pigeon it clears the Park 62% to 87% of the time and wins 8% to 41% of full runs. All tuning numbers are in `TUNE` in `engine.js`.
 
 ## Controls
 
