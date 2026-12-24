@@ -218,6 +218,11 @@
 .z_back { z-index: 2; }
 .z_mid { z-index: 3; }
 .z_front { z-index: 4; }
+/* A sign must win the tap over a neighbour's art box. Friends hangs over the bench's top corner,
+   Skins over the stump, Story's sign over the coop's roof and Achievements over the bench's back,
+   so those objects sit a step higher. */
+.o_coop, .o_stall { z-index: 5; }
+.o_belltower, .o_notice { z-index: 6; }
 /* Sprite sheets step with a transform on an inner strip as wide as the sheet, inside a box that
    shows one frame: a transform runs on the compositor, background-position would restyle the
    page every frame. The strip moves by whole frames, the same frames as before. */
@@ -667,14 +672,11 @@ a.plank { text-decoration: none; }
   /* Each sign hangs in open lawn under its own picture, clear of its neighbours (#633). */
   .o_notice { --l: 2%; --b: 24%; }
   .o_notice .sign { left: 0; transform: none; }
-  /* The bench's empty top corner reaches under the Achievements sign: the sign wins the tap. */
-  .o_notice { z-index: 5; }
   .o_coop { --b: 33%; }
   .o_coach { --l: 33%; }
   /* 31%: the two-line "New here?" sign is wider than "Coach" and must clear the Puzzles sign. */
   .o_coach:has(.newHereSign) { --l: 31%; }
-  /* The stall stands over the stump, so its sign wins the tap where the two boxes meet. */
-  .o_stall { --b: 33%; z-index: 4; }
+  .o_stall { --b: 33%; }
   /* Under the stall, a little smaller, with its sign below it on the hedge. */
   .o_stump { --l: 62%; --b: 9%; --k: 0.6; }
   /* Its sign starts at the stump and runs right, away from the Puzzles sign. */
