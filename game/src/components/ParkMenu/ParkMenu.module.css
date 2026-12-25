@@ -924,4 +924,8 @@ a.plank { text-decoration: none; }
   .o_coach:has(.newHereSign) { --l: 30.5%; }
   /* Replays a little further right, clear of the Scrapbook sign. */
   .o_lost { --l: 84%; }
+  /* Friends higher still and Achievements a touch smaller, so the man on the Play bench shows
+     between them with large text. */
+  .o_coop { --b: 37%; }
+  .o_notice .sign { font-size: min(0.9375rem, 15.5px); }
 }
