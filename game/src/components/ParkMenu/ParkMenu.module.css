@@ -669,6 +669,11 @@ a.plank { text-decoration: none; }
   .kickerLong { display: none; }
   .kickerShort { display: inline; }
   .o_chess { --b: 12%; }
+  /* Large text may grow the signs a little, not without end: the lawn on a phone on its side has
+     room for each sign at about this size and no more (#1305). Play keeps its own size. */
+  .sign { font-size: min(0.9375rem, 17px); }
+  .newHereTitle { font-size: min(1rem, 18px); }
+  .newHereSub { font-size: min(0.75rem, 14px); }
   /* Each sign hangs in open lawn under its own picture, clear of its neighbours (#633). */
   .o_notice { --l: 2%; --b: 24%; }
   .o_notice .sign { left: 0; transform: none; }
@@ -905,12 +910,22 @@ a.plank { text-decoration: none; }
    "New here?" sign gets smaller to stay clear of both. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
   .sign.newHereSign { padding: 3px 8px 4px; }
-  .newHereTitle { font-size: 0.875rem; }
-  .newHereSub { font-size: 0.6875rem; }
+  .newHereTitle { font-size: min(0.875rem, 16px); }
+  .newHereSub { font-size: min(0.6875rem, 12.5px); }
+  /* Less lawn here, so large text grows the signs less (#1305). */
+  .sign { font-size: min(0.9375rem, 16.5px); }
+  /* Friends a step higher, clear of the Achievements sign below it. */
+  .o_coop { --b: 35%; }
   .o_coach:has(.newHereSign) { --l: 32%; }
 }
 /* The smallest phones on their side: one line, "New here?". The button's name still says the rest. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 660px) {
   .newHereSub { display: none; }
   .o_coach:has(.newHereSign) { --l: 30.5%; }
+  /* Replays a little further right, clear of the Scrapbook sign. */
+  .o_lost { --l: 84%; }
+  /* Friends higher still and Achievements a touch smaller, so the man on the Play bench shows
+     between them with large text. */
+  .o_coop { --b: 37%; }
+  .o_notice .sign { font-size: min(0.9375rem, 15.5px); }
 }
