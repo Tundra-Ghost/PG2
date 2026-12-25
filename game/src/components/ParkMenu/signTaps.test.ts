@@ -31,3 +31,34 @@ describe('Park signs win the tap over a neighbour', () => {
     expect(block).not.toMatch(/\.o_(notice|stall|coop)\s*\{[^}]*z-index/);
   });
 });
+
+describe('Park signs on a phone on its side with large text (#1305)', () => {
+  // The park layout's block for each media query (the first that opens with that line and holds the signs).
+  const block = (head: string) => {
+    let start = css.indexOf(head);
+    while (start >= 0) {
+      const body = css.slice(start, css.indexOf('\n}\n', start));
+      if (body.includes('.sign {')) return body;
+      start = css.indexOf(head, start + 1);
+    }
+    return '';
+  };
+
+  it('caps how far large text grows the signs', () => {
+    const side = block('@media (min-aspect-ratio: 4/5) and (max-height: 500px) {');
+    expect(side).toMatch(/\.sign\s*\{\s*font-size:\s*min\(0\.9375rem,\s*17px\)/);
+    expect(side).toMatch(/\.newHereTitle\s*\{\s*font-size:\s*min\(1rem,\s*18px\)/);
+    const narrow = block('@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {');
+    expect(narrow).toMatch(/\.sign\s*\{\s*font-size:\s*min\(0\.9375rem,\s*16\.5px\)/);
+    expect(narrow).toMatch(/\.newHereTitle\s*\{\s*font-size:\s*min\(0\.875rem,\s*16px\)/);
+  });
+
+  it('never uses a bare rem size for a sign on a phone on its side', () => {
+    for (const head of [
+      '@media (min-aspect-ratio: 4/5) and (max-height: 500px) {',
+      '@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {',
+    ]) {
+      expect(block(head)).not.toMatch(/font-size:\s*[\d.]+rem\s*;/);
+    }
+  });
+});
