@@ -345,7 +345,8 @@
     /* The left column scrolls in place, so the board never slides away: the game status takes
        its full height when it fits and otherwise scrolls on its own (Accept, Decline, Resign
        stay reachable there), and Moves and chat keeps room for its line and the chat box. */
-    grid-template-rows: auto minmax(0, max-content) minmax(5rem, 1fr);
+    /* 6.25rem: Moves and chat's one-line header and its chat box (MoveHistory.module.css). */
+    grid-template-rows: auto minmax(0, max-content) minmax(6.25rem, 1fr);
     gap: 0.35rem 0.5rem;
   }
 
@@ -375,6 +376,9 @@
     transform: none;
     transition: none;
     order: 0;
+    /* The phone drawer's z-index 41 still counts on a grid item: it lifted both panels over the
+       game-over card (z-index 39), covering See board and Share to Discord. */
+    z-index: auto;
   }
 
   .logDock      { grid-area: 3 / 1; }

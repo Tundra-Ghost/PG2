@@ -542,6 +542,9 @@
   }
 
   .idlePill { display: none; }
+  /* The phone rule's 11rem basis (a row there) would be a height in this column: under 720px wide
+     the turn line stood 176px tall and pushed New game and the chat box off screen. */
+  .turnIndicator { flex: 0 0 auto; }
   /* A column here: the message stays right under the turn line, as before. */
   .centerStatus { order: 0; flex-basis: auto; justify-content: flex-start; }
   .turnText { font-size: 0.92rem; }
