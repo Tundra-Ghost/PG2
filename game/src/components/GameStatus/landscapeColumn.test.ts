@@ -31,4 +31,8 @@ describe('Match left column on a phone on its side', () => {
     expect(block(css)).toMatch(/\.composerAvatar\s*\{\s*display:\s*none/);
     expect(css).not.toContain('max-height: 18em');
   });
+
+  it('keeps the side panels under the game-over card', () => {
+    expect(block(read('App.module.css'))).toMatch(/\.logDock,\s*\.modifierDock\s*\{[^}]*z-index:\s*auto/);
+  });
 });

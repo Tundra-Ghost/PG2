@@ -376,6 +376,9 @@
     transform: none;
     transition: none;
     order: 0;
+    /* The phone drawer's z-index 41 still counts on a grid item: it lifted both panels over the
+       game-over card (z-index 39), covering See board and Share to Discord. */
+    z-index: auto;
   }
 
   .logDock      { grid-area: 3 / 1; }
