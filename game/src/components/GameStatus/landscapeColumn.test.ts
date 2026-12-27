@@ -37,7 +37,10 @@ describe('Match left column on a phone on its side', () => {
   });
 
   it('lets the turn line wrap in the narrow column (#1308)', () => {
-    expect(block(read('components/GameStatus/GameStatus.module.css'))).toMatch(/\.turnText\s*\{[^}]*white-space:\s*normal/);
+    const side = block(read('components/GameStatus/GameStatus.module.css'));
+    expect(side).toMatch(/\.turnText\s*\{[^}]*white-space:\s*normal[^}]*flex:\s*1 1 0/);
+    // The dot stays beside the text, so both lines show in the short status window.
+    expect(side).toMatch(/\.turnIndicator\s*\{[^}]*align-items:\s*flex-start/);
   });
 
   it('drops the header move count and turns Send into an arrow in a narrow column (#1308)', () => {

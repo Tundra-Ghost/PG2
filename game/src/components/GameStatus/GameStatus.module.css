@@ -537,18 +537,20 @@
     flex-direction: column;
     align-items: stretch;
     gap: 0.3rem;
-    padding: 0.35rem 0.6rem;
+    padding: 0.25rem 0.6rem;
     border-radius: 12px;
   }
 
   .idlePill { display: none; }
   /* The phone rule's 11rem basis (a row there) would be a height in this column: under 720px wide
      the turn line stood 176px tall and pushed New game and the chat box off screen. */
-  .turnIndicator { flex: 0 0 auto; }
+  .turnIndicator { flex: 0 0 auto; align-items: flex-start; gap: 0.45rem; }
   /* A column here: the message stays right under the turn line, as before. */
   .centerStatus { order: 0; flex-basis: auto; justify-content: flex-start; }
-  /* A narrow column: the turn line wraps instead of running out of it (#1308). */
-  .turnText { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; }
+  /* A narrow column: the turn line wraps beside its dot instead of running out of it (#1308). */
+  .turnText { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; flex: 1 1 0; line-height: 1.15; }
+  .dot { margin-top: 0.3em; }
+  .moveNum { flex-basis: 100%; }
   .infoPill { width: 100%; text-align: center; }
 
   .newGameBtnSmall {
