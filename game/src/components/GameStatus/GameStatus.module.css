@@ -547,7 +547,8 @@
   .turnIndicator { flex: 0 0 auto; }
   /* A column here: the message stays right under the turn line, as before. */
   .centerStatus { order: 0; flex-basis: auto; justify-content: flex-start; }
-  .turnText { font-size: 0.92rem; }
+  /* A narrow column: the turn line wraps instead of running out of it (#1308). */
+  .turnText { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; }
   .infoPill { width: 100%; text-align: center; }
 
   .newGameBtnSmall {

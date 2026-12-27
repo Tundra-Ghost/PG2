@@ -301,8 +301,9 @@ export default function MoveHistory({
               }
             }}
           />
-          <button className={styles.composerBtn} type="button" onClick={handleSend}>
-            Send
+          <button className={styles.composerBtn} type="button" onClick={handleSend} aria-label="Send">
+            <span className={styles.sendText}>Send</span>
+            <span className={styles.sendIcon} aria-hidden="true">➤</span>
           </button>
         </div>
       ) : null}

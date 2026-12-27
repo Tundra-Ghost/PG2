@@ -35,4 +35,15 @@ describe('Match left column on a phone on its side', () => {
   it('keeps the side panels under the game-over card', () => {
     expect(block(read('App.module.css'))).toMatch(/\.logDock,\s*\.modifierDock\s*\{[^}]*z-index:\s*auto/);
   });
+
+  it('lets the turn line wrap in the narrow column (#1308)', () => {
+    expect(block(read('components/GameStatus/GameStatus.module.css'))).toMatch(/\.turnText\s*\{[^}]*white-space:\s*normal/);
+  });
+
+  it('drops the header move count and turns Send into an arrow in a narrow column (#1308)', () => {
+    const side = block(read('components/MoveHistory/MoveHistory.module.css'));
+    expect(side).toMatch(/\.moveCount\s*\{\s*display:\s*none/);
+    expect(side).toMatch(/\.panel\s*\{\s*container-type:\s*inline-size/);
+    expect(side).toMatch(/@container\s*\(max-width:\s*11rem\)[\s\S]*\.sendText\s*\{\s*display:\s*none[\s\S]*\.sendIcon\s*\{\s*display:\s*inline/);
+  });
 });

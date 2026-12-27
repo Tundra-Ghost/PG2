@@ -94,6 +94,13 @@
   font-weight: 600;
 }
 
+/* Send's arrow shows only in a narrow side column (the landscape block below). */
+.sendIcon {
+  display: none;
+  font-size: 1.1em;
+  line-height: 1;
+}
+
 .headerTitle {
   font-family: var(--font-display);
   font-size: 1rem;
@@ -454,5 +461,33 @@
 
   .composerAvatar {
     display: none;
+  }
+
+  /* The game status beside it already says "Move N". Without it the title has the line (#1308). */
+  .moveCount {
+    display: none;
+  }
+
+  /* Send stays a 44px target but gives its side padding to the chat box, which was 36px wide
+     with large text (#1308). */
+  .composerBtn {
+    min-height: 44px;
+    padding-inline: 0.55rem;
+  }
+
+  /* The panel's own width decides how Send is drawn. */
+  .panel {
+    container-type: inline-size;
+  }
+
+  /* A narrow side column (large text on a small phone): Send becomes a 44px arrow, so the chat
+     box keeps room to type (#1308). Its name is still "Send". */
+  @container (max-width: 11rem) {
+    .composerBtn {
+      min-width: 44px;
+      padding-inline: 0;
+    }
+    .sendText { display: none; }
+    .sendIcon { display: inline; }
   }
 }
