@@ -478,3 +478,12 @@
     margin-top: 0.5rem;
   }
 }
+
+/* The smallest sideways phones with large text: the name alone, so the status under it has room
+   for New game (#1308). The role ("Player", "AI") is the card's second line. */
+@media (orientation: landscape) and (max-height: 14em) {
+  .role { display: none; }
+  .card,
+  .cardRight { padding-block: 0.25rem; }
+  .portraitFrame { width: 32px; height: 32px; }
+}

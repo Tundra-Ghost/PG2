@@ -49,4 +49,23 @@ describe('Match left column on a phone on its side', () => {
     expect(side).toMatch(/\.panel\s*\{\s*container-type:\s*inline-size/);
     expect(side).toMatch(/@container\s*\(max-width:\s*11rem\)[\s\S]*\.sendText\s*\{\s*display:\s*none[\s\S]*\.sendIcon\s*\{\s*display:\s*inline/);
   });
+
+  // The smallest sideways phones with large text (568x320 at 150%): the status showed 27px (#1308).
+  it('fits New game on the smallest sideways phones with large text', () => {
+    const TINY = '@media (orientation: landscape) and (max-height: 14em) {';
+    const tiny = (path: string) => {
+      const css = read(path);
+      const start = css.indexOf(TINY);
+      return start < 0 ? '' : css.slice(start, css.indexOf('\n}\n', start) + 2);
+    };
+    // Moves and chat gives up room only as far as its slimmer header and chat box need.
+    expect(tiny('App.module.css')).toMatch(/grid-template-rows:\s*auto minmax\(0, max-content\) minmax\(3\.9rem, 1fr\)/);
+    const status = tiny('components/GameStatus/GameStatus.module.css');
+    expect(status).toMatch(/\.wrapper \.newGameBtnSmall\s*\{[^}]*min-height:\s*44px[^}]*white-space:\s*nowrap/);
+    const chat = tiny('components/MoveHistory/MoveHistory.module.css');
+    // The chat box and Send stay 44px tap targets.
+    expect(chat).toMatch(/\.composerInput\s*\{[^}]*min-height:\s*44px/);
+    expect(chat).toMatch(/\.composerBtn\s*\{[^}]*min-height:\s*44px/);
+    expect(tiny('components/PlayerBanner/PlayerBanner.module.css')).toMatch(/\.role\s*\{\s*display:\s*none/);
+  });
 });

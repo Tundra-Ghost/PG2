@@ -929,3 +929,19 @@
     display: inline;
   }
 }
+
+/* The smallest sideways phones with large text (14em is 336px at 150% text, 224px at default):
+   the status column showed about 27px, so New game needed a scroll (#1308). A smaller turn line
+   and a one-line New game fit it. */
+@media (orientation: landscape) and (max-height: 14em) {
+  .wrapper { gap: 0.2rem; padding: 0.2rem 0.45rem; }
+  .turnText { font-size: 0.8rem; line-height: 1.1; }
+  .moveNum { display: none; }
+  /* .wrapper: the shared quiet button's 0.9rem (:root .park-quiet) would win otherwise. */
+  .wrapper .newGameBtnSmall {
+    min-height: 44px;
+    padding-inline: 0.2rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+}
