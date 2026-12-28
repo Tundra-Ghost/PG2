@@ -491,3 +491,13 @@
     .sendIcon { display: inline; }
   }
 }
+
+/* The smallest sideways phones with large text: a slimmer header, so the status column above
+   keeps room for New game (#1308). */
+@media (orientation: landscape) and (max-height: 14em) {
+  .header { padding-block: 0.15rem; }
+  .headerTitle { font-size: 0.85rem; }
+  .composer { padding-block: 0.25rem; }
+  .composerInput { min-height: 44px; padding-block: 0.2rem; font-size: 0.85rem; }
+  .composerBtn { min-height: 44px; padding-block: 0; }
+}

@@ -392,6 +392,13 @@
   }
 }
 
+/* The smallest sideways phones with large text (14em is 336px at 150% text): Moves and chat keeps
+   its slimmer header and chat box (MoveHistory.module.css), so the status above it shows New game
+   without a scroll (#1308). */
+@media (orientation: landscape) and (max-height: 14em) {
+  .matchHud { grid-template-rows: auto minmax(0, max-content) minmax(3.9rem, 1fr); }
+}
+
 /* The match screen fades in (from the draft, or a saved game), so Start match is not a hard
    cut (#967). The board inside waits for its pieces (Board.module.css). Reduce Motion: a cut. */
 .matchIn {
