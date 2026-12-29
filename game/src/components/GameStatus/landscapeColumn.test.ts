@@ -29,7 +29,8 @@ describe('Match left column on a phone on its side', () => {
   it('slims the Moves and chat header on every phone on its side, not only with large text', () => {
     const css = read('components/MoveHistory/MoveHistory.module.css');
     expect(block(css)).toMatch(/\.composerAvatar\s*\{\s*display:\s*none/);
-    expect(css).not.toContain('max-height: 18em');
+    // The large-text block below only slims it further; the avatar rule is not limited to it.
+    expect(css.slice(css.indexOf('max-height: 18em'))).not.toMatch(/composerAvatar/);
   });
 
   it('keeps the side panels under the game-over card', () => {
@@ -50,12 +51,13 @@ describe('Match left column on a phone on its side', () => {
     expect(side).toMatch(/@container\s*\(max-width:\s*11rem\)[\s\S]*\.sendText\s*\{\s*display:\s*none[\s\S]*\.sendIcon\s*\{\s*display:\s*inline/);
   });
 
-  // The smallest sideways phones with large text (568x320 at 150%): the status showed 27px (#1308).
-  it('fits New game on the smallest sideways phones with large text', () => {
-    const TINY = '@media (orientation: landscape) and (max-height: 14em) {';
+  // Sideways phones with large text (568x320 to 932x430 at 150%): New game was clipped (#1308).
+  it('fits New game on sideways phones with large text', () => {
+    const TINY = '@media (orientation: landscape) and (max-height: 18em) {';
     const tiny = (path: string) => {
       const css = read(path);
-      const start = css.indexOf(TINY);
+      // The last such block: PlayerBanner has an earlier 18em block for its clock.
+      const start = css.lastIndexOf(TINY);
       return start < 0 ? '' : css.slice(start, css.indexOf('\n}\n', start) + 2);
     };
     // Moves and chat gives up room only as far as its slimmer header and chat box need.
@@ -66,6 +68,9 @@ describe('Match left column on a phone on its side', () => {
     // The chat box and Send stay 44px tap targets.
     expect(chat).toMatch(/\.composerInput\s*\{[^}]*min-height:\s*44px/);
     expect(chat).toMatch(/\.composerBtn\s*\{[^}]*min-height:\s*44px/);
-    expect(tiny('components/PlayerBanner/PlayerBanner.module.css')).toMatch(/\.role\s*\{\s*display:\s*none/);
+    const card = tiny('components/PlayerBanner/PlayerBanner.module.css');
+    expect(card).toMatch(/\.role\s*\{\s*display:\s*none/);
+    // In a timed game the portrait steps aside, so the clock fits the card (it read "3:0").
+    expect(card).toMatch(/\.hasClock \.portraitFrame\s*\{\s*display:\s*none/);
   });
 });

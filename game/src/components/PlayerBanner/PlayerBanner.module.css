@@ -479,11 +479,17 @@
   }
 }
 
-/* The smallest sideways phones with large text: the name alone, so the status under it has room
+/* Sideways phones with large text (the same 18em as above): the name alone, so the status under it has room
    for New game (#1308). The role ("Player", "AI") is the card's second line. */
-@media (orientation: landscape) and (max-height: 14em) {
+@media (orientation: landscape) and (max-height: 18em) {
   .role { display: none; }
   .card,
   .cardRight { padding-block: 0.25rem; }
   .portraitFrame { width: 32px; height: 32px; }
+
+  /* With a clock the portrait steps aside, so the whole clock fits the card's width. */
+  .hasClock { grid-template-columns: minmax(0, 1fr); }
+  .hasClock .portraitFrame { display: none; }
+  /* The slot takes the clock's full height, so the text column no longer cuts its bottom edge. */
+  .hasClock .clockSlot { display: flex; }
 }

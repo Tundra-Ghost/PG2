@@ -930,10 +930,10 @@
   }
 }
 
-/* The smallest sideways phones with large text (14em is 336px at 150% text, 224px at default):
-   the status column showed about 27px, so New game needed a scroll (#1308). A smaller turn line
+/* Sideways phones with large text (18em is 432px at 150% text, 288px at default, so no phone at
+   normal text): the status column clipped New game from 568x320 to 932x430 (#1308). A smaller turn line
    and a one-line New game fit it. */
-@media (orientation: landscape) and (max-height: 14em) {
+@media (orientation: landscape) and (max-height: 18em) {
   .wrapper { gap: 0.2rem; padding: 0.2rem 0.45rem; }
   .turnText { font-size: 0.8rem; line-height: 1.1; }
   .moveNum { display: none; }
