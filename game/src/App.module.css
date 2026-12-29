@@ -392,10 +392,10 @@
   }
 }
 
-/* The smallest sideways phones with large text (14em is 336px at 150% text): Moves and chat keeps
+/* Sideways phones with large text (18em is 432px at 150% text): Moves and chat keeps
    its slimmer header and chat box (MoveHistory.module.css), so the status above it shows New game
    without a scroll (#1308). */
-@media (orientation: landscape) and (max-height: 14em) {
+@media (orientation: landscape) and (max-height: 18em) {
   .matchHud { grid-template-rows: auto minmax(0, max-content) minmax(3.9rem, 1fr); }
 }
 

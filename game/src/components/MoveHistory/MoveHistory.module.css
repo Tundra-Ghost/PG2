@@ -492,9 +492,9 @@
   }
 }
 
-/* The smallest sideways phones with large text: a slimmer header, so the status column above
+/* Sideways phones with large text (see GameStatus.module.css): a slimmer header, so the status column above
    keeps room for New game (#1308). */
-@media (orientation: landscape) and (max-height: 14em) {
+@media (orientation: landscape) and (max-height: 18em) {
   .header { padding-block: 0.15rem; }
   .headerTitle { font-size: 0.85rem; }
   .composer { padding-block: 0.25rem; }
