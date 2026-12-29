@@ -487,8 +487,9 @@
   .cardRight { padding-block: 0.25rem; }
   .portraitFrame { width: 32px; height: 32px; }
 
-  /* With a clock the portrait steps aside, so the whole clock fits the card's width, and the
-     card keeps room under it for the clock's ring. */
-  .hasClock { grid-template-columns: minmax(0, 1fr); padding-bottom: 0.75rem; }
+  /* With a clock the portrait steps aside, so the whole clock fits the card's width. */
+  .hasClock { grid-template-columns: minmax(0, 1fr); }
   .hasClock .portraitFrame { display: none; }
+  /* The slot takes the clock's full height, so the text column no longer cuts its bottom edge. */
+  .hasClock .clockSlot { display: flex; }
 }
