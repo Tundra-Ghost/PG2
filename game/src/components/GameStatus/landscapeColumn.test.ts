@@ -68,6 +68,9 @@ describe('Match left column on a phone on its side', () => {
     // The chat box and Send stay 44px tap targets.
     expect(chat).toMatch(/\.composerInput\s*\{[^}]*min-height:\s*44px/);
     expect(chat).toMatch(/\.composerBtn\s*\{[^}]*min-height:\s*44px/);
-    expect(tiny('components/PlayerBanner/PlayerBanner.module.css')).toMatch(/\.role\s*\{\s*display:\s*none/);
+    const card = tiny('components/PlayerBanner/PlayerBanner.module.css');
+    expect(card).toMatch(/\.role\s*\{\s*display:\s*none/);
+    // In a timed game the portrait steps aside, so the clock fits the card (it read "3:0").
+    expect(card).toMatch(/\.hasClock \.portraitFrame\s*\{\s*display:\s*none/);
   });
 });
