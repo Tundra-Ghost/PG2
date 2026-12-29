@@ -56,7 +56,8 @@ describe('Match left column on a phone on its side', () => {
     const TINY = '@media (orientation: landscape) and (max-height: 18em) {';
     const tiny = (path: string) => {
       const css = read(path);
-      const start = css.indexOf(TINY);
+      // The last such block: PlayerBanner has an earlier 18em block for its clock.
+      const start = css.lastIndexOf(TINY);
       return start < 0 ? '' : css.slice(start, css.indexOf('\n}\n', start) + 2);
     };
     // Moves and chat gives up room only as far as its slimmer header and chat box need.
