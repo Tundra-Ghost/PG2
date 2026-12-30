@@ -90,6 +90,14 @@
 @media (max-height: 520px) {
   .card {
     padding: 0.9rem 1.25rem;
+    /* Wide enough for both buttons on one row: stacked, with large text, the buttons pushed
+       New game below the card at 568x320 (#1308). */
+    max-width: 480px;
+  }
+
+  .stay,
+  .leave {
+    white-space: nowrap;
   }
 
   .text {
