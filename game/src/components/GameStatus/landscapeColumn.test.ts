@@ -70,6 +70,9 @@ describe('Match left column on a phone on its side', () => {
     expect(chat).toMatch(/\.composerBtn\s*\{[^}]*min-height:\s*44px/);
     const card = tiny('components/PlayerBanner/PlayerBanner.module.css');
     expect(card).toMatch(/\.role\s*\{\s*display:\s*none/);
+    // The portrait's column fits its 32px, so the name has about 20px more (#1308).
+    expect(card).toMatch(/\.cardRight\s*\{[^}]*grid-template-columns:\s*32px minmax\(0, 1fr\)/);
+    expect(card).toMatch(/\.nameRow \.name\s*\{\s*font-size:\s*0\.9rem/);
     // In a timed game the portrait steps aside, so the clock fits the card (it read "3:0").
     expect(card).toMatch(/\.hasClock \.portraitFrame\s*\{\s*display:\s*none/);
   });

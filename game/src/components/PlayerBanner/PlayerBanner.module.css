@@ -483,9 +483,16 @@
    for New game (#1308). The role ("Player", "AI") is the card's second line. */
 @media (orientation: landscape) and (max-height: 18em) {
   .role { display: none; }
+  /* The portrait's column matches its 32px and the gaps are tighter, so the name gets about 20px
+     more and shows a few more letters (#1308). */
   .card,
-  .cardRight { padding-block: 0.25rem; }
+  .cardRight {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 0.4rem;
+    padding: 0.25rem 0.45rem;
+  }
   .portraitFrame { width: 32px; height: 32px; }
+  .nameRow .name { font-size: 0.9rem; }
 
   /* With a clock the portrait steps aside, so the whole clock fits the card's width. */
   .hasClock { grid-template-columns: minmax(0, 1fr); }
