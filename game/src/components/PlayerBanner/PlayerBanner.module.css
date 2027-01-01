@@ -326,6 +326,29 @@
    The status box beside the board says whose turn it is. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
   .badge { display: none; }
+
+  /* In a timed game the clock beside the name left it 1 to 23px ("R..."), so the name takes the
+     whole first line and the clock the line under it. The role ("Player", "AI") steps aside: the
+     clock is wider than the column's leftover room (#1308). */
+  .hasClock .content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'name'
+      'badge';
+  }
+
+  .hasClock .content:has(.streak) {
+    grid-template-areas:
+      'name'
+      'badge'
+      'streak';
+  }
+
+  .hasClock .role { display: none; }
+  .hasClock .clockSlot { justify-self: start; }
+
+  /* The slot takes the clock's full height, so the card grows to fit it. */
+  .hasClock .clockSlot { display: flex; }
 }
 
 /* The Diplomat bows before each move: a small dip and tilt, 150 ms (tower-4.md section 9). */
