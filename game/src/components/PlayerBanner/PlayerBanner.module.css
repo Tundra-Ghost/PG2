@@ -326,6 +326,29 @@
    The status box beside the board says whose turn it is. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
   .badge { display: none; }
+
+  /* In a timed game the clock beside the name left it 1 to 23px ("R..."), so the name takes the
+     whole first line and the clock the line under it. The role ("Player", "AI") steps aside: the
+     clock is wider than the column's leftover room (#1308). */
+  .hasClock .content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'name'
+      'badge';
+  }
+
+  .hasClock .content:has(.streak) {
+    grid-template-areas:
+      'name'
+      'badge'
+      'streak';
+  }
+
+  .hasClock .role { display: none; }
+  .hasClock .clockSlot { justify-self: start; }
+
+  /* The slot takes the clock's full height, so the card grows to fit it. */
+  .hasClock .clockSlot { display: flex; }
 }
 
 /* The Diplomat bows before each move: a small dip and tilt, 150 ms (tower-4.md section 9). */
@@ -499,4 +522,34 @@
   .hasClock .portraitFrame { display: none; }
   /* The slot takes the clock's full height, so the text column no longer cuts its bottom edge. */
   .hasClock .clockSlot { display: flex; }
+}
+
+/* The shortest sideways phones with large text (14em is 336px at 150% text): a clock on its own
+   line made the card 91px tall and pushed New game under Moves and chat at 568x320 (#1308), and
+   beside the clock the name showed one letter. Here the card shows a smaller clock alone; the name
+   stays in the card for screen readers. Left is you, right is your opponent. */
+@media (orientation: landscape) and (max-height: 14em) {
+  .hasClock .content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'badge';
+    align-items: center;
+  }
+
+  .hasClock .nameRow .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hasClock .clockSlot { margin-top: 0; }
+
+  .hasClock .clockSlot > * {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.35rem;
+  }
 }
