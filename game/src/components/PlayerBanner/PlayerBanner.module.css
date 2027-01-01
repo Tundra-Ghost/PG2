@@ -523,3 +523,21 @@
   /* The slot takes the clock's full height, so the text column no longer cuts its bottom edge. */
   .hasClock .clockSlot { display: flex; }
 }
+
+/* The shortest sideways phones with large text (14em is 336px at 150% text): a clock on its own
+   line made the card 91px tall and pushed New game under Moves and chat at 568x320 (#1308). Here
+   a smaller clock sits beside the name on one line instead. */
+@media (orientation: landscape) and (max-height: 14em) {
+  .hasClock .content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name badge';
+    align-items: center;
+  }
+
+  .hasClock .clockSlot { margin-top: 0; }
+
+  .hasClock .clockSlot > * {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.35rem;
+  }
+}

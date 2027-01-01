@@ -26,3 +26,12 @@ describe('Player card with a clock on a small sideways phone', () => {
     expect(small.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/(^|\n)\s*\.content\s*\{/);
   });
 });
+
+describe('Player card with a clock on the shortest sideways phones with large text', () => {
+  it('keeps the clock beside the name, smaller, so New game is not pushed under Moves and chat', () => {
+    const TINY = '@media (orientation: landscape) and (max-height: 14em) {';
+    const tiny = css.slice(css.lastIndexOf(TINY), css.indexOf('\n}\n', css.lastIndexOf(TINY)));
+    expect(tiny).toMatch(/\.hasClock \.content\s*\{[^}]*grid-template-areas:\s*'name badge'/);
+    expect(tiny).toMatch(/\.hasClock \.clockSlot > \*\s*\{[^}]*font-size:\s*0\.8rem/);
+  });
+});
