@@ -31,7 +31,7 @@ describe('Player card with a clock on the shortest sideways phones with large te
   it('keeps the clock beside the name, smaller, so New game is not pushed under Moves and chat', () => {
     const TINY = '@media (orientation: landscape) and (max-height: 14em) {';
     const tiny = css.slice(css.lastIndexOf(TINY), css.indexOf('\n}\n', css.lastIndexOf(TINY)));
-    expect(tiny).toMatch(/\.hasClock \.content\s*\{[^}]*grid-template-areas:\s*'name badge'/);
+    expect(tiny).toMatch(/\.hasClock \.content\s*\{[^}]*grid-template-areas:\s*'badge'[\s\S]*\.hasClock \.nameRow \.name\s*\{[^}]*clip-path:\s*inset\(50%\)/);
     expect(tiny).toMatch(/\.hasClock \.clockSlot > \*\s*\{[^}]*font-size:\s*0\.8rem/);
   });
 });
